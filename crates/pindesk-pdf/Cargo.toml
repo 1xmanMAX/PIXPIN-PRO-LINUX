@@ -1,0 +1,44 @@
+[package]
+name = "pindesk-pdf"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+
+[dependencies]
+# Un PDF con contrasena abierto en PinDesk se lee de su copia en claro
+# (`archivos::legible`). Portable y sin dependencias de Windows.
+pindesk-conclave = { path = "../pindesk-conclave" }
+pindesk-codec = { path = "../pindesk-codec" }
+pindesk-motor2d = { path = "../pindesk-motor2d" }
+# El lector de PDF propio (Android `f5ab4412`, librerias/lector-pdf): contar y
+# medir las hojas, el indice y el texto con cajas, y buscar con un indice en
+# disco (`rapido`). Portable; aqui se le pone la regla de Windows para
+# proyectar el fichero.
+pindesk-pdf-rapido = { path = "../pindesk-pdf-rapido" }
+# Comprimir el PDF que se escribe (`escribir`). Ya esta en el arbol por
+# pindesk-proyecto: no anade ni un byte de descarga.
+flate2 = "1.1"
+thiserror = "2.0"
+tracing = "0.1.44"
+# Buscar las capas cocidas en un PDF de once megas (`cocido`) en el hilo de
+# la interfaz: a mano tardaba 265 ms. Ya esta en el arbol (Cargo.lock).
+memchr = "2"
+
+# Ver paginas con Windows.Data.Pdf, medir letras con DirectWrite, recodificar
+# con WIC y proyectar el fichero: solo en Windows. Fuera, las hojas las pinta
+# el motor propio (`pindesk_pdf_rapido::dibujo`).
+[target.'cfg(windows)'.dependencies]
+windows-future = "0.3"
+# `Win32_System_Memory`, `Win32_Security` y `Win32_Storage_FileSystem`:
+# proyectar el PDF en memoria en vez de leerlo entero (`vistazo::Mapa`). Ya
+# estan en el arbol por otros crates: no se compila nada nuevo.
+windows = { version = "0.62.2", features = ["Data_Pdf", "Storage", "Storage_Streams", "Graphics_Imaging", "Foundation", "Win32_Foundation", "Win32_System_Com", "Win32_Graphics_DirectWrite", "Win32_System_Memory", "Win32_Security", "Win32_Storage_FileSystem"] }
+
+[dev-dependencies]
+# Leer el JSON del plano en las pruebas como lo lee la pagina. Ya esta en el
+# arbol por pindesk-proyecto.
+serde_json = "1"
+# Otro lector de PNG, como oraculo de los filtros de fila (`png::pruebas_de_los_filtros`).
+# Ya esta en el arbol por pindesk-cad y pindesk-bim.
+png = "0.18"

@@ -1,0 +1,25 @@
+[package]
+name = "pindesk-pin"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+
+[dependencies]
+pindesk-codec = { path = "../pindesk-codec" }
+pindesk-geom = { path = "../pindesk-geom" }
+pindesk-motor2d = { path = "../pindesk-motor2d" }
+# Los pixeles de un pin de imagen se sueltan tras subirlos (`Releible`).
+pindesk-nivel = { path = "../pindesk-nivel" }
+pindesk-render = { path = "../pindesk-render" }
+# Los colores del estilo «Aurora» (la barra y el riel del pin).
+pindesk-ui = { path = "../pindesk-ui" }
+# La entrada fina del lapiz (Muestra, HistorialRaton) vive en pindesk-shell,
+# capa L1: el pin (L2) la consume igual que el overlay (Tarea 11).
+pindesk-shell = { path = "../pindesk-shell" }
+thiserror = "2.0.20"
+windows-core = "0.62.2"
+# La pegatina va girada 30 grados: una transformada que no es de cuartos.
+windows-numerics = "0.3.1"
+tracing = "0.1.41"
+windows = { version = "0.62.2", features = ["Win32_Foundation", "Win32_Graphics_Direct3D11", "Win32_Graphics_Direct2D", "Win32_Graphics_Gdi", "Win32_UI_WindowsAndMessaging", "Win32_UI_Input_KeyboardAndMouse", "Win32_System_LibraryLoader", "Win32_UI_Shell", "Win32_UI_Shell_Common", "Win32_Storage_FileSystem", "Win32_UI_Input_Ime", "Win32_System_Com", "Win32_System_Com_StructuredStorage", "Win32_System_Ole", "Win32_System_SystemServices", "Win32_System_SystemInformation", "Win32_System_Memory", "Win32_Media_MediaFoundation", "Win32_Graphics_Dxgi", "Win32_Graphics_Dxgi_Common", "Win32_Graphics_Dwm", "Win32_System_Performance"] }

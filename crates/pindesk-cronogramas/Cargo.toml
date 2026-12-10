@@ -1,0 +1,17 @@
+[package]
+name = "pindesk-cronogramas"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+
+[dependencies]
+# El XML de MS Project se lee con el lector propio de `pindesk-docs`, el que
+# ya lee los Word: salta el DOCTYPE y no expande entidades (sin XXE), como el
+# `disallow-doctype-decl` de Android.
+pindesk-docs.workspace = true
+# Los originales de MS Project (.mpp, .mpt, .mpx; tambien MSPDI y XER):
+# lector-project, la libreria propia y propietaria (librerias/lector-project,
+# su propio espacio de Cargo, la misma que Android), enlazada por ruta. Sin
+# dependencias. Ver src/lector_project.rs y docs/lector-project.md.
+lector-project = { path = "../../librerias/lector-project/crates/lector-project" }

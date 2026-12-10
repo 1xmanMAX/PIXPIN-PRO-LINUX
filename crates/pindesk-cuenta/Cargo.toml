@@ -1,0 +1,28 @@
+[package]
+name = "pindesk-cuenta"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+build = "build.rs"
+
+# La cuenta de PinDesk en Windows (7-nov-2026, docs/licencias.md), con el
+# servidor de todas las apps (`servidor/pindesk`, el de Android): entrar con
+# Google (OAuth de escritorio con PKCE y la vuelta a 127.0.0.1) y
+# `/v1/entrar`; el catalogo y la licencia firmados (`/v1/catalogo`,
+# `/v1/estado`), guardados con DPAPI; la edicion (`edicion.txt`, leida al
+# compilar por build.rs); el asistente por el servidor con la sesion; y
+# actualizarse sola con la version firmada (`/v1/version`). Las reglas, sin
+# Windows, estan en pindesk-licencia. Lo usan PinDesk y PinDesk Plantillas.
+[dependencies]
+pindesk-licencia = { path = "../pindesk-licencia" }
+# Las figuras de serie por paquetes (`/v1/figuras`, Android v0.207.0): su
+# ruta y el id que vale, de lo puro de alli.
+pindesk-motor2d = { path = "../pindesk-motor2d" }
+# WinHTTP, DPAPI, el azar de BCrypt y el OAuth de escritorio de las
+# conexiones del asistente: ya estaban hechos y probados alli.
+pindesk-ia = { path = "../pindesk-ia" }
+pindesk-sistema = { path = "../pindesk-sistema" }
+pindesk-shell = { path = "../pindesk-shell" }
+serde_json = "1.0"
+tracing = "0.1.44"

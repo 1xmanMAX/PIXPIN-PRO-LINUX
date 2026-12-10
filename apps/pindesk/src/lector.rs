@@ -1,0 +1,1432 @@
+//! **Lo comun a los dos lectores** (el de Word/libros, `visor.rs`, y el de
+//! PDF, `lector_pdf.rs`): los colores del papel, el riel de marcadores, los
+//! avisos y las cuentas de la rueda. Lo que cambia entre uno y otro —como se
+//! mide y pinta el documento— vive en cada uno.
+//!
+//! # El riel, el mismo del lienzo
+//!
+//! El movil lo dice asi: los marcadores con emoticono son «la misma
+//! interfaz» en el lienzo, en el PDF y en los libros (`RielDeMarcas.kt`).
+//! Aqui se usa la colocacion y el picado de `pindesk_ui::riel_marcas` tal
+//! cual (la isla arriba a la derecha con dos botones, los puntos debajo en
+//! el orden del documento, la tira de emoticonos al poner uno). En la isla
+//! el segundo boton es **el lapiz de anotar**, que es lo que en un lector
+//! se tiene a mano (en el lienzo es la hojita).
+
+use pindesk_geom::{Punto, Rect};
+use pindesk_render::icono::material;
+use pindesk_render::{Color, Pintor, RectF};
+use pindesk_ui::riel_marcas::{DestinoRiel, PUNTO_CERCA, PUNTO_ELEGIDO, PUNTO_REPOSO, Riel, SALTO};
+
+use crate::caja_dibujo::hex;
+
+// Los colores del «visor limpio»: papel, no interfaz. Son los del modo
+// noche del movil (`DocxAHtml.kt`, bloque `prefers-color-scheme`).
+pub const FONDO: Color = hex(0x121316);
+pub const TEXTO: Color = hex(0xe4e2e6);
+pub const APAGADO: Color = hex(0x9a9aa2);
+pub const CRISTAL: Color = hex(0x26262c);
+pub const RAYA: Color = hex(0x3a3a42);
+pub const DORADO: Color = hex(0xe8c06a);
+/// El fondo del lector de PDF: el `#1B1B1B` del movil.
+pub const FONDO_PDF: Color = hex(0x1b1b1b);
+/// El papel del margen para anotar de un PDF (`PAPEL_DEL_MARGEN`).
+pub const PAPEL_DEL_MARGEN: Color = hex(0xf3f3f0);
+/// Un boton encendido: el azul `#0060DF` de lo pulsado en la barra de los
+/// pines (`lector_pin`), el mismo en todos los visores (19-oct-2026).
+pub const ENCENDIDO: Color = Color {
+    r: 0x00 as f32 / 255.0,
+    g: 0x60 as f32 / 255.0,
+    b: 0xdf as f32 / 255.0,
+    a: 1.0,
+};
+
+/// **El cristal de los mandos que flotan sobre el documento** (la isla del
+/// riel, los avisos, la tira de emoticonos): el de siempre o, con el estilo
+/// «Aurora» (Android 0.220, `cristalDelVisor`), el suyo, oscuro de dia y de
+/// noche porque lo de debajo puede ser blanco o negro.
+pub fn cristal() -> Color {
+    hex(pindesk_ui::aurora::cristal_del_visor(0x26262c))
+}
+
+/// El `#14182B` de los redondeles de las marcas (o el cristal de Aurora):
+/// tambien el de la ventanita de los marcos (`marcos_doc::ListaDeMarcos`).
+pub(crate) fn oscuro() -> Color {
+    hex(pindesk_ui::aurora::cristal_del_visor(0x14182b))
+}
+
+/// Un boton encendido: [`ENCENDIDO`] o, con Aurora, lo elegido de sus
+/// visores (`elegidoDelVisor`).
+pub fn encendido() -> Color {
+    if pindesk_ui::aurora::activo() {
+        hex(pindesk_ui::aurora::elegido_del_visor(0x0060df))
+    } else {
+        ENCENDIDO
+    }
+}
+
+/// Cuanto vale una muesca de la rueda (`WHEEL_DELTA`). El evento trae el
+/// giro en bruto: 120 por muesca, o fracciones en un panel tactil.
+pub const MUESCA: f32 = 120.0;
+/// Renglones por muesca, como Windows por defecto.
+pub const RENGLONES_POR_MUESCA: f32 = 3.0;
+
+/// Los emoticonos de marcar: los del movil, en su orden.
+pub const EMOJIS: [&str; 12] = pindesk_motor2d::marcas::EMOJIS;
+
+/// Si PinDesk tiene lector para esto: el de PDF o el de Word, libros,
+/// paginas y notas. Es lo que mira la entrada «Abrir aqui» del chat.
+pub fn tiene_lector(nombre: &str) -> bool {
+    crate::lector_pdf::se_abre(nombre)
+        // Un Word o un PowerPoint de ahora, con sus paginas de Office.
+        || crate::lector_pdf::se_abre_office(nombre)
+        || crate::visor::se_abre(nombre)
+        // Un PowerPoint «se lee» presentandolo (D10).
+        || crate::diapositivas::es_presentacion(nombre)
+        // Un cronograma (.xer, .mpp, .mpt, .mpx) o un presupuesto (.bc3),
+        // como pagina.
+        || crate::visor_obra::se_abre(nombre)
+}
+
+/// Lo que se abre en su lector **con solo tocar la burbuja**: un Word, un
+/// libro o un PDF, como en el movil. Un `.txt` o un `.csv` siguen yendo a su
+/// aplicacion de siempre (el Bloc de notas, la hoja de calculo): ahi el
+/// lector no aporta nada y quitarle al usuario su programa si.
+pub fn se_lee_al_tocar(nombre: &str) -> bool {
+    matches!(
+        pindesk_docs::extension(nombre).as_str(),
+        "pdf" | "docx" | "docm" | "epub"
+    ) && tiene_lector(nombre)
+        // Tocar la burbuja de un PowerPoint lo presenta, como en el movil.
+        || crate::diapositivas::es_presentacion(nombre)
+        // Un Word o un PowerPoint de ahora (tambien las plantillas), en el
+        // lector con sus paginas de Office.
+        || crate::lector_pdf::se_abre_office(nombre)
+        // Un plano DWG o DXF, en su visor (como un pin).
+        || crate::plano_cad::se_abre(nombre)
+        // Un modelo BIM (IFC o Revit), en su visor 3D.
+        || crate::modelo_bim::se_abre(nombre)
+        // Un cronograma de Primavera (.xer) o de MS Project (.mpp, .mpt,
+        // .mpx, con lector-project) o un presupuesto BC3: su Gantt o su
+        // arbol de partidas, en el visor de paginas (Android v0.181.0).
+        || crate::visor_obra::se_abre(nombre)
+}
+
+/// Como [`se_lee_al_tocar`], mirando tambien dentro del fichero: un
+/// LandXML o un fichero de puntos de Civil 3D van al visor 3D (un `.xml`,
+/// `.csv` o `.txt` cualquiera no). Para lo que el usuario abre o suelta en
+/// PinDesk a proposito.
+pub fn se_lee_al_tocar_fichero(ruta: &std::path::Path) -> bool {
+    se_lee_al_tocar(&pindesk_docs::nombre(ruta))
+        || pindesk_bim::es_de_civil(ruta)
+        // Un modelo de OpenSees (.tcl) o de Robot (.str), mirando dentro:
+        // al visor 3D (Android 0.240).
+        || pindesk_bim::se_abre_fichero(ruta)
+        // Un libro de Excel moderno, en el visor de hojas (si es un ZIP).
+        || crate::visor_hoja::se_abre_fichero(ruta)
+        // Un `.xml` de MS Project, como cronograma.
+        || crate::visor_obra::se_abre_fichero(ruta)
+}
+
+/// Para la burbuja del chat: los LandXML si; los `.csv` y `.txt` siguen
+/// yendo a su programa aunque sean puntos. (Un Excel del chat no llega
+/// aqui: se abre como pin de hoja, `hoja_pin`.)
+pub fn se_lee_al_tocar_burbuja(ruta: &std::path::Path) -> bool {
+    let nombre = pindesk_docs::nombre(ruta);
+    se_lee_al_tocar(&nombre)
+        || (pindesk_docs::extension(&nombre) == "xml" && pindesk_bim::es_de_civil(ruta))
+        // Un .tcl de OpenSees o un .str de Robot, como en el movil (`AbrirMensaje`).
+        || pindesk_bim::se_abre_fichero(ruta)
+        || crate::visor_hoja::se_abre_fichero(ruta)
+        // Un `.xml` de MS Project: su Gantt, como en el movil (`AbrirMensaje`).
+        || crate::visor_obra::se_abre_fichero(ruta)
+}
+
+/// Abre `ruta` en el lector que le toque, en su propio hilo. `false` si no
+/// hay lector para eso (y entonces no se abre nada).
+pub fn abrir_en_su_lector(
+    idioma: pindesk_store::Idioma,
+    ubicacion: &pindesk_store::Ubicacion,
+    ruta: &std::path::Path,
+    nombre: &str,
+) -> bool {
+    // Un Markdown, en el lector de notas, como «Abrir con» (`main::destino_con`):
+    // el visor de documentos lo ensenaba en crudo (el usuario, 20-oct-2026:
+    // «las tablas… se ven sin su formato, solo con los guiones»).
+    if crate::notas_md::es_markdown(ruta) {
+        crate::notas_md::abrir(
+            idioma,
+            ubicacion.clone(),
+            crate::notas_md::Destino::Fichero {
+                ruta: ruta.to_path_buf(),
+            },
+        );
+        return true;
+    }
+    // Unos puntos de replanteo (un `.csv` o `.txt` de Civil 3D, mirando
+    // dentro), a su ventana, como `AbrirDePaso` en el movil (Android 0.238).
+    if crate::replanteo::se_abre(ruta, Some(nombre)) {
+        crate::replanteo::lanzar(idioma, ubicacion.clone(), ruta, nombre);
+        return true;
+    }
+    // Unos puntos o un LandXML (por su contenido) van al visor 3D antes
+    // que al de documentos, que tambien abre los .txt.
+    if pindesk_bim::es_de_civil(ruta) {
+        crate::modelo_bim::lanzar(idioma, ubicacion.clone(), ruta);
+        return true;
+    }
+    // Un modelo de calculo de estructuras (SAP2000, ETABS, SAFE, CSiBridge,
+    // STAAD.Pro, OpenSees, Robot; Android 0.240): al visor 3D, antes que las
+    // notas, que tambien abren los .tcl y los .std.
+    if pindesk_bim::se_abre_fichero(ruta) {
+        crate::modelo_bim::lanzar(idioma, ubicacion.clone(), ruta);
+        return true;
+    }
+    // Un cronograma (.xer, .mpp, .mpt, .mpx, el .xml de MS Project) o un
+    // presupuesto (.bc3):
+    // antes que las notas, que tambien abren los textos y los .xml.
+    if crate::visor_obra::se_abre(nombre) || crate::visor_obra::se_abre_fichero(ruta) {
+        crate::visor_obra::lanzar(idioma, ubicacion, ruta);
+        return true;
+    }
+    // Un Word o un PowerPoint de ahora: sus paginas tal como las imprime
+    // Office, en el lector de paginas (si no se deja leer, el lanzador lo
+    // manda a donde iba antes: el lector de documentos o PowerPoint).
+    if crate::lector_pdf::se_abre_office(nombre) {
+        crate::lector_pdf::lanzar_office(idioma, ubicacion.clone(), ruta);
+        return true;
+    }
+    if crate::lector_pdf::se_abre(nombre) {
+        crate::lector_pdf::lanzar(idioma, ubicacion.clone(), ruta);
+        true
+    } else if crate::notas_md::es_texto_para_nota(ruta) {
+        // Un texto o codigo, en el lector de notas como un Markdown.
+        crate::notas_md::abrir(
+            idioma,
+            ubicacion.clone(),
+            crate::notas_md::Destino::Fichero {
+                ruta: ruta.to_path_buf(),
+            },
+        );
+        true
+    } else if crate::visor::se_abre(nombre) {
+        crate::visor::lanzar(idioma, ubicacion.clone(), ruta);
+        true
+    } else if crate::diapositivas::es_presentacion(nombre) {
+        crate::diapositivas::lanzar(idioma, ubicacion.clone(), ruta);
+        true
+    } else if crate::plano_cad::se_abre(nombre) {
+        crate::plano_cad::lanzar(idioma, ubicacion.clone(), ruta);
+        true
+    } else if crate::modelo_bim::se_abre(nombre) {
+        crate::modelo_bim::lanzar(idioma, ubicacion.clone(), ruta);
+        true
+    } else if crate::visor_hoja::se_abre(nombre) {
+        // Un .xlsx que no se pueda leer se abre con su programa desde alli.
+        crate::visor_hoja::lanzar(idioma, ruta);
+        true
+    } else {
+        false
+    }
+}
+
+pub fn con_alfa(c: Color, a: f32) -> Color {
+    Color { a, ..c }
+}
+
+pub fn ahora_ms() -> u64 {
+    pindesk_shell::entorno::ahora_utc_ms() as u64
+}
+
+/// Si un punto cae en una caja.
+pub fn dentro(r: &RectF, x: f32, y: f32) -> bool {
+    x >= r.x && x <= r.x + r.ancho && y >= r.y && y <= r.y + r.alto
+}
+
+pub fn rf(r: Rect) -> RectF {
+    RectF {
+        x: r.x as f32,
+        y: r.y as f32,
+        ancho: r.ancho as f32,
+        alto: r.alto as f32,
+    }
+}
+
+pub fn punto(x: f32, y: f32) -> Punto {
+    Punto {
+        x: x.round() as i32,
+        y: y.round() as i32,
+    }
+}
+
+/// **La tira de emoticonos lleva el verde al final** (`ElegirEmojiDeMarca`
+/// con `conVerde = true` del movil): el marcador de la voz, que es uno solo
+/// y se pone «aqui» para que se lea desde ahi.
+pub const VERDE_EN_LA_TIRA: usize = EMOJIS.len();
+
+/// El emoticono de la celda `i` de la tira: los de marcar y, el ultimo, el verde.
+pub fn emoji_de_la_tira(i: usize) -> &'static str {
+    EMOJIS
+        .get(i)
+        .copied()
+        .unwrap_or(pindesk_docs::voz_alta::EMOJI_DE_VOZ)
+}
+
+/// Un boton de los mandos de los lados.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum BotonLado {
+    /// Mas espacio (`true`) o menos a la izquierda.
+    Izquierda(bool),
+    Derecha(bool),
+    /// El candado del desplazamiento de lado.
+    Candado,
+}
+
+/// Si el raton esta en la franja de abajo, donde salen los mandos de los
+/// lados (el «tocar para que salgan» del movil, con raton).
+pub fn raton_abajo(raton_y: f32, alto: f32, e: f32) -> bool {
+    raton_y > alto - 110.0 * e
+}
+
+/// **Los mandos de los lados** (`MandosDeLosLadosDeLector` del movil), abajo
+/// y pequenos: a la izquierda el espacio de la izquierda (−, ⟵, +); en
+/// medio el candado del desplazamiento de lado; a la derecha el espacio de
+/// la derecha. `pasos_*` son los pasos puestos y `tope` los que caben (en
+/// un PDF, uno: el espacio esta o no). El − solo sale si hay algo que
+/// quitar; el + se apaga en el tope.
+#[allow(clippy::too_many_arguments)] // lo que se ve depende de los dos lados y del candado
+pub fn pintar_mandos_de_los_lados(
+    p: &Pintor<'_>,
+    ancho: f32,
+    alto: f32,
+    e: f32,
+    pasos_izq: u32,
+    pasos_der: u32,
+    tope: u32,
+    sin_lado: bool,
+) -> Vec<(RectF, BotonLado)> {
+    let mut botones = Vec::new();
+    let lado = 36.0 * e;
+    let y = alto - 12.0 * e - lado - 20.0 * e;
+    let fondo = con_alfa(oscuro(), 0.55);
+    let tam = 16.0 * e;
+    let centrado = |p: &Pintor<'_>, t: &str, r: RectF, color: Color| {
+        let (w, h) = p.medir_texto(t, tam);
+        p.texto(
+            t,
+            r.x + (r.ancho - w) / 2.0,
+            r.y + (r.alto - h) / 2.0,
+            tam,
+            color,
+        );
+    };
+    let mut pastilla = |p: &Pintor<'_>, izquierda: bool, x: f32, pasos: u32| -> f32 {
+        let flecha = if izquierda { "⟵" } else { "⟶" };
+        let (wf, _) = p.medir_texto(flecha, tam);
+        let menos = pasos > 0;
+        let ancho_flecha = wf + if menos { 4.0 } else { 20.0 } * e;
+        let total = ancho_flecha + lado + if menos { lado } else { 0.0 };
+        let x = if izquierda { x } else { x - total };
+        p.rellenar_redondeado(
+            RectF {
+                x,
+                y,
+                ancho: total,
+                alto: lado,
+            },
+            lado / 2.0,
+            fondo,
+        );
+        let mut xx = x;
+        if menos {
+            let r = RectF {
+                x: xx,
+                y,
+                ancho: lado,
+                alto: lado,
+            };
+            centrado(p, "−", r, Color::BLANCO);
+            botones.push((
+                r,
+                if izquierda {
+                    BotonLado::Izquierda(false)
+                } else {
+                    BotonLado::Derecha(false)
+                },
+            ));
+            xx += lado;
+        }
+        centrado(
+            p,
+            flecha,
+            RectF {
+                x: xx,
+                y,
+                ancho: ancho_flecha,
+                alto: lado,
+            },
+            con_alfa(Color::BLANCO, 0.8),
+        );
+        xx += ancho_flecha;
+        let r = RectF {
+            x: xx,
+            y,
+            ancho: lado,
+            alto: lado,
+        };
+        let lleno = pasos >= tope;
+        centrado(
+            p,
+            "+",
+            r,
+            con_alfa(Color::BLANCO, if lleno { 0.3 } else { 1.0 }),
+        );
+        if !lleno {
+            botones.push((
+                r,
+                if izquierda {
+                    BotonLado::Izquierda(true)
+                } else {
+                    BotonLado::Derecha(true)
+                },
+            ));
+        }
+        total
+    };
+    pastilla(p, true, 14.0 * e, pasos_izq);
+    pastilla(p, false, ancho - 14.0 * e, pasos_der);
+    // El candado, en medio.
+    let candado = if sin_lado { "🔒" } else { "🔓" };
+    let (wc, _) = p.medir_texto(candado, tam);
+    let (wd, _) = p.medir_texto(" ⟷", tam);
+    let total = wc + wd + 24.0 * e;
+    let r = RectF {
+        x: (ancho - total) / 2.0,
+        y,
+        ancho: total,
+        alto: lado,
+    };
+    p.rellenar_redondeado(r, lado / 2.0, fondo);
+    let (_, h) = p.medir_texto(candado, tam);
+    p.texto_color(
+        candado,
+        r.x + 12.0 * e,
+        r.y + (lado - h) / 2.0,
+        tam,
+        if sin_lado { DORADO } else { Color::BLANCO },
+    );
+    p.texto(
+        " ⟷",
+        r.x + 12.0 * e + wc,
+        r.y + (lado - h) / 2.0,
+        tam,
+        Color::BLANCO,
+    );
+    botones.push((r, BotonLado::Candado));
+    botones
+}
+
+/// El riel colocado para esta ventana. La tira de emoticonos va debajo de
+/// la pastilla del nombre (o de la barra de anotar), que es lo que hay
+/// arriba en el centro.
+pub fn riel(ancho: f32, alto: f32, escala_por_cien: u32, cuantas: usize, tira: bool) -> Riel {
+    let e = escala_por_cien as f32 / 100.0;
+    Riel::colocar(
+        ancho as u32,
+        alto as u32,
+        escala_por_cien,
+        cuantas,
+        tira,
+        EMOJIS.len() + 1,
+        (60.0 * e) as i32,
+    )
+    .con_lista(marcadores_a_la_vista())
+}
+
+/// **El riel del lector de PDF y de Office**: el de [`riel`] con **«Tomar»
+/// como cuarta opcion** de la isla, debajo del marco (Android 18c99979),
+/// que es donde se puede tomar.
+pub fn riel_con_tomar(
+    ancho: f32,
+    alto: f32,
+    escala_por_cien: u32,
+    cuantas: usize,
+    tira: bool,
+) -> Riel {
+    let e = escala_por_cien as f32 / 100.0;
+    Riel::colocar_con_tomar(
+        ancho as u32,
+        alto as u32,
+        escala_por_cien,
+        cuantas,
+        tira,
+        EMOJIS.len() + 1,
+        (60.0 * e) as i32,
+    )
+    .con_lista(marcadores_a_la_vista())
+}
+
+/// **El boton «Tomar» del riel** (Android `BotonDeTomarDelRiel`): el dibujo
+/// elegido (`crate::icono_de_tomar`), con sus colores y sin tenir, en el
+/// mismo boton que los otros tres; puesto, sobre el azul de lo encendido.
+/// Con el raton encima, su globo: «Tomar» y que el clic derecho elige el
+/// dibujo. Sin cuarto boton en `riel`, nada.
+pub fn pintar_boton_de_tomar(p: &Pintor<'_>, riel: &Riel, encima: DestinoRiel, tomando: bool) {
+    let Some(caja) = riel.tomar else {
+        return;
+    };
+    let e = riel.escala_por_cien as f32 / 100.0;
+    let r = rf(caja);
+    if tomando {
+        p.rellenar_redondeado(r, 6.0 * e, encendido());
+    } else if encima == DestinoRiel::Tomar {
+        p.rellenar_redondeado(r, 6.0 * e, con_alfa(Color::BLANCO, 0.12));
+    }
+    let lado = pindesk_ui::dibujos_de_tomar::LADO_EN_EL_RIEL * e;
+    crate::icono_de_tomar::pintar(
+        p,
+        crate::icono_de_tomar::elegido(),
+        RectF {
+            x: r.x + (r.ancho - lado) / 2.0,
+            y: r.y + (r.alto - lado) / 2.0,
+            ancho: lado,
+            alto: lado,
+        },
+    );
+    if encima == DestinoRiel::Tomar {
+        globo_a_la_izquierda(
+            p,
+            r,
+            &crate::ventana_editor::exportar::textos().t(if tomando {
+                "tomar-dejar"
+            } else {
+                "riel-tomar"
+            }),
+            e,
+        );
+    }
+}
+
+/// **Si el riel de un visor se ve** (27-oct-2026, el usuario: «que la barra
+/// lateral se esconda y aparezca junto con las de arriba y abajo»): con
+/// `barras` (las del visor a la vista), mientras se usa (anotando, con los
+/// marcos o poniendo un marcador) o con el raton cerca de su borde, en una
+/// vista de `ancho` x `alto` a escala `e`; con las barras `apartadas`
+/// mientras se mueve la vista (`pindesk_ui::barras_al_mover`), no. La regla
+/// es la de [`pindesk_ui::riel_a_la_vista`], la misma en todos los visores.
+#[allow(clippy::too_many_arguments)] // lo que decide si se ve, tal cual
+pub fn riel_a_la_vista(
+    barras: bool,
+    anotando: bool,
+    marcos: bool,
+    poniendo_marca: bool,
+    raton: (f32, f32),
+    ancho: f32,
+    alto: f32,
+    e: f32,
+    apartadas: bool,
+) -> bool {
+    use pindesk_ui::riel_a_la_vista as rv;
+    rv::visible_al_mover(
+        barras,
+        rv::EnUso {
+            anotando,
+            marcos,
+            poniendo_marca,
+        },
+        rv::raton_cerca(raton, ancho, alto, e),
+        apartadas,
+    )
+}
+
+/// **Las barras de un lector se apartan mientras se mueve la vista**
+/// (15-nov-2026, `pindesk_ui::barras_al_mover`, el `aLaVista` del movil):
+/// lo de cada vuelta del bucle. Pone al dia `barras` con la camara de
+/// `entrada` (el raton encima de la barra del pin tambien retiene), funde
+/// la barra del pin con el compositor y dice si estan apartadas: lo que va
+/// dentro de la vista (el riel, la pastilla, el boton de comentar) se quita
+/// de golpe con un solo repintado, sin fundidos que repinten el documento.
+pub fn apartar_al_mover(
+    barras: &mut pindesk_ui::barras_al_mover::BarrasAlMover,
+    pin: &mut crate::lector_pin::PinLector,
+    mut entrada: pindesk_ui::barras_al_mover::Entrada,
+) -> bool {
+    let ahora = ahora_ms();
+    entrada.retener |= pin.raton_en_la_barra();
+    barras.al_dia(ahora, entrada);
+    pin.poner_alfa_al_mover(barras.opacidad(ahora));
+    barras.apartadas(ahora)
+}
+
+/// Un emoticono sobre su redondel oscuro, centrado en `c`.
+pub fn redondel(p: &Pintor<'_>, emoji: &str, c: (f32, f32), radio: f32, alfa: f32) {
+    p.circulo(c, radio, con_alfa(oscuro(), alfa));
+    let tam = radio * 1.1;
+    let (w, h) = p.medir_texto(emoji, tam);
+    // `texto_color`: con `texto` el emoticono sale como silueta.
+    p.texto_color(emoji, c.0 - w / 2.0, c.1 - h / 2.0, tam, Color::BLANCO);
+}
+
+/// **El riel**: la isla (marcar y anotar) y los puntos de las marcas. La
+/// tira de emoticonos va aparte, encima de todo ([`pintar_tira_de_marcas`]).
+/// `emojis` son los de las marcas en el orden del riel. Con `enmarcando`, el
+/// marco pulsado (se estan poniendo los marcos numerados, `marcos_doc`).
+#[allow(clippy::too_many_arguments)] // lo que se ve del riel depende de todo esto
+pub fn pintar_riel_con(
+    p: &Pintor<'_>,
+    riel: &Riel,
+    emojis: &[&str],
+    encima: DestinoRiel,
+    poniendo: bool,
+    anotando: bool,
+    enmarcando: bool,
+) {
+    let e = riel.escala_por_cien as f32 / 100.0;
+    let isla = rf(riel.isla);
+    p.rellenar_redondeado(isla, 8.0 * e, con_alfa(cristal(), 0.92));
+    for (caja, icono, activo, que) in [
+        (
+            riel.poner_marca,
+            &material::BOOKMARK_ADD,
+            poniendo,
+            DestinoRiel::PonerMarca,
+        ),
+        (riel.hojita, &material::EDIT, anotando, DestinoRiel::Hojita),
+        // El marco para imprimir: igual en todos los visores.
+        (
+            riel.imprimir,
+            &material::CROP_FREE,
+            enmarcando,
+            DestinoRiel::Imprimir,
+        ),
+    ] {
+        let r = rf(caja);
+        if activo {
+            p.rellenar_redondeado(r, 6.0 * e, encendido());
+        } else if encima == que {
+            p.rellenar_redondeado(r, 6.0 * e, con_alfa(Color::BLANCO, 0.12));
+        }
+        let lado = 20.0 * e;
+        p.icono(
+            icono,
+            RectF {
+                x: r.x + (r.ancho - lado) / 2.0,
+                y: r.y + (r.alto - lado) / 2.0,
+                ancho: lado,
+                alto: lado,
+            },
+            if activo { Color::BLANCO } else { TEXTO },
+        );
+    }
+
+    // El globo del boton bajo el raton: su nombre y su tecla, a su
+    // izquierda (19-oct-2026, el usuario: «que me aparezca su atajo»).
+    if let Some((caja, clave)) = match encima {
+        DestinoRiel::PonerMarca => Some((riel.poner_marca, "riel-marcador")),
+        // Encendido dice como se sale: la barra de arriba ya no lleva la X.
+        DestinoRiel::Hojita => Some((
+            riel.hojita,
+            if anotando {
+                "riel-dejar-de-anotar"
+            } else {
+                "riel-anotar"
+            },
+        )),
+        DestinoRiel::Imprimir => Some((riel.imprimir, "riel-marcos")),
+        _ => None,
+    } {
+        globo_a_la_izquierda(
+            p,
+            rf(caja),
+            &crate::ventana_editor::exportar::textos().t(clave),
+            e,
+        );
+    }
+
+    // Los puntos: en reposo pequenos y medio transparentes para no tapar la
+    // lectura; con el raton encima crecen, y el de debajo se adelanta hacia
+    // dentro (lo que hace el movil bajo el dedo).
+    let con_raton = matches!(encima, DestinoRiel::Marca(_));
+    for (i, (emoji, c)) in emojis.iter().zip(&riel.puntos).enumerate() {
+        let elegido = encima == DestinoRiel::Marca(i);
+        let (diametro, alfa, x) = if elegido {
+            (PUNTO_ELEGIDO, 0.9, c.x as f32 - SALTO as f32 * e)
+        } else if con_raton {
+            (PUNTO_CERCA, 0.5, c.x as f32)
+        } else {
+            (PUNTO_REPOSO, 0.5, c.x as f32)
+        };
+        let radio = diametro as f32 * e / 2.0;
+        redondel(p, emoji, (x, c.y as f32), radio, alfa);
+        if elegido && i < 9 {
+            let tecla = format!("Ctrl+{}", i + 1);
+            let tam = 11.0 * e;
+            let (w, h) = p.medir_texto(&tecla, tam);
+            p.texto(
+                &tecla,
+                x - radio - w - 6.0 * e,
+                c.y as f32 - h / 2.0,
+                tam,
+                TEXTO,
+            );
+        }
+    }
+}
+
+/// **La tira de emoticonos de poner un marcador** y, debajo, la lista de los
+/// que hay (si su ojito no la escondio): la barra de los marcadores, que
+/// cada visor pinta **la ultima** para que nada se le ponga encima (Android
+/// e91d9387). Al final de la tira, fijo, el ojito de la lista (sin X: se
+/// cierra con el mismo boton del marcador del riel). `elige` es el aviso de
+/// debajo.
+pub fn pintar_tira_de_marcas(
+    p: &Pintor<'_>,
+    riel: &Riel,
+    emojis: &[&str],
+    encima: DestinoRiel,
+    elige: &str,
+) {
+    let e = riel.escala_por_cien as f32 / 100.0;
+    if let Some(tira) = &riel.tira {
+        let marco = rf(tira.marco);
+        p.rellenar_redondeado(marco, marco.alto / 2.0, con_alfa(oscuro(), 0.9));
+        for (i, celda) in tira.celdas.iter().enumerate() {
+            let r = rf(*celda);
+            if encima == DestinoRiel::Emoji(i) {
+                p.circulo(
+                    (r.x + r.ancho / 2.0, r.y + r.alto / 2.0),
+                    r.ancho / 2.0,
+                    con_alfa(Color::BLANCO, 0.18),
+                );
+            }
+            let tam = 22.0 * e;
+            let (w, h) = p.medir_texto(emoji_de_la_tira(i), tam);
+            p.texto_color(
+                emoji_de_la_tira(i),
+                r.x + (r.ancho - w) / 2.0,
+                r.y + (r.alto - h) / 2.0,
+                tam,
+                Color::BLANCO,
+            );
+        }
+        let ojo = rf(tira.ojo);
+        let se_ve = marcadores_a_la_vista();
+        let lado = 32.0 * e;
+        crate::marcos_doc::pintar_ojo(
+            p,
+            RectF {
+                x: ojo.x + (ojo.ancho - lado) / 2.0,
+                y: ojo.y + (ojo.alto - lado) / 2.0,
+                ancho: lado,
+                alto: lado,
+            },
+            se_ve,
+            e,
+        );
+        let abajo =
+            pintar_lista_de_marcas(p, tira, emojis, encima, e).unwrap_or(marco.y + marco.alto);
+        let aviso = if encima == DestinoRiel::OjoDeLaLista {
+            crate::ventana_editor::exportar::textos()
+                .t(pindesk_ui::listas_del_visor::Lista::Marcadores.rotulo(se_ve))
+        } else {
+            elige.to_string()
+        };
+        aviso_en(p, &aviso, marco.x + marco.ancho / 2.0, abajo + 8.0 * e, e);
+    }
+}
+
+/// Si la lista de los marcadores se ve: su ojito, el mismo en todos los
+/// visores y recordado en toda la app.
+pub fn marcadores_a_la_vista() -> bool {
+    pindesk_ui::listas_del_visor::se_ve(pindesk_ui::listas_del_visor::Lista::Marcadores)
+}
+
+/// **Al arrancar**: el ojito de las listas de los visores
+/// (`pindesk_ui::listas_del_visor`), con lo recordado en `estado.toml` y
+/// guardando ahi lo que cambie.
+pub fn iniciar_listas_del_visor(ubicacion: &pindesk_store::Ubicacion) {
+    fn guardar(ocultas: &[String]) {
+        let Some(u) = crate::oscuro::ubicacion() else {
+            return;
+        };
+        let mut estado = pindesk_store::estado::cargar(&u);
+        estado.listas_ocultas = ocultas.to_vec();
+        if let Err(e) = pindesk_store::estado::guardar(&u, &estado) {
+            tracing::warn!(?e, "no se pudo recordar el ojito de la lista");
+        }
+    }
+    pindesk_ui::listas_del_visor::iniciar(
+        pindesk_store::estado::cargar(ubicacion).listas_ocultas,
+        guardar,
+    );
+}
+
+/// **El ojito de la lista de los marcadores**: la ensena o la esconde en
+/// todos los visores.
+pub fn alternar_lista_de_marcadores() {
+    pindesk_ui::listas_del_visor::alternar(pindesk_ui::listas_del_visor::Lista::Marcadores);
+}
+
+/// **La lista de los marcadores que hay**, debajo de la tira de emoticonos
+/// (Android v0.200, `ElegirEmojiDeMarca`): cada fila con su emoticono y su
+/// nombre («Marcador 3»), que lleva a el, y su papelera, que lo quita de un
+/// clic. Igual en todos los visores y en el lienzo. Devuelve donde acaba
+/// (`None` sin lista).
+pub fn pintar_lista_de_marcas(
+    p: &Pintor<'_>,
+    tira: &pindesk_ui::riel_marcas::Tira,
+    emojis: &[&str],
+    encima: DestinoRiel,
+    e: f32,
+) -> Option<f32> {
+    let lista = rf(tira.lista?);
+    p.rellenar_redondeado(lista, 12.0 * e, con_alfa(oscuro(), 0.9));
+    let t = crate::ventana_editor::exportar::textos();
+    for (i, (fila, quitar)) in tira.filas.iter().enumerate() {
+        let (f, q) = (rf(*fila), rf(*quitar));
+        if encima == DestinoRiel::IrAMarca(i) || encima == DestinoRiel::QuitarMarca(i) {
+            p.rellenar_redondeado(f, 8.0 * e, con_alfa(Color::BLANCO, 0.1));
+        }
+        let emoji = emojis.get(i).copied().unwrap_or("🔖");
+        let tam = 17.0 * e;
+        let (_, h) = p.medir_texto(emoji, tam);
+        p.texto_color(
+            emoji,
+            f.x + 8.0 * e,
+            f.y + (f.alto - h) / 2.0,
+            tam,
+            Color::BLANCO,
+        );
+        let mut a = fluent_bundle::FluentArgs::new();
+        a.set("n", i + 1);
+        let nombre = t.t_args("riel-marcador-fila", &a);
+        let tam = 13.0 * e;
+        let (_, h) = p.medir_texto(&nombre, tam);
+        p.texto(
+            &nombre,
+            f.x + 36.0 * e,
+            f.y + (f.alto - h) / 2.0,
+            tam,
+            Color::BLANCO,
+        );
+        if encima == DestinoRiel::QuitarMarca(i) {
+            p.rellenar_redondeado(q, 8.0 * e, con_alfa(ROJO_PAPELERA, 0.85));
+        }
+        let lado = 18.0 * e;
+        p.icono(
+            &material::DELETE,
+            RectF {
+                x: q.x + (q.ancho - lado) / 2.0,
+                y: q.y + (q.alto - lado) / 2.0,
+                ancho: lado,
+                alto: lado,
+            },
+            Color::BLANCO,
+        );
+        if encima == DestinoRiel::QuitarMarca(i) {
+            globo_a_la_izquierda(p, q, &t.t("riel-marcador-quitar"), e);
+        }
+    }
+    Some(lista.y + lista.alto)
+}
+
+/// El rojo de la papelera bajo el raton.
+pub(crate) const ROJO_PAPELERA: Color = Color {
+    r: 0.84,
+    g: 0.23,
+    b: 0.25,
+    a: 1.0,
+};
+
+/// Una pastilla oscura con una linea de texto, centrada en `cx`.
+pub fn aviso_en(p: &Pintor<'_>, texto: &str, cx: f32, y: f32, e: f32) {
+    let tam = 13.0 * e;
+    let (w, h) = p.medir_texto(texto, tam);
+    let caja = RectF {
+        x: cx - w / 2.0 - 12.0 * e,
+        y,
+        ancho: w + 24.0 * e,
+        alto: h + 12.0 * e,
+    };
+    p.rellenar_redondeado(caja, caja.alto / 2.0, con_alfa(oscuro(), 0.9));
+    p.texto(
+        texto,
+        caja.x + 12.0 * e,
+        caja.y + 6.0 * e,
+        tam,
+        Color::BLANCO,
+    );
+}
+
+/// El aviso de abajo (guardado, no se pudo, la letra fijada...).
+pub fn aviso_abajo(p: &Pintor<'_>, texto: &str, ancho: f32, alto: f32, e: f32) {
+    aviso_en(p, texto, ancho / 2.0, alto - 110.0 * e, e);
+}
+
+/// Que numero de marca pide una tecla de cifra con la tira abierta: 1-9 y
+/// 0 para la decima, como en el lienzo.
+pub fn emoji_de_cifra(c: char) -> Option<usize> {
+    let d = c.to_digit(10)?;
+    Some(if d == 0 { 9 } else { d as usize - 1 }.min(EMOJIS.len() - 1))
+}
+
+/// Las muescas que trae un giro de la rueda (positivo = hacia arriba).
+pub fn muescas(delta: i32) -> f32 {
+    delta as f32 / MUESCA
+}
+
+/// Lo que se desplaza con un giro, en unidades del documento: tres
+/// renglones por muesca, hacia abajo con la rueda hacia abajo.
+pub fn desplazamiento_de_rueda(delta: i32, renglon: f32) -> f32 {
+    -muescas(delta) * RENGLONES_POR_MUESCA * renglon
+}
+
+/// La cruz de un arrastre: menos que esto es un clic, no un arrastre. Un
+/// raton nunca se queda quieto del todo al pulsar.
+pub const UMBRAL_DE_ARRASTRE: f32 = 4.0;
+
+// ---------------------------------------------------------------------------
+// La pagina que sube sola (Android v0.88/v0.92, `MandosDeLector.kt`)
+//
+// Las cuentas estan en `pindesk_docs::auto_desplazar`; aqui va lo que comparten
+// los dos lectores: el boton de la pastilla, la barra de abajo y la velocidad
+// que se recuerda en este equipo (`auto:ppm` de las preferencias del movil).
+
+/// `keyboard_double_arrow_down` de Material: el boton «Desplazar sola» de la
+/// pastilla del movil. Va aqui y no en `pindesk_render::icono::material`
+/// porque solo lo usan los lectores.
+pub const DOBLE_FLECHA_ABAJO: pindesk_render::icono::Icono = pindesk_render::icono::Icono {
+    vista: (0.0, 0.0, 24.0, 24.0),
+    trazos: &[pindesk_render::icono::TrazoIcono {
+        d: "M18 6.41 16.59 5 12 9.58 7.41 5 6 6.41l6 6zM18 13l-1.41-1.41L12 16.17l-4.59-4.58L6 13l6 6z",
+        relleno: pindesk_render::icono::Pintura::Actual,
+        trazo: pindesk_render::icono::Pintura::Nada,
+        grosor: 0.0,
+        extremo_redondo: false,
+        union_redonda: false,
+        opacidad: 1.0,
+        par_impar: false,
+        matriz: None,
+        mascara: None,
+    }],
+};
+
+/// Un boton de la barra de la pagina que sube sola.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum BotonAuto {
+    /// Mas despacio.
+    Menos,
+    /// Mas deprisa.
+    Mas,
+    /// Pausa o seguir.
+    Alternar,
+    /// Dejar de desplazar (la barra se va).
+    Cerrar,
+}
+
+/// **La velocidad recordada en este equipo**, en palabras por minuto. Es del
+/// aparato, no del documento: en el movil va en sus preferencias.
+pub fn ppm_guardadas(ubicacion: &pindesk_store::Ubicacion) -> u32 {
+    pindesk_docs::auto_desplazar::valida(
+        pindesk_store::estado::cargar(ubicacion)
+            .palabras_por_minuto
+            .unwrap_or(pindesk_docs::auto_desplazar::POR_DEFECTO),
+    )
+}
+
+/// Guarda la velocidad sin tocar lo demas que se recuerda.
+pub fn guardar_ppm(ubicacion: &pindesk_store::Ubicacion, ppm: u32) {
+    let mut estado = pindesk_store::estado::cargar(ubicacion);
+    estado.palabras_por_minuto = Some(ppm);
+    if let Err(e) = pindesk_store::estado::guardar(ubicacion, &estado) {
+        tracing::warn!(?e, "no se pudo guardar la velocidad de leer");
+    }
+}
+
+/// Los minutos desde las 00:00 de hoy, en la hora de este equipo.
+pub fn minutos_de_hoy() -> i64 {
+    (pindesk_shell::entorno::ahora_local_ms() / 60_000).rem_euclid(24 * 60)
+}
+
+/// **«Terminas en 12 min · a las 18:40»** (`rotuloDeLoQueQueda`), para
+/// `palabras` a `ppm` con `progreso` de 0 a 1.
+pub fn rotulo_de_lo_que_queda(
+    textos: &pindesk_store::Catalogo,
+    palabras: usize,
+    progreso: f32,
+    ppm: u32,
+    ahora_en_minutos: i64,
+) -> String {
+    use pindesk_docs::auto_desplazar as auto;
+    let minutos = auto::minutos_que_quedan(palabras, progreso, ppm);
+    if minutos <= 0.0 {
+        return textos.t("lector-auto-terminado");
+    }
+    let mut args = fluent_bundle::FluentArgs::new();
+    args.set(
+        "cuanto",
+        auto::rotulo_con(minutos, &textos.t("lector-auto-menos-de-un-minuto"), ""),
+    );
+    args.set("hora", auto::hora_de_terminar(ahora_en_minutos, minutos));
+    textos.t_args("lector-auto-quedan", &args)
+}
+
+/// La velocidad como se lee en la barra: «230 palabras/min».
+pub fn rotulo_de_ppm(textos: &pindesk_store::Catalogo, ppm: u32) -> String {
+    let mut args = fluent_bundle::FluentArgs::new();
+    args.set("ppm", ppm);
+    textos.t_args("lector-auto-ppm", &args)
+}
+
+/// **La barra de la pagina que sube sola** (`BarraDeAutoDesplazarDeLector`),
+/// abajo y de cristal como la de escuchar: mas despacio, la velocidad, mas
+/// deprisa, pausa y cerrar; debajo, `quedan` («Terminas en 12 min…»).
+pub fn pintar_barra_de_auto(
+    p: &Pintor<'_>,
+    ancho: f32,
+    alto: f32,
+    e: f32,
+    velocidad: &str,
+    en_marcha: bool,
+    quedan: &str,
+) -> Vec<(RectF, BotonAuto)> {
+    let mut botones = Vec::new();
+    let lado = 40.0 * e;
+    let tam = 14.0 * e;
+    let (w_vel, h_vel) = p.medir_texto(velocidad, tam);
+    let ancho_vel = w_vel + 16.0 * e;
+    let fila = 4.0 * lado + ancho_vel;
+    let tam_debajo = 11.0 * e;
+    let (w_debajo, h_debajo) = p.medir_texto(quedan, tam_debajo);
+    let total = fila.max(w_debajo + 24.0 * e) + 12.0 * e;
+    let caja = RectF {
+        x: (ancho - total) / 2.0,
+        y: alto - 24.0 * e - lado - h_debajo - 10.0 * e,
+        ancho: total,
+        alto: lado + h_debajo + 10.0 * e,
+    };
+    p.rellenar_redondeado(caja, 20.0 * e, con_alfa(cristal(), 0.95));
+    let mut x = caja.x + (total - fila) / 2.0;
+    let y = caja.y;
+    let centrado = |p: &Pintor<'_>, t: &str, r: RectF, tam: f32| {
+        let (w, h) = p.medir_texto(t, tam);
+        p.texto(
+            t,
+            r.x + (r.ancho - w) / 2.0,
+            r.y + (r.alto - h) / 2.0,
+            tam,
+            TEXTO,
+        );
+    };
+    let icono = |p: &Pintor<'_>, i: &pindesk_render::icono::Icono, r: RectF, l: f32| {
+        p.icono(
+            i,
+            RectF {
+                x: r.x + (r.ancho - l) / 2.0,
+                y: r.y + (r.alto - l) / 2.0,
+                ancho: l,
+                alto: l,
+            },
+            TEXTO,
+        );
+    };
+    let boton = |x: &mut f32, ancho: f32| {
+        let r = RectF {
+            x: *x,
+            y,
+            ancho,
+            alto: lado,
+        };
+        *x += ancho;
+        r
+    };
+    let r = boton(&mut x, lado);
+    centrado(p, "−", r, 18.0 * e);
+    botones.push((r, BotonAuto::Menos));
+    let r = boton(&mut x, ancho_vel);
+    p.texto(
+        velocidad,
+        r.x + (r.ancho - w_vel) / 2.0,
+        r.y + (r.alto - h_vel) / 2.0,
+        tam,
+        TEXTO,
+    );
+    let r = boton(&mut x, lado);
+    centrado(p, "+", r, 18.0 * e);
+    botones.push((r, BotonAuto::Mas));
+    let r = boton(&mut x, lado);
+    icono(
+        p,
+        if en_marcha {
+            &material::PAUSE
+        } else {
+            &material::PLAY_ARROW
+        },
+        r,
+        28.0 * e,
+    );
+    botones.push((r, BotonAuto::Alternar));
+    let r = boton(&mut x, lado);
+    icono(p, &material::CLOSE, r, 20.0 * e);
+    botones.push((r, BotonAuto::Cerrar));
+    p.texto(
+        quedan,
+        caja.x + (total - w_debajo) / 2.0,
+        caja.y + lado,
+        tam_debajo,
+        con_alfa(TEXTO, 0.7),
+    );
+    botones
+}
+
+/// **El globo de un boton**: su nombre y su atajo, en una pastilla oscura a
+/// la izquierda de `junto_a` (pixeles de la ventana), centrada a su altura.
+/// El mismo para todos los rieles de los visores.
+pub fn globo_a_la_izquierda(p: &Pintor<'_>, junto_a: RectF, texto: &str, e: f32) {
+    let tam = 12.0 * e;
+    let (w, h) = p.medir_texto(texto, tam);
+    let (px, py) = (8.0 * e, 5.0 * e);
+    let caja = RectF {
+        x: (junto_a.x - 8.0 * e - w - 2.0 * px).max(0.0),
+        y: junto_a.y + (junto_a.alto - h - 2.0 * py) / 2.0,
+        ancho: w + 2.0 * px,
+        alto: h + 2.0 * py,
+    };
+    p.rellenar_redondeado(
+        caja,
+        6.0 * e,
+        Color {
+            r: 0.106,
+            g: 0.106,
+            b: 0.122,
+            a: 0.96,
+        },
+    );
+    p.texto(texto, caja.x + px, caja.y + py, tam, Color::BLANCO);
+}
+
+/// **El globo de un boton de la pastilla de arriba** (21-nov-2026, el
+/// dueño: «los botones de las funciones principales deben aparecer
+/// claramente»): el de [`globo_a_la_izquierda`], pero debajo de `junto_a`
+/// y centrado con el, sin salirse de una ventana de `ancho`. Es el de la
+/// barra del pin, que a pantalla completa no esta.
+pub fn globo_debajo(p: &Pintor<'_>, junto_a: RectF, texto: &str, ancho: f32, e: f32) {
+    let tam = 12.0 * e;
+    let (w, h) = p.medir_texto(texto, tam);
+    let (px, py) = (8.0 * e, 5.0 * e);
+    let caja = caja_del_globo_debajo(junto_a, w + 2.0 * px, h + 2.0 * py, ancho, e);
+    p.rellenar_redondeado(
+        caja,
+        6.0 * e,
+        Color {
+            r: 0.106,
+            g: 0.106,
+            b: 0.122,
+            a: 0.96,
+        },
+    );
+    p.texto(texto, caja.x + px, caja.y + py, tam, Color::BLANCO);
+}
+
+/// Donde cae el globo de [`globo_debajo`]: a 6 px bajo el boton, centrado
+/// con el y dentro de la ventana (con 4 px de aire a cada lado).
+pub fn caja_del_globo_debajo(junto_a: RectF, w: f32, h: f32, ancho: f32, e: f32) -> RectF {
+    let aire = 4.0 * e;
+    let x = (junto_a.x + (junto_a.ancho - w) / 2.0)
+        .min(ancho - w - aire)
+        .max(aire);
+    RectF {
+        x,
+        y: junto_a.y + junto_a.alto + 6.0 * e,
+        ancho: w,
+        alto: h,
+    }
+}
+
+// ---------------------------------------------------------------------------
+// La barrita de marcar texto (los dos lectores, 1-nov-2026)
+
+/// El nombre de un boton de la barrita (para el aviso al pasar por encima):
+/// los de la barra del pin.
+fn nombre_de_marcar(
+    b: pindesk_ui::barra_marcar::BotonMarcar,
+    textos: &pindesk_store::Catalogo,
+) -> Option<String> {
+    use pindesk_motor2d::marcas_texto::Marca;
+    use pindesk_ui::barra_marcar::BotonMarcar;
+    let clave = match b {
+        BotonMarcar::Copiar => "pin-v2-marca-copiar",
+        BotonMarcar::Color(_) => return None,
+        BotonMarcar::Marcar(Marca::Resaltar) => "pin-v2-marca-resaltar",
+        BotonMarcar::Marcar(Marca::Ondulada) => "pin-v2-marca-ondulada",
+        BotonMarcar::Marcar(Marca::Subrayar) => "pin-v2-marca-subrayar",
+        BotonMarcar::Marcar(Marca::Tachar) => "pin-v2-marca-tachar",
+        BotonMarcar::Marcar(Marca::Tapar) => "pin-v2-marca-tapar",
+        BotonMarcar::Quitar => "pin-v2-marca-quitar",
+        BotonMarcar::LecturaVeloz => "lector-lectura-veloz-eleccion",
+    };
+    Some(textos.t(clave))
+}
+
+fn caja_de_marcar(c: pindesk_ui::barra_marcar::Caja) -> RectF {
+    RectF {
+        x: c.x,
+        y: c.y,
+        ancho: c.ancho,
+        alto: c.alto,
+    }
+}
+
+/// **La barrita de marcar texto** junto a `zona` (lo elegido que se ve, en
+/// pixeles de la ventana), en dos filas: arriba los cinco colores y copiar,
+/// abajo las cinco marcas y quitar, con los dibujitos de la barra del pin y
+/// el nombre del boton bajo el raton. Devuelve su caja y sus botones; la disposicion es
+/// `pindesk_ui::barra_marcar`. La usan el lector de PDF y Office
+/// (`lector_pdf::marcar`) y el de Word, libros y paginas (`visor::marcar`).
+/// Con `lectura_veloz`, el ⚡ de leer lo elegido detras de copiar.
+#[allow(clippy::too_many_arguments)]
+pub fn pintar_barrita_de_marcar(
+    p: &Pintor<'_>,
+    zona: [f32; 4],
+    ventana: (f32, f32),
+    e: f32,
+    color: u8,
+    raton: (f32, f32),
+    textos: &pindesk_store::Catalogo,
+    lectura_veloz: bool,
+) -> (RectF, Vec<(RectF, pindesk_ui::barra_marcar::BotonMarcar)>) {
+    use pindesk_ui::barra_marcar::{self, BotonMarcar};
+    let b = barra_marcar::disponer_con(zona, ventana, e, lectura_veloz);
+    let caja = caja_de_marcar(b.caja);
+    // La sombra y el cristal de las barras del lector.
+    p.rellenar_redondeado(
+        RectF {
+            y: caja.y + 2.0 * e,
+            ..caja
+        },
+        10.0 * e,
+        Color {
+            r: 0.0,
+            g: 0.0,
+            b: 0.0,
+            a: 0.30,
+        },
+    );
+    p.rellenar_redondeado(caja, 10.0 * e, con_alfa(cristal(), 0.97));
+    // La raya de copiar, arriba, y la que separa los colores de las marcas.
+    p.rellenar(caja_de_marcar(b.raya), con_alfa(RAYA, 0.9));
+    p.rellenar(caja_de_marcar(b.division), con_alfa(RAYA, 0.6));
+    let elegido = pindesk_pin::barra_marcas::color(color);
+    let encima = b.boton_en(raton);
+    let mut botones = Vec::with_capacity(b.botones.len());
+    for (c, boton) in &b.botones {
+        let r = caja_de_marcar(*c);
+        if encima == Some(*boton) && !matches!(boton, BotonMarcar::Color(_)) {
+            p.rellenar_redondeado(r, 7.0 * e, con_alfa(TEXTO, 0.12));
+        }
+        match *boton {
+            BotonMarcar::Copiar => {
+                let l = 19.0 * e;
+                p.icono(
+                    &material::CONTENT_COPY,
+                    RectF {
+                        x: r.x + (r.ancho - l) / 2.0,
+                        y: r.y + (r.alto - l) / 2.0,
+                        ancho: l,
+                        alto: l,
+                    },
+                    TEXTO,
+                );
+            }
+            BotonMarcar::Color(k) => {
+                let (cx, cy) = (r.x + r.ancho / 2.0, r.y + r.alto / 2.0);
+                if k == color {
+                    p.circulo((cx, cy), 8.5 * e, TEXTO);
+                    p.circulo((cx, cy), 7.0 * e, cristal());
+                }
+                p.circulo((cx, cy), 5.5 * e, pindesk_pin::barra_marcas::color(k));
+            }
+            BotonMarcar::Marcar(mk) => {
+                pindesk_pin::barra_marcas::pintar_icono(p, Some(mk), r, elegido, TEXTO, e)
+            }
+            BotonMarcar::LecturaVeloz => {
+                let l = 19.0 * e;
+                p.icono(
+                    &material::SPEED,
+                    RectF {
+                        x: r.x + (r.ancho - l) / 2.0,
+                        y: r.y + (r.alto - l) / 2.0,
+                        ancho: l,
+                        alto: l,
+                    },
+                    TEXTO,
+                );
+            }
+            BotonMarcar::Quitar => {
+                pindesk_pin::barra_marcas::pintar_icono(p, None, r, elegido, TEXTO, e)
+            }
+        }
+        botones.push((r, *boton));
+    }
+    // El nombre del boton bajo el raton, debajo de la barrita (o encima si
+    // abajo no cabe).
+    if let Some(nombre) = encima.and_then(|x| nombre_de_marcar(x, textos)) {
+        let tam = 13.0 * e;
+        let (w, h) = p.medir_texto(&nombre, tam);
+        let cx = b
+            .botones
+            .iter()
+            .find(|(_, x)| Some(*x) == encima)
+            .map_or(caja.x, |(c, _)| c.x + c.ancho / 2.0);
+        let alto = h + 10.0 * e;
+        let y = if caja.y + caja.alto + 6.0 * e + alto <= ventana.1 {
+            caja.y + caja.alto + 6.0 * e
+        } else {
+            caja.y - 6.0 * e - alto
+        };
+        let ancho = w + 16.0 * e;
+        let aviso = RectF {
+            x: (cx - ancho / 2.0).clamp(0.0, (ventana.0 - ancho).max(0.0)),
+            y,
+            ancho,
+            alto,
+        };
+        p.rellenar_redondeado(aviso, 6.0 * e, con_alfa(cristal(), 0.97));
+        p.texto(&nombre, aviso.x + 8.0 * e, aviso.y + 5.0 * e, tam, TEXTO);
+    }
+    (caja, botones)
+}
+
+#[cfg(test)]
+mod pruebas {
+    use super::*;
+
+    #[test]
+    fn una_muesca_de_rueda_baja_tres_renglones() {
+        assert_eq!(desplazamiento_de_rueda(-120, 20.0), 60.0);
+        assert_eq!(desplazamiento_de_rueda(120, 20.0), -60.0);
+        // Un panel tactil manda trocitos: se respetan, no se redondean a
+        // cero (si no, el desplazamiento fino no movería nada).
+        assert!((desplazamiento_de_rueda(-12, 20.0) - 6.0).abs() < 1e-4);
+    }
+
+    #[test]
+    fn al_tocar_la_burbuja_se_leen_word_libros_y_pdf_y_no_una_hoja_csv() {
+        assert!(se_lee_al_tocar("plano.pdf"));
+        assert!(se_lee_al_tocar("Tema 1.DOCX"));
+        assert!(se_lee_al_tocar("novela.epub"));
+        assert!(
+            !se_lee_al_tocar("gastos.csv"),
+            "la hoja de calculo es su programa"
+        );
+        assert!(!se_lee_al_tocar("notas.txt"));
+        assert!(!se_lee_al_tocar("foto.png"));
+        assert!(!se_lee_al_tocar("pdf"), "sin extension no es un PDF");
+        // «Abrir aqui» si se ofrece para todo lo que el lector sabe leer.
+        assert!(tiene_lector("notas.md"));
+        assert!(tiene_lector("gastos.csv"));
+        assert!(!tiene_lector("foto.png"));
+    }
+
+    #[test]
+    fn la_tira_acaba_en_el_verde_de_la_voz() {
+        assert_eq!(emoji_de_la_tira(0), EMOJIS[0]);
+        assert_eq!(
+            emoji_de_la_tira(VERDE_EN_LA_TIRA),
+            pindesk_docs::voz_alta::EMOJI_DE_VOZ
+        );
+        let r = riel(1600.0, 900.0, 100, 0, true);
+        assert_eq!(r.tira.expect("tira").celdas.len(), EMOJIS.len() + 1);
+        assert!(raton_abajo(850.0, 900.0, 1.0));
+        assert!(!raton_abajo(400.0, 900.0, 1.0));
+    }
+
+    #[test]
+    fn las_cifras_eligen_emoticono_y_el_cero_es_el_decimo() {
+        assert_eq!(emoji_de_cifra('1'), Some(0));
+        assert_eq!(emoji_de_cifra('9'), Some(8));
+        assert_eq!(emoji_de_cifra('0'), Some(9));
+        assert_eq!(emoji_de_cifra('x'), None);
+    }
+
+    /// El globo de la pastilla va debajo del boton, centrado con el, y no
+    /// se sale de la ventana por ningun lado (21-nov-2026).
+    #[test]
+    fn el_globo_de_la_pastilla_va_debajo_y_dentro() {
+        let boton = RectF {
+            x: 500.0,
+            y: 14.0,
+            ancho: 34.0,
+            alto: 30.0,
+        };
+        let c = caja_del_globo_debajo(boton, 100.0, 20.0, 1600.0, 1.0);
+        assert!(c.y >= boton.y + boton.alto);
+        assert!((c.x + c.ancho / 2.0 - (boton.x + boton.ancho / 2.0)).abs() < 1e-3);
+        // Caso limite: pegado a los bordes, se queda dentro.
+        let derecha = RectF { x: 1580.0, ..boton };
+        let c = caja_del_globo_debajo(derecha, 100.0, 20.0, 1600.0, 1.0);
+        assert!(c.x + c.ancho <= 1600.0);
+        let izquierda = RectF { x: 0.0, ..boton };
+        assert!(caja_del_globo_debajo(izquierda, 100.0, 20.0, 1600.0, 1.0).x >= 0.0);
+    }
+
+    #[test]
+    fn los_emoticonos_del_lector_son_los_de_los_marcadores_de_libros() {
+        // Tres listas que tienen que ser una: la del motor (lienzo y PDF), la
+        // de `pindesk_docs::lectura` (Word y libros) y la del movil.
+        assert_eq!(EMOJIS, pindesk_docs::lectura::EMOJIS);
+    }
+
+    #[test]
+    fn el_riel_de_los_lectores_va_a_la_derecha_con_su_tira_bajo_la_pastilla() {
+        let r = riel(1600.0, 900.0, 100, 3, true);
+        assert!(r.isla.x > 1400);
+        assert_eq!(r.puntos.len(), 3);
+        let tira = r.tira.expect("tira abierta");
+        assert!(
+            tira.marco.y >= 60,
+            "debajo de la pastilla: {:?}",
+            tira.marco
+        );
+        assert!(!riel(1600.0, 900.0, 100, 0, false).tira.is_some());
+    }
+
+    #[test]
+    fn solo_el_riel_del_lector_de_pdf_lleva_tomar_y_la_tira_no_se_mueve() {
+        let con = riel_con_tomar(1600.0, 900.0, 100, 3, true);
+        let sin = riel(1600.0, 900.0, 100, 3, true);
+        assert!(con.tomar.is_some() && sin.tomar.is_none());
+        assert_eq!(con.tira, sin.tira);
+    }
+
+    #[test]
+    fn un_excel_abierto_con_pindesk_va_al_visor_de_hojas_si_es_un_zip() {
+        let dir = std::env::temp_dir().join(format!("pixpin-lector-hoja-{}", std::process::id()));
+        let _ = std::fs::create_dir_all(&dir);
+        let libro = dir.join("Cuentas.xlsx");
+        std::fs::write(&libro, b"PK\x03\x04...").unwrap();
+        let viejo = dir.join("Antiguo.xlsx");
+        std::fs::write(&viejo, b"\xD0\xCF\x11\xE0...").unwrap();
+        assert!(se_lee_al_tocar_fichero(&libro));
+        assert!(se_lee_al_tocar_burbuja(&libro));
+        // Caso negativo: un .xls renombrado y un .xls siguen su camino de
+        // antes (su programa o un pin), y por el nombre solo tampoco.
+        assert!(!se_lee_al_tocar_fichero(&viejo));
+        assert!(!se_lee_al_tocar_fichero(&dir.join("hoja.xls")));
+        assert!(!se_lee_al_tocar("Cuentas.xlsx"));
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    #[test]
+    fn dentro_de_una_caja_incluye_los_bordes_y_nada_mas() {
+        let r = RectF {
+            x: 10.0,
+            y: 10.0,
+            ancho: 5.0,
+            alto: 5.0,
+        };
+        assert!(dentro(&r, 10.0, 15.0));
+        assert!(!dentro(&r, 9.9, 12.0));
+        assert!(!dentro(&r, 12.0, 15.1));
+    }
+}

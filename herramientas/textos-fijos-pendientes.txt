@@ -1,0 +1,1243 @@
+# Textos escritos en el codigo que aun no pasan por el catalogo (archivo, tabulador, texto).
+# Ver herramientas/textos_fijos.py; se rehace con `python3 herramientas/textos_fijos.py apuntar`.
+apps/pindesk/src/abrir_hoja.rs	Croquis {referencia}
+apps/pindesk/src/agente_global.rs	\n\n(Ahora: {h}, hora local del usuario.)
+apps/pindesk/src/agente_global.rs	\n\n(Te lo dijo hablando: si ves que se cortó a medias y falta lo importante, contesta solo «{}» y nada más.)
+apps/pindesk/src/agente_global.rs	el agente aún no está preparado
+apps/pindesk/src/agente_global.rs	volvio la voz del usuario
+apps/pindesk/src/agente_global.rs	{}\n\n(Delante tenía la ventana «{d}».)
+apps/pindesk/src/agente_global/app.rs	PinDesk no aceptó el pedido
+apps/pindesk/src/agente_global/app.rs	PinDesk no contestó (¿está cerrándose?)
+apps/pindesk/src/agente_global/app.rs	de la pantalla, a su resolución de verdad
+apps/pindesk/src/agente_global/app.rs	esa ventana ya no está abierta
+apps/pindesk/src/agente_global/app.rs	no hay ninguna sección de Ajustes «{}»
+apps/pindesk/src/agente_global/app.rs	no se pudo hacer el JPEG: {e:?}
+apps/pindesk/src/agente_global/app.rs	no se pudo mirar la ventana: {e}
+apps/pindesk/src/agente_global/app.rs	no se pudo pintar la hoja: {e}
+apps/pindesk/src/agente_global/app.rs	repintada del documento (página {})
+apps/pindesk/src/agente_global/app.rs	«{}» ya no está en este PC
+apps/pindesk/src/agente_global/nucleo.rs	 por favor
+apps/pindesk/src/agente_global/nucleo.rs	de acuerdo
+apps/pindesk/src/agente_global/nucleo.rs	do it
+apps/pindesk/src/agente_global/nucleo.rs	go ahead
+apps/pindesk/src/agente_global/nucleo.rs	mejor no
+apps/pindesk/src/agente_global/nucleo.rs	no gracias
+apps/pindesk/src/agente_global/nucleo.rs	no lo hagas
+apps/pindesk/src/agente_global/nucleo.rs	no no
+apps/pindesk/src/agente_global/nucleo.rs	no thanks
+apps/pindesk/src/agente_global/nucleo.rs	si hazlo
+apps/pindesk/src/agente_global/nucleo.rs	si por favor
+apps/pindesk/src/agente_global/nucleo.rs	si si
+apps/pindesk/src/agente_global/pista.rs	Canvas
+apps/pindesk/src/agente_global/pista.rs	Claude
+apps/pindesk/src/agente_global/pista.rs	cimentación
+apps/pindesk/src/agente_global/traducir.rs	Eres un traductor. Traduce al {idioma} el texto de la página que te paso, entero y fiel, con sus párrafos, listas y títulos (Markdown sencillo: **negrita**, listas con «- », títulos con «## »). Solo la traducción: sin comentarios ni notas. Deja tal cual los nombres propios, las cifras, las fórmulas y el código. El texto sale del OCR de la pantalla: junta los renglones partidos y quita lo que sea de la interfaz (menús, botones). Si el texto ya está en {idioma}, dilo en una frase corta.
+apps/pindesk/src/agente_global/traducir.rs	en esta pantalla no hay texto que traducir
+apps/pindesk/src/agente_global/traducir.rs	no salió ninguna traducción
+apps/pindesk/src/agente_global/traducir.rs	no se pudo mirar la ventana: {e}
+apps/pindesk/src/agente_global/ver.rs	\n\n(Delante tiene la ventana «{t}»: si dice «esto», «este plano» o «este documento», es esa; para anotarla, dibujar en su capa o buscar en ella, nombra el archivo por ese titulo.)
+apps/pindesk/src/agente_global/ver.rs	\n\n(El usuario tiene delante la ventana «{titulo}». Este modelo no ve imagenes: esto es lo que se lee en ella con el OCR, renglon a renglon:\n{})
+apps/pindesk/src/agente_global/ver.rs	\n\n(El usuario tiene delante la ventana «{titulo}»; no se pudo leer texto en ella y este modelo no ve imagenes.)
+apps/pindesk/src/agente_global/ver.rs	\n\n(Te paso una captura de la ventana «{titulo}» ({ancho}×{alto} px), la que el usuario tiene delante: contesta mirandola. Para señalar un texto, buscalo por su texto; para algo que se ve, marcar_en_imagen con los pixeles de la captura.)
+apps/pindesk/src/agente_global/ver.rs	agente: foto del monitor {}
+apps/pindesk/src/agente_global/ver.rs	aqui delante
+apps/pindesk/src/agente_global/ver.rs	en la pantalla
+apps/pindesk/src/agente_global/ver.rs	en pantalla
+apps/pindesk/src/agente_global/ver.rs	esa captura ya no está: vuelve a mirar con ver_pantalla
+apps/pindesk/src/agente_global/ver.rs	esta foto
+apps/pindesk/src/agente_global/ver.rs	esta hoja
+apps/pindesk/src/agente_global/ver.rs	esta imagen
+apps/pindesk/src/agente_global/ver.rs	esta lamina
+apps/pindesk/src/agente_global/ver.rs	esta pagina
+apps/pindesk/src/agente_global/ver.rs	esta tabla
+apps/pindesk/src/agente_global/ver.rs	esta ventana
+apps/pindesk/src/agente_global/ver.rs	este dibujo
+apps/pindesk/src/agente_global/ver.rs	este documento
+apps/pindesk/src/agente_global/ver.rs	este lienzo
+apps/pindesk/src/agente_global/ver.rs	este modelo
+apps/pindesk/src/agente_global/ver.rs	este pdf
+apps/pindesk/src/agente_global/ver.rs	este plano
+apps/pindesk/src/agente_global/ver.rs	la pantalla
+apps/pindesk/src/agente_global/ver.rs	lo que se ve
+apps/pindesk/src/agente_global/ver.rs	lo que tengo abierto
+apps/pindesk/src/agente_global/ver.rs	lo que tengo delante
+apps/pindesk/src/agente_global/ver.rs	lo que tengo en pantalla
+apps/pindesk/src/agente_global/ver.rs	lo que ves
+apps/pindesk/src/agente_global/ver.rs	look at the
+apps/pindesk/src/agente_global/ver.rs	look at this
+apps/pindesk/src/agente_global/ver.rs	mi pantalla
+apps/pindesk/src/agente_global/ver.rs	mira el
+apps/pindesk/src/agente_global/ver.rs	mira esta
+apps/pindesk/src/agente_global/ver.rs	mira este
+apps/pindesk/src/agente_global/ver.rs	mira esto
+apps/pindesk/src/agente_global/ver.rs	mira la
+apps/pindesk/src/agente_global/ver.rs	mira lo
+apps/pindesk/src/agente_global/ver.rs	no hay ninguna captura: mira antes con ver_pantalla
+apps/pindesk/src/agente_global/ver.rs	on my screen
+apps/pindesk/src/agente_global/ver.rs	on screen
+apps/pindesk/src/agente_global/ver.rs	que hay en la pantalla
+apps/pindesk/src/agente_global/ver.rs	que hay en pantalla
+apps/pindesk/src/agente_global/ver.rs	que se ve
+apps/pindesk/src/agente_global/ver.rs	que tengo abierto
+apps/pindesk/src/agente_global/ver.rs	que tengo delante
+apps/pindesk/src/agente_global/ver.rs	que tengo en pantalla
+apps/pindesk/src/agente_global/ver.rs	que ves
+apps/pindesk/src/agente_global/ver.rs	sin la captura
+apps/pindesk/src/agente_global/ver.rs	the screen
+apps/pindesk/src/agente_global/ver.rs	this document
+apps/pindesk/src/agente_global/ver.rs	this drawing
+apps/pindesk/src/agente_global/ver.rs	this model
+apps/pindesk/src/agente_global/ver.rs	this page
+apps/pindesk/src/agente_global/ver.rs	this pdf
+apps/pindesk/src/agente_global/ver.rs	this plan
+apps/pindesk/src/agente_global/ver.rs	this sheet
+apps/pindesk/src/agente_global/ver.rs	this window
+apps/pindesk/src/agente_global/ver.rs	what do you see
+apps/pindesk/src/agente_global/ver.rs	what's on my screen
+apps/pindesk/src/agente_global/ver.rs	whats on my screen
+apps/pindesk/src/al_frente.rs	No se pudo guardar en el chat
+apps/pindesk/src/aligerar.rs	cambio mientras se aligeraba
+apps/pindesk/src/aligerar.rs	el aligerado no se abre igual
+apps/pindesk/src/aligerar.rs	el compresor acabo con {otro:?}
+apps/pindesk/src/aligerar.rs	el temporal desaparecio
+apps/pindesk/src/aligerar.rs	el usuario lo paro
+apps/pindesk/src/aligerar.rs	no es un PDF
+apps/pindesk/src/aligerar.rs	no se lee: {e}
+apps/pindesk/src/aligerar.rs	no se pudo cambiar: {e}
+apps/pindesk/src/aligerar.rs	no se pudo lanzar: {e}
+apps/pindesk/src/aligerar.rs	no se supo como acabo el compresor
+apps/pindesk/src/aligerar.rs	sin salida del hijo
+apps/pindesk/src/aligerar.rs	sin sitio para el temporal: {e}
+apps/pindesk/src/anotador_al_chat.rs	el mensaje de la captura no tiene fichero
+apps/pindesk/src/anotador_al_chat.rs	la captura no entro en el chat
+apps/pindesk/src/anotador_al_chat.rs	sin guardado previo
+apps/pindesk/src/asistente.rs	\n\n(Ahora: {f}, hora local del usuario.)
+apps/pindesk/src/asistente/acciones.rs	PinDesk no conoce esta version del pedido
+apps/pindesk/src/asistente/acciones.rs	PinDesk no contesto
+apps/pindesk/src/asistente/acciones.rs	PinDesk no entendio el pedido
+apps/pindesk/src/asistente/acciones.rs	la imagen no tiene formas que calcar (esta en blanco o casi)
+apps/pindesk/src/asistente/acciones.rs	la imagen ya no esta
+apps/pindesk/src/asistente/acciones.rs	no hay ninguna imagen adjunta que calcar; pide al usuario que adjunte la foto
+apps/pindesk/src/asistente/acciones.rs	no puedo leer las listas de tareas desde aqui
+apps/pindesk/src/asistente/acciones.rs	no se pudo abrir la imagen: {e}
+apps/pindesk/src/asistente/acciones.rs	«{}» es un PDF, no una imagen: para pasar una pagina suya al lienzo usa hoja_a_lienzo (con su archivo y pagina)
+apps/pindesk/src/asistente/al_lienzo.rs	, en el sitio de la que estaba elegida (Ctrl+Z la devuelve)
+apps/pindesk/src/asistente/al_lienzo.rs	\nLo que tiene AHORA en el lienzo (de arriba abajo): {}. Si difiere de lo de serie es que ya se personalizó: parte de esto (no vuelvas a poner lo que se quitó y conserva lo que se añadió), cambiando solo lo pedido.
+apps/pindesk/src/asistente/al_lienzo.rs	de día
+apps/pindesk/src/asistente/al_lienzo.rs	el lienzo esta ocupado
+apps/pindesk/src/asistente/al_lienzo.rs	el lienzo no lo entiende: {e}
+apps/pindesk/src/asistente/al_lienzo.rs	en modo noche
+apps/pindesk/src/asistente/al_lienzo.rs	eso no es un trabajo de editar
+apps/pindesk/src/asistente/al_lienzo.rs	hecho: {n} elementos anadidos al lienzo
+apps/pindesk/src/asistente/al_lienzo.rs	la imagen del lienzo no esta cargada
+apps/pindesk/src/asistente/al_lienzo.rs	la imagen es demasiado grande para este equipo
+apps/pindesk/src/asistente/al_lienzo.rs	las figuras no tienen medida
+apps/pindesk/src/asistente/al_lienzo.rs	listo: «{que}» en {} hojas, una al lado de otra
+apps/pindesk/src/asistente/al_lienzo.rs	listo: «{que}» rehecha con las secciones pedidas ({})
+apps/pindesk/src/asistente/al_lienzo.rs	listo: «{que}» rehecha en una hoja ({})
+apps/pindesk/src/asistente/al_lienzo.rs	listo: «{que}» rehecha {} con el mismo diseño ({})
+apps/pindesk/src/asistente/al_lienzo.rs	lo copiado no es una imagen
+apps/pindesk/src/asistente/al_lienzo.rs	lo elegido no es una plantilla de serie (se reconocen por su titulo)
+apps/pindesk/src/asistente/al_lienzo.rs	no encuentro la plantilla en el lienzo: elígela o di su «nombre» (se personalizan: {})
+apps/pindesk/src/asistente/al_lienzo.rs	no hay nada elegido: elige en el lienzo la plantilla (o di cual quieres)
+apps/pindesk/src/asistente/al_lienzo.rs	no hay nada que dibujar
+apps/pindesk/src/asistente/al_lienzo.rs	no hay ninguna imagen adjunta en este chat
+apps/pindesk/src/asistente/al_lienzo.rs	no hay ninguna imagen copiada en el portapapeles
+apps/pindesk/src/asistente/al_lienzo.rs	no hay ninguna imagen en el lienzo
+apps/pindesk/src/asistente/al_lienzo.rs	no hay ninguna plantilla llamada «{n}»; se alargan: {}
+apps/pindesk/src/asistente/al_lienzo.rs	no se pudo leer la imagen
+apps/pindesk/src/asistente/al_lienzo.rs	vuelto a la version guardada
+apps/pindesk/src/asistente/al_lienzo.rs	ya estaba como la version guardada
+apps/pindesk/src/asistente/al_lienzo.rs	{texto}{}. Quedan elegidas: el usuario puede guardarlas con «Guardar en figuras» del panel lateral, o pedirtelo.
+apps/pindesk/src/asistente/al_lienzo.rs	«{}» no tiene secciones que cambiar; se personalizan: {}
+apps/pindesk/src/asistente/al_servidor.rs	Authorization
+apps/pindesk/src/asistente/al_servidor.rs	Bearer {}
+apps/pindesk/src/asistente/al_servidor.rs	Servidor
+apps/pindesk/src/asistente/anotar_inteligente.rs	\n\n{c} Si piden errores de calculo, marca EXACTAMENTE estos (anclados en la celda con el valor que esta mal, con su correccion) y ninguno mas de calculo.
+apps/pindesk/src/asistente/anotar_inteligente.rs	anotar con criterio necesita el modelo de la nube (Claude o DeepSeek en Ajustes → Asistente); con el local puedo resaltar o encerrar un texto concreto con anotar_documento
+apps/pindesk/src/asistente/anotar_inteligente.rs	el OCR de Windows no esta disponible (falta el idioma en Windows)
+apps/pindesk/src/asistente/anotar_inteligente.rs	el OCR fallo: {e}
+apps/pindesk/src/asistente/anotar_inteligente.rs	el dibujo de la foto no se entiende: {e}
+apps/pindesk/src/asistente/anotar_inteligente.rs	el documento no tiene paginas
+apps/pindesk/src/asistente/anotar_inteligente.rs	el libro no tiene una hoja «{n}»
+apps/pindesk/src/asistente/anotar_inteligente.rs	el modelo no contesto: {e}
+apps/pindesk/src/asistente/anotar_inteligente.rs	el usuario lo paro
+apps/pindesk/src/asistente/anotar_inteligente.rs	en esa pagina no se lee texto (ni con el OCR): no hay nada que anotar
+apps/pindesk/src/asistente/anotar_inteligente.rs	esa pagina no tiene texto que anotar
+apps/pindesk/src/asistente/anotar_inteligente.rs	ese archivo no se puede anotar (PDF, Word, PowerPoint, Excel, foto o plano)
+apps/pindesk/src/asistente/anotar_inteligente.rs	hecho: {} en «{}»{paginas}; ya esta abierto ahi, en la capa de anotaciones (viaja al movil; Ctrl+Z lo quita entero)
+apps/pindesk/src/asistente/anotar_inteligente.rs	no anote nada en «{}»: {m}
+apps/pindesk/src/asistente/anotar_inteligente.rs	no pude anclar ninguna anotacion en «{}» ({})
+apps/pindesk/src/asistente/anotar_inteligente.rs	no se pudo abrir el PDF: {e}
+apps/pindesk/src/asistente/anotar_inteligente.rs	no se pudo abrir el libro: {e:?}
+apps/pindesk/src/asistente/anotar_inteligente.rs	no se pudo abrir la imagen: {e}
+apps/pindesk/src/asistente/anotar_inteligente.rs	no se pudo abrir: {e:?}
+apps/pindesk/src/asistente/anotar_inteligente.rs	no se pudo guardar lo anotado en el plano: {e}
+apps/pindesk/src/asistente/anotar_inteligente.rs	no se pudo guardar lo anotado: {e}
+apps/pindesk/src/asistente/anotar_inteligente.rs	no se pudo reducir la imagen: {e:?}
+apps/pindesk/src/asistente/anotar_inteligente.rs	señala lo importante
+apps/pindesk/src/asistente/anotar_inteligente.rs	sin DirectWrite
+apps/pindesk/src/asistente/anotar_inteligente.rs	sin encaje del plano
+apps/pindesk/src/asistente/anotar_inteligente.rs	{texto}\n\n(La imagen adjunta es la hoja original. El texto de arriba sale del OCR y puede traer letras mal leidas (simbolos, grados, subindices): entiende la hoja por la imagen, pero cita el texto TAL COMO lo leyo el OCR para anclar.)
+apps/pindesk/src/asistente/artefactos.rs	Archivos del chat (del mas nuevo al mas viejo):
+apps/pindesk/src/asistente/artefactos.rs	No hay archivos de texto en este chat.
+apps/pindesk/src/asistente/artefactos.rs	No se pudo abrir Python: falta el runtime de WebView2 en este equipo
+apps/pindesk/src/asistente/artefactos.rs	No se pudo abrir Python: {e}
+apps/pindesk/src/asistente/artefactos.rs	aqui no hay un chat donde dejar el archivo; pidelo desde un chat
+apps/pindesk/src/asistente/artefactos.rs	los archivos pasan de 40 MB: pasa menos
+apps/pindesk/src/asistente/artefactos.rs	no encuentro «{n}» en el chat. {}
+apps/pindesk/src/asistente/artefactos.rs	no hay fotos en este chat
+apps/pindesk/src/asistente/artefactos.rs	no hay ningun archivo «{nombre}» en este chat. {}
+apps/pindesk/src/asistente/artefactos.rs	no salio el PDF: {e}
+apps/pindesk/src/asistente/artefactos.rs	no se pudo apuntar «{nombre}» en el chat: {e}
+apps/pindesk/src/asistente/artefactos.rs	no se pudo dejar «{nombre}» en el chat: {e}
+apps/pindesk/src/asistente/artefactos.rs	no se pudo escribir «{nombre}»: {e}
+apps/pindesk/src/asistente/artefactos.rs	no se pudo escribir «{}»: {e}
+apps/pindesk/src/asistente/artefactos.rs	no se pudo leer el chat: {e}
+apps/pindesk/src/asistente/artefactos.rs	no se pudo leer «{nombre}»: {e}
+apps/pindesk/src/asistente/artefactos.rs	«{nombre}» es demasiado grande para leerlo entero
+apps/pindesk/src/asistente/artefactos.rs	«{nombre}» no es texto UTF-8
+apps/pindesk/src/asistente/artefactos.rs	«{}» es un PDF: para leerlo usa ocr
+apps/pindesk/src/asistente/artefactos.rs	«{}» no es un archivo de texto
+apps/pindesk/src/asistente/artefactos.rs	«{}» no esta dentro de PinDesk: no se puede cambiar
+apps/pindesk/src/asistente/chat.rs	Hoja {}
+apps/pindesk/src/asistente/chat.rs	Lienzo {}
+apps/pindesk/src/asistente/chat.rs	Te mando esta imagen. Descríbela en una o dos frases y pregúntame qué quiero hacer con ella.
+apps/pindesk/src/asistente/chat.rs	[El usuario acaba de adjuntar en este mensaje: {}. Si habla de «el plano», «el archivo» o «el documento» sin nombrarlo, es este (pasalo por su nombre en `archivo` a preguntar_al_plano, mirar_zona o al leerlo), no uno que hayas creado tu antes.]
+apps/pindesk/src/asistente/chat.rs	abre el dibujo
+apps/pindesk/src/asistente/chat.rs	abre el lienzo
+apps/pindesk/src/asistente/chat.rs	abrelo al terminar
+apps/pindesk/src/asistente/chat.rs	abrir el lienzo
+apps/pindesk/src/asistente/chat.rs	el lienzo «{}»
+apps/pindesk/src/asistente/chat.rs	hoja de calculo
+apps/pindesk/src/asistente/chat.rs	modelo Revit/IFC
+apps/pindesk/src/asistente/chat.rs	modelo estructural (SAP2000/ETABS/SAFE/CSiBridge/STAAD/Robot/CYPECAD/Tekla)
+apps/pindesk/src/asistente/chat.rs	plano DWG/DXF
+apps/pindesk/src/asistente/chat.rs	⌛ sin respuesta: no se hizo nada
+apps/pindesk/src/asistente/chat.rs	⌛ sin respuesta: sigo con «{}»
+apps/pindesk/src/asistente/chat.rs	⚙️ trabajando…
+apps/pindesk/src/asistente/chat.rs	✅ Sí
+apps/pindesk/src/asistente/chat.rs	✋ elige una opción o escribe la tuya…
+apps/pindesk/src/asistente/chat.rs	✋ esperando tu respuesta…
+apps/pindesk/src/asistente/chat.rs	✏️ dibujando en el lienzo…
+apps/pindesk/src/asistente/chat.rs	👀 mirando el lienzo…
+apps/pindesk/src/asistente/chat.rs	📄 pasando la hoja al lienzo…
+apps/pindesk/src/asistente/chat.rs	📄 pasando la hoja al lienzo… {cuenta} zonas
+apps/pindesk/src/asistente/chat.rs	📊 haciendo la gráfica…
+apps/pindesk/src/asistente/chat.rs	📖 mirando la ayuda…
+apps/pindesk/src/asistente/chat.rs	🔁 corrigiendo…
+apps/pindesk/src/asistente/chat.rs	🔎 leyendo el documento…
+apps/pindesk/src/asistente/chat.rs	🔎 repasando el pedido…
+apps/pindesk/src/asistente/chat.rs	🖼️ calcando la imagen…
+apps/pindesk/src/asistente/chat.rs	🗂️ buscando en la conversación…
+apps/pindesk/src/asistente/chat.rs	🧐 el jefe revisa el resultado…
+apps/pindesk/src/asistente/chat.rs	🧐 el jefe revisa la tarea…
+apps/pindesk/src/asistente/chat.rs	🧭 el jefe está planeando…
+apps/pindesk/src/asistente/chat.rs	🧹 Conversación nueva: lo de arriba ya no se le manda al asistente.
+apps/pindesk/src/asistente/clase.rs	Clase {}
+apps/pindesk/src/asistente/clase.rs	De «{}» ({}): {texto}{}
+apps/pindesk/src/asistente/clase.rs	\n(Minutos citados: {}. El usuario los abre en «Estudiar la clase».)
+apps/pindesk/src/asistente/clase.rs	el servidor contesto vacio
+apps/pindesk/src/asistente/clase.rs	el servidor fallo ({c})
+apps/pindesk/src/asistente/clase.rs	en este chat no hay ninguna clase ni reunion grabada y pasada a texto
+apps/pindesk/src/asistente/clase.rs	entra con tu cuenta de PinDesk para hacer la memoria (Ajustes → Cuenta)
+apps/pindesk/src/asistente/clase.rs	esa grabacion ya no esta en el chat
+apps/pindesk/src/asistente/clase.rs	la grabacion aun no se paso a texto
+apps/pindesk/src/asistente/clase.rs	la memoria de las clases no esta disponible para esta cuenta
+apps/pindesk/src/asistente/clase.rs	no encuentro la grabacion «{c}»; hay: {}
+apps/pindesk/src/asistente/clase.rs	no hay sesion de PinDesk en este equipo (Ajustes → Cuenta)
+apps/pindesk/src/asistente/clase.rs	no salieron los apuntes en PDF: {e}
+apps/pindesk/src/asistente/clase.rs	no se pudo dejar los apuntes en el chat: {e}
+apps/pindesk/src/asistente/clase.rs	no se pudo empezar
+apps/pindesk/src/asistente/clase.rs	primero hay que crear la memoria de la clase
+apps/pindesk/src/asistente/clase.rs	se acabo el cupo de hoy de la memoria de las clases
+apps/pindesk/src/asistente/clase.rs	sin conexion con el servidor de PinDesk
+apps/pindesk/src/asistente/conexiones.rs	PinDesk no acepto el archivo en el chat
+apps/pindesk/src/asistente/conexiones.rs	direccion de permiso no segura
+apps/pindesk/src/asistente/conexiones.rs	esta semana
+apps/pindesk/src/asistente/conexiones.rs	la semana que viene
+apps/pindesk/src/asistente/conexiones.rs	mañana
+apps/pindesk/src/asistente/conexiones.rs	no se encuentra LOCALAPPDATA
+apps/pindesk/src/asistente/conexiones.rs	no se pudo abrir el navegador: {}
+apps/pindesk/src/asistente/conexiones.rs	no se pudo empezar a conectar
+apps/pindesk/src/asistente/conexiones.rs	pasado manana
+apps/pindesk/src/asistente/conexiones.rs	pasado mañana
+apps/pindesk/src/asistente/conexiones.rs	proxima semana
+apps/pindesk/src/asistente/conexiones.rs	semana que viene
+apps/pindesk/src/asistente/documentos.rs	Chat de {pnombre}
+apps/pindesk/src/asistente/documentos.rs	Desde este chat compartido solo se busca en este chat.
+apps/pindesk/src/asistente/documentos.rs	El asistente está usando un modelo de la nube. Para contestar sobre tus documentos le mandaría trozos de ellos (lo que encuentre en tus PDF, notas y chats) por internet.\n\n¿Lo permites? Lo que elijas se recuerda y se cambia en Ajustes › Asistente.
+apps/pindesk/src/asistente/documentos.rs	Mensajes guardados
+apps/pindesk/src/asistente/documentos.rs	No hay ningun proyecto llamado «{nombre}»; se busco en todos.
+apps/pindesk/src/asistente/documentos.rs	Nota «{titulo}»
+apps/pindesk/src/asistente/documentos.rs	PinDesk no sabe leer «{nombre}»
+apps/pindesk/src/asistente/documentos.rs	el Excel no se deja leer: {e}
+apps/pindesk/src/asistente/documentos.rs	el PDF no se deja leer: {e:?}
+apps/pindesk/src/asistente/documentos.rs	el PowerPoint no se deja leer: {e}
+apps/pindesk/src/asistente/documentos.rs	el Word no se deja leer: {e}
+apps/pindesk/src/asistente/documentos.rs	el fichero ya no esta
+apps/pindesk/src/asistente/documentos.rs	el indice de documentos no esta listo
+apps/pindesk/src/asistente/documentos.rs	el lector se rompio leyendolo
+apps/pindesk/src/asistente/documentos.rs	el usuario no permite mandar sus documentos a la nube; dile que puede permitirlo en Ajustes › Asistente o usar el modelo local, que busca sin salir del PC
+apps/pindesk/src/asistente/documentos.rs	hoja «{}»
+apps/pindesk/src/asistente/documentos.rs	no es un PowerPoint
+apps/pindesk/src/asistente/documentos.rs	no se pudo leer el chat: {e}
+apps/pindesk/src/asistente/documentos.rs	no se pudo leer: {e}
+apps/pindesk/src/asistente/documentos.rs	nota de voz
+apps/pindesk/src/asistente/documentos.rs	sí
+apps/pindesk/src/asistente/documentos_acciones.rs	 (aparece {} veces en todo el documento; se marco lo de esta pagina o, al encerrar, lo primero)
+apps/pindesk/src/asistente/documentos_acciones.rs	 (todo de un chat: ya esta abierto)
+apps/pindesk/src/asistente/documentos_acciones.rs	 Es largo: va cortado; dilo.
+apps/pindesk/src/asistente/documentos_acciones.rs	 Puede seguir en las páginas siguientes.
+apps/pindesk/src/asistente/documentos_acciones.rs	, con cabecera
+apps/pindesk/src/asistente/documentos_acciones.rs	, con los colores de fondo
+apps/pindesk/src/asistente/documentos_acciones.rs	, con su letra, anchos y altos
+apps/pindesk/src/asistente/documentos_acciones.rs	, y {fuera} renglon(es) de texto de alrededor
+apps/pindesk/src/asistente/documentos_acciones.rs	, {corregidas} lectura(s) del OCR corregidas mirando la foto
+apps/pindesk/src/asistente/documentos_acciones.rs	, {} celdas combinadas (aproximadas)
+apps/pindesk/src/asistente/documentos_acciones.rs	; abierto en el primero
+apps/pindesk/src/asistente/documentos_acciones.rs	; para marcar o explicar algo en un Excel o una foto usa anotar_inteligente, y para leer un Excel leer_excel
+apps/pindesk/src/asistente/documentos_acciones.rs	; un Excel ya es una tabla (leer_excel), y un Word o PowerPoint se lee con leer_documento
+apps/pindesk/src/asistente/documentos_acciones.rs	Esta es la foto de una tabla y, en JSON, lo que leyo el OCR. Corrige SOLO las letras mal leidas mirando la foto (tildes, eñe, grados, simbolos, mayusculas, 0 por O): no cambies, anadas, quites ni muevas celdas ni palabras. Las palabras que en la foto estan en NEGRITA van entre **...** (solo esas: un tramo o la celda entera). Si una celda de la foto tiene texto y en el JSON esta vacia, escribelo. Contesta solo el JSON con la misma forma.\n{leido}
+apps/pindesk/src/asistente/documentos_acciones.rs	Explícalo con palabras sencillas, solo esto.
+apps/pindesk/src/asistente/documentos_acciones.rs	Léeselo tal cual (en voz alta, sin los «#»).
+apps/pindesk/src/asistente/documentos_acciones.rs	Mensajes guardados
+apps/pindesk/src/asistente/documentos_acciones.rs	PinDesk no acepto el pedido
+apps/pindesk/src/asistente/documentos_acciones.rs	Resúmelo en pocas frases, solo esto.
+apps/pindesk/src/asistente/documentos_acciones.rs	Tradúcelo entero{}, sin resumir ni comentar, con sus títulos.
+apps/pindesk/src/asistente/documentos_acciones.rs	Trozo de «{}»: {} ({paginas}; {origen}).{sigue} {} Dile qué tomaste en una frase.\n\n{texto}
+apps/pindesk/src/asistente/documentos_acciones.rs	Work Sans
+apps/pindesk/src/asistente/documentos_acciones.rs	[archivo 01] {nombre}.xlsx
+apps/pindesk/src/asistente/documentos_acciones.rs	abierto «{}» (del chat {})
+apps/pindesk/src/asistente/documentos_acciones.rs	capa de texto del PDF
+apps/pindesk/src/asistente/documentos_acciones.rs	di qué trozo: seccion, o pagina con posicion o parrafo, o bloques
+apps/pindesk/src/asistente/documentos_acciones.rs	di sobre que texto del documento va («texto») o una «zona»
+apps/pindesk/src/asistente/documentos_acciones.rs	el OCR de Windows no esta disponible (falta el idioma)
+apps/pindesk/src/asistente/documentos_acciones.rs	el OCR fallo: {e:?}
+apps/pindesk/src/asistente/documentos_acciones.rs	el PDF tiene {} paginas
+apps/pindesk/src/asistente/documentos_acciones.rs	el documento no tiene paginas
+apps/pindesk/src/asistente/documentos_acciones.rs	el usuario lo paro
+apps/pindesk/src/asistente/documentos_acciones.rs	en este chat no hay {que}; pregunta al usuario cual (por su nombre)
+apps/pindesk/src/asistente/documentos_acciones.rs	en la pagina {} no se ve una tabla (salieron {} filas y {} columnas)
+apps/pindesk/src/asistente/documentos_acciones.rs	en «{nombre}»: {}
+apps/pindesk/src/asistente/documentos_acciones.rs	esta herramienta necesita {que} y en este chat solo hay {}{consejo}
+apps/pindesk/src/asistente/documentos_acciones.rs	exportar a {formato} no dejo ningun fichero
+apps/pindesk/src/asistente/documentos_acciones.rs	falta «descripcion»
+apps/pindesk/src/asistente/documentos_acciones.rs	falta «formato»
+apps/pindesk/src/asistente/documentos_acciones.rs	falta «texto»
+apps/pindesk/src/asistente/documentos_acciones.rs	falta «texto»: qué hay que encontrar
+apps/pindesk/src/asistente/documentos_acciones.rs	falta «tipo»
+apps/pindesk/src/asistente/documentos_acciones.rs	hecho: la tabla de «{}» ya esta en el lienzo, a la vista y como en la foto ({filas} filas x {columnas} columnas{}{}{}{}). No la dibujes otra vez ni la muevas
+apps/pindesk/src/asistente/documentos_acciones.rs	hecho: quitadas {} figuras que puso el asistente en «{}»; lo del usuario sigue igual
+apps/pindesk/src/asistente/documentos_acciones.rs	hecho: {} en «{}»{}: marcado en {} sitio(s){} ({} figuras); ya esta abierto ahi y viaja al movil al sincronizar
+apps/pindesk/src/asistente/documentos_acciones.rs	hecho: {} «{}» de «{}», {} filas x {} columnas{}{}. Primeras filas: {}
+apps/pindesk/src/asistente/documentos_acciones.rs	hecho: «{}» exportado a {formato} ({}), ya esta en el chat
+apps/pindesk/src/asistente/documentos_acciones.rs	la herramienta «{otra}» no es de documentos
+apps/pindesk/src/asistente/documentos_acciones.rs	la página {p} no tiene el párrafo {n}
+apps/pindesk/src/asistente/documentos_acciones.rs	la página {p} no tiene texto
+apps/pindesk/src/asistente/documentos_acciones.rs	leído con el OCR del PC
+apps/pindesk/src/asistente/documentos_acciones.rs	nada: no hay nada asi en los chats
+apps/pindesk/src/asistente/documentos_acciones.rs	nada: no hay ningun chat «{c}» o no tiene nada asi
+apps/pindesk/src/asistente/documentos_acciones.rs	ningun archivo
+apps/pindesk/src/asistente/documentos_acciones.rs	no abras nada todavia; contesta al usuario EXACTAMENTE esto: «Hay {} que encajan: {}. ¿Cual?» y, cuando elija, vuelve a llamar con su nombre exacto
+apps/pindesk/src/asistente/documentos_acciones.rs	no encuentro la sección «{q}» en «{}». Sus títulos: {}. Pregúntale cuál, o acota por página y posición.
+apps/pindesk/src/asistente/documentos_acciones.rs	no entiendo las fechas «{f}»: di por ejemplo «hoy», «la semana pasada», «los últimos 7 días» o «en octubre»
+apps/pindesk/src/asistente/documentos_acciones.rs	no hay bloques «{ids}»: pide texto_con_estructura
+apps/pindesk/src/asistente/documentos_acciones.rs	no hay ningun archivo en los chats que se llame o trate de «{descripcion}»; pregunta al usuario el nombre
+apps/pindesk/src/asistente/documentos_acciones.rs	no salio ninguna celda que dibujar
+apps/pindesk/src/asistente/documentos_acciones.rs	no salio ninguna figura (¿una nota sin texto?)
+apps/pindesk/src/asistente/documentos_acciones.rs	no se pudo abrir el PDF: {e}
+apps/pindesk/src/asistente/documentos_acciones.rs	no se pudo abrir la imagen: {e}
+apps/pindesk/src/asistente/documentos_acciones.rs	no se pudo abrir: {e:?}
+apps/pindesk/src/asistente/documentos_acciones.rs	no se pudo exportar a {formato}: {e}
+apps/pindesk/src/asistente/documentos_acciones.rs	no se pudo guardar la capa del plano: {e}
+apps/pindesk/src/asistente/documentos_acciones.rs	no se pudo guardar la hoja {}: {e}
+apps/pindesk/src/asistente/documentos_acciones.rs	no se pudo guardar lo anotado en el plano: {e}
+apps/pindesk/src/asistente/documentos_acciones.rs	no se pudo guardar lo anotado: {e}
+apps/pindesk/src/asistente/documentos_acciones.rs	no se pudo medir la tabla en la imagen
+apps/pindesk/src/asistente/documentos_acciones.rs	no se pudo preparar: {e}
+apps/pindesk/src/asistente/documentos_acciones.rs	no sé localizar «{que}»
+apps/pindesk/src/asistente/documentos_acciones.rs	pagina {}: «…{}…»
+apps/pindesk/src/asistente/documentos_acciones.rs	parado por el usuario
+apps/pindesk/src/asistente/documentos_acciones.rs	propuesta lista para «{}»: {n} cambio(s) ({lista}). El usuario la acepta o la rechaza en la pildora; aceptada, entra como «{}» en el mismo chat y el original no se toca. No digas que ya esta cambiado.
+apps/pindesk/src/asistente/documentos_acciones.rs	sin DirectWrite
+apps/pindesk/src/asistente/documentos_acciones.rs	tabla del chat
+apps/pindesk/src/asistente/documentos_acciones.rs	un PDF, Word, PowerPoint o plano
+apps/pindesk/src/asistente/documentos_acciones.rs	un PDF, Word, PowerPoint, Excel, foto o plano
+apps/pindesk/src/asistente/documentos_acciones.rs	una foto o un PDF
+apps/pindesk/src/asistente/documentos_acciones.rs	{fichas} «{}» en {formato}
+apps/pindesk/src/asistente/documentos_acciones.rs	«{consulta}» no aparece en el plano «{nombre}» ({} textos mirados)
+apps/pindesk/src/asistente/documentos_acciones.rs	«{consulta}» no aparece en «{nombre}»
+apps/pindesk/src/asistente/documentos_acciones.rs	«{que}» (chat «{chat}», {f})
+apps/pindesk/src/asistente/documentos_acciones.rs	«{t}» no aparece en el plano «{}»
+apps/pindesk/src/asistente/documentos_acciones.rs	«{t}» no aparece en «{}»
+apps/pindesk/src/asistente/documentos_acciones.rs	«{}» (pág. {})
+apps/pindesk/src/asistente/documentos_acciones.rs	«{}» ({origen}), páginas {desde} a {hasta}.\n{}
+apps/pindesk/src/asistente/documentos_acciones.rs	«{}» en ({:.1}, {:.1})
+apps/pindesk/src/asistente/documentos_acciones.rs	«{}» no es un PDF: léelo entero con leer_documento
+apps/pindesk/src/asistente/documentos_acciones.rs	«{}» no es un PDF: para marcar un texto suyo usa anotar_documento con ese texto
+apps/pindesk/src/asistente/documentos_acciones.rs	«{}» no tiene texto que leer en esas páginas
+apps/pindesk/src/asistente/ejecutor.rs	 (trabajas en este)
+apps/pindesk/src/asistente/ejecutor.rs	 Es la hoja {} de «{}» con lo anotado encima; sus coordenadas van en unidades de la hoja (ancho {}, alto {}): en anotar_documento, una «zona» va en fracciones 0-1 (x/{}, y/{}).
+apps/pindesk/src/asistente/ejecutor.rs	Ahora trabajas en el lienzo «{}»: lo que dibujes, edites o mires con ver_lienzo va a el.\n{resumen}
+apps/pindesk/src/asistente/ejecutor.rs	Carpeta creada. 
+apps/pindesk/src/asistente/ejecutor.rs	Creada la pagina «{}» en la carpeta «{}» ({}). Lo que dibujes, edites o mires con ver_lienzo ahora va a ella.
+apps/pindesk/src/asistente/ejecutor.rs	Creado el lienzo «{}» en este chat (vacio). Lo que dibujes, edites o mires con ver_lienzo ahora va a el.
+apps/pindesk/src/asistente/ejecutor.rs	Este chat no tiene ningun lienzo todavia (crear_lienzo crea uno).
+apps/pindesk/src/asistente/ejecutor.rs	Lienzo destino: vacio.
+apps/pindesk/src/asistente/ejecutor.rs	Lienzos de este chat:\n{}
+apps/pindesk/src/asistente/ejecutor.rs	Página
+apps/pindesk/src/asistente/ejecutor.rs	Quitada la version anterior. 
+apps/pindesk/src/asistente/ejecutor.rs	\nGuardada tambien en «Mias» como «{nombre}».
+apps/pindesk/src/asistente/ejecutor.rs	\nNo se pudo guardar en «Mias»: no se pudo escribir la biblioteca de figuras.
+apps/pindesk/src/asistente/ejecutor.rs	\nNo se pudo guardar en «Mias»: {e}
+apps/pindesk/src/asistente/ejecutor.rs	\n[...texto recortado: el usuario tiene el texto entero en el chat]
+apps/pindesk/src/asistente/ejecutor.rs	con la plantilla de la ultima pagina, vacia
+apps/pindesk/src/asistente/ejecutor.rs	el OCR se detuvo de golpe
+apps/pindesk/src/asistente/ejecutor.rs	el lienzo no devolvio nada que ver
+apps/pindesk/src/asistente/ejecutor.rs	el lienzo no pudo leer las figuras
+apps/pindesk/src/asistente/ejecutor.rs	el usuario lo paro
+apps/pindesk/src/asistente/ejecutor.rs	en blanco: la ultima pagina no tenia plantilla
+apps/pindesk/src/asistente/ejecutor.rs	esa version no se guardo
+apps/pindesk/src/asistente/ejecutor.rs	falta el nombre de la carpeta
+apps/pindesk/src/asistente/ejecutor.rs	falta el nombre del lienzo
+apps/pindesk/src/asistente/ejecutor.rs	guardada la figura «{nombre}» ({} piezas, {de_donde}); esta en el menu de figuras del lienzo
+apps/pindesk/src/asistente/ejecutor.rs	imagen del lienzo
+apps/pindesk/src/asistente/ejecutor.rs	la ventana del chat no contesto
+apps/pindesk/src/asistente/ejecutor.rs	la ventana del chat no contesto a tiempo
+apps/pindesk/src/asistente/ejecutor.rs	lo elegido en el lienzo
+apps/pindesk/src/asistente/ejecutor.rs	lo ultimo que dibuje
+apps/pindesk/src/asistente/ejecutor.rs	los lienzos del chat solo se manejan con el asistente de la nube
+apps/pindesk/src/asistente/ejecutor.rs	no has anotado ningun documento todavia
+apps/pindesk/src/asistente/ejecutor.rs	no hay lienzo destino: di que lienzo (lienzos_del_chat los lista)
+apps/pindesk/src/asistente/ejecutor.rs	no hay nada elegido en el lienzo ni nada dibujado antes: elige lo que quieres guardar
+apps/pindesk/src/asistente/ejecutor.rs	no hay ningun lienzo «{lienzo}» en este chat (lienzos_del_chat los lista)
+apps/pindesk/src/asistente/ejecutor.rs	no hay ningun lienzo «{nombre}» en este chat (no tiene ninguno; crear_lienzo crea uno)
+apps/pindesk/src/asistente/ejecutor.rs	no hay ningun lienzo «{nombre}» en este chat; los que hay: {}
+apps/pindesk/src/asistente/ejecutor.rs	no hay ninguna carpeta «{carpeta}» en este chat (anadir_a_carpeta crea una)
+apps/pindesk/src/asistente/ejecutor.rs	no hay ninguna carpeta «{carpeta}» en este chat; las que hay: {}
+apps/pindesk/src/asistente/ejecutor.rs	no hay ninguna figura guardada como «{nombre}» ({})
+apps/pindesk/src/asistente/ejecutor.rs	no salio ninguna figura
+apps/pindesk/src/asistente/ejecutor.rs	no se hizo
+apps/pindesk/src/asistente/ejecutor.rs	no se pudo crear el lienzo: {e}
+apps/pindesk/src/asistente/ejecutor.rs	no se pudo crear la pagina: {e}
+apps/pindesk/src/asistente/ejecutor.rs	no se pudo escribir la biblioteca de figuras
+apps/pindesk/src/asistente/ejecutor.rs	no se pudo guardar el PDF: {e}
+apps/pindesk/src/asistente/ejecutor.rs	no se pudo leer
+apps/pindesk/src/asistente/ejecutor.rs	no se pudo meter en la carpeta: {e}
+apps/pindesk/src/asistente/ejecutor.rs	no se pudo pintar la hoja: {e}
+apps/pindesk/src/asistente/ejecutor.rs	no se sabe donde estan los datos de PinDesk
+apps/pindesk/src/asistente/ejecutor.rs	solo se puede ver la hoja anotada de un PDF
+apps/pindesk/src/asistente/ejecutor.rs	ver un plano anotado aun no se puede: ya esta abierto en el visor
+apps/pindesk/src/asistente/ejecutor.rs	{r} (era una lamina con texto y figuras: se paso con figuras exactas y texto editable, no calcada)
+apps/pindesk/src/asistente/ejecutor.rs	{r}: la figura «{}»
+apps/pindesk/src/asistente/ejecutor.rs	{} (Va a la derecha de la imagen de la que sale, para no taparla: ese sitio es a proposito; no lo muevas ni lo borres por sus coordenadas.)
+apps/pindesk/src/asistente/ejecutor.rs	{}{hecho} (la figura SVG, {n} figuras)
+apps/pindesk/src/asistente/ejecutor.rs	{}«{lienzo}» entra en la carpeta «{}» como «{}» ({} paginas).
+apps/pindesk/src/asistente/ejecutor.rs	«{lienzo}» ya estaba en la carpeta «{}» como «{}».
+apps/pindesk/src/asistente/ejecutor.rs	«{otra}» no es una herramienta de lienzos
+apps/pindesk/src/asistente/en_el_chat.rs	Diapositiva
+apps/pindesk/src/asistente/en_el_chat.rs	En «{}» no se entiende nada que pasar a texto.
+apps/pindesk/src/asistente/en_el_chat.rs	Esta semana
+apps/pindesk/src/asistente/en_el_chat.rs	Este mes
+apps/pindesk/src/asistente/en_el_chat.rs	Hoja
+apps/pindesk/src/asistente/en_el_chat.rs	Hoja «{nombre_hoja}» (hojas: {nombres}), {}{}:{}{}:\n
+apps/pindesk/src/asistente/en_el_chat.rs	Hoy
+apps/pindesk/src/asistente/en_el_chat.rs	La hoja «{nombre_hoja}» esta vacia (hojas: {nombres}).
+apps/pindesk/src/asistente/en_el_chat.rs	Leyendo en voz alta ({} palabras).
+apps/pindesk/src/asistente/en_el_chat.rs	Leyendo en voz alta «{}». «Para de leer» la calla.
+apps/pindesk/src/asistente/en_el_chat.rs	Mensajes guardados
+apps/pindesk/src/asistente/en_el_chat.rs	PinDesk no acepto el pedido
+apps/pindesk/src/asistente/en_el_chat.rs	[...hay mas: pide un rango mas pequeno para ver el resto]\n
+apps/pindesk/src/asistente/en_el_chat.rs	\n[...sigue: pide las paginas siguientes con «paginas»]
+apps/pindesk/src/asistente/en_el_chat.rs	\n\n(Archivos adjuntos en este chat, el mas reciente primero: {}. «Esto», «el documento» o «esta pagina» es el primero. Para leerlo entero: leer_documento; un Excel: leer_excel; una pagina de PDF o una foto al lienzo: hoja_a_lienzo.)
+apps/pindesk/src/asistente/en_el_chat.rs	\n{c}\nSi el usuario pidio MARCAR o señalar los errores en el Excel, llama ahora a anotar_inteligente con modo «errores».
+apps/pindesk/src/asistente/en_el_chat.rs	el Excel no se deja leer: {e}
+apps/pindesk/src/asistente/en_el_chat.rs	el Excel no tiene hojas de celdas
+apps/pindesk/src/asistente/en_el_chat.rs	el documento no tiene texto que leer
+apps/pindesk/src/asistente/en_el_chat.rs	el usuario lo paro
+apps/pindesk/src/asistente/en_el_chat.rs	en este chat no hay {}; pregunta al usuario cual (por su nombre)
+apps/pindesk/src/asistente/en_el_chat.rs	esas paginas no tienen texto (o no existen)
+apps/pindesk/src/asistente/en_el_chat.rs	la herramienta «{otra}» no la hace el chat
+apps/pindesk/src/asistente/en_el_chat.rs	lienzo u hoja
+apps/pindesk/src/asistente/en_el_chat.rs	lienzos u hojas
+apps/pindesk/src/asistente/en_el_chat.rs	momento en el timeline
+apps/pindesk/src/asistente/en_el_chat.rs	momentos en el timeline
+apps/pindesk/src/asistente/en_el_chat.rs	ningun mensaje en los chats
+apps/pindesk/src/asistente/en_el_chat.rs	no hagas nada todavia; contesta al usuario EXACTAMENTE esto: «Hay {} que encajan: {}. ¿Cual?» y, cuando elija, vuelve a llamar con su nombre exacto
+apps/pindesk/src/asistente/en_el_chat.rs	no hay ninguna hoja «{h}»; las hojas son: {nombres}
+apps/pindesk/src/asistente/en_el_chat.rs	no hay {} en los chats que se llame o trate de «{descripcion}»; pregunta al usuario el nombre
+apps/pindesk/src/asistente/en_el_chat.rs	no se pudo pasar a texto: {e}
+apps/pindesk/src/asistente/en_el_chat.rs	nota de voz
+apps/pindesk/src/asistente/en_el_chat.rs	notas de voz
+apps/pindesk/src/asistente/en_el_chat.rs	pasar a texto tardo demasiado
+apps/pindesk/src/asistente/en_el_chat.rs	sin sitio para la copia: {e}
+apps/pindesk/src/asistente/en_el_chat.rs	tarea nueva
+apps/pindesk/src/asistente/en_el_chat.rs	tareas nuevas
+apps/pindesk/src/asistente/en_el_chat.rs	un archivo
+apps/pindesk/src/asistente/en_el_chat.rs	un audio
+apps/pindesk/src/asistente/en_el_chat.rs	un documento (PDF, Word, PowerPoint, Excel, nota o foto)
+apps/pindesk/src/asistente/en_el_chat.rs	un documento con texto (PDF, Word, PowerPoint, Excel o nota)
+apps/pindesk/src/asistente/en_el_chat.rs	{frase} La copia ligera esta en el chat; el original no se toco.
+apps/pindesk/src/asistente/en_el_chat.rs	{} ({} ya {}); quedan {} pendientes{}
+apps/pindesk/src/asistente/en_el_chat.rs	«{nombre}» no es {}
+apps/pindesk/src/asistente/en_el_chat.rs	«{n}» (subido el {f})
+apps/pindesk/src/asistente/en_el_chat.rs	«{r}» no es un rango (como A1:D20)
+apps/pindesk/src/asistente/en_el_chat.rs	«{}» (ya estaba pasada a texto):\n{}
+apps/pindesk/src/asistente/en_el_chat.rs	«{}» ({letras} letras):\n{s}
+apps/pindesk/src/asistente/en_el_chat.rs	«{}» aligerado: de {} a {} ({:.0} % menos), en {:.1} s.
+apps/pindesk/src/asistente/en_el_chat.rs	«{}» pasado a texto ({} s de audio):\n{}
+apps/pindesk/src/asistente/en_el_chat.rs	«{}» ya esta ligero: comprimirlo no gana lo bastante, asi que no hice copia.
+apps/pindesk/src/asistente/externa.rs	Otro programa
+apps/pindesk/src/asistente/externa.rs	el usuario dijo que no; no se hizo nada
+apps/pindesk/src/asistente/externa.rs	no hay ninguna herramienta «{}»
+apps/pindesk/src/asistente/externa.rs	«args» tiene que ser un objeto JSON
+apps/pindesk/src/asistente/externa.rs	«hoja_a_lienzo» solo se puede pedir desde el chat del asistente
+apps/pindesk/src/asistente/foto.rs	no se pudo abrir la foto: {e}
+apps/pindesk/src/asistente/hoja_a_lienzo.rs	 ({} zona(s) que el modelo no leyo van como imagen)
+apps/pindesk/src/asistente/hoja_a_lienzo.rs	; {diagramas} figura(s) con rectas, circunferencias, arcos y puntos exactos
+apps/pindesk/src/asistente/hoja_a_lienzo.rs	; {} consulta(s) a la nube con {} trabajadores ({} a la vez)
+apps/pindesk/src/asistente/hoja_a_lienzo.rs	adorno segun el plan
+apps/pindesk/src/asistente/hoja_a_lienzo.rs	dentro del recorte de la zona {id}
+apps/pindesk/src/asistente/hoja_a_lienzo.rs	el OCR de Windows no esta disponible (falta el idioma en Windows)
+apps/pindesk/src/asistente/hoja_a_lienzo.rs	el OCR fallo: {e}
+apps/pindesk/src/asistente/hoja_a_lienzo.rs	el PDF tiene {} paginas
+apps/pindesk/src/asistente/hoja_a_lienzo.rs	el usuario lo paro
+apps/pindesk/src/asistente/hoja_a_lienzo.rs	en el bloque de texto rico de la zona {id}
+apps/pindesk/src/asistente/hoja_a_lienzo.rs	la hoja esta en blanco: no hay nada que pasar al lienzo
+apps/pindesk/src/asistente/hoja_a_lienzo.rs	la hoja ya no esta
+apps/pindesk/src/asistente/hoja_a_lienzo.rs	la misma cosa que otra zona: quitada
+apps/pindesk/src/asistente/hoja_a_lienzo.rs	la ventana del chat no contesto
+apps/pindesk/src/asistente/hoja_a_lienzo.rs	la ventana del chat no contesto a tiempo
+apps/pindesk/src/asistente/hoja_a_lienzo.rs	no hay ninguna foto ni PDF adjunto con la hoja; pide al usuario que la adjunte
+apps/pindesk/src/asistente/hoja_a_lienzo.rs	no salio el PDF
+apps/pindesk/src/asistente/hoja_a_lienzo.rs	no se pudo abrir el PDF: {e}
+apps/pindesk/src/asistente/hoja_a_lienzo.rs	no se pudo abrir la imagen: {e}
+apps/pindesk/src/asistente/hoja_a_lienzo.rs	no se pudo reducir la imagen: {e:?}
+apps/pindesk/src/asistente/hoja_a_lienzo.rs	recorte de la imagen, entero (con {} zona(s) de dentro)
+apps/pindesk/src/asistente/hoja_a_lienzo.rs	solo se pasa al lienzo una foto (PNG, JPG...) o un PDF
+apps/pindesk/src/asistente/hoja_a_lienzo.rs	tapado por un texto: quitado
+apps/pindesk/src/asistente/hoja_a_lienzo.rs	texto adelantado, sustituido
+apps/pindesk/src/asistente/hoja_a_lienzo.rs	un dibujo o una figura
+apps/pindesk/src/asistente/hoja_a_lienzo.rs	una formula
+apps/pindesk/src/asistente/hoja_a_lienzo.rs	una tabla
+apps/pindesk/src/asistente/hoja_a_lienzo.rs	zona {id}: el modelo no contesto a tiempo
+apps/pindesk/src/asistente/hoja_a_lienzo/plan.rs	Eres el planificador de una herramienta que pasa una imagen (una lamina, un apunte, una captura de pantalla, una tabla) a un lienzo EDITABLE. Recibes la imagen con unas zonas marcadas: cada una con su recuadro y su NUMERO en una etiqueta blanca. Tambien la lista de zonas con lo que leyo el OCR. 1) Di de que trata la imagen (tema, en una frase: p. ej. «teoremas de cuadrilateros inscritos (Poncelet, Pitot)», «captura del local de votacion de la web de la ONPE», «tabla de variables e indicadores de una tesis»). 2) Cada zona trae lo que «parece». Corrige SOLO las que estan mal, con UNA de estas palabras: texto (parrafo o renglones), titulo, tabla (las celdas de una tabla: todas sus zonas con el mismo grupo), figura (dibujo geometrico o esquema de lineas, circulos, flechas), grafica (ejes y curvas o barras), formula, foto (fotografia, logo, ilustracion), icono (un simbolo pequeno: flecha, lupa, mapa), contenedor (una caja, tarjeta, boton o barra de fondo que lleva cosas encima), ignorar (marca de agua, adorno palido, sombra, ruido). 3) Agrupa: las zonas que son UNA sola cosa van juntas en un grupo (las filas de una tabla; una figura con sus letras y marcas; un parrafo partido en varias zonas). Un contenedor nunca se agrupa con lo de dentro. Una tabla es una REJILLA de celdas pegadas con rayas o filas; unas tarjetas sueltas, cada una con su fondo (Pabellon 100 | Piso 2 | Aula 108), NO son una tabla: son texto dentro de contenedores. Un simbolo suelto (flecha, mapa, lupa) es icono, nunca ignorar. Responde SOLO un JSON CORTO, solo con lo que cambia (lo que no nombres se queda como «parece»): {\"tema\":\"...\",\"grupos\":[{\"es\":\"tabla\",\"n\":[3,4,5]}],\"cambios\":[{\"n\":2,\"es\":\"titulo\"}],\"contenedores\":[7,9],\"ignorar\":[12]}.
+apps/pindesk/src/asistente/hoja_a_lienzo/plan.rs	La imagen trata de: {}. Esta en espanol.
+apps/pindesk/src/asistente/hoja_a_lienzo/plan.rs	Zonas ({}):\n{}
+apps/pindesk/src/asistente/hoja_a_lienzo/plan.rs	el planificador no dio un plan: «{}»
+apps/pindesk/src/asistente/hoja_a_lienzo/supervisor.rs	Es {que_es}. ¿Lo de la derecha dice lo mismo que lo de la izquierda?
+apps/pindesk/src/asistente/la_app.rs	 Cupo del asistente hoy: quedan {} de {}.
+apps/pindesk/src/asistente/la_app.rs	 Plan: {}
+apps/pindesk/src/asistente/la_app.rs	Abierto {} «{}» ({hecho}).
+apps/pindesk/src/asistente/la_app.rs	Abierto «{}».
+apps/pindesk/src/asistente/la_app.rs	Cuenta: {} ({}).
+apps/pindesk/src/asistente/la_app.rs	Esta es la traducción; contesta con ella tal cual, sin repetirla ni resumirla:\n\n{t}
+apps/pindesk/src/asistente/la_app.rs	Esta versión no usa cuenta.
+apps/pindesk/src/asistente/la_app.rs	Hecho: {} «{}».
+apps/pindesk/src/asistente/la_app.rs	Ninguno de los sitios del mapa parece ser ese; no abrí nada.\n{}
+apps/pindesk/src/asistente/la_app.rs	No abrí nada: dudo entre estos sitios; elige tú (o pregunta al usuario):\n{}
+apps/pindesk/src/asistente/la_app.rs	No sé dónde está eso en PinDesk; no abrí nada.\n{}
+apps/pindesk/src/asistente/la_app.rs	PinDesk no aceptó el pedido
+apps/pindesk/src/asistente/la_app.rs	Sin entrar en la cuenta de PinDesk.
+apps/pindesk/src/asistente/la_app.rs	[pág. {}]\n
+apps/pindesk/src/asistente/la_app.rs	del chat «{chat}»
+apps/pindesk/src/asistente/la_app.rs	delante, con el foco
+apps/pindesk/src/asistente/la_app.rs	editor de notas
+apps/pindesk/src/asistente/la_app.rs	el usuario apagó «Dejar que el agente maneje la app» (Ajustes › Asistente): usa las herramientas de abrir de siempre
+apps/pindesk/src/asistente/la_app.rs	español
+apps/pindesk/src/asistente/la_app.rs	falta el objetivo
+apps/pindesk/src/asistente/la_app.rs	falta la tarea
+apps/pindesk/src/asistente/la_app.rs	falta qué buscar
+apps/pindesk/src/asistente/la_app.rs	lista de chats
+apps/pindesk/src/asistente/la_app.rs	no abrí nada: {e}
+apps/pindesk/src/asistente/la_app.rs	no hay ninguna sección de Ajustes «{s}»
+apps/pindesk/src/asistente/la_app.rs	no hay ningún «{que}» en la pantalla; mira primero arbol_de_la_pantalla
+apps/pindesk/src/asistente/la_app.rs	para ir ahí hace falta más: {}
+apps/pindesk/src/asistente/la_app.rs	parado por el usuario
+apps/pindesk/src/asistente/la_app.rs	ventana de Ajustes
+apps/pindesk/src/asistente/la_app.rs	ventana del chat
+apps/pindesk/src/asistente/la_app.rs	{r} (lo hace el asistente del chat «Asistente» en segundo plano; dilo así, corto)
+apps/pindesk/src/asistente/la_app.rs	«{nombre}» no tiene archivo en este PC: ábrelo con abrir_por_nombre
+apps/pindesk/src/asistente/la_app.rs	«{}» ({}) no se puede pulsar: es solo para leer
+apps/pindesk/src/asistente/la_app/chats.rs	 (ya había otro con ese nombre)
+apps/pindesk/src/asistente/la_app/chats.rs	 Compartido: abiertas sus personas para invitar.
+apps/pindesk/src/asistente/la_app/chats.rs	 No se pudo compartir: quedó como chat normal.
+apps/pindesk/src/asistente/la_app/chats.rs	Anki no admitió las tarjetas: {e}
+apps/pindesk/src/asistente/la_app/chats.rs	Anki no está abierto: dejé {} tarjetas en {} para «Archivo › Importar».
+apps/pindesk/src/asistente/la_app/chats.rs	Borrado el chat «{}» (está en la papelera, en Sincronizar › Copias).
+apps/pindesk/src/asistente/la_app/chats.rs	Borrado «{que}» de «{}».
+apps/pindesk/src/asistente/la_app/chats.rs	Borrado «{que}» y los {} elementos que contenía, de «{}».
+apps/pindesk/src/asistente/la_app/chats.rs	Compartiendo «{}»
+apps/pindesk/src/asistente/la_app/chats.rs	Copiado al portapapeles ({} caracteres).
+apps/pindesk/src/asistente/la_app/chats.rs	Creado el chat «{nombre}»{}.{nota}
+apps/pindesk/src/asistente/la_app/chats.rs	El usuario dijo que no; no borré nada.
+apps/pindesk/src/asistente/la_app/chats.rs	El usuario dijo que no; no compartí nada.
+apps/pindesk/src/asistente/la_app/chats.rs	El usuario dijo que no; no creé nada.
+apps/pindesk/src/asistente/la_app/chats.rs	El usuario dijo que no; no hice nada.
+apps/pindesk/src/asistente/la_app/chats.rs	Esas tarjetas ya estaban en Anki ({mazo}).
+apps/pindesk/src/asistente/la_app/chats.rs	Escrito en «{}».
+apps/pindesk/src/asistente/la_app/chats.rs	Fijado
+apps/pindesk/src/asistente/la_app/chats.rs	Mandadas {n} tarjetas a Anki, al mazo {mazo}.
+apps/pindesk/src/asistente/la_app/chats.rs	Movido
+apps/pindesk/src/asistente/la_app/chats.rs	No hice nada: falta información ({que}). Pregúntaselo al usuario en una frase.
+apps/pindesk/src/asistente/la_app/chats.rs	Reenviado
+apps/pindesk/src/asistente/la_app/chats.rs	Renombrado «{}» → «{nuevo}».
+apps/pindesk/src/asistente/la_app/chats.rs	Soltado
+apps/pindesk/src/asistente/la_app/chats.rs	a qué chat
+apps/pindesk/src/asistente/la_app/chats.rs	a qué otro chat (ya está en «{}»)
+apps/pindesk/src/asistente/la_app/chats.rs	cuál de estos: {}
+apps/pindesk/src/asistente/la_app/chats.rs	cuál: no encuentro «{consulta}» en ese chat
+apps/pindesk/src/asistente/la_app/chats.rs	cómo se llama el chat nuevo
+apps/pindesk/src/asistente/la_app/chats.rs	el actual
+apps/pindesk/src/asistente/la_app/chats.rs	el de ahora
+apps/pindesk/src/asistente/la_app/chats.rs	el nombre nuevo
+apps/pindesk/src/asistente/la_app/chats.rs	el ultimo
+apps/pindesk/src/asistente/la_app/chats.rs	el ultimo mensaje
+apps/pindesk/src/asistente/la_app/chats.rs	en ese chat no hay nada
+apps/pindesk/src/asistente/la_app/chats.rs	en ese chat no hay nada así
+apps/pindesk/src/asistente/la_app/chats.rs	esa nota no tiene tarjetas («pregunta :: respuesta»)
+apps/pindesk/src/asistente/la_app/chats.rs	ese chat ya no estaba
+apps/pindesk/src/asistente/la_app/chats.rs	ese chat ya no está
+apps/pindesk/src/asistente/la_app/chats.rs	ese mensaje no tiene texto que copiar
+apps/pindesk/src/asistente/la_app/chats.rs	ese mensaje ya no está
+apps/pindesk/src/asistente/la_app/chats.rs	este chat
+apps/pindesk/src/asistente/la_app/chats.rs	la herramienta «{otra}» no es de los chats
+apps/pindesk/src/asistente/la_app/chats.rs	la ultima
+apps/pindesk/src/asistente/la_app/chats.rs	last message
+apps/pindesk/src/asistente/la_app/chats.rs	no salió ninguna tarjeta: escribe una por línea como «pregunta :: respuesta»
+apps/pindesk/src/asistente/la_app/chats.rs	no se pudo borrar: {e}
+apps/pindesk/src/asistente/la_app/chats.rs	no se pudo cambiar el nombre: {e}
+apps/pindesk/src/asistente/la_app/chats.rs	no se pudo copiar: {e}
+apps/pindesk/src/asistente/la_app/chats.rs	no se pudo crear el chat: {e}
+apps/pindesk/src/asistente/la_app/chats.rs	no se pudo: {e}
+apps/pindesk/src/asistente/la_app/chats.rs	qué chat: no hay ninguno abierto
+apps/pindesk/src/asistente/la_app/chats.rs	qué chat: «Mensajes guardados» no se puede cambiar así
+apps/pindesk/src/asistente/la_app/chats.rs	qué escribo
+apps/pindesk/src/asistente/la_app/chats.rs	qué tarjetas (o de qué nota)
+apps/pindesk/src/asistente/la_app/chats.rs	the last one
+apps/pindesk/src/asistente/la_app/chats.rs	this chat
+apps/pindesk/src/asistente/la_app/chats.rs	{}: abiertas sus personas en Sincronizar para invitar (código y QR).
+apps/pindesk/src/asistente/la_app/chats.rs	«{}» es una clase grabada o una foto: sus tarjetas se mandan con «Enviar a Anki» del menú del mensaje (llevan las imágenes)
+apps/pindesk/src/asistente/la_app/chats.rs	«{}» ya era compartido
+apps/pindesk/src/asistente/la_app/horario.rs	Añadida al horario: {}.
+apps/pindesk/src/asistente/la_app/horario.rs	Cambiada. Ahora: {}.
+apps/pindesk/src/asistente/la_app/horario.rs	El horario no tiene clases todavía.
+apps/pindesk/src/asistente/la_app/horario.rs	El usuario dijo que no; el horario sigue igual.
+apps/pindesk/src/asistente/la_app/horario.rs	El {} no hay clases en el horario.
+apps/pindesk/src/asistente/la_app/horario.rs	Horario:\n{}
+apps/pindesk/src/asistente/la_app/horario.rs	No hice nada: falta información ({que}). Pregúntaselo al usuario en una frase.
+apps/pindesk/src/asistente/la_app/horario.rs	Quitada{} la clase de «{asignatura}»{}.
+apps/pindesk/src/asistente/la_app/horario.rs	a qué hora acaba (acaba antes de empezar)
+apps/pindesk/src/asistente/la_app/horario.rs	a qué hora empieza
+apps/pindesk/src/asistente/la_app/horario.rs	a qué hora es «{t}»
+apps/pindesk/src/asistente/la_app/horario.rs	la herramienta «{otra}» no es del horario
+apps/pindesk/src/asistente/la_app/horario.rs	no hay ninguna clase de «{asignatura}» en el horario así
+apps/pindesk/src/asistente/la_app/horario.rs	no hay ninguna clase de «{asignatura}» en el horario{}
+apps/pindesk/src/asistente/la_app/horario.rs	no se pudo guardar el horario: {e}
+apps/pindesk/src/asistente/la_app/horario.rs	qué asignatura
+apps/pindesk/src/asistente/la_app/horario.rs	qué cambio: días, hora o aula
+apps/pindesk/src/asistente/la_app/horario.rs	qué clase
+apps/pindesk/src/asistente/la_app/horario.rs	qué día es «{d}»
+apps/pindesk/src/asistente/la_app/horario.rs	qué días
+apps/pindesk/src/asistente/la_app/horario.rs	qué días son «{dias_dichos}»
+apps/pindesk/src/asistente/la_app/horario.rs	qué días son «{d}»
+apps/pindesk/src/asistente/memoria.rs	🧠 Memoria del asistente (lo que recuerda entre conversaciones; solo va a tus aparatos)
+apps/pindesk/src/asistente/modelos_viejos.rs	PinDesk ya no usa esta carpeta: el asistente contesta con la nube.\r\nSe puede borrar entera (Ajustes > Asistente > Liberar espacio).\r\n
+apps/pindesk/src/asistente/nube.rs	Claude
+apps/pindesk/src/asistente/nube.rs	eso no parece una clave
+apps/pindesk/src/asistente/nube.rs	no se pudo lanzar la prueba
+apps/pindesk/src/asistente/ocr.rs	[solo las {MAX_HOJAS} primeras hojas de las pedidas]\n
+apps/pindesk/src/asistente/ocr.rs	el PDF tiene {total} hojas; esas no existen
+apps/pindesk/src/asistente/ocr.rs	el fichero «{}» ya no esta
+apps/pindesk/src/asistente/ocr.rs	el usuario lo paro
+apps/pindesk/src/asistente/ocr.rs	este Windows no tiene ningun idioma de OCR instalado
+apps/pindesk/src/asistente/ocr.rs	no hay ningun PDF ni imagen adjunto en esta conversacion; pide al usuario que lo adjunte
+apps/pindesk/src/asistente/ocr.rs	no hay ningun adjunto llamado «{nombre}»; hay: {}
+apps/pindesk/src/asistente/ocr.rs	no se encontro texto en el PDF
+apps/pindesk/src/asistente/ocr.rs	no se encontro texto en la imagen
+apps/pindesk/src/asistente/ocr.rs	no se pudo abrir la imagen: {e}
+apps/pindesk/src/asistente/ocr.rs	solo se puede leer el texto de un PDF o de una imagen
+apps/pindesk/src/asistente/ojos.rs	el pintor de la vista no esta
+apps/pindesk/src/asistente/ojos.rs	la vista no llego a tiempo
+apps/pindesk/src/asistente/ojos.rs	no hay GPU para pintar la vista
+apps/pindesk/src/asistente/ojos.rs	no hay GPU para pintar la vista: {e:?}
+apps/pindesk/src/asistente/ojos.rs	no se pudo arrancar el pintor de la vista
+apps/pindesk/src/asistente/ojos.rs	no se pudo preparar el pintor: {e:?}
+apps/pindesk/src/asistente/palabras_de_voz.rs	sin chat del asistente
+apps/pindesk/src/asistente/pensado.rs	T{} pensado
+apps/pindesk/src/asistente/planos.rs	En el chat hay: {}.
+apps/pindesk/src/asistente/planos.rs	Pidele al usuario que adjunte el plano o lo abra en el visor.
+apps/pindesk/src/asistente/planos.rs	Va adjunta {que} de «{nombre}».
+apps/pindesk/src/asistente/planos.rs	el plano esta vacio
+apps/pindesk/src/asistente/planos.rs	el usuario no eligio ninguna zona de este plano: que use «Preguntar al asistente sobre esta zona» en el menu del visor, o da tu una «zona» o «centrar_en»
+apps/pindesk/src/asistente/planos.rs	la hoja {pagina} de {}, de ({:.2}, {:.2}) a ({:.2}, {:.2}) en fracciones de la hoja
+apps/pindesk/src/asistente/planos.rs	la «zona» no tiene ancho o alto
+apps/pindesk/src/asistente/planos.rs	mirar un modelo 3D aun no se puede en Windows: preguntale con preguntar_al_plano (categorias, niveles, elementos) o pide al usuario que lo abra en el visor 3D
+apps/pindesk/src/asistente/planos.rs	mirar un rango de una hoja de calculo aun no se puede en Windows: abre la hoja con su visor o lee sus datos
+apps/pindesk/src/asistente/planos.rs	no encuentro «{a}» en el chat ni en el visor. {}
+apps/pindesk/src/asistente/planos.rs	no hay ningun plano ni modelo abierto ni en este chat. {}
+apps/pindesk/src/asistente/planos.rs	no hay ningun texto «{t}» en «{nombre}»: buscalo antes con preguntar_al_plano (que = textos)
+apps/pindesk/src/asistente/planos.rs	no se pudo abrir el PDF: {e}
+apps/pindesk/src/asistente/planos.rs	no se pudo hacer la imagen: {e}
+apps/pindesk/src/asistente/planos.rs	no se pudo pintar la hoja {pagina}: {e}
+apps/pindesk/src/asistente/planos.rs	un PDF no se pregunta asi: usa ocr para leerlo o mirar_zona para verlo
+apps/pindesk/src/asistente/planos.rs	«{n}» no es un plano DWG/DXF, un modelo IFC/Revit ni un PDF
+apps/pindesk/src/asistente/probar_agente.rs	no se pudo lanzar la prueba
+apps/pindesk/src/asistente/propuestas.rs	PinDesk no acepto la version nueva
+apps/pindesk/src/asistente/propuestas.rs	[archivo 01] «{nombre}»
+apps/pindesk/src/asistente/propuestas.rs	[archivo 01] «{nombre}»: {}
+apps/pindesk/src/asistente/propuestas.rs	esa propuesta ya no espera
+apps/pindesk/src/asistente/rapido.rs	💭 Pensando…
+apps/pindesk/src/asistente/recetas.rs	gráfic
+apps/pindesk/src/asistente/recetas.rs	inglés
+apps/pindesk/src/asistente/recetas.rs	que pone
+apps/pindesk/src/asistente/recetas.rs	qué pone
+apps/pindesk/src/asistente/turno.rs	No pude contestar: {e}
+apps/pindesk/src/asistente/turno.rs	No pude empezar a contestar. Prueba otra vez.
+apps/pindesk/src/asistente/turno.rs	\n\n(La imagen adjunta es la ultima imagen pegada en el lienzo: «imagen del lienzo». Para calcarla o pasarla al lienzo usa calcar_imagen o hoja_a_lienzo con ella.)
+apps/pindesk/src/asistente/turno.rs	\n\n(La imagen adjunta es la vista del lienzo ahora; {})
+apps/pindesk/src/asistente/turno.rs	el asistente se detuvo de golpe
+apps/pindesk/src/automatizaciones.rs	(sin nombre)
+apps/pindesk/src/automatizaciones.rs	A mano
+apps/pindesk/src/automatizaciones.rs	Al capturar
+apps/pindesk/src/automatizaciones.rs	Al día
+apps/pindesk/src/automatizaciones.rs	Al llegar algo por la sincronización
+apps/pindesk/src/automatizaciones.rs	Cada día a las {hora}
+apps/pindesk/src/automatizaciones.rs	Hecho ({total} pasos)
+apps/pindesk/src/automatizaciones.rs	automatización
+apps/pindesk/src/automatizaciones.rs	disparador desconocido «{otro}»
+apps/pindesk/src/automatizaciones.rs	falta el nombre
+apps/pindesk/src/automatizaciones.rs	falta la receta
+apps/pindesk/src/automatizaciones.rs	faltan los pasos
+apps/pindesk/src/automatizaciones.rs	la automatización no vale: {e}
+apps/pindesk/src/automatizaciones.rs	la hora «{hora}» no se entiende (HH:MM)
+apps/pindesk/src/automatizaciones.rs	le falta el id
+apps/pindesk/src/automatizaciones.rs	le falta el nombre
+apps/pindesk/src/automatizaciones.rs	le falta «{x}»
+apps/pindesk/src/automatizaciones.rs	los días van del 1 (lunes) al 7 (domingo)
+apps/pindesk/src/automatizaciones.rs	mié
+apps/pindesk/src/automatizaciones.rs	ni «herramienta» ni «asistente»
+apps/pindesk/src/automatizaciones.rs	no es JSON: {e}
+apps/pindesk/src/automatizaciones.rs	no es un objeto JSON
+apps/pindesk/src/automatizaciones.rs	no es un paso de acción
+apps/pindesk/src/automatizaciones.rs	no hay ninguna acción «{herramienta}»
+apps/pindesk/src/automatizaciones.rs	no hay ningún chat «{p}»
+apps/pindesk/src/automatizaciones.rs	no tiene pasos
+apps/pindesk/src/automatizaciones.rs	paso {n}: el pedido al asistente está vacío
+apps/pindesk/src/automatizaciones.rs	sáb
+apps/pindesk/src/automatizaciones.rs	tiene {} pasos; como mucho {MAX_PASOS}
+apps/pindesk/src/automatizaciones.rs	un paso es un texto o un objeto
+apps/pindesk/src/automatizaciones.rs	una automatización no puede crear ni tocar automatizaciones
+apps/pindesk/src/automatizaciones.rs	ya hay una automatización «{}»
+apps/pindesk/src/automatizaciones.rs	{herramienta} en «{pr}»
+apps/pindesk/src/automatizaciones.rs	«automatizaciones» no es una lista
+apps/pindesk/src/automatizaciones.rs	«{accion}» haría saltar otra vez esta automatización: sería un bucle
+apps/pindesk/src/automatizaciones.rs	«{herramienta}» no lleva imágenes
+apps/pindesk/src/automatizaciones.rs	«{herramienta}» no va a un chat concreto
+apps/pindesk/src/automatizaciones.rs	«{x}» es de una versión más nueva
+apps/pindesk/src/automatizaciones.rs	⚙️ Las automatizaciones del asistente (se cambian en Ajustes → Asistente)
+apps/pindesk/src/automatizaciones.rs	⚠️ Paso {} de {total}: {}
+apps/pindesk/src/automatizaciones/cola.rs	Abrir
+apps/pindesk/src/automatizaciones/cola.rs	Hecho.
+apps/pindesk/src/automatizaciones/cola.rs	PinDesk se cerró a medias: pídelo otra vez
+apps/pindesk/src/automatizaciones/cola.rs	el asistente se rompió haciéndolo
+apps/pindesk/src/automatizaciones/cola.rs	la foto
+apps/pindesk/src/automatizaciones/cola.rs	⚠️ Hecho a medias: {que}
+apps/pindesk/src/automatizaciones/cola.rs	❌ No se pudo: {que}
+apps/pindesk/src/automatizaciones/encargo.rs	Hecho.
+apps/pindesk/src/automatizaciones/encargo.rs	No hagas nada más en este turno: algo falló o el usuario dijo que no. Cuéntale en una frase qué pasó y pregúntale qué quiere; no lo intentes otra vez por tu cuenta.
+apps/pindesk/src/automatizaciones/encargo.rs	el lienzo no pudo leer las figuras
+apps/pindesk/src/automatizaciones/encargo.rs	no existe la imagen {}
+apps/pindesk/src/automatizaciones/encargo.rs	no hay ningún chat «{id}»
+apps/pindesk/src/automatizaciones/encargo.rs	no salio ninguna figura
+apps/pindesk/src/automatizaciones/encargo.rs	{pregunta}\n\n(Lo pido sobre el proyecto «{nombre}»: lo que crees va a su chat.)
+apps/pindesk/src/automatizaciones/encargo.rs	{r} (era una lamina con texto y figuras: se paso con figuras exactas y texto editable, no calcada)
+apps/pindesk/src/automatizaciones/motor.rs	acaba de correr: se salta (¿un bucle?)
+apps/pindesk/src/automatizaciones/motor.rs	mensajes guardados
+apps/pindesk/src/automatizaciones/motor.rs	ya corrió {POR_HORA} veces en la última hora: se para (¿un bucle?)
+apps/pindesk/src/biblioteca_figuras.rs	🧩 Las figuras guardadas del lienzo (se usan desde el menu de figuras)
+apps/pindesk/src/calendario_google.rs	Google Calendar no esta conectado: el usuario lo conecta en Ajustes → Asistente → Conexiones (Conectar Google Calendar).
+apps/pindesk/src/calendario_google.rs	No hay eventos en Google Calendar en ese tramo ({hace}).
+apps/pindesk/src/calendario_google.rs	aun no se ha leido (se lee en unos segundos)
+apps/pindesk/src/calendario_google.rs	leido hace {} min
+apps/pindesk/src/calendario_google.rs	mié
+apps/pindesk/src/calendario_google.rs	sáb
+apps/pindesk/src/calendario_google.rs	todo el día
+apps/pindesk/src/calendario_google.rs	{} eventos de Google Calendar ({hace}):\n
+apps/pindesk/src/clave_de_soniox.rs	no se encuentra LOCALAPPDATA
+apps/pindesk/src/compartir/documento_web.rs	 textLength=\"{}\" lengthAdjust=\"spacingAndGlyphs\"
+apps/pindesk/src/compartir/documento_web.rs	'Courier New',monospace
+apps/pindesk/src/compartir/documento_web.rs	'Noto Serif',Georgia,serif
+apps/pindesk/src/compartir/documento_web.rs	Roboto,'Segoe UI',system-ui,sans-serif
+apps/pindesk/src/compartir/enlace.rs	3 días
+apps/pindesk/src/compartir/enlace.rs	el servicio contestó {}
+apps/pindesk/src/compartir/enlace.rs	el servicio no contestó nada
+apps/pindesk/src/compartir/enlace.rs	no hay nada que subir
+apps/pindesk/src/compartir/enlace.rs	no hay nada que subir: {e}
+apps/pindesk/src/compartir/enlace.rs	no se pudo subir
+apps/pindesk/src/compartir/enlace.rs	pesa {} MB y como mucho se admiten 4000
+apps/pindesk/src/compartir/pdf_anotado.rs	{} Hoja {}
+apps/pindesk/src/conectores.rs	Authorization
+apps/pindesk/src/conectores.rs	Bearer {}
+apps/pindesk/src/conectores.rs	el conector ya no existe
+apps/pindesk/src/conectores.rs	la página de permiso no es segura
+apps/pindesk/src/conectores.rs	no se encuentra LOCALAPPDATA
+apps/pindesk/src/conectores.rs	no se pudo abrir el navegador: {}
+apps/pindesk/src/conectores.rs	no se pudo probar
+apps/pindesk/src/figuras_del_servidor.rs	el paquete llegó dañado; vuelve a intentarlo
+apps/pindesk/src/figuras_del_servidor.rs	el paquete no se pudo abrir: {e}
+apps/pindesk/src/figuras_del_servidor.rs	el paquete no trae ninguna figura
+apps/pindesk/src/figuras_del_servidor.rs	el servidor no dio la lista de figuras
+apps/pindesk/src/figuras_del_servidor.rs	ese paquete no vale
+apps/pindesk/src/figuras_del_servidor.rs	no es texto
+apps/pindesk/src/figuras_del_servidor.rs	ocupa demasiado ({} KB; hasta 200 KB)
+apps/pindesk/src/fusionar_paginas.rs	P\u{e1}gina {}
+apps/pindesk/src/fusionar_paginas.rs	P\u{e1}ginas
+apps/pindesk/src/fusionar_paginas.rs	P\u{e1}ginas {}
+apps/pindesk/src/fusionar_paginas.rs	el proyecto no se lee
+apps/pindesk/src/fusionar_paginas.rs	no salio ninguna pagina
+apps/pindesk/src/galeria_capturas.rs	no entro en el chat
+apps/pindesk/src/galeria_capturas.rs	sin nombre
+apps/pindesk/src/guardar_de_paso.rs	el fichero no tiene nombre
+apps/pindesk/src/guardar_de_paso.rs	el mensaje no tiene codigo ni ruta
+apps/pindesk/src/guardar_de_paso.rs	no entro en el chat
+apps/pindesk/src/hoja_pin.rs	Hoja{}
+apps/pindesk/src/hoja_pin.rs	Tabla
+apps/pindesk/src/hoja_pin.rs	el libro no tiene hojas
+apps/pindesk/src/hoja_pin.rs	sin tablas
+apps/pindesk/src/hoja_pin.rs	tabla que no se entiende: {e}
+apps/pindesk/src/horario.rs	# Horario de clases\n\nUna línea por clase: los días, la hora y la asignatura (el aula con @).\nDebajo de una clase, lo que empieza por > lo lee la voz al contestar.\nTambién puedes pegar una tabla (de Excel o de la web).\n\n<!-- Ejemplo (quita estas dos líneas de comentario para usarlo):\nLun Mie 8:00-10:00 Geometría @A-12\n> traer el compás\nMar Jue 10:15-12:00 Física\nEvaluación Geometría 23/10\n-->\n\navisar 10 min antes\n
+apps/pindesk/src/horario/semana.rs	Asignatura {}
+apps/pindesk/src/horario/semana.rs	Dom
+apps/pindesk/src/horario/semana.rs	Jue
+apps/pindesk/src/horario/semana.rs	Lun
+apps/pindesk/src/horario/semana.rs	Mar
+apps/pindesk/src/horario/semana.rs	Mié
+apps/pindesk/src/horario/semana.rs	Sáb
+apps/pindesk/src/horario/semana.rs	Vie
+apps/pindesk/src/jev.rs	eso no parece una clave
+apps/pindesk/src/jev.rs	no se pudo lanzar la prueba
+apps/pindesk/src/jev/modelo.rs	Claude Sonnet
+apps/pindesk/src/jev/modelo.rs	DeepSeek V4 Pro
+apps/pindesk/src/jev/reunion.rs	la nota ya no esta
+apps/pindesk/src/lecciones/almacen.rs	Audio de la lección
+apps/pindesk/src/lecciones/almacen.rs	Foto de la lección
+apps/pindesk/src/lecciones/almacen.rs	Nota de voz de la lección
+apps/pindesk/src/lector_pdf.rs	sin hojas
+apps/pindesk/src/lector_pdf.rs	{} Hoja {}
+apps/pindesk/src/lector_pdf/office.rs	Microsoft Print to PDF
+apps/pindesk/src/lectura_veloz.rs	Nota
+apps/pindesk/src/lectura_veloz.rs	abrir Lectura Veloz
+apps/pindesk/src/lectura_veloz.rs	no hay carpeta de datos
+apps/pindesk/src/lectura_veloz.rs	preparar la nota
+apps/pindesk/src/lectura_veloz.rs	preparar lo elegido
+apps/pindesk/src/lectura_veloz.rs	{} no es un documento local
+apps/pindesk/src/lectura_veloz.rs	{} no es un fichero
+apps/pindesk/src/leer_en_voz.rs	Female
+apps/pindesk/src/leer_en_voz.rs	Male
+apps/pindesk/src/letras_que_viajan.rs	🔤 Letra de los planos (boton «Aa» del visor; solo va a tus aparatos)
+apps/pindesk/src/llamada_con_ia.rs	ERROR: en la llamada solo se puede mirar
+apps/pindesk/src/llamada_con_ia.rs	colgó
+apps/pindesk/src/llamada_con_ia.rs	le hablaron encima
+apps/pindesk/src/llamada_con_ia.rs	miércoles
+apps/pindesk/src/llamada_con_ia.rs	sábado
+apps/pindesk/src/llamada_con_ia/oir.rs	llamada con IA
+apps/pindesk/src/llamada_con_ia/oir.rs	respuesta sin texto
+apps/pindesk/src/llamada_con_ia/oir.rs	sin reconocedor de voz
+apps/pindesk/src/main.rs	Ajustes: cambios aplicados
+apps/pindesk/src/main.rs	Ajustes: se aplican los cambios
+apps/pindesk/src/main.rs	abrir {} fichero(s)
+apps/pindesk/src/main.rs	captura: abrir {modo:?} ({})
+apps/pindesk/src/main.rs	captura: fallo
+apps/pindesk/src/main.rs	captura: hecha
+apps/pindesk/src/main.rs	gesto con Alt: {boton:?}
+apps/pindesk/src/main.rs	pedido de otro programa
+apps/pindesk/src/marcas_web.rs	window.__pixpinMarcas&&window.__pixpinMarcas.recibir({d})
+apps/pindesk/src/marco_imprimir.rs	Microsoft Print to PDF
+apps/pindesk/src/modelo_bim.rs	Es un comprimido RAR o 7z: descomprímelo en el ordenador
+apps/pindesk/src/modelo_bim.rs	Es una base de datos de Access (como la exportación a Access de CSI), no el modelo
+apps/pindesk/src/modelo_bim.rs	Es una base de entorno u opciones de Tekla, no el modelo
+apps/pindesk/src/modelo_bim.rs	No es un modelo de SAFE reconocible (¿una base de datos Firebird?)
+apps/pindesk/src/modelo_bim.rs	base del modelo
+apps/pindesk/src/modelo_bim.rs	el modelo no se pudo leer (puede estar dañado)
+apps/pindesk/src/modelo_bim.rs	lo leido no se entiende
+apps/pindesk/src/modelo_bim.rs	no se puede leer el fichero
+apps/pindesk/src/modelo_bim.rs	registros del modelo
+apps/pindesk/src/navegar.rs	Captura de «{titulo}»; mírala.
+apps/pindesk/src/navegar.rs	Web — PinDesk
+apps/pindesk/src/navegar.rs	el navegador del agente está apagado en Ajustes o no está en esta edición
+apps/pindesk/src/navegar.rs	el navegador no se abrió: {e}
+apps/pindesk/src/navegar.rs	el navegador se cerró
+apps/pindesk/src/navegar.rs	el navegador tardó demasiado en abrirse
+apps/pindesk/src/navegar.rs	el usuario cerró el navegador
+apps/pindesk/src/navegar.rs	falta el número del elemento (id)
+apps/pindesk/src/navegar.rs	falta el objetivo
+apps/pindesk/src/navegar.rs	falta el runtime de WebView2 en este PC: el navegador del agente no se puede abrir
+apps/pindesk/src/navegar.rs	falta la dirección (url)
+apps/pindesk/src/navegar.rs	la página
+apps/pindesk/src/navegar.rs	no se encontró el servidor «{}» (¿hay internet?)
+apps/pindesk/src/navegar.rs	no se pudo lanzar el navegador
+apps/pindesk/src/navegar.rs	{}\n(Tardó {}.)
+apps/pindesk/src/navegar.rs	«{otra}» no es una herramienta del navegador
+apps/pindesk/src/notas_md/guardar.rs	la nota ya no esta en su proyecto
+apps/pindesk/src/office_convertido.rs	Bypass
+apps/pindesk/src/office_convertido.rs	param([string]$Desde, [string]$Hasta, [string]$A)\n$ErrorActionPreference = 'Stop'\nif ($A -eq 'docx') {\n  $app = New-Object -ComObject Word.Application\n  try {\n    $app.Visible = $false\n    $app.DisplayAlerts = 0\n    $doc = $app.Documents.Open($Desde, $false, $true, $false, 'pixpin-sin-clave')\n    $doc.SaveAs2($Hasta, 16)\n    $doc.Close(0)\n  } finally { $app.Quit() }\n} else {\n  $app = New-Object -ComObject PowerPoint.Application\n  try {\n    $p = $app.Presentations.Open($Desde, -1, 0, 0)\n    $p.SaveAs($Hasta, 24)\n    $p.Close()\n  } finally { $app.Quit() }\n}\n
+apps/pindesk/src/orden.rs	--juntar: «{}» no es un verbo (pindesk ayuda)
+apps/pindesk/src/orden.rs	PinDesk no entiende el pedido (¿es mas antigua que esta orden?)
+apps/pindesk/src/orden.rs	aceptado en {ms} ms\n
+apps/pindesk/src/orden.rs	mensajes guardados
+apps/pindesk/src/orden.rs	pindesk: lectura-veloz: {m}\n
+apps/pindesk/src/orden.rs	pindesk: lectura-veloz: {} no es un fichero\n
+apps/pindesk/src/orden.rs	pindesk: sin cuadros, no se confirma:\n{texto}\n
+apps/pindesk/src/overlay.rs	captura: cerrada sin elegir
+apps/pindesk/src/overlay.rs	captura: cerrada sola ({motivo:?})
+apps/pindesk/src/overlay.rs	captura: elegido {que:?}
+apps/pindesk/src/overlay.rs	captura: monitor {} por GDI
+apps/pindesk/src/overlay.rs	captura: monitor {} por WGC
+apps/pindesk/src/overlay.rs	captura: overlay a la vista
+apps/pindesk/src/overlay.rs	captura: {} monitor(es) congelados en {t_captura} ms
+apps/pindesk/src/pdf_en_chat.rs	el PDF no se deja leer
+apps/pindesk/src/pdf_en_chat.rs	el documento no se lee
+apps/pindesk/src/pdf_en_chat.rs	no salio ninguna pagina
+apps/pindesk/src/pedidos.rs	Tabla
+apps/pindesk/src/pedidos.rs	al_lienzo sin el nombre del lienzo
+apps/pindesk/src/pedidos.rs	al_lienzo sin texto ni imagenes
+apps/pindesk/src/pedidos.rs	el mensaje no es una lista de tareas
+apps/pindesk/src/pedidos.rs	el mensaje «{codigo}» no tiene fichero
+apps/pindesk/src/pedidos.rs	enviar_al_movil sin imagenes ni archivos
+apps/pindesk/src/pedidos.rs	falta el id de la automatizacion
+apps/pindesk/src/pedidos.rs	falta la receta
+apps/pindesk/src/pedidos.rs	fuera de la carpeta de capturas: {}
+apps/pindesk/src/pedidos.rs	la tarea ya no estaba donde se vio
+apps/pindesk/src/pedidos.rs	lectura-veloz: {k} no es un texto ni un numero
+apps/pindesk/src/pedidos.rs	lienzo sin referencia
+apps/pindesk/src/pedidos.rs	no es una imagen: {}
+apps/pindesk/src/pedidos.rs	no existe la imagen {}
+apps/pindesk/src/pedidos.rs	no existe {}
+apps/pindesk/src/pedidos.rs	no hay capturas
+apps/pindesk/src/pedidos.rs	no hay mensaje «{codigo}»
+apps/pindesk/src/pedidos.rs	no hay proyecto «{id}»
+apps/pindesk/src/pedidos.rs	no hay tarea {n}
+apps/pindesk/src/pedidos.rs	pedido mal formado: {e}
+apps/pindesk/src/pedidos.rs	pinear sin ruta ni codigo
+apps/pindesk/src/pedidos.rs	tarea sin texto
+apps/pindesk/src/pedidos.rs	texto vacio
+apps/pindesk/src/pedidos.rs	timeline sin texto
+apps/pindesk/src/pila_lienzo.rs	el lienzo no se entiende: {e}
+apps/pindesk/src/pila_lienzo.rs	no se pudieron guardar las fotos: {e}
+apps/pindesk/src/pila_lienzo.rs	no se pudo guardar el lienzo
+apps/pindesk/src/pila_lienzo.rs	no se pudo leer el lienzo: {e}
+apps/pindesk/src/pines.rs	{} — Microsoft Store: «{}»
+apps/pindesk/src/plano_cad.rs	el plano no se pudo leer (puede estar dañado)
+apps/pindesk/src/plano_cad.rs	lo leido no se entiende
+apps/pindesk/src/plano_cad.rs	no se puede leer el fichero
+apps/pindesk/src/plano_cad/exportar.rs	0.88 0.42 0 RG 0.88 0.42 0 rg 0.8 w\n
+apps/pindesk/src/plano_cad/exportar.rs	BT /F1 7 Tf {} {} Td (Total {}) Tj ET\n
+apps/pindesk/src/plano_cad/exportar.rs	BT /F1 7 Tf {} {} Td ({}) Tj ET\n
+apps/pindesk/src/plano_cad/exportar.rs	trailer\n<< /Size {} /Root 1 0 R >>\nstartxref\n{xref}\n%%EOF\n
+apps/pindesk/src/plano_cad/info.rs	lo leido del plano no se entiende
+apps/pindesk/src/plano_cad/info.rs	no se pudo leer el plano: {motivo}
+apps/pindesk/src/plano_cad/info.rs	no se puede leer el plano
+apps/pindesk/src/plano_cad/textos.rs	el plano leido no se entiende
+apps/pindesk/src/plano_cad/textos.rs	no se pudo leer el plano: {motivo}
+apps/pindesk/src/plano_cad/textos.rs	no se puede leer el plano
+apps/pindesk/src/privacidad.rs	mailto:{CORREO}?subject={}&body={}
+apps/pindesk/src/pronunciar.rs	Català
+apps/pindesk/src/pronunciar.rs	Deutsch
+apps/pindesk/src/pronunciar.rs	English
+apps/pindesk/src/pronunciar.rs	Español
+apps/pindesk/src/pronunciar.rs	Français
+apps/pindesk/src/pronunciar.rs	Italiano
+apps/pindesk/src/pronunciar.rs	Português
+apps/pindesk/src/recibir.rs	Antes de recibir «{nombre}»
+apps/pindesk/src/recibir.rs	Antes de recibir «{}»
+apps/pindesk/src/recibir.rs	el sistema no dio azar
+apps/pindesk/src/recibir/lienzo_suelto.rs	Lienzo
+apps/pindesk/src/recibir/lienzo_suelto.rs	Proyecto
+apps/pindesk/src/recibir/lienzo_suelto.rs	Página {}
+apps/pindesk/src/recibir/lienzo_suelto.rs	el lienzo llego sin hoja
+apps/pindesk/src/recibir/lienzo_suelto.rs	el lienzo no es un objeto
+apps/pindesk/src/recibir/lienzo_suelto.rs	el lienzo no trae «elements»
+apps/pindesk/src/recibir/lienzo_suelto.rs	falta el lienzo dentro del paquete
+apps/pindesk/src/recibir/lienzo_suelto.rs	la hoja que llego no trae lienzo
+apps/pindesk/src/revit_del_modelo.rs	Apoyos
+apps/pindesk/src/revit_del_modelo.rs	Arriostres
+apps/pindesk/src/revit_del_modelo.rs	Asunto
+apps/pindesk/src/revit_del_modelo.rs	Avisos
+apps/pindesk/src/revit_del_modelo.rs	Barras
+apps/pindesk/src/revit_del_modelo.rs	Barras, paneles y objetos
+apps/pindesk/src/revit_del_modelo.rs	Cables
+apps/pindesk/src/revit_del_modelo.rs	Cargas
+apps/pindesk/src/revit_del_modelo.rs	Columnas
+apps/pindesk/src/revit_del_modelo.rs	Combinaciones
+apps/pindesk/src/revit_del_modelo.rs	Contenido
+apps/pindesk/src/revit_del_modelo.rs	Creado con la versión
+apps/pindesk/src/revit_del_modelo.rs	Elementos finitos de barra
+apps/pindesk/src/revit_del_modelo.rs	Elementos finitos de superficie
+apps/pindesk/src/revit_del_modelo.rs	Elementos finitos sólidos
+apps/pindesk/src/revit_del_modelo.rs	Enlaces
+apps/pindesk/src/revit_del_modelo.rs	Espesor
+apps/pindesk/src/revit_del_modelo.rs	Etiqueta
+apps/pindesk/src/revit_del_modelo.rs	Extensión del modelo
+apps/pindesk/src/revit_del_modelo.rs	Forma
+apps/pindesk/src/revit_del_modelo.rs	Guardado con la versión
+apps/pindesk/src/revit_del_modelo.rs	Longitud
+apps/pindesk/src/revit_del_modelo.rs	Losas
+apps/pindesk/src/revit_del_modelo.rs	Materiales
+apps/pindesk/src/revit_del_modelo.rs	Medidas
+apps/pindesk/src/revit_del_modelo.rs	Medidas (aprox.)
+apps/pindesk/src/revit_del_modelo.rs	Muelle
+apps/pindesk/src/revit_del_modelo.rs	Muros
+apps/pindesk/src/revit_del_modelo.rs	Niveles
+apps/pindesk/src/revit_del_modelo.rs	Nota
+apps/pindesk/src/revit_del_modelo.rs	Nudo
+apps/pindesk/src/revit_del_modelo.rs	Nudo I
+apps/pindesk/src/revit_del_modelo.rs	Nudo J
+apps/pindesk/src/revit_del_modelo.rs	Nudos
+apps/pindesk/src/revit_del_modelo.rs	Palabras clave
+apps/pindesk/src/revit_del_modelo.rs	Patrones de carga
+apps/pindesk/src/revit_del_modelo.rs	Pisos
+apps/pindesk/src/revit_del_modelo.rs	Programa
+apps/pindesk/src/revit_del_modelo.rs	Punto de inserción
+apps/pindesk/src/revit_del_modelo.rs	Rampas
+apps/pindesk/src/revit_del_modelo.rs	Restricciones
+apps/pindesk/src/revit_del_modelo.rs	Secciones
+apps/pindesk/src/revit_del_modelo.rs	Secciones de área
+apps/pindesk/src/revit_del_modelo.rs	Sección
+apps/pindesk/src/revit_del_modelo.rs	Superficie
+apps/pindesk/src/revit_del_modelo.rs	Sólidos
+apps/pindesk/src/revit_del_modelo.rs	Tendones
+apps/pindesk/src/revit_del_modelo.rs	Tipo
+apps/pindesk/src/revit_del_modelo.rs	Tipo de apoyo
+apps/pindesk/src/revit_del_modelo.rs	Tipo de estructura
+apps/pindesk/src/revit_del_modelo.rs	Título
+apps/pindesk/src/revit_del_modelo.rs	Unidades
+apps/pindesk/src/revit_del_modelo.rs	Versión de almacenamiento
+apps/pindesk/src/revit_del_modelo.rs	Vigas
+apps/pindesk/src/revit_del_modelo.rs	Ángulo
+apps/pindesk/src/revit_del_modelo.rs	Áreas
+apps/pindesk/src/satelite.rs	Accept
+apps/pindesk/src/tareas.rs	Inbox
+apps/pindesk/src/tareas.rs	demasiadas imagenes a la vez
+apps/pindesk/src/tareas/chapitas.rs	Jev: {}
+apps/pindesk/src/tareas/tarjetas.rs	hari ini
+apps/pindesk/src/timeline/exportar.rs	ProgramFiles(x86)
+apps/pindesk/src/turno_pesado.rs	4 GB de RAM o menos
+apps/pindesk/src/turno_pesado.rs	memoria de sobra
+apps/pindesk/src/turno_pesado.rs	nivel de rendimiento Ligero
+apps/pindesk/src/ventana_chat.rs	Proyecto
+apps/pindesk/src/ventana_chat.rs	lección
+apps/pindesk/src/ventana_chat.rs	no contesta la ventana principal
+apps/pindesk/src/ventana_chat.rs	no se conoce la mini-app «{cual}»
+apps/pindesk/src/ventana_chat.rs	pág. {}
+apps/pindesk/src/ventana_chat/asistente.rs	 (lienzo nuevo en este chat)
+apps/pindesk/src/ventana_chat/asistente.rs	Lienzo del asistente
+apps/pindesk/src/ventana_chat/asistente.rs	Lienzo destino: vacio (aun no hay lienzo del asistente en este chat).
+apps/pindesk/src/ventana_chat/asistente.rs	la imagen del lienzo no esta en su carpeta
+apps/pindesk/src/ventana_chat/asistente.rs	no hay ninguna imagen en el lienzo
+apps/pindesk/src/ventana_chat/asistente.rs	no se pudieron guardar las fotos: {e}
+apps/pindesk/src/ventana_chat/asistente.rs	no se pudo abrir el lienzo
+apps/pindesk/src/ventana_chat/asistente.rs	no se pudo crear un lienzo
+apps/pindesk/src/ventana_chat/asistente.rs	no se pudo guardar el lienzo
+apps/pindesk/src/ventana_chat/asistente.rs	no se pudo guardar la imagen: {e}
+apps/pindesk/src/ventana_chat/asistente.rs	no se pudo leer la imagen del lienzo
+apps/pindesk/src/ventana_chat/asistente.rs	todavia no hay ningun lienzo en este chat: dibuja algo primero
+apps/pindesk/src/ventana_chat/asistente.rs	📄 Texto de «{}»:\n\n{}
+apps/pindesk/src/ventana_chat/carpetas.rs	esa pagina no esta en el chat
+apps/pindesk/src/ventana_chat/carpetas.rs	la carpeta no se entiende
+apps/pindesk/src/ventana_chat/carpetas.rs	no hay esa carpeta
+apps/pindesk/src/ventana_chat/figuras.rs	no se pudo escribir
+apps/pindesk/src/ventana_chat/grabar_clase.rs	{nombre} · clip {de_camara}.mp4
+apps/pindesk/src/ventana_chat/grabar_clase.rs	{nombre} · pantalla {de_pantalla}.mp4
+apps/pindesk/src/ventana_chat/grabar_clase/completa.rs	Jev
+apps/pindesk/src/ventana_chat/grabar_clase/completa.rs	Jev · {}
+apps/pindesk/src/ventana_chat/grabar_clase/temas.rs	Jev
+apps/pindesk/src/ventana_chat/grabar_clase/temas.rs	Jev · {}
+apps/pindesk/src/ventana_chat/muestra_figuras.rs	Casa Lima
+apps/pindesk/src/ventana_chat/paginas.rs	el proyecto no tiene hojas
+apps/pindesk/src/ventana_chat/paginas.rs	el proyecto no tiene su PDF en este equipo
+apps/pindesk/src/ventana_chat/paginas.rs	esa hoja no es una pagina
+apps/pindesk/src/ventana_chat/paginas.rs	esa hoja ya no esta
+apps/pindesk/src/ventana_editor/latencia.rs	sin datos
+apps/pindesk/src/visor.rs	sin pagina
+apps/pindesk/src/visor/como_texto.rs	Hoja
+apps/pindesk/src/visor/como_texto.rs	Page
+apps/pindesk/src/visor/maqueta_movil.rs	Caveat
+apps/pindesk/src/visor/maqueta_movil.rs	Noto Serif
+apps/pindesk/src/visor/maqueta_movil.rs	Roboto
+apps/pindesk/src/visor/maqueta_movil.rs	🖼 imagen ({peso} kB) — no se puede mostrar
+apps/pindesk/src/visor/maqueta_vieja.rs	🖼 imagen ({peso} kB) — se ve al guardar la página
+apps/pindesk/src/visor_html.rs	window.cronoVisor&&window.cronoVisor({})
+apps/pindesk/src/visor_html/capa_web.rs	{INSTALAR}\nif(window.__pixpinMaqueta)window.__pixpinMaqueta.poner({},{});\nwindow.__pixpinRiel.poner({},{},{},{},{})
+apps/pindesk/src/visor_html/riel.rs	if(window.__pixpinMaqueta)window.__pixpinMaqueta.poner({},true)
+crates/pindesk-ui/src/aurora.rs	acento / papel
+crates/pindesk-ui/src/aurora.rs	acento lleno: blanco
+crates/pindesk-ui/src/aurora.rs	agente: borde
+crates/pindesk-ui/src/aurora.rs	agente: enviar
+crates/pindesk-ui/src/aurora.rs	agente: grabando
+crates/pindesk-ui/src/aurora.rs	agente: tenue
+crates/pindesk-ui/src/aurora.rs	agente: texto
+crates/pindesk-ui/src/aurora.rs	agente: texto / campo
+crates/pindesk-ui/src/aurora.rs	aviso / papel
+crates/pindesk-ui/src/aurora.rs	aviso: contenedor
+crates/pindesk-ui/src/aurora.rs	barra: acento con blanco
+crates/pindesk-ui/src/aurora.rs	barra: tenue
+crates/pindesk-ui/src/aurora.rs	barra: tinta
+crates/pindesk-ui/src/aurora.rs	borde / papel
+crates/pindesk-ui/src/aurora.rs	burbuja ajena: hora
+crates/pindesk-ui/src/aurora.rs	burbuja ajena: tinta
+crates/pindesk-ui/src/aurora.rs	burbuja asistente: hora
+crates/pindesk-ui/src/aurora.rs	burbuja asistente: tinta
+crates/pindesk-ui/src/aurora.rs	burbuja mia: enlace
+crates/pindesk-ui/src/aurora.rs	burbuja mia: hora
+crates/pindesk-ui/src/aurora.rs	burbuja mia: tinta
+crates/pindesk-ui/src/aurora.rs	codigo: tinta
+crates/pindesk-ui/src/aurora.rs	cristal del visor: blanco
+crates/pindesk-ui/src/aurora.rs	cristal elegido: blanco
+crates/pindesk-ui/src/aurora.rs	cromo elegido: tinta
+crates/pindesk-ui/src/aurora.rs	cromo: tinta
+crates/pindesk-ui/src/aurora.rs	enlace / papel
+crates/pindesk-ui/src/aurora.rs	error / papel
+crates/pindesk-ui/src/aurora.rs	exito / papel
+crates/pindesk-ui/src/aurora.rs	info / papel
+crates/pindesk-ui/src/aurora.rs	pildora: tinta / abajo
+crates/pindesk-ui/src/aurora.rs	pildora: tinta / arriba
+crates/pindesk-ui/src/aurora.rs	primario / papel
+crates/pindesk-ui/src/aurora.rs	resaltado: tinta
+crates/pindesk-ui/src/aurora.rs	seleccion: tinta
+crates/pindesk-ui/src/aurora.rs	sobre contenedor primario
+crates/pindesk-ui/src/aurora.rs	sobre contenedor secundario
+crates/pindesk-ui/src/aurora.rs	sobre primario / primario
+crates/pindesk-ui/src/aurora.rs	sobre secundario
+crates/pindesk-ui/src/aurora.rs	tenue / contenedor
+crates/pindesk-ui/src/aurora.rs	terciario / papel
+crates/pindesk-ui/src/aurora.rs	texto / contenedor alto
+crates/pindesk-ui/src/aurora.rs	texto / papel
+crates/pindesk-ui/src/aurora.rs	texto tenue / papel
+crates/pindesk-ui/src/color_de_extension.rs	Aplicacion
+crates/pindesk-ui/src/color_de_extension.rs	Archivo
+crates/pindesk-ui/src/color_de_extension.rs	Audio
+crates/pindesk-ui/src/color_de_extension.rs	Codigo y web
+crates/pindesk-ui/src/color_de_extension.rs	Comprimido
+crates/pindesk-ui/src/color_de_extension.rs	Documento
+crates/pindesk-ui/src/color_de_extension.rs	Estructura
+crates/pindesk-ui/src/color_de_extension.rs	Hoja de calculo
+crates/pindesk-ui/src/color_de_extension.rs	Imagen
+crates/pindesk-ui/src/color_de_extension.rs	Libro
+crates/pindesk-ui/src/color_de_extension.rs	Modelo 3D
+crates/pindesk-ui/src/color_de_extension.rs	Plano
+crates/pindesk-ui/src/color_de_extension.rs	Presentacion
+crates/pindesk-ui/src/color_de_extension.rs	Texto
+crates/pindesk-ui/src/color_de_extension.rs	Video
+crates/pindesk-ui/src/color_de_extension.rs	Web
+crates/pindesk-ui/src/estado_ia.rs	Claude
+crates/pindesk-ui/src/estado_ia.rs	Jev
+crates/pindesk-ui/src/fecha_y_hora.rs	Hoy
+crates/pindesk-ui/src/fecha_y_hora.rs	Mañana
+crates/pindesk-ui/src/fecha_y_hora.rs	mié
+crates/pindesk-ui/src/fecha_y_hora.rs	miércoles
+crates/pindesk-ui/src/fecha_y_hora.rs	sáb
+crates/pindesk-ui/src/fecha_y_hora.rs	sábado
+crates/pindesk-ui/src/foto_del_chat.rs	aguacate avocado
+crates/pindesk-ui/src/foto_del_chat.rs	alien extraterrestre
+crates/pindesk-ui/src/foto_del_chat.rs	amor enamorado love heart eyes
+crates/pindesk-ui/src/foto_del_chat.rs	arbol naturaleza tree nature
+crates/pindesk-ui/src/foto_del_chat.rs	arcoiris rainbow
+crates/pindesk-ui/src/foto_del_chat.rs	arte pintura paleta art paint
+crates/pindesk-ui/src/foto_del_chat.rs	avion viaje plane travel
+crates/pindesk-ui/src/foto_del_chat.rs	aviso cuidado warning
+crates/pindesk-ui/src/foto_del_chat.rs	baloncesto basket basketball
+crates/pindesk-ui/src/foto_del_chat.rs	bici bicicleta bike
+crates/pindesk-ui/src/foto_del_chat.rs	cactus desierto desert
+crates/pindesk-ui/src/foto_del_chat.rs	cafe coffee
+crates/pindesk-ui/src/foto_del_chat.rs	calendario fecha agenda calendar
+crates/pindesk-ui/src/foto_del_chat.rs	cama dormitorio bed bedroom
+crates/pindesk-ui/src/foto_del_chat.rs	camara foto camera photo
+crates/pindesk-ui/src/foto_del_chat.rs	campana aviso bell notification
+crates/pindesk-ui/src/foto_del_chat.rs	candado privado lock private
+crates/pindesk-ui/src/foto_del_chat.rs	cara sonrisa feliz alegre smile happy face
+crates/pindesk-ui/src/foto_del_chat.rs	carpetas archivo fichero folders files
+crates/pindesk-ui/src/foto_del_chat.rs	casa hogar home house
+crates/pindesk-ui/src/foto_del_chat.rs	casa jardin chalet garden house
+crates/pindesk-ui/src/foto_del_chat.rs	chat conversacion mensaje message
+crates/pindesk-ui/src/foto_del_chat.rs	chincheta fijar pin
+crates/pindesk-ui/src/foto_del_chat.rs	cine pelicula video movie film
+crates/pindesk-ui/src/foto_del_chat.rs	coche car
+crates/pindesk-ui/src/foto_del_chat.rs	cocina sarten kitchen cooking
+crates/pindesk-ui/src/foto_del_chat.rs	cohete lanzamiento proyecto rocket launch
+crates/pindesk-ui/src/foto_del_chat.rs	corazon amarillo heart yellow
+crates/pindesk-ui/src/foto_del_chat.rs	corazon azul heart blue
+crates/pindesk-ui/src/foto_del_chat.rs	corazon morado heart purple
+crates/pindesk-ui/src/foto_del_chat.rs	corazon rojo amor heart love red
+crates/pindesk-ui/src/foto_del_chat.rs	corazon verde heart green
+crates/pindesk-ui/src/foto_del_chat.rs	corona rey crown king
+crates/pindesk-ui/src/foto_del_chat.rs	diamante joya diamond gem
+crates/pindesk-ui/src/foto_del_chat.rs	diana objetivo target goal
+crates/pindesk-ui/src/foto_del_chat.rs	dinero cuentas money
+crates/pindesk-ui/src/foto_del_chat.rs	dormir sueno sleep
+crates/pindesk-ui/src/foto_del_chat.rs	ducha bano shower bathroom
+crates/pindesk-ui/src/foto_del_chat.rs	edificio oficina building office
+crates/pindesk-ui/src/foto_del_chat.rs	empollon estudio gafas nerd
+crates/pindesk-ui/src/foto_del_chat.rs	ensalada dieta salad
+crates/pindesk-ui/src/foto_del_chat.rs	estrella star
+crates/pindesk-ui/src/foto_del_chat.rs	fantasma ghost
+crates/pindesk-ui/src/foto_del_chat.rs	fiesta celebrar party celebrate
+crates/pindesk-ui/src/foto_del_chat.rs	fiesta confeti party
+crates/pindesk-ui/src/foto_del_chat.rs	flor cerezo blossom flower
+crates/pindesk-ui/src/foto_del_chat.rs	fuego fire hot
+crates/pindesk-ui/src/foto_del_chat.rs	futbol balon soccer football
+crates/pindesk-ui/src/foto_del_chat.rs	gafas sol guay cool sunglasses
+crates/pindesk-ui/src/foto_del_chat.rs	gato cat
+crates/pindesk-ui/src/foto_del_chat.rs	gimnasio pesas gym
+crates/pindesk-ui/src/foto_del_chat.rs	girasol flor sunflower flower
+crates/pindesk-ui/src/foto_del_chat.rs	graduacion universidad tesis graduation university thesis
+crates/pindesk-ui/src/foto_del_chat.rs	grafico datos estadistica chart data
+crates/pindesk-ui/src/foto_del_chat.rs	guitarra guitar
+crates/pindesk-ui/src/foto_del_chat.rs	hamburguesa burger food
+crates/pindesk-ui/src/foto_del_chat.rs	hecho listo check done
+crates/pindesk-ui/src/foto_del_chat.rs	idea bombilla light bulb
+crates/pindesk-ui/src/foto_del_chat.rs	ladrillo muro obra brick wall
+crates/pindesk-ui/src/foto_del_chat.rs	lapiz escribir apuntes pencil write notes
+crates/pindesk-ui/src/foto_del_chat.rs	libros estudio clase books study school
+crates/pindesk-ui/src/foto_del_chat.rs	llave herramienta arreglar wrench fix
+crates/pindesk-ui/src/foto_del_chat.rs	llave key
+crates/pindesk-ui/src/foto_del_chat.rs	luna noche moon night
+crates/pindesk-ui/src/foto_del_chat.rs	maleta equipaje luggage
+crates/pindesk-ui/src/foto_del_chat.rs	manzana fruta apple fruit
+crates/pindesk-ui/src/foto_del_chat.rs	mapa viaje map travel
+crates/pindesk-ui/src/foto_del_chat.rs	martillo herramienta hammer tool
+crates/pindesk-ui/src/foto_del_chat.rs	microscopio ciencia laboratorio science lab
+crates/pindesk-ui/src/foto_del_chat.rs	montana mountain
+crates/pindesk-ui/src/foto_del_chat.rs	movil telefono phone mobile
+crates/pindesk-ui/src/foto_del_chat.rs	mundo tierra planeta world earth globe
+crates/pindesk-ui/src/foto_del_chat.rs	musica nota music
+crates/pindesk-ui/src/foto_del_chat.rs	nieve invierno snow winter
+crates/pindesk-ui/src/foto_del_chat.rs	nota apuntes memo notes
+crates/pindesk-ui/src/foto_del_chat.rs	obra construccion grua construction building site
+crates/pindesk-ui/src/foto_del_chat.rs	ola mar playa wave sea beach
+crates/pindesk-ui/src/foto_del_chat.rs	ordenador portatil codigo computer laptop code
+crates/pindesk-ui/src/foto_del_chat.rs	pensar duda think thinking
+crates/pindesk-ui/src/foto_del_chat.rs	perro dog
+crates/pindesk-ui/src/foto_del_chat.rs	pizza comida food
+crates/pindesk-ui/src/foto_del_chat.rs	playa vacaciones beach holiday
+crates/pindesk-ui/src/foto_del_chat.rs	pregunta duda question
+crates/pindesk-ui/src/foto_del_chat.rs	quimica experimento chemistry test
+crates/pindesk-ui/src/foto_del_chat.rs	rayo energia lightning energy
+crates/pindesk-ui/src/foto_del_chat.rs	regalo gift present
+crates/pindesk-ui/src/foto_del_chat.rs	regla escuadra dibujo tecnico ruler drawing
+crates/pindesk-ui/src/foto_del_chat.rs	regla medir metro ruler measure
+crates/pindesk-ui/src/foto_del_chat.rs	robot bot ia ai
+crates/pindesk-ui/src/foto_del_chat.rs	sierra carpinteria saw
+crates/pindesk-ui/src/foto_del_chat.rs	sofa salon muebles couch furniture
+crates/pindesk-ui/src/foto_del_chat.rs	sol sun
+crates/pindesk-ui/src/foto_del_chat.rs	tarta pastel cake
+crates/pindesk-ui/src/foto_del_chat.rs	tenis tennis
+crates/pindesk-ui/src/foto_del_chat.rs	trabajo maletin oficina work briefcase office
+crates/pindesk-ui/src/foto_del_chat.rs	trebol suerte clover luck
+crates/pindesk-ui/src/foto_del_chat.rs	trofeo premio trophy
+crates/pindesk-ui/src/foto_del_chat.rs	videojuego juego game
+crates/pindesk-ui/src/foto_del_chat.rs	vino wine
+crates/pindesk-ui/src/foto_del_chat.rs	yoga meditar relax
+crates/pindesk-ui/src/pedir_clave.rs	Campo
+crates/pindesk-ui/src/pedir_clave.rs	Secreto(…)

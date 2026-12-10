@@ -1,0 +1,31 @@
+# Lo que la app manda al modelo (instrucciones y herramientas), volcado al
+# registro para evaluar el asistente con otro «cerebro» (el modo grabado del
+# banco de `pindesk-ia`). Solo cuando se pide: a mano, o con un push cuyo
+# mensaje lleve «[volcado]».
+name: Volcado del asistente
+on:
+  workflow_dispatch:
+  push:
+jobs:
+  volcar:
+    if: github.event_name == 'workflow_dispatch' || contains(github.event.head_commit.message, '[volcado]')
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+      - name: Volcar
+        shell: bash
+        env:
+          PINDESK_IA_VOLCADO: ${{ github.workspace }}/volcado
+        run: cargo test -p pindesk-ia --test banco -- --ignored --nocapture --exact volcar_para_haiku
+      - name: Al registro
+        shell: bash
+        run: |
+          echo "=====SISTEMA====="
+          cat volcado/sistema.txt
+          echo
+          echo "=====HERRAMIENTAS====="
+          cat volcado/herramientas.json
+          echo
+          echo "=====FIN====="

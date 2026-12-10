@@ -1,0 +1,71 @@
+name: Linux
+
+# PinDesk para Linux (apps/pindesk-linux): clippy y pruebas, la prueba de
+# punta a punta en un X11 virtual (capturar, copiar, guardar, pinear, CPU en
+# reposo) y la entrega lista para descargar (Actions > esta ejecucion >
+# Artifacts > PinDesk-linux: el .tar.gz con instalar.sh y el .deb).
+on:
+  push:
+    branches: [main, "ccr-**", "claude/**"]
+    paths:
+      - "apps/pindesk-linux/**"
+      - "crates/pindesk-sistema/**"
+      - "Cargo.lock"
+      - ".github/workflows/linux.yml"
+  pull_request:
+    paths:
+      - "apps/pindesk-linux/**"
+      - "crates/pindesk-sistema/**"
+      - "Cargo.lock"
+      - ".github/workflows/linux.yml"
+  workflow_dispatch:
+
+concurrency:
+  group: linux-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  CARGO_TERM_COLOR: always
+  CARGO_INCREMENTAL: "0"
+  CARGO_PROFILE_DEV_DEBUG: "0"
+
+jobs:
+  linux:
+    # 22.04 y no la ultima: el binario enlaza con la glibc de la maquina que
+    # compila, y asi arranca tambien en Ubuntu 22.04, Debian 12, Mint 21...
+    runs-on: ubuntu-22.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          components: clippy
+      - uses: Swatinem/rust-cache@v2
+      - name: Bibliotecas y herramientas de la prueba
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends \
+            libxkbcommon-x11-0 libxkbcommon0 libxcb1 libwayland-client0 \
+            xvfb xdotool xclip imagemagick dbus fonts-dejavu-core fontconfig
+      - name: Clippy
+        run: cargo clippy -p pindesk-linux --all-targets -- -D warnings
+      - name: Pruebas
+        run: cargo test -p pindesk-linux
+      - name: Entrega (.tar.gz)
+        run: apps/pindesk-linux/paquete/empaquetar.sh
+      - name: Punta a punta en X11 virtual
+        run: BIN=target/release/pindesk apps/pindesk-linux/pruebas/punta_a_punta.sh target/prueba-linux
+      - name: Entrega (.deb)
+        run: |
+          cargo install cargo-deb --locked
+          cargo deb -p pindesk-linux --no-build --output target/entrega-linux/
+      - uses: actions/upload-artifact@v4
+        with:
+          name: PinDesk-linux
+          path: |
+            target/entrega-linux/*.tar.gz
+            target/entrega-linux/*.deb
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: PinDesk-linux-fotos-de-la-prueba
+          path: target/prueba-linux/*.png

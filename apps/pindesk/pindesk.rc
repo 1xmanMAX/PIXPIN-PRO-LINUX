@@ -1,0 +1,6 @@
+#include <winuser.h>
+1 24 "pindesk.manifest"
+1 ICON "recursos/pindesk.ico"
+// Los iconos de los formatos que abre PinDesk, con su bolita (6-dic-2026):
+// los que pone el registro en DefaultIcon (pindesk_shell::asociaciones).
+#include "formatos.rc"

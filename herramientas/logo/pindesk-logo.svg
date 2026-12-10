@@ -1,0 +1,31 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 108 108" width="1024" height="1024">
+  <defs>
+    <linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#19D3F5"/><stop offset="0.5" stop-color="#2F5BFF"/><stop offset="1" stop-color="#8A2BFF"/></linearGradient>
+    <radialGradient id="brillo" cx="0.3" cy="0.18" r="0.75"><stop offset="0" stop-color="#FFF" stop-opacity="0.3"/><stop offset="1" stop-color="#FFF" stop-opacity="0"/></radialGradient>
+    <clipPath id="c"><rect width="108" height="108" rx="26"/></clipPath>
+  </defs>
+  <g clip-path="url(#c)">
+    <rect width="108" height="108" fill="url(#g)"/><rect width="108" height="108" fill="url(#brillo)"/>
+    <ellipse cx="54" cy="63" rx="45" ry="10" transform="rotate(-10 54 63)" fill="none" stroke="#FFF" stroke-opacity="0.3" stroke-width="1.5"/>
+    <path d="M44,56 V21 h10 a11.5,11.5 0 0,1 0,23 H44" stroke="#FFF" stroke-width="8" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+    <circle cx="60" cy="53" r="4.4" fill="#FFF"/>
+    <path fill="#FFF" d="M23,86 V65 h9 V61 h7 v25 z M39,86 V70 h7 v16 z"/>
+    <g fill="#2F5BFF">
+      <rect x="25" y="68" width="2" height="2.3"/><rect x="28.5" y="68" width="2" height="2.3"/>
+      <rect x="25" y="73" width="2" height="2.3"/><rect x="28.5" y="73" width="2" height="2.3"/>
+      <rect x="25" y="78" width="2" height="2.3"/><rect x="28.5" y="78" width="2" height="2.3"/>
+      <rect x="34.5" y="64" width="2" height="2.3"/><rect x="34.5" y="69" width="2" height="2.3"/><rect x="34.5" y="74" width="2" height="2.3"/><rect x="34.5" y="79" width="2" height="2.3"/>
+      <rect x="41.5" y="73" width="2" height="2.2"/><rect x="41.5" y="77.5" width="2" height="2.2"/>
+    </g>
+    <g stroke="#FFF" stroke-width="1.4" fill="none" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M76,86 V60 M79,86 V60"/>
+      <path d="M76,83 L79,79 M76,79 L79,75 M76,75 L79,71 M76,71 L79,67 M76,67 L79,63"/>
+      <path d="M67,60 H90"/><path d="M77.5,54 L67,60 M77.5,54 L90,60 M77.5,54 V60"/>
+      <path d="M87,60 V69"/>
+    </g>
+    <rect x="85.7" y="69" width="2.6" height="2.3" fill="#FFF"/>
+    <path d="M21,88 Q54,72 88,88" stroke="#FFF" stroke-width="2.2" fill="none" stroke-linecap="round"/>
+    <path d="M21,90.5 H88" stroke="#FFF" stroke-width="1.6" stroke-linecap="round"/>
+    <path d="M48,80.6 V90 M54,80 V90 M60,80.4 V90 M66,81.4 V90 M42,81.9 V90 M72,83 V90" stroke="#FFF" stroke-width="0.9"/>
+  </g>
+</svg>

@@ -1,0 +1,149 @@
+[package]
+name = "pindesk"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+
+# El ejecutable se llama `pindesk.exe` desde nov-2026 (antes
+# `pixpinmax.exe`); el paquete y el crate siguen siendo `pixpin`
+# (docs/nombre-pindesk.md).
+[[bin]]
+name = "pindesk"
+path = "src/main.rs"
+
+[dependencies]
+anyhow = "1.0.104"
+fluent-bundle = "0.16.0"
+pindesk-audio = { path = "../../crates/pindesk-audio" }
+# Saber que se quitaron los cascos mientras suena la musica (`audio.rs`).
+pindesk-motor-audio = { workspace = true }
+pindesk-capture = { path = "../../crates/pindesk-capture" }
+pindesk-ocr = { path = "../../crates/pindesk-ocr" }
+# «Mi vocabulario» de los ajustes del OCR se parte con la misma regla que
+# usa el lector Indra.
+pindesk-indra = { path = "../../crates/pindesk-indra" }
+# El asistente del chat: la nube (Claude o DeepSeek), herramientas y bucle.
+pindesk-ia = { path = "../../crates/pindesk-ia" }
+# Lo que se reconoce al escribir una tarea: el parser que comparten la app,
+# el pedido `anadir_tarea` y el plugin de Flow Launcher.
+pindesk-frase = { path = "../../crates/pindesk-frase" }
+# El nucleo del agente de la pildora (registro de acciones, ordenes al
+# instante, nombres y el bucle con el modelo), portable y probado en Linux.
+pindesk-agente = { path = "../../crates/pindesk-agente" }
+pindesk-docs = { path = "../../crates/pindesk-docs" }
+# El editor de notas Markdown (H12): el RichEdit de Windows, en su crate
+# porque este ejecutable no admite `unsafe`.
+pindesk-notas = { path = "../../crates/pindesk-notas" }
+pindesk-pdf = { path = "../../crates/pindesk-pdf" }
+pindesk-pdf-rapido = { path = "../../crates/pindesk-pdf-rapido" }
+# Word y PowerPoint maquetados como en Office (el pin de paginas de Office).
+pindesk-office = { path = "../../crates/pindesk-office" }
+# PDF, Word, Excel y PowerPoint con contrasena (Android 0.210): descifrar y
+# la vida de la copia en claro; el dialogo es de pindesk-shell.
+pindesk-conclave = { path = "../../crates/pindesk-conclave" }
+pindesk-proyecto = { path = "../../crates/pindesk-proyecto" }
+# Cronogramas (.xer, MS Project XML) y presupuestos BC3, a pagina para el
+# visor de paginas (Android v0.181.0).
+pindesk-cronogramas = { path = "../../crates/pindesk-cronogramas" }
+# Las cuentas de Calculator PROMAX (8-nov-2026): `= ...` en el chat y la
+# herramienta `calcular` del asistente. Portable, sin dependencias de fuera.
+pindesk-calculadora = { path = "../../crates/pindesk-calculadora" }
+pindesk-codec = { path = "../../crates/pindesk-codec" }
+pindesk-geom = { path = "../../crates/pindesk-geom" }
+pindesk-motor2d = { path = "../../crates/pindesk-motor2d" }
+pindesk-nivel = { path = "../../crates/pindesk-nivel" }
+pindesk-pin = { path = "../../crates/pindesk-pin" }
+# PixAgent, el agente avanzado de este equipo: su HTTP y su WebSocket
+# («Enviar a PixAgent», docs/integraciones.md). Portable, sin Windows.
+pindesk-pixagent = { path = "../../crates/pindesk-pixagent" }
+pindesk-pila = { path = "../../crates/pindesk-pila" }
+pindesk-record = { path = "../../crates/pindesk-record" }
+# El video de «Grabar clase»: la pantalla por la GPU hasta el codificador de
+# la grafica (ver docs/motor-de-video.md).
+pindesk-motor-video = { path = "../../crates/pindesk-motor-video" }
+pindesk-render = { path = "../../crates/pindesk-render" }
+pindesk-shell = { path = "../../crates/pindesk-shell" }
+pindesk-sincro = { path = "../../crates/pindesk-sincro" }
+# Si lo que dejo una grabacion cortada se puede abrir (`mp4::mirar`) y
+# cuanto cabe en el disco mientras se graba (`archivos::espacio_libre`).
+pindesk-sistema = { path = "../../crates/pindesk-sistema" }
+# Lecciones aprendidas: la logica pura (ficha, repaso, buscador, etiquetas).
+pindesk-lecciones = { path = "../../crates/pindesk-lecciones" }
+pindesk-timeline = { path = "../../crates/pindesk-timeline" }
+pindesk-store = { path = "../../crates/pindesk-store" }
+# «Abrir carpetas con rustyfiles» (Ajustes): lo que ensena el interruptor.
+pindesk-explorador = { path = "../../crates/pindesk-explorador" }
+# Las hojas de Excel (.xlsx) en su visor como pin (`visor_hoja`).
+pindesk-hojas = { path = "../../crates/pindesk-hojas" }
+pindesk-tinta = { path = "../../crates/pindesk-tinta" }
+pindesk-ui = { path = "../../crates/pindesk-ui" }
+# La pegatina de comentario con su minichat (`comentarios`).
+pindesk-comentarios = { path = "../../crates/pindesk-comentarios" }
+# La cuenta de PinDesk y su licencia: entrar con Google, que es de pago y
+# si se puede usar ahora (docs/licencias.md).
+pindesk-cuenta = { path = "../../crates/pindesk-cuenta" }
+pindesk-cad = { path = "../../crates/pindesk-cad" }
+# El replanteo y el levantamiento en campo (Android 0.238): leer los puntos
+# de Civil 3D, las cuentas, el avance que viaja y exportar. La ventana es
+# `src/replanteo.rs`.
+pindesk-replanteo = { path = "../../crates/pindesk-replanteo" }
+pindesk-bim = { path = "../../crates/pindesk-bim" }
+pindesk-web = { path = "../../crates/pindesk-web" }
+pindesk-voz = { path = "../../crates/pindesk-voz" }
+# Tarjetas de Anki de una clase, una foto o una nota (24-oct-2026).
+pindesk-anki = { path = "../../crates/pindesk-anki" }
+# Jev de TypeSafe (28-oct-2026, docs/jev.md): lo importante de una clase, las
+# tarjetas que valen la pena, la prioridad de las tareas y el modelo de cada
+# pedido. Sin clave, nada cambia.
+pindesk-typesafe = { path = "../../crates/pindesk-typesafe" }
+# «Navegar» (Android 0.221-0.222): el navegador del agente sin ventanas (la
+# foto de la pagina, las reglas, la orden de Claude y los pasos de Jev). La
+# ventana es `src/navegar.rs`; las direcciones se comprueban como en la web
+# del asistente (pindesk-paginas).
+pindesk-navegar = { workspace = true }
+pindesk-paginas = { path = "../../crates/pindesk-paginas" }
+# El borrador de las imagenes pegadas en Flow (`[img 01]` -> fichero): el
+# mismo modulo que lee el plugin, asi el formato es uno solo. Solo serde y
+# `windows`, que ya estan; el plugin no depende de nada de PixPin.
+pindesk-lanzador = { path = "../pindesk-lanzador" }
+# PinDesk Plantillas (docs/plantillas.md): su nucleo portable, para enseñar
+# en Figuras las plantillas que manda y entender sus enlaces. La app de
+# Plantillas no depende de esta; esta solo de su nucleo.
+pindesk-plantillas = { path = "../../crates/pindesk-plantillas" }
+# La huella de los PDF ya aligerados (ver src/aligerar.rs). Ya esta en el
+# arbol. pdfsqueeze NO va aqui: vive en su ejecutable, pindesk-aligerar.
+sha2 = "0.10"
+qrcodegen = "1.8.0"
+# El dialogo de sincronizar viaja en JSON: mismas versiones que pindesk-sincro.
+serde = { version = "1.0", features = ["derive"] }
+serde_json = "1.0"
+# Comprimir el PDF de un plano exportado (`plano_cad::exportar`). Ya esta en el arbol.
+flate2 = "1.1"
+tracing = "0.1.44"
+tracing-appender = "0.2.5"
+tracing-subscriber = "0.3.23"
+windows = { version = "0.62.2", features = ["Win32_Foundation", "Win32_Graphics_Direct2D", "Win32_Graphics_Direct3D11"] }
+
+[dev-dependencies]
+toml = "0.8"
+# Las pruebas de aligerar fabrican un PDF cifrado; la misma que pdfsqueeze.
+lopdf = { version = "0.42", default-features = false }
+# El compresor en el propio hilo de las pruebas (no hay pindesk-aligerar.exe
+# al lado del ejecutable de pruebas) y los PDF sinteticos de pdfsqueeze.
+pindesk-aligerar = { workspace = true }
+pdfsqueeze-core = { workspace = true }
+# El «movil» de mentira de las pruebas de sincronizar (planos anotados que
+# viajan, `plano_cad::anotar`) y sus dibujos comprimidos.
+pindesk-sincro = { path = "../../crates/pindesk-sincro", features = ["simulador"] }
+# Ver el plano a PNG en el banco del asistente (`documentos_acciones`).
+pindesk-cad = { path = "../../crates/pindesk-cad", features = ["pintar-png"] }
+# Un Revit sintetico (con su miniatura) para las pruebas de la ficha de un
+# Revit (`ficha_revit`, `miniaturas`).
+lector-rvt = { path = "../../librerias/lector-rvt/crates/lector-rvt", features = ["sintetico"] }
+flate2 = "1.1"
+# (Y la ventana de mentira que recibe los pedidos en `tests/orden_de_punta_a_punta.rs`.)
+windows = { version = "0.62.2", features = ["Win32_Graphics_Direct3D11", "Win32_Graphics_Dxgi_Common", "Win32_UI_WindowsAndMessaging", "Win32_System_DataExchange", "Win32_System_LibraryLoader"] }
+
+[build-dependencies]
+embed-resource = "3.0.11"

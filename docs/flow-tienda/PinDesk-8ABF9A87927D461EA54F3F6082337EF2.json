@@ -1,0 +1,12 @@
+{
+  "ID": "8ABF9A87927D461EA54F3F6082337EF2",
+  "Name": "PinDesk",
+  "Description": "Busca y abre en PinDesk tus chats, tareas, lecciones, notas y archivos; apunta tareas, calcula (p = 2x+3=7) y manda cosas a la app sin salir de Flow. Necesita PinDesk instalado.",
+  "Author": "Max Anthony Mamani Maquera",
+  "Version": "1.0.0",
+  "Language": "Executable",
+  "Website": "https://github.com/1xmanMAX/PINDESK-",
+  "UrlDownload": "https://github.com/1xmanMAX/PIXPIN_PRO_PLUGIN_FLOWLAUNCHER/releases/download/v1.0.0/PinDesk-1.0.0.zip",
+  "UrlSourceCode": "https://github.com/1xmanMAX/PIXPIN_PRO_PLUGIN_FLOWLAUNCHER/tree/main",
+  "IcoPath": "https://cdn.jsdelivr.net/gh/1xmanMAX/PIXPIN_PRO_PLUGIN_FLOWLAUNCHER@main/pindesk-lanzador/plugin/Images/pindesk.png"
+}

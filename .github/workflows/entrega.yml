@@ -1,0 +1,339 @@
+# La entrega para instalar: compila PinDesk en Windows (release) y deja un
+# ZIP con los ejecutables y un «Instalar.cmd» y, al lado, **el instalador de
+# un solo .exe** (`PinDesk-Setup.exe`, apps/pindesk-instalador: lleva dentro
+# la misma carpeta del ZIP y hace lo mismo que Instalar.cmd), como artefacto
+# del trabajo y, si se pide, como version publicada en Releases. A mano
+# (Actions → Entrega → Run workflow, eligiendo la rama) o con una etiqueta `v*`.
+#
+# Las ediciones (docs/ramas.md), como el APK de Android (`prueba.yml`): la
+# rama dice cual es por `edicion.txt`.
+#   - `main` (completa): `v<version>-prueba` (prerelease) o, con «estable»,
+#     `v<version>`.
+#   - `restringida`: `v<version>-restringida` (prerelease, o normal con
+#     «estable»). Es la que se vende: va tambien al repositorio publico
+#     1xmanMAX/PINDESK- con los nombres fijos `PinDesk-Windows-x64-Setup.exe`
+#     (el que enlaza la web) y `PinDesk-Windows-x64.zip` (el que siguen
+#     bajando para actualizarse las versiones de antes de 0.24).
+# `<version>` es la de `[workspace.package]` de Cargo.toml.
+name: Entrega
+
+on:
+  workflow_dispatch:
+    inputs:
+      publicar:
+        description: "Publicar en Releases (v<versión>-prueba en main, v<versión>-restringida en restringida). Sin marcar: solo el artefacto"
+        type: boolean
+        default: false
+      estable:
+        description: "Release estable (sin «prueba» ni prerelease)"
+        type: boolean
+        default: false
+      obligatoria:
+        description: "Actualizacion obligatoria («[obligatoria]» en las notas: las apps la piden sin «Luego»)"
+        type: boolean
+        default: false
+  push:
+    tags: ["v*"]
+
+permissions:
+  contents: write
+
+jobs:
+  compilar:
+    # Tu PC como runner (docs/compilar-en-tu-pc.md): los minutos de un runner
+    # propio no se cobran. Con la variable RUNNER_WINDOWS se cambia (p. ej.
+    # '"windows-latest"' para volver a los de GitHub).
+    runs-on: ${{ fromJSON(vars.RUNNER_WINDOWS || '["self-hosted","Windows","X64"]') }}
+    steps:
+      - uses: actions/checkout@v4
+        # En tu PC se conserva target\ entre compilaciones (sin esto se borraria
+        # y cada entrega compilaria todo de cero).
+        with:
+          clean: false
+      - uses: dtolnay/rust-toolchain@stable
+        # Su paso usa bash: en un runner propio puede ser el de WSL y fallar.
+        if: runner.environment == 'github-hosted'
+      - name: Rust (runner propio)
+        if: runner.environment != 'github-hosted'
+        shell: pwsh
+        run: rustup default stable; rustc -V
+      - uses: Swatinem/rust-cache@v2
+        # En un runner propio target\ ya se queda en el disco: subir la cache a
+        # GitHub solo gastaria tiempo.
+        if: runner.environment == 'github-hosted'
+      - name: Edicion, version y etiqueta
+        shell: pwsh
+        run: |
+          # La edicion (docs/ramas.md): «completa» en main, «restringida» en su rama.
+          $edicion = (Get-Content edicion.txt -Raw).Trim().ToLower()
+          $version = (Select-String -Path Cargo.toml -Pattern '^version = "(.+)"' | Select-Object -First 1).Matches[0].Groups[1].Value
+          $sufijo = if ($edicion -eq "restringida") { "-restringida" } else { "" }
+          if ("${{ github.ref_type }}" -eq "tag") {
+            $tag = "${{ github.ref_name }}"
+          } elseif ("${{ inputs.estable }}" -eq "true") {
+            $tag = "v$version$sufijo"
+          } else {
+            $tag = if ($sufijo) { "v$version$sufijo" } else { "v$version-prueba" }
+          }
+          $publicar = ("${{ github.ref_type }}" -eq "tag") -or ("${{ inputs.publicar }}" -eq "true")
+          $previa = ("${{ github.ref_type }}" -ne "tag") -and ("${{ inputs.estable }}" -ne "true")
+          "EDICION=$edicion" | Out-File -Append $env:GITHUB_ENV
+          "VERSION=$version" | Out-File -Append $env:GITHUB_ENV
+          "SUFIJO=$sufijo" | Out-File -Append $env:GITHUB_ENV
+          "TAG=$tag" | Out-File -Append $env:GITHUB_ENV
+          "PUBLICAR=$publicar" | Out-File -Append $env:GITHUB_ENV
+          "PREVIA=$previa" | Out-File -Append $env:GITHUB_ENV
+          "Edicion **$edicion**, version **$version**, etiqueta **$tag** (publicar: $publicar)" | Out-File -Append $env:GITHUB_STEP_SUMMARY
+      - name: Compilar (release)
+        # pindesk-plantillas-app es PinDesk Plantillas (pindesk-plantillas.exe,
+        # docs/plantillas.md): va en el mismo ZIP y no toca la app de siempre.
+        # En un runner propio (tu PC) se compila **de uno en uno y con dos
+        # hilos**: con todos a la vez, cada enlace con LTO "fat" pide varios GB
+        # y el PC se queda sin memoria (el runner pierde la conexion a mitad).
+        # En los runners de GitHub, todo junto como siempre.
+        shell: pwsh
+        run: |
+          $paquetes = 'pindesk','pindesk-aligerar','pindesk-lanzador','pindesk-puente','pindesk-mcp','pindesk-plantillas-app'
+          if ($env:ENTORNO_RUNNER -eq 'github-hosted') {
+            cargo build --release @($paquetes | ForEach-Object { '-p', $_ })
+            if ($LASTEXITCODE -ne 0) { throw "cargo build: $LASTEXITCODE" }
+          } else {
+            foreach ($p in $paquetes) {
+              Write-Host "== $p"
+              cargo build --release -j 2 -p $p
+              if ($LASTEXITCODE -ne 0) { throw "cargo build -p ${p}: $LASTEXITCODE" }
+            }
+          }
+        # El servidor de PinDesk, el mismo de Android (docs/licencias.md):
+        # variables del repositorio, no secretos, con los nombres de Android.
+        # Sin SERVIDOR_PINDESK y FIRMA_PUBLICA la app va sola con el catalogo
+        # de fabrica (y en la edicion completa todo esta abierto igual). Con
+        # las tres (servidor, clave y cliente de Google) entrar con Google es
+        # obligatorio, en las dos ediciones (docs/servidor-windows.md).
+        env:
+          ENTORNO_RUNNER: ${{ runner.environment }}
+          SERVIDOR_PINDESK: ${{ vars.SERVIDOR_PINDESK }}
+          FIRMA_PUBLICA: ${{ vars.FIRMA_PUBLICA }}
+          GOOGLE_CLIENTE_ESCRITORIO: ${{ vars.GOOGLE_CLIENTE_ESCRITORIO }}
+          GOOGLE_SECRETO_ESCRITORIO: ${{ vars.GOOGLE_SECRETO_ESCRITORIO }}
+          PAGINA_PRO: ${{ vars.PAGINA_PRO }}
+      - name: Empaquetar
+        shell: pwsh
+        run: |
+          $dir = "PinDesk"
+          # En tu PC la carpeta y los ZIP de la entrega anterior siguen ahi.
+          Remove-Item -Recurse -Force $dir, "PinDesk-windows-x64-*.zip", "PinDesk-Windows-x64.zip" -ErrorAction SilentlyContinue
+          New-Item -ItemType Directory $dir | Out-Null
+          foreach ($exe in 'pindesk','pindesk-aligerar','pindesk-lanzador','pindesk-puente','pindesk-mcp','pindesk-plantillas') {
+            Copy-Item "target\release\$exe.exe" $dir
+          }
+          # Los avisos de terceros de PinDesk. El lector de MS Project
+          # (lector-project) es propio desde el 10-nov-2026 y va dentro de
+          # pindesk.exe: ya no hay lector_project.dll ni sus fuentes
+          # (docs/lector-project.md).
+          Copy-Item "THIRD-PARTY-NOTICES.md" "$dir\THIRD-PARTY-NOTICES.md"
+          # Instalar.cmd: copia todo a %LOCALAPPDATA%\Programs\PinDesk (el
+          # mismo sitio fijo que herramientas\instalar.ps1, para que el
+          # arranque con Windows apunte siempre a la ultima) y la abre.
+          #
+          # Y migra la instalacion de cuando se llamaba PixPin Max
+          # (Programs\PixPinMax\pindesk.exe; docs/nombre-pindesk.md):
+          # cierra los dos nombres (y los ayudantes, nuevos y viejos), pasa la
+          # entrada de arranque «PixPinMax» a «PinDesk» (la app tambien lo
+          # hace al abrirse), quita los .exe viejos de las dos carpetas (salvo
+          # si hay un pindesk.toml: es una copia portable con datos) y
+          # cambia el acceso del menu Inicio «PixPin Max» por «PinDesk». Los
+          # datos de %APPDATA%\PixPinMax los pasa a %APPDATA%\PinDesk la
+          # propia app al abrirse (docs/formato-pindesk.md).
+          @'
+          @echo off
+          setlocal
+          rem Abierto desde dentro del ZIP (Explorador, WinRAR, 7-Zip): solo
+          rem este .cmd sale a una carpeta temporal y los .exe no estan a su
+          rem lado. Entonces busca el ZIP mas reciente de PinDesk en Descargas,
+          rem Escritorio o Documentos, lo descomprime en %TEMP% y sigue desde alli.
+          if exist "%~dp0pindesk.exe" goto tengo
+          echo Instalar.cmd se abrio desde dentro del ZIP. Buscando el ZIP para descomprimirlo...
+          set "TMPPD=%TEMP%\PinDesk-instalar"
+          powershell -NoProfile -ExecutionPolicy Bypass -Command "$c = @($env:USERPROFILE+'\Downloads', $env:USERPROFILE+'\Desktop', $env:USERPROFILE+'\Documents', $env:USERPROFILE+'\OneDrive\Escritorio', $env:USERPROFILE+'\OneDrive\Desktop', $env:USERPROFILE+'\OneDrive\Documentos') | Where-Object { Test-Path $_ }; $z = Get-ChildItem -Path $c -Filter 'PinDesk*.zip' -File -Recurse -Depth 2 -ErrorAction SilentlyContinue | Sort-Object LastWriteTime -Descending | Select-Object -First 1; if (-not $z) { exit 1 }; Remove-Item -Recurse -Force $env:TMPPD -ErrorAction SilentlyContinue; Expand-Archive -LiteralPath $z.FullName -DestinationPath $env:TMPPD -Force; Write-Host ('Usando ' + $z.FullName)"
+          if errorlevel 1 goto sin_zip
+          if not exist "%TMPPD%\pindesk.exe" goto sin_zip
+          call "%TMPPD%\Instalar.cmd"
+          exit /b
+          :sin_zip
+          echo.
+          echo No encuentro pindesk.exe junto a Instalar.cmd.
+          echo Descomprime primero el ZIP: clic derecho en el ZIP ^> Extraer todo,
+          echo y abre Instalar.cmd desde la carpeta descomprimida.
+          pause
+          exit /b 1
+          :tengo
+          set "DEST=%LOCALAPPDATA%\Programs\PinDesk"
+          set "VIEJO=%LOCALAPPDATA%\Programs\PixPinMax"
+          set "RUN=HKCU\Software\Microsoft\Windows\CurrentVersion\Run"
+          set "INICIO=%APPDATA%\Microsoft\Windows\Start Menu\Programs"
+          for %%e in (pindesk pixpinmax pindesk-aligerar pixpin-aligerar pindesk-lanzador pixpin-lanzador pindesk-puente pixpin-puente pindesk-plantillas) do (
+            taskkill /im %%e.exe /f >nul 2>&1
+          )
+          if not exist "%DEST%" mkdir "%DEST%"
+          copy /y "%~dp0*.exe" "%DEST%\" >nul
+          rem Los avisos de terceros. El lector de MS Project va dentro de
+          rem pindesk.exe desde el 10-nov-2026: se quita la lector_project.dll
+          rem de antes, con su licencia, su aviso y sus fuentes
+          rem (docs/lector-project.md).
+          copy /y "%~dp0THIRD-PARTY-NOTICES.md" "%DEST%\" >nul 2>&1
+          for %%f in (lector_project.dll lector_project-LICENSE.txt lector_project-NOTICE.txt lector_project-fuentes.zip) do (
+            del /f /q "%DEST%\%%f" >nul 2>&1
+          )
+          if exist "%DEST%\pindesk.exe" goto copiado
+          echo.
+          echo No se pudo copiar PinDesk a %DEST%.
+          echo Cierra PinDesk si sigue abierto y vuelve a ejecutar Instalar.cmd.
+          pause
+          exit /b 1
+          :copiado
+          for %%e in (pixpin-aligerar pixpin-lanzador pixpin-puente) do (
+            if exist "%DEST%\%%e.exe" del /f /q "%DEST%\%%e.exe" >nul 2>&1
+          )
+          rem pixpin-mcp.exe: si la configuracion de Claude aun lo nombra, se
+          rem queda como copia de pindesk-mcp.exe (para no romperla); si no, fuera.
+          if not exist "%DEST%\pixpin-mcp.exe" goto mcp_hecho
+          findstr /m /c:"pixpin-mcp" "%APPDATA%\Claude\claude_desktop_config.json" "%USERPROFILE%\.claude.json" >nul 2>&1
+          if errorlevel 1 (
+            del /f /q "%DEST%\pixpin-mcp.exe" >nul 2>&1
+          ) else (
+            copy /y "%~dp0pindesk-mcp.exe" "%DEST%\pixpin-mcp.exe" >nul
+            echo Tu configuracion de Claude usa pixpin-mcp.exe: cambiala a pindesk-mcp.exe ^(docs\integraciones-mcp.md^).
+          )
+          :mcp_hecho
+          reg query "%RUN%" /v PixPinMax >nul 2>&1
+          if not errorlevel 1 (
+            reg add "%RUN%" /v PinDesk /t REG_SZ /d "\"%DEST%\pindesk.exe\"" /f >nul
+            reg delete "%RUN%" /v PixPinMax /f >nul
+          )
+          if exist "%VIEJO%\pixpinmax.toml" goto acceso
+          for %%e in (pixpinmax pixpin-aligerar pixpin-lanzador pixpin-puente pixpin-mcp) do (
+            if exist "%VIEJO%\%%e.exe" del /f /q "%VIEJO%\%%e.exe" >nul 2>&1
+          )
+          :acceso
+          if exist "%INICIO%\PixPin Max.lnk" del /f /q "%INICIO%\PixPin Max.lnk" >nul 2>&1
+          powershell -NoProfile -ExecutionPolicy Bypass -Command "$s = (New-Object -ComObject WScript.Shell).CreateShortcut($env:INICIO + '\PinDesk.lnk'); $s.TargetPath = $env:DEST + '\pindesk.exe'; $s.WorkingDirectory = $env:DEST; $s.IconLocation = $env:DEST + '\pindesk.exe,0'; $s.Description = 'PinDesk: capturas, pines, chat y lienzo'; $s.Save()" >nul 2>&1
+          rem PinDesk Plantillas (nombre provisional, el de nucleo::NOMBRE_PRODUCTO).
+          if exist "%DEST%\pindesk-plantillas.exe" powershell -NoProfile -ExecutionPolicy Bypass -Command "$s = (New-Object -ComObject WScript.Shell).CreateShortcut($env:INICIO + '\PinDesk Plantillas.lnk'); $s.TargetPath = $env:DEST + '\pindesk-plantillas.exe'; $s.WorkingDirectory = $env:DEST; $s.IconLocation = $env:DEST + '\pindesk-plantillas.exe,0'; $s.Description = 'PinDesk Plantillas: diarios, planificadores y calendarios por bloques'; $s.Save()" >nul 2>&1
+          start "" "%DEST%\pindesk.exe"
+          echo PinDesk instalado en %DEST%
+          '@ | Set-Content -Encoding ascii "$dir\Instalar.cmd"
+          $sha = "${{ github.sha }}".Substring(0, 7)
+          $zip = "PinDesk-windows-x64-$env:VERSION$env:SUFIJO-$sha.zip"
+          Compress-Archive -Path "$dir\*" -DestinationPath $zip
+          "ZIP=$zip" | Out-File -Append $env:GITHUB_ENV
+          # La huella del ZIP: la que va en el panel del servidor (Version →
+          # la parte de Windows) para que la app se actualice sola.
+          $huella = (Get-FileHash $zip -Algorithm SHA256).Hash.ToLower()
+          $tamano = (Get-Item $zip).Length
+          "HUELLA=$huella" | Out-File -Append $env:GITHUB_ENV
+          "TAMANO=$tamano" | Out-File -Append $env:GITHUB_ENV
+          "SHA-256 de **$zip**: ``$huella`` ($tamano bytes)" | Out-File -Append $env:GITHUB_STEP_SUMMARY
+      - name: Instalador (PinDesk-Setup.exe)
+        # Un solo .exe para descargar (el dueño, 16-nov-2026: «quiero que las
+        # personas descarguen solo un instalador, ¿por qué un ZIP?»). Lleva
+        # dentro, comprimida, la carpeta que se acaba de empaquetar
+        # (PINDESK_CARGA, ruta absoluta: build.rs corre en la carpeta del
+        # crate; su Instalar.cmd no va) y hace lo mismo que Instalar.cmd. Sin
+        # Inno Setup, WiX ni NSIS: solo cargo. Como el resto: en tu PC con
+        # dos hilos.
+        shell: pwsh
+        env:
+          ENTORNO_RUNNER: ${{ runner.environment }}
+        run: |
+          Remove-Item -Force "PinDesk-Setup.exe" -ErrorAction SilentlyContinue
+          $env:PINDESK_CARGA = (Resolve-Path "PinDesk").Path
+          if ($env:ENTORNO_RUNNER -eq 'github-hosted') {
+            cargo build --release -p pindesk-instalador
+          } else {
+            cargo build --release -j 2 -p pindesk-instalador
+          }
+          if ($LASTEXITCODE -ne 0) { throw "cargo build -p pindesk-instalador: $LASTEXITCODE" }
+          $setup = "PinDesk-Setup.exe"
+          Copy-Item "target\release\pindesk-instalador.exe" $setup
+          "SETUP=$setup" | Out-File -Append $env:GITHUB_ENV
+          $huella = (Get-FileHash $setup -Algorithm SHA256).Hash.ToLower()
+          $tamano = (Get-Item $setup).Length
+          "HUELLA_SETUP=$huella" | Out-File -Append $env:GITHUB_ENV
+          "TAMANO_SETUP=$tamano" | Out-File -Append $env:GITHUB_ENV
+          "SHA-256 de **$setup**: ``$huella`` ($tamano bytes)" | Out-File -Append $env:GITHUB_STEP_SUMMARY
+      - uses: actions/upload-artifact@v4
+        # En un repositorio privado la cuota de artefactos se llena: la entrega
+        # publicada va en Releases, asi que esto no debe tumbarla.
+        continue-on-error: true
+        with:
+          name: PinDesk-windows-x64
+          path: |
+            ${{ env.ZIP }}
+            ${{ env.SETUP }}
+      - name: Publicar en Releases
+        if: env.PUBLICAR == 'True'
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          $tag = $env:TAG
+          $titulo = if ($env:SUFIJO) { "PinDesk $tag (restringida)" } else { "PinDesk $tag" }
+          $notas = "Edicion $env:EDICION. Descarga **$env:SETUP** y abrelo: instala PinDesk para tu usuario (sin administrador) y la abre. Si tenias PixPin Max, la sustituye y conserva tus datos. (O el ZIP: descomprimelo y ejecuta Instalar.cmd.)`n`nSHA-256 de $($env:SETUP): $env:HUELLA_SETUP`nSHA-256 del ZIP: $env:HUELLA"
+          if ("${{ inputs.obligatoria }}" -eq "true") { $notas = "$notas`n`n[obligatoria]" }
+          # Si ya estaba (se volvio a lanzar con la misma version), se reemplazan los ficheros.
+          gh release view $tag *> $null
+          if ($LASTEXITCODE -eq 0) {
+            gh release upload $tag $env:ZIP $env:SETUP --clobber
+          } elseif ($env:PREVIA -eq "True") {
+            gh release create $tag $env:ZIP $env:SETUP --target "${{ github.sha }}" --title $titulo --notes $notas --prerelease
+          } else {
+            gh release create $tag $env:ZIP $env:SETUP --target "${{ github.sha }}" --title $titulo --notes $notas
+          }
+          if ($LASTEXITCODE -ne 0) { throw "gh release: $LASTEXITCODE" }
+      # La descarga publica: el codigo es privado, asi que la version que se
+      # vende —la restringida (docs/ramas.md)— se publica tambien en el
+      # repositorio publico 1xmanMAX/PINDESK- (wiki + descargas,
+      # docs/distribucion.md) con nombres fijos, para que la web enlace siempre
+      # a https://github.com/1xmanMAX/PINDESK-/releases/latest/download/PinDesk-Windows-x64-Setup.exe
+      # (el instalador de un solo .exe). El ZIP (`PinDesk-Windows-x64.zip`)
+      # sigue yendo al lado: las apps de antes de 0.24 solo saben actualizarse
+      # con el. Alli la etiqueta es `windows-v<version>` (las de Android son
+      # `v<version>`), sin «restringida». La completa (main) no va al publico.
+      # De ahi se actualizan solas las apps restringidas
+      # (pindesk_licencia::version::de_github, con la huella SHA-256 que
+      # calcula GitHub: las nuevas prefieren el instalador, las viejas el
+      # ZIP); «obligatoria» pone «[obligatoria]» en las notas.
+      # Necesita un token de grano fino con «Contents: Read and write» solo en
+      # 1xmanMAX/PINDESK-: el secreto TOKEN_PINDESK (el MISMO nombre que en
+      # Android, para crear un solo token) o, si no, PINDESK_PUBLICO_TOKEN (el
+      # nombre de antes). Sin ninguno, se salta.
+      - name: Publicar en el repositorio publico (1xmanMAX/PINDESK-)
+        if: env.PUBLICAR == 'True' && env.EDICION == 'restringida'
+        shell: pwsh
+        env:
+          TOKEN_PUBLICO: ${{ secrets.TOKEN_PINDESK || secrets.PINDESK_PUBLICO_TOKEN }}
+        run: |
+          if (-not $env:TOKEN_PUBLICO) { Write-Host "Sin TOKEN_PINDESK (ni PINDESK_PUBLICO_TOKEN): no se publica en 1xmanMAX/PINDESK-."; exit 0 }
+          $env:GH_TOKEN = $env:TOKEN_PUBLICO
+          $tag = "windows-v$env:VERSION"
+          $fijo = "PinDesk-Windows-x64.zip"
+          $fijoSetup = "PinDesk-Windows-x64-Setup.exe"
+          Copy-Item $env:ZIP $fijo -Force
+          Copy-Item $env:SETUP $fijoSetup -Force
+          $notas = "PinDesk para Windows $tag.`n`n1. Descarga **$fijoSetup**.`n2. Abrelo y pulsa **Instalar**. Se instala solo para tu usuario, sin permisos de administrador.`n`nSi Windows dice «Windows protegio su PC»: **Mas informacion** > **Ejecutar de todas formas**.`n`n(El ZIP, **$fijo**, es para quien prefiera descomprimir y abrir Instalar.cmd.)`n`nGuia: https://github.com/1xmanMAX/PINDESK-/blob/main/docs/instalar.md"
+          if ("${{ inputs.obligatoria }}" -eq "true") { $notas = "$notas`n`n[obligatoria]" }
+          gh release view $tag --repo 1xmanMAX/PINDESK- *> $null
+          if ($LASTEXITCODE -eq 0) {
+            gh release upload $tag $fijoSetup $fijo --repo 1xmanMAX/PINDESK- --clobber
+          } else {
+            gh release create $tag $fijoSetup $fijo --repo 1xmanMAX/PINDESK- --title "PinDesk $tag" --notes $notas --latest
+          }
+          if ($LASTEXITCODE -ne 0) { throw "gh release (PINDESK-): $LASTEXITCODE" }
+          # Lo que va en el panel del servidor → Version → Windows (docs/licencias.md).
+          # El ZIP, no el instalador: el panel lo leen todas las versiones, y
+          # las de antes de 0.24 solo saben instalar un ZIP.
+          $url = "https://github.com/1xmanMAX/PINDESK-/releases/download/$tag/$fijo"
+          "Para el panel (Version → Windows): version **$env:VERSION**, url ``$url``, sha256 ``$env:HUELLA``, tamano $env:TAMANO" | Out-File -Append $env:GITHUB_STEP_SUMMARY
+          $urlSetup = "https://github.com/1xmanMAX/PINDESK-/releases/download/$tag/$fijoSetup"
+          "Instalador publico: ``$urlSetup`` (sha256 ``$env:HUELLA_SETUP``, $env:TAMANO_SETUP bytes). La web enlaza a https://github.com/1xmanMAX/PINDESK-/releases/latest/download/$fijoSetup" | Out-File -Append $env:GITHUB_STEP_SUMMARY

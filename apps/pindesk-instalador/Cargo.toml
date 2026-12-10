@@ -1,0 +1,67 @@
+# **El instalador de PinDesk para Windows** (16-nov-2026): un solo
+# `PinDesk-Setup.exe` en vez del ZIP con `Instalar.cmd` (el dueño: «quiero
+# que las personas descarguen solo un instalador, ¿por qué un ZIP?»).
+#
+# Sin Inno Setup, WiX ni NSIS: el PC del dueño compila las entregas (runner
+# propio) y no tiene por que tenerlos. Lleva dentro los programas de PinDesk
+# comprimidos (la «carga», `PINDESK_CARGA` al compilar, ver build.rs) y hace
+# lo mismo que `Instalar.cmd`, en las mismas carpetas y claves
+# (docs/distribucion.md). Sin carga (la CI, Clippy) compila igual y al
+# abrirlo dice que no trae nada que instalar.
+#
+# Ligero a proposito: no depende de pindesk-shell ni de pindesk-store (D3D,
+# Fluent, TOML...). Los textos salen del mismo catalogo de la app
+# (crates/pindesk-store/i18n/*/main.ftl, las claves `instalador-*`), que
+# build.rs lee al compilar.
+[package]
+name = "pindesk-instalador"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+authors.workspace = true
+
+[lib]
+path = "src/lib.rs"
+
+[[bin]]
+name = "pindesk-instalador"
+path = "src/main.rs"
+
+[dependencies]
+# Descomprimir la carga (DEFLATE en Rust puro, miniz_oxide: MIT/Apache/Zlib).
+# Ya esta en el arbol.
+flate2 = "1.1"
+
+[target.'cfg(windows)'.dependencies]
+windows = { version = "0.62.2", features = [
+    "Win32_Foundation",
+    "Win32_Globalization",
+    "Win32_Graphics_Direct2D",
+    "Win32_Graphics_Direct2D_Common",
+    "Win32_Graphics_DirectWrite",
+    "Win32_Graphics_Dwm",
+    "Win32_Graphics_Dxgi_Common",
+    "Win32_Graphics_Gdi",
+    "Win32_Graphics_Imaging",
+    "Win32_System_Com",
+    "Win32_System_Diagnostics_ToolHelp",
+    "Win32_System_LibraryLoader",
+    "Win32_System_Registry",
+    "Win32_System_SystemInformation",
+    "Win32_System_Threading",
+    "Win32_UI_HiDpi",
+    "Win32_UI_Input_KeyboardAndMouse",
+    "Win32_UI_Shell",
+    "Win32_UI_WindowsAndMessaging",
+] }
+
+[dev-dependencies]
+# Que el «Salir» que se le pide a la PinDesk abierta sea de verdad el de la
+# bandeja (`Comando::Salir.id()`), sin depender de pindesk-store al compilar.
+pindesk-store = { path = "../../crates/pindesk-store" }
+
+[build-dependencies]
+# Comprimir la carga al compilar (la misma de arriba).
+flate2 = "1.1"
+embed-resource = "3.0.11"

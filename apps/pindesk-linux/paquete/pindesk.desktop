@@ -1,0 +1,26 @@
+[Desktop Entry]
+Type=Application
+Name=PinDesk
+GenericName=Capturas y pines flotantes
+GenericName[en]=Screenshots and floating pins
+Comment=Captura la pantalla, deja cosas flotando encima de todo y guardalas en la galeria
+Comment[en]=Capture the screen, keep things floating on top and save them to the gallery
+Exec=pindesk %F
+Icon=pindesk
+Terminal=false
+Categories=Utility;Graphics;
+Keywords=captura;pantalla;screenshot;pin;recorte;
+MimeType=image/png;image/jpeg;image/webp;image/gif;image/bmp;
+StartupNotify=false
+SingleMainWindow=true
+Actions=Capturar;Galeria;
+
+[Desktop Action Capturar]
+Name=Capturar una zona
+Name[en]=Capture an area
+Exec=pindesk capturar
+
+[Desktop Action Galeria]
+Name=Abrir la galería
+Name[en]=Open the gallery
+Exec=pindesk galeria

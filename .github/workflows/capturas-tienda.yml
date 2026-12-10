@@ -1,0 +1,194 @@
+name: Capturas para la Store
+
+# Pinta las pantallas de PinDesk con las pruebas de muestra (#[ignore], las
+# que dibujan la ventana con Direct2D fuera de pantalla y la guardan en PNG) y
+# compone con ellas las capturas de la ficha de la Microsoft Store: 1920x1080,
+# la ventana centrada sobre un fondo suave y un titulo por idioma
+# (tienda/ficha/capturas/componer.py). Se lanza a mano.
+#
+# El runner no tiene GPU: pindesk_capture::Dispositivo::nuevo ya cae solo a
+# WARP (el rasterizador por software de Windows), asi que no hace falta nada
+# mas. Una escena que no se pinta no para el trabajo: sale en el resumen.
+#
+# Resultado: el artefacto «capturas-tienda» con
+#   - compuestas/<idioma>/NN-<escena>.png  -> lo que se sube a Partner Center
+#   - crudas/*.png                         -> lo que pintaron las pruebas
+#   - compuestas/informe.md                -> que muestra uso cada escena
+
+on:
+  workflow_dispatch:
+    inputs:
+      pruebas:
+        description: "Pruebas de muestra a ejecutar (nombres de funcion, separados por espacios)"
+        required: false
+        default: >-
+          muestra_del_chat_de_la_obra
+          muestra_de_la_foto_con_descripcion
+          muestra_del_chat_con_la_zona
+          muestra_del_plano_para_la_tienda
+          muestra_del_modelo_para_la_tienda
+          muestra_del_pdf_para_la_tienda
+          muestra_del_lector_de_pdf
+          muestra_captura2_despues
+          muestra_del_tablero_para_la_tienda
+          muestra_de_la_ventana
+          muestra_del_chat_con_el_asistente
+          muestras_del_buscador
+          muestras_del_lienzo
+          muestra_del_lienzo_en_ventana
+          muestra_del_timeline
+
+permissions:
+  contents: read
+
+env:
+  CARGO_TERM_COLOR: always
+
+jobs:
+  capturas:
+    # Tu PC como runner (docs/compilar-en-tu-pc.md): los minutos de un runner
+    # propio no se cobran. Con la variable RUNNER_WINDOWS se cambia (p. ej.
+    # '"windows-latest"' para volver a los de GitHub).
+    runs-on: ${{ fromJSON(vars.RUNNER_WINDOWS || '["self-hosted","Windows","X64"]') }}
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v4
+        # En tu PC se conserva target\ entre compilaciones (sin esto se borraria
+        # y cada entrega compilaria todo de cero).
+        with:
+          clean: false
+      - uses: dtolnay/rust-toolchain@stable
+        # Su paso usa bash: en un runner propio puede ser el de WSL y fallar.
+        if: runner.environment == 'github-hosted'
+      - name: Rust (runner propio)
+        if: runner.environment != 'github-hosted'
+        shell: pwsh
+        run: rustup default stable; rustc -V
+      - uses: Swatinem/rust-cache@v2
+        # En un runner propio target\ ya se queda en el disco: subir la cache a
+        # GitHub solo gastaria tiempo.
+        if: runner.environment == 'github-hosted'
+      - name: Compilar las pruebas de la app
+        shell: pwsh
+        # El paquete es pindesk desde el renombrado de main; antes, pixpin.
+        run: |
+          $p = if (Test-Path 'apps/pindesk') { 'pindesk' } else { 'pixpin' }
+          cargo test -p $p --bin pindesk --no-run
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+
+      - name: Pintar las muestras
+        shell: pwsh
+        env:
+          PRUEBAS: ${{ inputs.pruebas }}
+        run: |
+          $ErrorActionPreference = 'Continue'
+          $raiz = Join-Path $env:RUNNER_TEMP 'muestras-todo'
+          $mu = Join-Path $raiz 'muestras'
+          $tmp = Join-Path $raiz 'tmp'
+          New-Item -ItemType Directory -Force $mu, $tmp | Out-Null
+          # Las pruebas que no miran PINDESK_MUESTRAS dejan el PNG en la
+          # temporal: se apunta TEMP a una carpeta propia para recogerlos.
+          $env:PINDESK_MUESTRAS = $mu
+          $env:PIXPIN_MUESTRAS = $mu
+          $p = if (Test-Path 'apps/pindesk') { 'pindesk' } else { 'pixpin' }
+          $env:TEMP = $tmp
+          $env:TMP = $tmp
+
+          $lista = cargo test -p $p --bin pindesk -- --ignored --list 2>$null |
+            Where-Object { $_ -match ': test$' } |
+            ForEach-Object { $_ -replace ': test$', '' }
+          "Pruebas #[ignore] en la app: $($lista.Count)"
+
+          $filas = @()
+          foreach ($nombre in ($env:PRUEBAS -split '\s+' | Where-Object { $_ })) {
+            $completas = @($lista | Where-Object { $_ -eq $nombre -or $_.EndsWith("::$nombre") })
+            if ($completas.Count -eq 0) {
+              "::warning::no hay ninguna prueba #[ignore] que se llame $nombre"
+              $filas += "| ``$nombre`` | no existe |"
+              continue
+            }
+            foreach ($c in $completas) {
+              "::group::$c"
+              cargo test -p $p --bin pindesk $c -- --ignored --exact --test-threads=1 --nocapture
+              $codigo = $LASTEXITCODE
+              "::endgroup::"
+              if ($codigo -eq 0) { $estado = 'bien' } else {
+                $estado = "fallo ($codigo)"
+                "::warning::la muestra $c no se pudo pintar"
+              }
+              $filas += "| ``$c`` | $estado |"
+            }
+          }
+          $resumen = @('## Muestras pintadas', '', '| Prueba | Estado |', '|---|---|') + $filas
+          $resumen -join "`n" | Out-File -Append -Encoding utf8 $env:GITHUB_STEP_SUMMARY
+
+          # Las crudas, juntas en una carpeta (sin los PNG de entrada de las
+          # pruebas, que viven en subcarpetas de la temporal).
+          $crudas = Join-Path $env:RUNNER_TEMP 'crudas'
+          New-Item -ItemType Directory -Force $crudas | Out-Null
+          Get-ChildItem -Recurse -File -Filter *.png $raiz |
+            Where-Object { $_.Length -gt 4096 } |
+            ForEach-Object { Copy-Item $_.FullName (Join-Path $crudas $_.Name) -Force }
+          "PNG recogidos: $((Get-ChildItem $crudas).Count)"
+          exit 0
+
+      # Sin actions/setup-python: en el runner propio se rompia al instalar
+      # su Python («Could not find platform independent libraries», un
+      # PYTHONHOME del equipo que apunta a otro). Se usa el Python que ya
+      # haya (py, python, python3) o, si no, uv; Pillow va en un entorno
+      # propio de la carpeta temporal. Si nada sirve, se avisa y las crudas
+      # se suben igual (el paso siguiente va siempre): se componen despues
+      # con `python tienda/ficha/capturas/componer.py <crudas> <salida>`.
+      - name: Componer las capturas de la Store
+        shell: pwsh
+        continue-on-error: true
+        run: |
+          $ErrorActionPreference = 'Continue'
+          Remove-Item Env:PYTHONHOME, Env:PYTHONPATH -ErrorAction SilentlyContinue
+          $crudas = Join-Path $env:RUNNER_TEMP 'crudas'
+          $salida = Join-Path $env:RUNNER_TEMP 'compuestas'
+          $guion = 'tienda/ficha/capturas/componer.py'
+          $entorno = Join-Path $env:RUNNER_TEMP 'python-capturas'
+          $py = $null
+          foreach ($c in @(@('py', '-3'), @('python'), @('python3'))) {
+            if (-not (Get-Command $c[0] -ErrorAction SilentlyContinue)) { continue }
+            $resto = @($c | Select-Object -Skip 1)
+            & $c[0] @resto -c 'import encodings, venv' 2>$null
+            if ($LASTEXITCODE -ne 0) { continue }
+            & $c[0] @resto -m venv --clear $entorno
+            $py = Join-Path $entorno 'Scripts/python.exe'
+            if ($LASTEXITCODE -eq 0 -and (Test-Path $py)) {
+              "Python: $($c -join ' ')"
+              break
+            }
+            $py = $null
+          }
+          $hecho = $false
+          if ($py) {
+            & $py -m pip install --quiet --disable-pip-version-check pillow
+            if ($LASTEXITCODE -eq 0) {
+              & $py $guion $crudas $salida
+              $hecho = $LASTEXITCODE -eq 0
+            }
+          }
+          if (-not $hecho -and (Get-Command uv -ErrorAction SilentlyContinue)) {
+            "Con uv"
+            uv run --no-project --python 3.12 --with pillow python $guion $crudas $salida
+            $hecho = $LASTEXITCODE -eq 0
+          }
+          if (-not $hecho) {
+            "::warning::no se pudieron componer las capturas (sin Python con Pillow en este equipo); las crudas se suben igual"
+            exit 0
+          }
+          Get-Content (Join-Path $salida 'informe.md') | Out-File -Append -Encoding utf8 $env:GITHUB_STEP_SUMMARY
+
+      - name: Subir las capturas
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: capturas-tienda
+          path: |
+            ${{ runner.temp }}/compuestas
+            ${{ runner.temp }}/crudas
+          if-no-files-found: warn
+          retention-days: 30

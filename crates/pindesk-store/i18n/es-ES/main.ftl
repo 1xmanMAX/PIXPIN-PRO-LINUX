@@ -1,0 +1,5651 @@
+# PinDesk — textos en español.
+# Toda cadena visible al usuario vive aquí, nunca literal en el código.
+
+app-nombre = PinDesk
+
+
+resultado-copiar = Copiar
+resultado-guardar-como = Guardar como…
+resultado-guardar = Guardar
+resultado-descartar = Descartar
+
+error-otra-instancia = PinDesk ya se está ejecutando.
+error-atajo-ocupado = No se pudo registrar { $atajo }: otra aplicación lo está usando.
+
+captura-guardada = Captura guardada en { $ruta }
+captura-fallo = No se pudo capturar la pantalla: { $motivo }
+captura-fallo-titulo = No se pudo capturar
+captura-fallo-detalle = Inténtalo otra vez. Si vuelve a pasar, los detalles están en el registro de PinDesk.
+captura-cerrada-sola = La captura no respondía y se cerró sola para que PinDesk siga funcionando.
+
+barra-copiar = Copiar
+barra-guardar = Guardar
+barra-guardar-como = Guardar como…
+barra-descartar = Descartar
+
+pin-no-encontrado = No encontrado
+
+pin-copiar = Copiar
+pin-guardar-como = Guardar como…
+pin-abrir-ubicacion = Abrir ubicación
+pin-tamano-original = Tamaño original
+pin-grupo = Grupo
+pin-sin-grupo = Sin grupo
+pin-color-rojo = Rojo
+pin-color-naranja = Naranja
+pin-color-ambar = Ámbar
+pin-color-verde = Verde
+pin-color-cian = Cian
+pin-color-azul = Azul
+pin-color-violeta = Violeta
+pin-color-rosa = Rosa
+pin-ocultar-grupo = Ocultar este grupo
+pin-cerrar = Cerrar
+pin-eliminar = Eliminar del almacén…
+pin-eliminar-confirmar = Se borrará del almacén para siempre. ¿Seguro?
+grupos-ocultos = Grupos ocultos
+
+capa-guardar-titulo = Anotación de pantalla
+capa-guardar-pregunta = ¿Guardar lo dibujado como un pin?
+pin-reproducir = Reproducir
+pin-pausar = Pausar
+pin-sonido = Sonido
+barra-todo = Seleccionar todo
+pin-sin-codec = sin códec de vídeo
+comando-capturar-region = Capturar
+comando-capturar-y-copiar = Capturar y copiar
+comando-capturar-con-scroll = Captura larga con scroll
+comando-cuentagotas = Cuentagotas
+comando-pinear = Recortar y pinear
+comando-pinear-en-vivo = Pin en vivo (ver una zona en directo)
+comando-pinear-portapapeles = Pinear lo copiado
+comando-anotar = Anotar la pantalla
+comando-anotar-congelada = Anotar una captura de la pantalla
+comando-abrir-chat = Abrir el chat de proyectos
+comando-abrir-ajustes = Ajustes
+comando-salir = Salir
+comando-alternar-pines = Ocultar o mostrar los pines
+comando-restaurar-ultimo-pin = Devolver el último pin cerrado
+comando-cerrar-todos-los-pines = Cerrar todos los pines
+comando-ventana-encima = Fijar encima la ventana bajo el ratón
+comando-copiar-texto = Copiar el texto de una zona
+comando-capturar-y-anotar = Capturar y anotar
+comando-capturar-ultima-region = Repetir la última captura
+comando-grabar-gif = Grabar una zona como GIF
+
+# La barra de grabar en GIF (P5b).
+grabar-empezar = Grabar
+grabar-parar = Parar
+grabar-pausa = Pausa
+grabar-seguir = Seguir
+grabar-cerrar = Cerrar
+grabar-por-segundo = { $ritmo }/s
+grabar-cuenta-atras = { $segundos }...
+
+# La captura larga a mano (scroll.rs)
+larga-listo = Listo
+larga-cancelar = Cancelar
+larga-auto = Desplazar solo
+larga-auto-parar = Parar
+larga-pista = Desplaza con la rueda; Intro para terminar
+larga-rapido = Muy rápido: vuelve un poco atrás
+larga-lleno = Tope de alto alcanzado
+larga-fin-pagina = Final de la página
+larga-alto = { $px } px
+
+# El editor que se abre al parar de grabar (P5b.4).
+editor-ver = Ver
+editor-pausar = Pausa
+editor-anterior = Anterior
+editor-siguiente = Siguiente
+editor-velocidad = { $veces }x
+editor-guardar = Guardar
+editor-guardado-rapido = Rápido
+editor-copiar = Copiar
+editor-descartar = Descartar
+
+# Pines que dejan pasar el clic (P1.4).
+comando-alternar-paso-de-clics = Que los pines dejen pasar el clic
+pin-dejar-pasar-clic = Dejar pasar el clic
+
+# Silenciar los atajos un rato (P1.7).
+comando-silenciar-atajos = Silenciar los atajos
+bandeja-silenciada = PinDesk — atajos silenciados
+aviso-atajos-silenciados = Atajos silenciados
+aviso-atajos-silenciados-detalle = Vuelve a activarlos desde este mismo menú.
+aviso-atajos-activos = Atajos activos
+aviso-atajos-activos-detalle = { $cuantos } atajos vuelven a responder.
+
+# Captura con retardo (P2.1).
+comando-capturar-con-retardo = Capturar tras una cuenta atrás
+cuenta-atras-cancelar = Esc para parar
+
+# Pinear lo seleccionado en el Explorador (P1.6).
+comando-pinear-seleccion = Pinear lo seleccionado en el Explorador
+
+# La ventana de ajustes (P6).
+ajustes-pestana-dibujo = Dibujo
+ajustes-iman = Pegar a los puntos notables
+ajustes-iman-esquinas = Esquinas y extremos
+ajustes-iman-medios = Puntos medios
+ajustes-iman-centros = Centros
+ajustes-iman-radio = Distancia a la que agarra (px)
+ajustes-idioma = Idioma
+ajustes-idioma-sistema = El de Windows
+ajustes-arranque = Arrancar con Windows
+ajustes-nivel-auto = Automático
+ajustes-nivel-completo = Completo
+ajustes-nivel-ligero = Ligero
+ajustes-ahorro-siempre = Siempre
+ajustes-ahorro-nunca = Nunca
+ajustes-pdf-aligerar = Aligerar los PDF al meterlos al chat
+ajustes-pdf-nivel-sin-perdida = Exacto
+ajustes-pdf-nivel-equilibrado = Medio
+ajustes-pdf-nivel-pequeno = Chico
+ajustes-pdf-nivel-extremo = Máx.
+ajustes-sin-atajo = Sin atajo
+ajustes-pulsa-combinacion = Pulsa la combinación…
+ajustes-choca = repetido
+
+# Leer el texto de un pin (P4.2).
+pin-copiar-texto = Copiar el texto de la imagen
+
+# Abrir un pin de imagen en el lienzo del editor.
+pin-abrir-en-lienzo = Abrir en lienzo
+pin-congelar = Congelar como imagen
+pin-manejar = Manejar a distancia
+pin-dejar-de-manejar = Dejar de manejar a distancia
+
+# Paginas de un PDF pineado.
+pin-pagina-siguiente = Página siguiente
+pin-pagina-anterior = Página anterior
+pin-extraer-pagina = Extraer esta página como pin
+pin-extraer-todas = Extraer todas las páginas
+aviso-paginas-extraidas = Páginas extraídas
+aviso-paginas-extraidas-detalle = { $hechas } de { $total }. El resto se dejó fuera para no llenar la pantalla.
+chat-titulo = Proyectos
+chat-sin-proyectos = Aún no hay proyectos
+chat-elige-proyecto = Elige un proyecto para verlo
+chat-hojas = { $cuantas ->
+    [one] 1 hoja
+   *[other] { $cuantas } hojas
+  }
+chat-sin-mensajes = Este proyecto aún no tiene nada
+chat-clase-imagen = Imagen
+chat-clase-archivo = Archivo
+chat-clase-voz = Nota de voz
+chat-clase-dibujo = Dibujo
+chat-clase-pagina = Página
+chat-clase-proyecto = Proyecto
+chat-clase-miniapp = Mini-aplicación
+chat-escribe = Escribe algo…
+chat-fecha = { $dia } de { $mes }
+chat-fecha-con-ano = { $dia } de { $mes } de { $ano }
+chat-mes-1 = enero
+chat-mes-2 = febrero
+chat-mes-3 = marzo
+chat-mes-4 = abril
+chat-mes-5 = mayo
+chat-mes-6 = junio
+chat-mes-7 = julio
+chat-mes-8 = agosto
+chat-mes-9 = septiembre
+chat-mes-10 = octubre
+chat-mes-11 = noviembre
+chat-mes-12 = diciembre
+chat-hoy = Hoy
+chat-ayer = Ayer
+chat-buscar = Buscar
+chat-adjuntar = Adjuntar
+chat-fijado = Mensaje fijado
+chat-sistema-memoria-menu = Memoria del asistente (abrir su carpeta para leerla o cambiarla)
+# El chat como el de PinDesk Android (guardados/MensajesActivity.kt).
+chat-elegidos = { $n ->
+    [one] 1 elegido
+   *[other] { $n } elegidos
+}
+chat-lienzo = Lienzo
+chat-tabla = Tabla
+chat-viene-de = Viene de
+chat-copiar = Copiar
+chat-fijar = Fijar arriba
+chat-soltar = Quitar de arriba
+chat-compartir = Compartir…
+chat-abrir-con = Abrir con…
+abrir-con = Abrir con…
+abrir-con-no-existe = No se encuentra el archivo «{ $nombre }»: puede que se haya movido o borrado.
+abrir-con-fallo = Windows no pudo mostrar «Abrir con…» para este archivo.
+chat-aligerar = Aligerar el PDF
+chat-renombrar = Cambiar el nombre
+chat-renombrar-barra = Nombre:
+chat-renombrar-teclas = Intro guarda · Esc deja el de antes
+chat-describir = Añadir descripción
+chat-describir-editar = Editar descripción
+chat-describir-barra = Descripción:
+chat-describir-teclas = Intro guarda · Esc la deja como estaba
+chat-pinear = Pinear
+chat-recordar = Recordármelo
+chat-rescatar = Guardar esto
+chat-solo-la-foto = Ver solo la foto
+chat-ver-hilo = Ver comentarios
+chat-reenviar = Reenviar
+chat-unir = Añadir al proyecto
+chat-transcribir = Pasar a texto
+chat-letra = Letra o texto
+chat-borrar = Borrar
+chat-borrar-aviso = Se quitará de la conversación. Un archivo adjunto se borra con él. ¿Seguir?
+chat-biblioteca-audio = Biblioteca de audio
+chat-fondo = Fondo del chat
+chat-escala-puesta = Escala de la interfaz: { $cuanto } %
+chat-fondo-mar = Mar
+chat-fondo-arena = Arena
+chat-fondo-brezo = Brezo
+chat-fondo-bosque = Bosque
+chat-fondo-ocaso = Ocaso
+chat-fondo-pizarra = Pizarra
+fondo-chat-titulo = Fondo del chat
+fondo-chat-colores = Colores
+fondo-chat-dibujo = Dibujo
+fondo-chat-intensidad = Intensidad del dibujo
+fondo-chat-propios = Tus colores
+fondo-chat-todos = Usar en todos los chats
+fondo-chat-restablecer = Restablecer
+fondo-chat-guardar = Guardar
+fondo-chat-cancelar = Cancelar
+fondo-chat-error = No se pudo guardar el fondo del chat
+fondo-chat-muestra-otro = ¿Qué te parece este fondo?
+fondo-chat-muestra-mio = ¡Me encanta!
+fondo-chat-dibujo-ninguno = Ninguno
+fondo-chat-dibujo-estudio = Estudio
+fondo-chat-dibujo-arquitectura = Arquitectura
+fondo-chat-dibujo-cuaderno = Cuaderno
+fondo-chat-dibujo-geometria = Geometría
+fondo-chat-dibujo-ciencia = Ciencia
+fondo-chat-dibujo-cielo = Cielo
+chat-adj-telepronter = Teleprónter
+chat-adj-pronunciar = Pronunciar
+chat-reenviado = Reenviado
+chat-copiado = Copiado
+# Calculator PROMAX (8-nov-2026): «= ...» en el chat, Flow y Ajustes → Integraciones.
+chat-abrir-en-promax = Abrir en Calculator PROMAX
+chat-promax-abierta = Calculator PROMAX abierta: la cuenta está copiada, pégala con Ctrl+V
+chat-promax-no-instalada = Calculator PROMAX no está instalada
+integracion-promax = Calculator PROMAX
+integracion-promax-detalle = Escribe «= 2x+3=7» en un chat o «p = 2x+3=7» en Flow Launcher y sale el resultado exacto; el asistente hace sus cuentas con el mismo motor.
+integracion-promax-instalada = App instalada: { $ruta }
+integracion-promax-sin-app = La app completa no está instalada (se busca calculator-promax.exe en Programs\Calculator PROMAX o en el PATH).
+chat-compartir-sin-panel = Windows no abrió el panel Compartir: lo he dejado en el portapapeles para que lo pegues donde quieras
+chat-pineado = Pineado
+chat-foto-en-la-nota = Foto añadida a lo escrito: se envía todo en una sola nota
+chat-sin-archivo = Este mensaje no tiene un archivo en este equipo
+chat-sin-origen = No encuentro ese lienzo en este proyecto
+chat-sin-proyectos-otros = No hay otro proyecto al que mandarlo
+chat-no-hay-unir = En Windows cada chat ya es un proyecto: usa Reenviar para llevarlo a otro
+chat-ver-dibujo-entero = Ver el dibujo entero
+chat-no-se-pudo = No se pudo: mira el registro de PinDesk
+info-galeria = Galería
+info-todo = Todo
+info-fotos = Fotos
+info-archivos = Archivos
+info-voz = Voz
+info-dibujos = Dibujos
+info-fijados = Fijados
+info-buzon = Buzón
+info-videos = Vídeos
+info-enlaces = Enlaces
+info-resumen = { $n ->
+    [one] 1 cosa
+   *[other] { $n } cosas
+}  ·  { $codigo }
+info-previa-posicion = { $k } de { $n }
+info-vacia = Aquí no hay nada todavía
+info-mes = { $mes } de { $ano }
+info-vacia-galeria = Las hojas del proyecto saldrán aquí
+info-vacia-fotos = Las fotos del chat saldrán aquí
+info-vacia-videos = Los vídeos del chat saldrán aquí
+info-vacia-archivos = Los archivos del chat saldrán aquí
+info-vacia-enlaces = Los enlaces del chat saldrán aquí
+info-vacia-voz = Las notas de voz saldrán aquí
+info-vacia-dibujos = Los dibujos del chat saldrán aquí
+info-vacia-fijados = Lo que fijes saldrá aquí
+info-vacia-buzon = El buzón está vacío
+info-titulo = Información
+adjuntar-imagen = Foto o vídeo
+adjuntar-archivo = Archivo
+adjuntar-lienzo = Lienzo nuevo
+confirmar-pie = Añade una descripción…
+confirmar-cancelar = Cancelar
+adjuntar-tabla = Tabla nueva
+tabla-nueva = Tabla
+chat-nombre-nuevo = Nombre del proyecto…
+hoja-volver = Esc para volver
+menu-foto-lienzo = Abrir en lienzo
+menu-foto-pin = Volver a pinear
+menu-foto-abrir = Abrir con Windows
+recibir-titulo = Recibir del movil
+recibir-como = Escanea el codigo con PinDesk en el movil
+recibir-esperando = Esperando al movil…
+recibir-hecho = Llegaron { $cuantos } cosas
+recibir-salir = Escape para cerrar
+comando-recibir-del-movil = Recibir del movil…
+comando-sincronizar = Sincronizar
+adjuntar-del-movil = Traer del movil…
+proyecto-renombrar = Cambiar nombre
+# La foto del chat (25-oct-2026): imagen, emoji o color en el circulo.
+foto-chat-menu = Cambiar foto del chat…
+foto-chat-titulo = Foto del chat
+foto-chat-imagen = Elegir imagen…
+foto-chat-pegar = Pegar imagen
+foto-chat-quitar = Como siempre
+foto-chat-buscar = Buscar emoji
+foto-chat-sin-emojis = Ningún emoji se llama así
+foto-chat-fondo = Fondo
+foto-chat-recorte = Arrastra para mover · rueda para acercar
+foto-chat-guardar = Guardar
+foto-chat-cancelar = Cancelar
+foto-chat-sin-imagen = No hay ninguna imagen copiada
+foto-chat-error = No se pudo guardar la foto del chat
+proyecto-borrar = Borrar proyecto
+proyecto-borrar-varios = Borrar los marcados
+proyecto-borrar-aviso = Se quitara de la lista y su carpeta ira a la papelera de PinDesk. ¿Seguir?
+proyecto-papelera = Proyectos borrados…
+# Donde se guarda cada proyecto: su carpeta elegida o la zona habitual.
+ubicacion-cambiar = Cambiar ubicación…
+ubicacion-habitual = Volver a la ubicación habitual
+ubicacion-abrir = Abrir carpeta del proyecto
+ubicacion-elegir-titulo = Elige dónde guardar el proyecto
+ubicacion-nuevo = Proyecto nuevo
+ubicacion-nuevo-en = Proyecto nuevo en una carpeta…
+ubicacion-no-disponible = Ubicación no disponible
+ubicacion-no-disponible-abrir = La carpeta de este proyecto no está disponible ({ $ruta }). Conecta el disco y vuelve a intentarlo.
+ubicacion-movido = Proyecto guardado en { $ruta }
+ubicacion-vuelto = El proyecto está otra vez en la ubicación habitual
+ubicacion-error-red = Solo se puede guardar en un disco de este equipo, no en una unidad de red.
+ubicacion-error-no-es-carpeta = Esa carpeta no existe en este equipo.
+ubicacion-error-dentro = Esa carpeta está dentro del propio proyecto o de los datos de PinDesk.
+ubicacion-error-mover = No se pudo mover el proyecto; sigue donde estaba.
+ubicacion-error-abrir = No se pudo abrir la carpeta del proyecto.
+
+## Sincronizar (copia de SincronizarActivity.kt del movil)
+sinc-titulo = Sincronizar
+sinc-subtitulo = Por la Wi-Fi, sin internet.
+sinc-este-aparato = Este aparato
+sinc-tus-aparatos = Tus aparatos
+sinc-sin-grupo = Crea un grupo en uno de tus aparatos y únete desde los demás con su código. Solo los del grupo se sincronizan entre sí.
+sinc-crear-grupo = Crear un grupo
+sinc-unirme = Unirme con un código
+sinc-grupo-vacio = Todavía no hay otro aparato en el grupo. Añade uno con el código de abajo.
+sinc-disponible = Disponible
+sinc-no-encontrado = No encontrado
+sinc-sincronizar = Sincronizar
+sinc-probar = Probar
+sinc-con-todos = Sincronizar con todos ({ $n })
+sinc-con-todos-como = Sin preguntar nada: va con lo que elegiste la última vez con cada uno.
+sinc-si-no-aparece = Si no aparece: que tenga PinDesk abierto y esté en esta Wi-Fi.
+sinc-con-direccion = Conectar con una dirección
+sinc-anadir = Añadir otro aparato
+sinc-anadir-como = En el otro aparato: Sincronizar → «Unirme con un código».
+sinc-toca-codigo = Toca para ver el código
+sinc-qr-como = Escanéalo con la cámara del móvil: abre PinDesk y se une solo. Se oculta en 10 minutos.
+sinc-red-titulo = PinDesk no tiene permiso de red
+sinc-red-texto = El cortafuegos de Windows no deja que tus otros aparatos lleguen a PinDesk, por eso no aparecen al unirse con el código. Dale permiso una vez: Windows te pedirá confirmar como administrador.
+sinc-red-boton = Dar permiso de red
+sinc-red-pidiendo = Esperando el permiso de Windows…
+sinc-red-listo = Permiso de red dado
+sinc-red-hecho = Listo: tus otros aparatos ya pueden encontrar a PinDesk en esta red.
+sinc-red-publica = PinDesk ya tiene permiso en las redes privadas, pero esta Wi‑Fi está marcada como «Pública». Márcala como privada en Configuración → Red e Internet → Wi‑Fi → esta red.
+sinc-red-cancelado = No se dio el permiso. Puedes volver a intentarlo cuando quieras.
+sinc-red-fallo = Windows no dejó poner el permiso (puede que lo impida una directiva de este equipo). Pide ayuda a quien administre el PC.
+sinc-salir = Salir del grupo
+sinc-pasar = Pasar algo a otra persona
+sinc-pasar-como = Una sola vez, a cualquiera con PinDesk en tu misma Wi-Fi. No hace falta grupo.
+sinc-recibir = Recibir
+sinc-enviar = Enviar
+sinc-pasar-tambien = Lo que llega va a la lista de proyectos o a «Mensajes guardados».
+sinc-actividad = Actividad
+sinc-escuchando = Este equipo se deja encontrar en { $dir } mientras esta ventana está abierta.
+sinc-nombre-titulo = Nombre de este aparato
+sinc-nombre-como = Es como lo verán tus otros aparatos.
+sinc-unirme-titulo = Unirme a un grupo
+sinc-unirme-como = Escribe el código que sale en «Añadir otro aparato» en uno del grupo. Ese aparato tiene que tener PinDesk abierto y estar en tu misma Wi-Fi.
+sinc-codigo = Código
+sinc-direccion = Dirección (solo si no lo encuentra)
+sinc-direccion-titulo = Conectar con una dirección
+sinc-direccion-como = Escribe la dirección que sale en el otro aparato, en esta misma ventana.
+sinc-la-de-este = La de este aparato:
+sinc-salir-titulo = ¿Salir del grupo?
+sinc-salir-como = Este aparato dejará de sincronizarse con los demás. No se borra nada. Si vuelves a unirte, la primera vez te preguntará por lo que haya cambiado en los dos lados.
+sinc-salir-boton = Salir
+sinc-un-momento = Un momento
+sinc-no-se-pudo = No se pudo
+sinc-guardar = Guardar
+sinc-unirme-boton = Unirme
+sinc-conectar = Conectar
+sinc-cancelar = Cancelar
+sinc-detener = Detener
+sinc-ocultar = Ocultar
+sinc-vale = Vale
+sinc-con-todos-rondas = Sin preguntar nada, uno detrás de otro y en dos rondas, para que todos acaben con todo.
+sinc-elegir-titulo = ¿Qué sincronizar?
+sinc-elegir-con = Con { $otro }. Lo marcado queda igual en los dos.
+sinc-en-los-dos = En los dos
+sinc-solo-en-uno = Solo en uno
+sinc-este-aparato-n = Este aparato · { $n }
+sinc-elegir-como = Lo que cambió en los dos se junta: figura a figura, celda a celda, párrafo a párrafo. Si los dos tocaron lo mismo, gana el último cambio, y lo de antes queda en «Copias de seguridad».
+sinc-todo = Todo
+sinc-nada = Nada
+sinc-sincronizar-n = Sincronizar { $n }
+sinc-sincronizando = Sincronizando
+sincro-borrado-alli-vuelve = Borrado en { $otro } · se le vuelve a mandar
+sincro-borrado-alli-se-borra = Borrado en { $otro } · SE BORRARÁ AQUÍ (queda copia)
+sincro-borrado-alli-se-queda = Borrado en { $otro } · sin marcar: se queda aquí
+sincro-se-borran-aqui = Se borrará AQUÍ, porque se borró en { $otro }: { $lista }. Desmárcalo para dejarlo, o elige «Lo mío manda» para volver a mandárselo.
+sincro-se-borran-alli = Se borrará en { $otro }, porque lo borraste aquí: { $lista }.
+sincro-juntar = Juntar
+sincro-lo-mio-manda = Lo mío manda
+sincro-lo-mio-manda-como = De una sola dirección: lo de { $yo } pisa a { $otro }. Aquí no se borra ni se cambia nada; allí, lo que sea distinto queda como aquí y lo que borraron vuelve. Lo que solo tenga { $otro } se conserva. Queda copia de lo pisado.
+sincro-mandar-n = Mandar { $n }
+
+## Recibir por Wi-Fi (copia de RecibirActivity.kt del movil)
+rw-titulo = Recibir por Wi-Fi
+rw-misma-wifi = Tienes que estar en la misma Wi-Fi que quien envía (o conectado a su zona Wi-Fi).
+rw-o-escribe = o escribe el código
+rw-pista-pega = El ordenador no tiene cámara: escribe las seis cifras o pega el texto de su QR con Ctrl+V.
+rw-recibir = Recibir
+rw-prefieres = ¿Prefieres que te escaneen? Enseña tu propio código y que quien envía pase la cámara por él.
+rw-ensenar = Enseñar mi código para que me envíen
+rw-que-te-escaneen = Que te escaneen esto
+rw-esperando-mio = Esperando a que te envíen algo. También vale dictar este código en «Enviar → Escanear a quien recibe».
+rw-buscando = Buscando a quien envía…
+rw-conectando = Conectando…
+rw-no-encontrado = No se encontró a nadie enviando con ese código. Comprueba el código y que los dos estáis en la misma Wi-Fi (o en la zona Wi-Fi de uno de los dos).
+rw-codigo-malo = El código no es el bueno. Revísalo.
+rw-se-corto = Se cortó: { $motivo }
+rw-quiere = { $de } quiere enviarte
+rw-aparato = Aparato { $codigo }
+rw-proyecto = Proyecto «{ $nombre }»
+rw-lienzo = Lienzo «{ $nombre }»
+rw-nada-coincide = Nada de esto coincide con lo que tienes: entra como nuevo, sin tocar nada tuyo.
+rw-no-gracias = No, gracias
+rw-aceptar = Aceptar
+rw-recibiendo = Recibiendo de { $de }
+rw-de = { $hechos } de { $total }
+rw-recibido = Recibido de { $de }
+rw-no-guardado = Llegó, pero no se pudo guardar.
+rw-en-proyectos = { $nombre }: en la lista de proyectos
+rw-en-guardados = { $nombre }: en «Mensajes guardados»
+rw-en-enviados = { $nombre }: en «Enviados», que no se sincroniza
+rw-en-carpeta = { $nombre }: solo en la carpeta «recibidos»
+rw-no-se-pudo = No se pudo
+rw-probar-otra-vez = Probar otra vez
+rw-cerrar = Cerrar
+
+## Enviar por Wi-Fi (copia de EnviarActivity.kt del movil)
+ew-titulo = Enviar por Wi-Fi
+ew-que = ¿Qué quieres enviar?
+ew-que-como = En el móvil se elige al compartir; aquí, archivos de tu equipo o un proyecto entero del chat.
+ew-archivos = Archivos
+ew-un-proyecto = Un proyecto
+ew-elige-proyecto = Elige el proyecto
+ew-sin-proyectos = Todavía no hay proyectos.
+ew-preparando = Preparando…
+ew-no-preparado = No se pudo preparar lo que querías enviar.
+ew-vas-a-enviar = Vas a enviar
+ew-vas-a-enviar-n = Vas a enviar { $n } cosas
+ew-y-mas = y { $n } más
+ew-un-aparato = Un aparato
+ew-n-aparatos = { $n } aparatos
+ew-pidiendo = Quiere recibir lo que envías
+ew-enviando = Enviando · { $hechos } de { $total }
+ew-esperando-acepte = Esperando a que lo acepte…
+ew-enviado = Enviado
+ew-no-acepto = No lo aceptó
+ew-no-aprobado = No aprobado
+ew-no = No
+ew-enviar = Enviar
+ew-enviar-a-todos = Enviar a todos los que esperan
+ew-pegar = Pegar el código de quien recibe
+ew-pegar-como = En el otro aparato: Recibir por Wi-Fi → «Enseñar mi código para que me envíen». Escribe aquí sus seis cifras o pega el texto de su QR con Ctrl+V.
+ew-mandar = Mandar
+ew-dejar-de-pegar = Dejar de pegar
+ew-en-el-otro = En el otro teléfono: PinDesk → Sincronizar → Recibir
+ew-o-escribe = o escribe este código
+ew-misma-wifi = Los dos en la misma Wi-Fi
+ew-misma-wifi-como = Si no hay Wi-Fi, uno puede activar su zona Wi-Fi y el otro conectarse a ella. No se usa internet.
+ew-malos = Alguien probó con un código equivocado ({ $n } de { $de }).
+ew-esperando = Esperando… Pueden conectarse varios aparatos; a cada uno le das tú al botón. El código deja de valer al cerrar esta pantalla.
+ew-quemado = Alguien probó varias veces con un código equivocado, así que este código ya no vale. Vuelve a enviar para sacar otro.
+ew-cerrar = Cerrar
+ew-grupo = Tus aparatos · sin código
+ew-grupo-como = Están en tu grupo: se envía directo, sin escanear. Llega a lo que tengan abierto (un chat; un lienzo solo acepta fotos) o a Mensajes guardados.
+ew-grupo-se-ve = En la misma Wi-Fi
+ew-grupo-no-se-ve = No se ve ahora: abre PinDesk en ese aparato
+ew-grupo-enviando = Enviando…
+ew-grupo-todos = Enviar a todos los que se ven
+ew-grupo-actualiza = Actualiza PinDesk en { $movil }: aún no recibe archivos directos. Que use el código de abajo.
+
+## «Actualizar el que tengo / Crear como nuevo» al recibir (RecibirActivity.kt)
+rw-ya-tienes = Ya tienes «{ $nombre }» con los mismos códigos
+rw-actualizar = Actualizar el que tengo
+rw-como-nuevo = Crear como nuevo
+rw-encima-de-lo-tuyo = Se escribe encima de lo tuyo. Lo de antes queda en «Copias de seguridad».
+rw-entra-aparte = Entra aparte, con códigos nuevos: desde ahora es otra cosa.
+rw-proyecto-al-dia = «{ $nombre }» puesto al día
+rw-guardados-al-dia = «{ $nombre }» puesto al día en Mensajes guardados
+
+# La lupa de la cabecera, que busca dentro de la conversación (tarea 1.3).
+chat-buscar-aqui = Buscar aquí…
+chat-buscar-nada = Nada con eso
+chat-buscar-resultados = { $n ->
+    [one] 1 resultado
+   *[other] { $n } resultados
+}
+chat-buscar-en-contexto = Ver en contexto
+# El buscador de la lista busca también dentro de todos los chats: la
+# sección de debajo de los chats y su «ver más» (25-oct-2026).
+chat-buscar-mensajes = { $n ->
+    [one] Mensajes · 1
+   *[other] Mensajes · { $n }
+}
+chat-buscar-ver-mas = Ver { $n } más
+chat-buscar-en = en { $chat }
+chat-pagina-n = Página { $n }
+chat-unido-a = Unido a «{ $nombre }»
+chat-unir-nada = No hay nada que se pueda unir: solo fotos, dibujos, notas y PDF
+chat-devolver = Volver a añadir al proyecto
+chat-devuelto = De vuelta en «{ $nombre }»
+chat-devolver-no = No se pudo volver a añadir
+unir-pdf-como-imagenes = Añadir como imágenes
+unir-pdf-empezado = Añadiendo el PDF al proyecto…
+unir-pdf-ya-va = Ese PDF ya se está añadiendo
+unir-pdf-no = No se pudo añadir el PDF
+unir-pdf-hecho = { $hojas ->
+    [one] Añadida 1 hoja al proyecto
+   *[other] Añadidas { $hojas } hojas al proyecto
+}
+unir-pdf-pintadas = { $hojas ->
+    [one] Añadida 1 hoja (el PDF no se dejaba copiar: va pintada)
+   *[other] Añadidas { $hojas } hojas (el PDF no se dejaba copiar: van pintadas)
+}
+unir-pdf-fotos = { $hojas ->
+    [one] Añadida 1 página como imagen
+   *[other] Añadidas { $hojas } de { $paginas } páginas como imágenes
+}
+unir-pdf-pintando = Pintando páginas… { $hechas } de { $total }
+unir-pdf-imagenes-progreso = Pasando a imágenes… { $hechas } de { $total }
+
+## Copias de seguridad (copia de sincro/CopiasActivity.kt del movil)
+cop-titulo = Copias de seguridad
+cop-portada-como = Cómo estaba cada conversación antes de recibir algo por Wi-Fi y antes de cada sincronización.
+cop-ver = Ver las copias
+cop-versiones = Versiones anteriores
+cop-como-estaba = Cómo estaba el proyecto antes de cada envío recibido y de cada sincronización. Volver a una no borra lo que hiciste después.
+cop-todavia-nada = Aún no hay copias. Se hacen solas antes de recibir algo por Wi-Fi y antes de sincronizar.
+cop-como-se-hacen = Se guardan las 30 últimas de cada conversación. Los archivos de más de 40 MB no entran en la copia: de esos no se puede volver atrás.
+cop-hojas-mensajes = { $hojas } hojas · { $mensajes } mensajes
+cop-sin-grandes =  · sin el PDF (demasiado grande)
+cop-volver = Volver
+cop-cancelar = Cancelar
+cop-volver-titulo = ¿Volver a esta copia?
+cop-volver-texto = «{ $nombre }» vuelve a como estaba el { $cuando } ({ $motivo }): { $hojas } hojas. Los lienzos que añadiste después se quedan. Antes se guarda una copia de cómo está ahora, así que puedes deshacerlo.
+cop-ha-vuelto = «{ $nombre }» ha vuelto a la copia
+cop-no-se-pudo = No se pudo volver a la copia: { $motivo }
+papelera-titulo = Proyectos borrados
+papelera-como = Se recuperan enteros: con su nombre, sus hojas en su orden, su PDF y su chat. Y dejan de estar borrados, así que sincronizar no los vuelve a quitar.
+papelera-detalle = { $hojas } hojas · { $mensajes } mensajes · borrado el { $cuando }
+papelera-recuperar = Recuperar
+papelera-recuperar-todos = Recuperar todos
+papelera-ha-vuelto = «{ $nombre }» ha vuelto entero
+papelera-no-se-pudo = No se pudo recuperar «{ $nombre }»: { $motivo }
+papelera-recuperados = Recuperados { $n } de { $total } proyectos
+
+## Lo borrado que viaja (Android 0.245): la papelera de mensajes, «Borrado en …» y los avisos.
+borr-papelera = Papelera
+borr-papelera-explica = Lo que borras se guarda aquí { $dias } días, en cada aparato que lo tenía. «Restaurar» lo devuelve a todos tus aparatos.
+borr-papelera-vacia = No hay nada borrado en los últimos { $dias } días.
+borr-restaurar = Restaurar
+borr-para-siempre = Borrar para siempre
+borr-vaciar = Vaciar la papelera
+borr-vaciar-pregunta = ¿Vaciar la papelera?
+borr-vaciar-texto = Todo lo que hay se borra para siempre, aquí y en la papelera de tus otros aparatos.
+borr-cancelar = Cancelar
+borr-borrado-en = Borrado en { $quien } · { $cuando }
+borr-borrado-aqui = Borrado aquí · { $cuando }
+borr-borrado-otro = Borrado en otro aparato · { $cuando }
+borr-sigue-porque = Sigue aquí porque se cambió después de borrarlo.
+borr-volvio-porque = Ha vuelto porque se cambió en otro aparato después de borrarlo.
+borr-conservar = Conservar
+borr-borrar = Borrar
+borr-borrar-aqui = Borrar aquí también
+borr-recuperar-aqui = Recuperar aquí
+borr-entendido = Entendido
+borr-chat-borrado-en = «{ $nombre }» se borró en { $quien } · { $cuando }
+borr-chat-aqui-cambio = Aquí tiene cambios que allí no se vieron, así que no se ha borrado. Tú decides.
+borr-chat-sigue-en = «{ $nombre }» sigue en { $donde }
+borr-chat-alli-cambio = Lo borraste aquí, pero allí cambió después y no se ha borrado.
+borr-se-va = Se borra del todo el { $fecha }
+borr-dormido = { $aparato } no sincroniza desde el { $fecha }. Puede traer cosas que ya borraste: volverán marcadas.
+borr-restaurado = Restaurado
+borr-en-chat = En «{ $chat }»
+borr-sin-devolver = No han vuelto los mensajes borrados después de la copia ({ $n }): siguen en la papelera.
+borr-avisos-titulo = Borrado en otro aparato
+borr-mensaje = Mensaje
+borr-chat-general = Conversación general
+borr-cont-pregunta = ¿Borrar «{ $nombre }» y todo lo que contiene?
+borr-cont-pregunta-sin-nombre = ¿Borrar esto y todo lo que contiene?
+borr-cont-texto = Se borran también los { $n } elementos que contiene: audio, fotos, clips, notas y lo anotado. Todo va junto a la papelera { $dias } días y se restaura entero.
+borr-cont-borrar-todo = Borrar todo
+borr-cont-conservar-fotos = Conservar las fotos en el chat
+borr-cont-sin-contenedor = Clase sin contenedor
+borr-cont-sin-contenedor-texto = { $n } elementos de una clase que perdió su carpeta (quizá una sincronización a medias). Van juntos para no llenar el chat.
+borr-cont-recuperar = Recuperar la clase
+borr-cont-clase-recuperada = Clase recuperada
+borr-cont-entrada = { $nombre } · { $n } elementos
+borr-cont-agente-pregunta = ¿Borro «{ $nombre }» y los { $n } elementos que contiene?
+borr-cont-borrado = Borrado
+borr-cont-borrado-con = Borrado «{ $nombre }» con { $n } elementos
+borr-cont-recogidos = Se recogieron { $n } elementos sueltos de clases borradas: están en la papelera con su clase.
+borr-cont-deshacer = Deshacer
+
+## El visor de documentos: Word, libros EPUB y páginas (tarea 2.1)
+## El pin de Office: la vista previa de Office como pin (10-oct-2026)
+office-titulo = vista previa de Office
+office-abriendo = Abriendo con la vista previa de Office…
+office-tarda = Office está tardando en abrirlo (tiene que arrancar). Puedes esperar, o elegir con qué abrirlo con «Abrir con…» (el botón ↗ de la barra).
+office-fallo = Office no pudo mostrar la vista previa de este archivo. Ábrelo con otra app con «Abrir con…» (el botón ↗ de la barra).
+office-internet = Este archivo viene de internet y, por seguridad, Windows no deja verlo en vista previa. Ábrelo con otra app con «Abrir con…» (el botón ↗ de la barra), o desbloquéalo en sus Propiedades.
+visor-titulo =Visor de PinDesk
+visor-tamano = Tamaño de la letra
+visor-quitar-marcadores = Quitar los marcadores
+visor-guardar-pagina = Guardar como página web
+visor-guardar-pdf = Guardar como PDF
+visor-abrir-carpeta = Abrir la carpeta
+visor-guardado = Guardado en «{ $nombre }»
+visor-no-guardado = No se pudo guardar
+visor-vacio = Este documento no tiene texto que enseñar
+
+## Los lectores: leer a gusto, anotar encima y el lector de PDF
+lector-indice = Índice
+lector-letra-fijada = La letra está fijada: hay cosas anotadas encima
+lector-letra-fija = Ancho fijo
+lector-grosor-normal = Normal
+lector-grosor-gruesa = Gruesa
+lector-quitar-tinta = Quitar lo anotado
+lector-tinta-quitada = Anotado quitado (Ctrl+Z lo devuelve mientras sigas aquí)
+lector-ayuda-docs = Rueda leer · Ctrl+rueda acercar · L escuchar · A anotar · M marcador · I índice · +/− letra · T tipo · B grosor · Esc salir
+lector-pdf-titulo = Lector de PDF de PinDesk
+lector-pdf-no-se-abre = No se pudo abrir el PDF
+lector-pdf-abriendo = Abriendo el PDF…
+lector-pdf-reconociendo = Reconociendo el texto de la hoja…
+lector-pdf-reconocido = Texto reconocido: ya se puede elegir y marcar
+lector-pdf-sin-texto = No se encontró texto en esta hoja
+lector-exportando = Guardando el PDF anotado… { $hechas } de { $total }
+lector-anotado = anotado
+lector-office-titulo = Word y PowerPoint en PinDesk
+lector-presentar = Presentar (F5)
+lector-modo-lectura = Modo lectura (el texto reflujado)
+lector-imprimir = Imprimir… (Ctrl+P)
+lector-no-imprime = No se pudo abrir el diálogo de imprimir
+lector-copiado = Copiado
+lector-elegido-copiar = Copiar
+lector-elegido-resaltar = Resaltar
+lector-elegido-buscar = Buscar en el documento
+lector-elegido-preguntar = Preguntar al asistente
+lector-elegido-preguntar-borrador = Sobre este texto de «{ $archivo }» (página { $pagina }): «{ $texto }»
+lector-escuchar = Escuchar (L)
+lector-sin-texto = Este documento no tiene texto que leer
+lector-leyendo-texto = Sacando el texto del PDF para leerlo…
+lector-sin-voz = Windows no tiene voz para «{ $idioma }»: añade una en Configuración > Hora e idioma > Voz
+lector-voz-idioma = es-ES
+lector-voces-microsoft-no = ☐ Voces de Microsoft · muy naturales y gratis; no es un servicio oficial y el texto va a Microsoft
+lector-voces-microsoft-si = ☑ Voces de Microsoft · muy naturales y gratis; no es un servicio oficial y el texto va a Microsoft
+lector-voz-de-microsoft = Voz de Microsoft: { $voz }
+lector-voz-del-pais = la del país
+lector-voz-pidiendo = Pidiendo las voces a Microsoft… vuelve a pulsar en un momento
+lector-voz-sin-voces = Sin red, o Microsoft no tiene voces de este idioma
+lector-voz-de-ia = de IA, lee cualquier idioma
+lector-voz-mujer = mujer
+lector-voz-hombre = hombre
+lector-voz-parrafo = Párrafo { $n } de { $total }
+lector-voz-preparando = Preparando la voz…
+lector-voz-no-respondio = Microsoft no respondió
+lector-voz-sin-voz = Sin voz
+lector-espacio-tope = Ya no cabe más espacio a ese lado
+lector-espacio-nada = Ese lado ya no tiene espacio
+lector-sin-lado = De lado, bloqueado: solo sube y baja
+lector-con-lado = Se mueve a todas partes
+lector-auto = Desplazar sola (D)
+lector-auto-ppm = { $ppm } palabras/min
+lector-auto-quedan = Terminas en { $cuanto } · a las { $hora }
+lector-auto-menos-de-un-minuto = menos de 1 min
+lector-auto-terminado = Terminado
+lector-auto-contando = Contando las palabras…
+lector-ver-como-texto = Ver como texto (como un Word)
+# Lectura Veloz, la app de lectura rapida (27-oct-2026).
+lector-lectura-veloz = ⚡ Lectura veloz
+lector-lectura-veloz-no-instalada = Lectura Veloz no está instalada en este equipo (falta el enlace lecturaveloz://). Instálala y vuelve a probar.
+lector-lectura-veloz-no-se-pudo = No se pudo abrir Lectura Veloz: { $motivo }
+# Lectura veloz (27-oct-2026): el % junto a la opcion, la chapa de la
+# burbuja y por que no se abre, con el motivo de verdad.
+lector-lectura-veloz-con = ⚡ Lectura veloz · { $pct } %
+lector-lectura-veloz-sin-codigo = Este documento no se puede leer en Lectura Veloz: no es un archivo del chat ni una nota guardada (no tiene código de mensaje).
+lector-lectura-veloz-formato = Este documento no se puede leer en Lectura Veloz: no lee archivos «.{ $ext }».
+lector-lectura-veloz-falta-archivo = Este documento no se puede leer en Lectura Veloz: el archivo ya no está en este equipo ({ $nombre }).
+chat-lectura-veloz-chapa = Lectura veloz · { $pct } %
+# La chapa de lo que llego del escaner del movil (`escaneado`).
+chat-escaneado = Escaneado
+chat-editar-en = Editar en { $app }
+chat-editar-fuera = Editar en otra aplicación
+chat-editado = Editado · { $cuando }
+chat-editado-actualizado = Actualizado desde { $app }
+chat-editar-fuera-no-se-puede = Este archivo no se puede editar fuera: ya no está en este equipo o su formato no se puede guardar de vuelta.
+chat-editar-fuera-sin-app = Windows no tiene ninguna aplicación para editar «{ $nombre }». Puedes elegir una con «Abrir con…».
+lector-pasando-a-texto = Pasando el PDF a texto…
+lector-texto-escaneo = Este PDF no tiene texto que se pueda sacar: seguramente es un escaneo (una foto de las hojas)
+lector-texto-cifrado = El PDF está protegido con contraseña
+
+## Archivos con contraseña: el diálogo, el candado y por qué no se abre (Android 0.210)
+clave-titulo = Este archivo tiene contraseña
+clave-contrasena = Contraseña
+clave-subtitulo = Escribe la contraseña para abrirlo.
+clave-mayusculas = Bloq Mayús está activado
+clave-mala = La contraseña no es correcta. Prueba otra vez.
+clave-mostrar = Mostrar la contraseña
+clave-recordar = Recordar en este equipo
+clave-abriendo = Abriendo…
+clave-abrir = Abrir
+clave-cancelar = Cancelar
+clave-no-se-puede = Este archivo está cifrado de un modo que PinDesk no sabe abrir
+clave-muy-grande = El archivo es demasiado grande para abrirlo con contraseña en este equipo
+clave-certificado = Este archivo está protegido con un certificado, no con una contraseña
+clave-no-disponible = No disponible en un archivo con contraseña
+clave-asistente = El archivo tiene contraseña: ábrelo primero en PinDesk
+clave-danado = Este PDF tiene contraseña, pero está dañado y no se puede abrir
+pdf-no-abre-con-clave = Este PDF tiene contraseña y no se pudo abrir
+pdf-no-abre-danado = No se pudo abrir el PDF: está dañado o PinDesk no lo entiende
+clave-bloqueado = Con contraseña
+
+lector-texto-no-se-lee = No se pudo leer el PDF
+lector-ver-pdf-original = Ver el PDF original, en hojas
+lector-hoja = Hoja
+sinc-presencia-apagada = La presencia está apagada en los ajustes ([sincro] presencia = false): desde aquí puedes sincronizar, pero el móvil no podrá encontrar este equipo ni llamarlo.
+bandeja-abrir-documento = Abrir documento…
+
+## Formas y tinta del lienzo: puntas, tramas y estilo de texto (grupo A)
+
+## Construir y medir: bote, recortar, extender, puntos y ángulos (grupo C)
+
+## Seleccionar, transformar y enganchar (grupo B)
+
+# El adjunto que el visor de documentos sabe abrir sin salir de PinDesk.
+
+# Las siete mini-aplicaciones del movil, y su panel.
+mini-moneda = EUR
+mini-tareas = Lista de tareas
+# Las tareas de una lista que no caben en su burbuja del chat (11-nov-2026).
+chat-tareas-y-mas = y { $n } más
+mini-gastos = Gastos
+mini-cronometro = Cronómetro
+mini-temporizador = Temporizador
+mini-contador = Contador
+mini-ruleta = Ruleta
+mini-alarma = Alarma
+mini-tarea-nueva = Algo que hacer e Intro · ↑↓ elegir, Espacio tachar, F2 corregir
+mini-gasto-nuevo = Concepto e importe (Cena 42,50) e Intro · ↑↓ elegir, F2 corregir
+mini-nombre-nuevo = Un nombre e Intro · Intro sin nada sortea, Supr quita
+mini-limpiar-hechas = Quitar las hechas
+mini-ocultar-hechas = Ocultar las hechas
+mini-mostrar-hechas = Ver las hechas
+mini-avance = { $hechas } de { $de } hechas
+mini-tarea-edad = { $dias ->
+    [0] hoy
+    [one] hace 1 día
+   *[other] hace { $dias } días
+  }
+mini-arrancar = Arrancar
+mini-parar = Parar
+mini-vuelta = Vuelta
+mini-reiniciar = Reiniciar
+mini-teclas-contador = Espacio o +: sumar · −: restar
+mini-teclas-temporizador = Espacio: iniciar o pausar · R: reiniciar
+mini-teclas-cronometro = Espacio: iniciar o pausar · V: vuelta · R: reiniciar
+mini-en-pausa = En pausa
+mini-reanudar = Reanudar
+mini-pausar = Pausar
+mini-sortear = Sortear
+mini-alarma-encender = Activar
+mini-alarma-apagar = Desactivar
+mini-guia-titulo = Nuevo nombre y pulsa Intro (Esc deja el de antes)
+mini-guia-cambiar = Corrígelo y pulsa Intro (Esc lo deja como estaba)
+mini-guia-duracion = Lo que dura (5, 5m, 1h30, 25:00) y pulsa Intro
+mini-guia-hora = Hora (7:30) y pulsa Intro · Espacio la activa
+chat-biblioteca-vacia = Todavía no hay ninguna nota de voz ni ninguna canción.
+chat-biblioteca-musica = Música
+chat-biblioteca-notas = Notas de voz
+
+# Grabar una nota de voz desde el chat.
+chat-voz-muy-corta = Demasiado corta: mantén pulsado un poco más.
+chat-voz-sin-microfono = No hay micrófono, o PinDesk no tiene permiso para usarlo. Mira en Configuración › Privacidad › Micrófono.
+chat-voz-sin-codec = Este Windows no trae el codificador de audio (suele ser una edición N sin el paquete multimedia).
+chat-voz-fallo = No se pudo grabar la nota de voz.
+
+# Aligerar un PDF adjunto: baja las fotos de dentro y nunca a peor.
+pdf-aligerado = Aligerado: de { $antes } a { $despues }
+pdf-aligerar-cifrado = El PDF está cifrado y no se puede reescribir sin arriesgarse a romperlo.
+pdf-aligerar-no-se-lee = El fichero aligerado no se leía bien; se queda el original.
+aligerar-progreso = Aligerando… { $por } %
+aligerar-empezado = Aligerando el PDF…
+aligerar-sin-mejora = Este PDF ya estaba ligero: se queda como estaba.
+
+# Los recordatorios: la hora que se le pone a un mensaje y el aviso que sale
+# cuando llega. Las mismas horas que ofrece el móvil, más diez minutos.
+chat-recordar-10-min = Dentro de 10 minutos
+chat-recordar-1-hora = Dentro de 1 hora
+chat-recordar-3-horas = Dentro de 3 horas
+chat-recordar-esta-tarde = Esta tarde (18:00)
+chat-recordar-manana = Mañana (9:00)
+chat-recordatorio-puesto = Te aviso a las { $cuando }
+chat-recordatorio-quitar = Quitar el recordatorio
+chat-recordatorio-quitado = Recordatorio quitado
+chat-recordatorio-titulo = Recordatorio
+
+# El menu de un mensaje con adjunto: mandarlo a otra persona por la wifi.
+
+# Pasar una nota de voz a texto con Vosk. Lo que falta se dice con el nombre
+# del fichero y el enlace: PinDesk no descarga nada por su cuenta.
+chat-transcribiendo = Pasando a texto… { $pct } %
+chat-transcribir-hecha = Nota pasada a texto
+chat-transcribir-en-marcha = Ya se está pasando otra nota a texto; espera a que acabe
+chat-transcribir-sin-mensaje = La nota ya no está en la conversación: el texto no tiene dónde ir
+chat-transcribir-cancelada = Se canceló el paso a texto
+chat-transcribir-otra-vez = Volver a pasar a texto
+chat-transcripcion-no = No se pudo pasar a texto: no se entendió nada del audio.
+chat-letra-vacia = Esta nota todavía no tiene texto.
+chat-letra-copiada = Texto copiado, con sus minutos
+
+## Música con su letra (karaoke, 27-oct-2026)
+chat-adj-musica = Música
+musica-anadida = Canción añadida. Pulsa el lápiz para escribir o pegar su letra
+musica-anadidas = { $n } canciones añadidas
+musica-no-es-audio = «{ $nombre }» no es un audio que se pueda tocar
+musica-sin-letra = Esta canción aún no tiene letra
+musica-escribir-letra = Pulsa el lápiz para escribir o pegar la letra (vale texto normal o LRC)
+musica-sinc-primero-letra = Primero escribe o pega la letra
+musica-sinc-empieza = Pulsa Espacio (o «Marcar») justo cuando empiece cada línea
+musica-sinc-siguiente = Siguiente: { $linea }
+musica-sinc-todas = Todas marcadas. Guarda la letra.
+musica-sinc-marcar = Marcar { $n }/{ $total }
+musica-sinc-guardar = Guardar
+musica-sinc-cancelar = Cancelar
+musica-sinc-guardada = Letra sincronizada
+musica-sinc-teclas = Espacio marca · Retroceso deshace · Intro guarda · Esc cancela
+musica-lrc-copiada = Letra copiada en LRC
+musica-sola-empieza = Sincronizando la letra sola: oyendo la canción…
+musica-sola-avance = Sincronizando la letra… { $pct } %
+musica-sola-bajando = Bajando el reconocedor de voz… { $pct } %
+musica-sola-parada = Sincronización parada
+musica-sola-ocupada = Ya se está sincronizando otra canción
+musica-sola-sin-reconocedor = Este equipo no puede oír la canción: falta ONNX Runtime
+musica-sola-falta-modelo = Para poner los tiempos solo, pulsa «Sincronizar sola» (los subtítulos): baja una vez el reconocedor de voz (unos 160 MB)
+musica-sola-no-se-oye = No se reconoció la letra en la canción. Sincronízala a toques con el reloj
+musica-sola-fallo = No se pudo sincronizar la letra
+musica-sola-cambio = La letra cambió mientras se sincronizaba: vuelve a pulsar «Sincronizar sola»
+musica-sola-hecha = Letra sincronizada sola ({ $n } de { $total } líneas oídas). Si alguna va mal, corrígela con el reloj
+musica-sola-hecha-poca = Letra sincronizada a ojo: solo se oyeron { $n } de { $total } líneas. Corrígela con el reloj
+
+chat-recordar-hora = Elegir la hora…
+chat-recordar-hora-a-las = Avisar a las
+chat-recordar-hora-teclas = Escribe la hora · Intro la pone · Esc la deja
+chat-recordar-hora-queda = Intro: { $cuando }
+chat-recordar-hora-mal = Eso no es una hora: escríbela como 18:30
+chat-voz-sin-motor = Falta el reconocedor de voz: copia { $motor } en { $donde }
+chat-voz-sin-modelo = Falta el modelo de voz { $modelo }: descárgalo de { $enlace } y descomprímelo dentro de { $donde }
+chat-voz-idioma-sin-modelo = Vosk no tiene modelo de voz para este idioma
+chat-voz-ruta-imposible = La carpeta del modelo ({ $donde }) lleva caracteres que el reconocedor no sabe abrir; muévela a una ruta sin tildes
+chat-voz-modelo-ilegible = El modelo de { $donde } está incompleto o no se pudo cargar
+chat-voz-no-es-audio = No se pudo leer el audio de esta nota
+chat-voz-audio-vacio = El audio está vacío: no hay nada que pasar a texto
+chat-voz-no-se-entiende = No se entendió nada de lo que se dice en la nota
+chat-voz-sin-reconocedor = Windows no trae reconocedor de voz para este idioma: añádelo en Configuración › Hora e idioma › Voz.
+chat-voz-bajar-whisper = Para pasar a texto hace falta el modelo de voz Whisper (unos { $megas } MB). Se baja ahora, solo esta vez, y después se transcribe la nota.
+chat-voz-bajando-whisper = Bajando el modelo de voz… { $pct } %
+chat-voz-sin-modelo-whisper = Falta el modelo de voz Whisper (unos { $megas } MB): vuelve a pulsar «Pasar a texto» para bajarlo.
+chat-voz-sin-modelo-qwen3 = Falta bajar Qwen3-ASR (unos { $megas } MB): elígelo en Ajustes › Voz para bajarlo, o vuelve a Whisper.
+chat-voz-sin-onnx = Este Windows no trae el motor de IA (onnxruntime.dll): cópialo en { $donde } o junto a PinDesk.
+chat-voz-descarga = No se pudo bajar el modelo de voz ({ $que }). Comprueba la conexión y vuelve a pulsar «Pasar a texto».
+chat-voz-onnx = El motor de voz Whisper falló: { $detalle }
+chat-dictado-oyendo = Te escucho… habla y pulsa el micrófono al terminar
+chat-dictado-fallo = No se pudo dictar: { $razon }
+chat-anotar-en = Anotar en «{ $chat }»: { $texto }
+chat-anotar-donde = ¿En qué chat anoto «{ $texto }»? Elegir chat
+chat-anotar-tecla = Intro
+chat-anotado-en = Anotado en «{ $chat }»
+chat-dictado-preparando = Preparando el micrófono…
+
+# El teleprónter: el texto baja solo y uno lo lee en voz alta, grabándose.
+# No hay voz sintética en ninguna parte, igual que en el móvil.
+telepronter-titulo = Leer en voz alta
+telepronter-ensayar = Ensayar
+telepronter-parar = Parar
+telepronter-grabar = Grabar
+telepronter-terminar = Terminar
+telepronter-tirar = Tirar
+telepronter-velocidad = velocidad y letra
+telepronter-preparate = Prepárate
+telepronter-muy-corta = La lectura salió demasiado corta
+telepronter-sin-micro = No hay micrófono disponible
+chat-telepronter-borrador = Lo escrito en la caja
+chat-telepronter-sin-texto = No hay ningún texto que leer: escribe algo en la caja o adjunta un .txt o un .md
+chat-telepronter-abierto = El teleprónter ya está abierto
+chat-telepronter-hecha = Lectura guardada como nota de voz
+
+# La pila de capturas: el montoncito de la esquina (icono y panel).
+pila-titulo-una = 1 captura
+pila-titulo-varias = { $cuantas } capturas apiladas
+pila-copiar-elegidas = Copiar elegidas
+pila-copiar-todas = Copiar todas
+pila-quitar = Quitar
+pila-copiadas = { $cuantas } capturas copiadas: pégalas con Ctrl+V
+
+# El panel de propiedades del editor de dibujo (el de Excalidraw).
+panel-trazo = Trazo
+panel-fondo = Fondo
+panel-relleno = Relleno
+panel-grosor = Grosor del trazo
+panel-estilo-trazo = Estilo del trazo
+panel-presion = Presión
+panel-trazo-a-mano = Estilo de trazo a mano
+panel-bordes = Bordes
+panel-tipo-flecha = Tipo de flecha
+panel-fuente = Tipo de fuente
+panel-tamano-fuente = Tamaño de la fuente
+panel-alineacion-texto = Alineado de texto
+panel-puntas = Puntas de flecha
+panel-opacidad = Opacidad
+panel-capas = Capas
+panel-alinear = Alinear
+panel-acciones = Acciones
+panel-colores = Colores
+panel-tonos = Tonos
+panel-codigo-hex = Código hexadecimal
+
+## El papel del lienzo (el viewBackgroundColor de Excalidraw)
+fondo-lienzo = Fondo del lienzo
+fondo-papeles-del-movil = Papeles del móvil
+fondo-lienzo-menu = Fondo del lienzo…
+
+## Exportar e imprimir el lienzo (G1, G2, G3, F11)
+exportar-menu = Exportar…	Ctrl+Mayús+E
+exportar-copiar-png = Copiar como PNG	Ctrl+Mayús+C
+exportar-titulo = Exportar el lienzo
+exportar-que = Qué
+exportar-todo = Todo el lienzo
+exportar-seleccion = Lo elegido
+exportar-marcos = Cada marco
+exportar-escala = Escala
+exportar-transparente = Fondo transparente
+exportar-tipo-png = Imagen PNG
+exportar-tipo-svg = Dibujo SVG
+exportar-tipo-pdf = Documento PDF
+exportar-tipo-html = Página web de un solo archivo
+exportar-vacio = No hay nada que exportar con esto.
+exportar-fallo = No se pudo exportar el lienzo.
+imprimir-menu = Imprimir…	Ctrl+P
+imprimir-vacio = No hay nada que imprimir.
+imprimir-fallo = No se pudo imprimir el lienzo.
+exportar-chat = Exportar…
+imprimir-chat = Imprimir…
+# F11: imprimir con vista previa (el dialogo de Windows y el boton de la barra)
+imprimir-pista = Imprimir… (Ctrl+P)
+imprimir-que = Qué imprimir
+imprimir-que-marcos = Cada marco en su hoja
+imprimir-que-todo = Todo el lienzo en una hoja
+imprimir-que-seleccion = Solo lo elegido
+marca-elige = ¿Con qué lo marcas? (1-9, 0) · Esc para dejarlo
+marca-plantar = Pulsa en el lienzo donde va la marca · Esc cancela
+marca-vista-guardada = Vista guardada en la marca · Mayús+clic en ella la actualiza
+hojita-borrar = Borrar
+hojita-insertar = Insertar
+hojita-pegar = Como pin
+
+# La hoja de compartir (compartir.rs): una sola para todo, como la del móvil.
+compartir-titulo = Compartir
+compartir-menu = Compartir…	Ctrl+Mayús+S
+compartir-proyecto = Compartir…
+compartir-lector = Compartir…  (Ctrl+Mayús+S)
+compartir-boton = Compartir
+compartir-guardar = Guardar como…
+compartir-copiar = Copiar al portapapeles
+compartir-wifi = Por Wi‑Fi a mis aparatos
+compartir-boton-copiar = Copiar
+compartir-boton-wifi = Wi-Fi
+compartir-boton-enlace = Enlace
+compartir-enlace-pista = Lo sube a litterbox (3 días) y copia el enlace: cualquiera con él puede abrirlo
+compartir-enlace-subiendo = Subiendo…
+compartir-enlace-copiado = Enlace copiado · se borra en 3 días
+compartir-enlace-fallo = No se pudo subir: { $motivo }
+compartir-web = Página web (HTML)
+compartir-adjuntos = Adjuntos
+compartir-pdf = PDF
+compartir-png = Imagen PNG
+compartir-jpg = Imagen JPG
+compartir-svg = Dibujo SVG
+compartir-original = Original
+compartir-originales = Originales
+compartir-editable = Editable
+compartir-texto = Texto
+compartir-csv = Tabla (CSV)
+compartir-pindesk = PinDesk (.pindesk)
+compartir-dxf = DXF
+compartir-md = Markdown
+compartir-exportar = Exportar…
+compartir-paginas-de = Qué incluir · { $marcadas } de { $total }
+compartir-una-pagina = Qué página
+compartir-va-entero = Va entero, tal cual
+compartir-todas = Todas
+compartir-ninguna = Ninguna
+compartir-preparando = Preparando…
+compartir-marca-alguna = Marca alguna página
+compartir-en-cuanto-este = En cuanto esté preparado
+compartir-peso-ficheros = { $peso } · { $n } archivos
+compartir-peso-sale-como = { $peso } · sale como «{ $nombre }»
+compartir-guardado = Guardado: { $nombre }
+compartir-copiado = Copiado al portapapeles
+compartir-no-se-pudo = No se pudo preparar
+compartir-nada = No hay nada que compartir aquí.
+compartir-coma-decimal = ,
+compartir-lienzo = Lienzo
+compartir-lienzo-entero = Lienzo completo
+compartir-marco = Marco
+compartir-pagina = Página
+compartir-anotada = Con lo anotado
+compartir-sin-nombre = Sin nombre
+compartir-tipo-lienzo = Lienzo
+compartir-tipo-pagina = Página del PDF
+compartir-tipo-foto = Foto
+compartir-tipo-tabla = Tabla
+compartir-tipo-miniapp = Mini-app
+compartir-tipo-voz = Nota de voz
+compartir-tipo-nota = Nota
+
+# Herramientas de dibujo: las que salen en el lienzo, el lector, los pines y
+# el anotador de pantalla. Apagar una la quita de la barra y de su tecla.
+herramientas-lazo = Lazo
+herramientas-rectangulo = Rectángulo
+herramientas-rombo = Rombo
+herramientas-elipse = Elipse
+herramientas-flecha = Flecha
+herramientas-flecha-codos = Flecha de codos
+herramientas-flecha-libre = Flecha a mano alzada
+herramientas-linea = Línea
+herramientas-lapiz = Lápiz
+herramientas-grafito = Grafito
+herramientas-texto = Texto
+herramientas-borrador = Goma
+herramientas-resaltador = Resaltador
+herramientas-foco = Foco
+herramientas-lupa = Lupa
+herramientas-mosaico = Mosaico
+herramientas-arco = Arco
+herramientas-serie = Pasos numerados
+herramientas-punto = Punto con letra
+herramientas-cota = Cota
+herramientas-escalar = Calibrar la escala
+herramientas-escala-grafica = Escala gráfica
+herramientas-marco = Marco
+herramientas-relleno = Bote de relleno
+herramientas-recortar = Recortar
+herramientas-extender = Extender
+herramientas-copiar-estilo = Copiar estilo
+
+## D10: un PowerPoint en el chat (diapositivas.rs)
+diapositivas-titulo = Presentación
+diapositivas-no-es = Esto no es una presentación
+diapositivas-keynote = Keynote no se lee directamente: expórtalo a PowerPoint o PDF
+diapositivas-sin-powerpoint = Para presentar un PowerPoint hace falta tener PowerPoint instalado
+diapositivas-abrir-con-otra = ¿Abrirlo con otra aplicación?
+diapositivas-preparando = Preparando la presentación con PowerPoint…
+diapositivas-no-se-pudo = No se pudo preparar la presentación
+diapositivas-no-esta = La presentación ya no está en este equipo
+diapositivas-siguiente = Siguiente
+diapositivas-notas = Notas
+diapositivas-sin-notas = Esta diapositiva no tiene notas
+diapositivas-fin = Fin de la presentación
+diapositivas-transiciones-si = Transiciones activadas (T)
+diapositivas-transiciones-no = Transiciones desactivadas (T)
+
+## Chat: una pagina de un proyecto, la tarjeta del enlace, «Recibido de» y el buzon
+chat-sin-paginas = Ningún proyecto tiene páginas que adjuntar
+chat-recibido-de = Recibido de { $de }
+# Las versiones vinculadas de un chat compartido (27-oct-2026): tocar lo de
+# otra persona hace tu versión, que contesta a la suya, y la suya no cambia.
+chat-version-sola = Versión
+chat-version-sola-n = Versión { $n }
+chat-version-de = Versión de { $quien }
+chat-version-de-n = Versión { $n } de { $quien }
+chat-version-de-lo-tuyo = Versión de lo tuyo
+chat-version-de-lo-tuyo-n = Versión { $n } de lo tuyo
+chat-version-de-otro = Versión de otro mensaje
+chat-version-de-otro-n = Versión { $n } de otro mensaje
+chat-version-de-la-lista = Versión { $n } · { $quien }
+chat-version-tuya = Versión { $n } · tuya
+chat-versiones = { $cuantas ->
+    [one] 1 versión
+   *[other] { $cuantas } versiones
+  }
+chat-version-es-de = Es de { $quien }: si lo cambias, se guarda como tu versión y lo suyo no se toca
+chat-version-guardada = Se guardó como tu versión; el original no se ha tocado
+chat-version-no = No se pudo preparar tu versión
+chat-fecha-corta = { $dia } { $mes }
+chat-enlace-no-abre = No se pudo abrir el enlace
+
+## D11: un Excel del chat es un libro de tablas (ventana_chat/libro.rs)
+hoja-preparando = Preparando la hoja para editar…
+hoja-editar-aviso = Los cambios se guardan en la hoja del chat, el archivo original no cambia
+hoja-editando = Editando · Esc para ver
+hoja-rango-grande = Son demasiadas celdas para hacerlo de una vez
+hoja-no-editable = Esta hoja no tiene tabla: no se puede editar
+hoja-fondo-sin = Sin color
+hoja-letra-automatica = Automático
+hoja-color-amarillo = Amarillo
+hoja-color-verde = Verde
+hoja-color-azul = Azul
+hoja-color-rosa = Rosa
+hoja-color-morado = Morado
+hoja-color-naranja = Naranja
+hoja-color-gris = Gris
+hoja-color-celeste = Celeste
+hoja-color-rojo = Rojo
+hoja-numero-general = General
+hoja-numero-numero = Número (1,234.50)
+hoja-numero-moneda = Moneda
+hoja-numero-porcentaje = Porcentaje (12.50 %)
+hoja-numero-fecha = Fecha
+
+## D9: buscar dentro del documento (buscador.rs, visor.rs, lector_pdf.rs)
+buscar-pista = Buscar en el documento
+buscar-cuenta = { $n } de { $total }
+buscar-nada = Sin resultados
+buscar-leyendo = Leyendo el texto…
+buscar-sin-texto = Este PDF no tiene texto (es una imagen)
+buscar-cifrado = No se puede buscar en un PDF cifrado
+
+## D5: cambiar el nombre desde el lector (renombrar_doc.rs)
+renombrar-hecho = Ahora se llama «{ $nombre }»
+renombrar-ya-existe = Ya hay un archivo que se llama «{ $nombre }»
+renombrar-no-se-pudo = No se pudo cambiar el nombre
+
+## Lienzo: zona, laser, imagen, figuras, grafica y presentar (F8, F12, F14, G5)
+herramientas-zona = Zona (copia recortada)
+herramientas-laser = Puntero láser
+herramientas-imagen = Imagen
+herramientas-figuras = Figuras
+figuras-grafica = Gráfica de una función…
+figuras-tabla-en-blanco = Tabla en blanco
+figuras-pegar-tabla = Pegar tabla (de Excel)
+figuras-recta = Recta de funciones
+figuras-plano = Plano de funciones
+figuras-espacio = Espacio xyz
+figuras-coordenadas = Tabla de coordenadas…
+figuras-coordenadas-serie = Coordenadas: serie
+figuras-coordenadas-nueva = Nueva serie de coordenadas…
+figuras-coordenadas-esconder = Esconder la serie
+figuras-coordenadas-ver = Ver la serie
+coordenadas-titulo = Tabla de coordenadas
+coordenadas-ayuda = X e Y con coma o punto, la Y hacia arriba · Pegar: de Excel o un CSV · sin filas, la serie se quita · Intro: aceptar · Esc: cancelar
+figuras-guardar-seleccion = Guardar lo elegido como figura…
+figuras-quitar = Quitar
+figuras-mis-figuras = Mis figuras
+figuras-ventana-titulo = Figuras
+figuras-ventana-subtitulo = { $n } figuras y plantillas
+figuras-ventana-buscar = Buscar figuras
+figuras-ventana-todas = Todas
+figuras-ventana-insertar-seccion = Insertar
+figuras-ventana-insertar = Insertar
+figuras-ventana-guardar-seleccion = Guardar lo elegido
+figuras-ventana-vacio = No hay ninguna figura que lo tenga
+figuras-ventana-elige = Elige una figura para verla en grande
+figuras-ventana-piezas = { $n } piezas
+figuras-ventana-intervalo = Intervalo
+figuras-ventana-desde = Del
+figuras-ventana-hasta = Al
+figuras-ventana-de-a = De … en … (una hoja por cada tantos)
+figuras-ventana-de-a-pista = Todo en una hoja
+figuras-ventana-semanas-desde = Semana desde
+figuras-ventana-semanas-hasta = Semana hasta
+figuras-ventana-mes = Mes
+figuras-ventana-meses = Cuántos meses
+figuras-ventana-una-hoja = 1 hoja
+figuras-ventana-hojas = { $n } hojas
+figuras-ventana-renombrar = Renombrar
+figuras-ventana-quitar-seguro = Pulsa otra vez para quitarla
+# Más figuras (las del servidor) y Subir SVG (Android v0.207.0)
+figuras-mas = Más figuras
+figuras-subir-svg = Subir SVG
+figuras-svg-subidas = { $n } figuras SVG en «Mis figuras»
+figuras-servidor-cargando = Leyendo la lista de figuras…
+figuras-servidor-fallo = No se pudo leer la lista de figuras: { $motivo }
+figuras-servidor-reintentar = Reintentar
+figuras-servidor-resumen = { $descargadas } de { $total } descargadas · { $figuras } figuras
+figuras-servidor-descargar-todas = Descargar todas ({ $kb } KB)
+figuras-servidor-paquete = { $n } figuras · { $kb } KB
+figuras-servidor-descargada = descargada
+figuras-servidor-ver = Ver y elegir
+figuras-servidor-descargar = Descargar
+figuras-servidor-quitar = Quitar
+figuras-servidor-bajando = Bajando…
+figuras-servidor-paquetes = Paquetes
+figuras-servidor-elegir-pista = Marca las que quieras para tu lista.
+figuras-servidor-anadir = Añadir { $n } a «Mis figuras»
+figuras-servidor-descargar-todo = Descargar todo
+figuras-servidor-explica = Descarga solo las categorías que uses (salen en su categoría, también sin conexión), o entra en una y elige algunas para «Mis figuras». Para crear una figura, dibújala, márcala y pulsa «Guardar lo elegido».
+figuras-servidor-anadidas = { $n } en «Mis figuras»
+figuras-servidor-ya-estaban = Ya estaban en «Mis figuras»
+figuras-servidor-descargado = «{ $nombre }»: { $n } figuras descargadas
+figuras-servidor-fallo-paquete = «{ $nombre }»: { $motivo }
+figuras-nombre-titulo = Guardar como figura
+figuras-nombre = Nombre
+figuras-nombre-ayuda = Intro: guardar · Esc: cancelar
+figuras-sin-tabla = El portapapeles no trae una tabla
+grafica-titulo = Gráfica de una función
+grafica-formulas = y = (una curva por renglón)
+grafica-x-desde = x desde
+grafica-x-hasta = x hasta
+grafica-y-desde = y desde
+grafica-y-hasta = y hasta
+grafica-escala = Píxeles por unidad
+grafica-ayuda = Intro: insertar · Mayús+Intro: otra curva · Tab: siguiente campo · Esc: cancelar · por partes: x^2 si x<0; 2x si x>=0
+grafica-limites-mal = Los límites no tienen sentido: «desde» tiene que ser menor que «hasta»
+grafica-sin-formula = Escribe una fórmula
+grafica-formula-mal = No se entiende:
+grafica-solo-x = Solo puede usar la x:
+presentar-ayuda = ← → Av Pág: pasar · B: negro · J: láser · L: lápiz · Esc: salir
+vista-mirando = Solo mirar · el lápiz de la derecha edita · F5: presentar
+
+## --- Voz: dos idiomas, letra, telepronter, pronunciar, conversacion, llamada (B6-B11) ---
+
+ajustes-voz-segundo = Segundo idioma de las notas de voz
+ajustes-voz-modo = Con dos idiomas
+ajustes-voz-modo-cada-uno = Cada trozo como se dijo
+ajustes-voz-modo-todo-en-uno = Todo en el primero
+ajustes-voz-ninguno = Ninguno
+ajustes-voz-ingles = Inglés
+ajustes-voz-espanol = Español
+ajustes-voz-portugues = Portugués
+chat-letra-editar = Editar la letra
+chat-letra-editando = La letra ya se está editando
+chat-letra-guardar = Guardar
+chat-letra-guardada = Letra guardada
+chat-cancelar-caja = Cancelar
+chat-llamada-secreta = Llamada secreta
+telepronter-pausa = Pausa
+telepronter-seguir = Seguir
+telepronter-velocidad-muy-lenta = muy lenta
+telepronter-velocidad-lenta = lenta
+telepronter-velocidad-normal = normal
+telepronter-velocidad-rapida = rápida
+telepronter-velocidad-muy-rapida = muy rápida
+pronunciar-titulo = Pronunciar
+pronunciar-manten = Mantén pulsada la barra espaciadora (o el micrófono) y habla
+pronunciar-suelta = Suelta para oírte
+pronunciar-otra-vez = Mantén otra vez para repetirla
+pronunciar-guia = Guía
+pronunciar-guia-texto = Escribir un texto
+pronunciar-guia-fichero = Una imagen, un PDF o una nota del equipo
+pronunciar-sin-guia = Sin guía: escribe, o trae una imagen, un PDF o una nota
+pronunciar-repetir = Oír otra vez (R)
+pronunciar-guardar = Guardar en el chat (Ctrl+G)
+pronunciar-ya-guardada = Guardada
+pronunciar-guardado = Guardado; se pasa a texto para que veas qué se entendió
+pronunciar-idioma = Idioma que practicas
+pronunciar-idioma-ajustes = El de siempre
+pronunciar-oir-texto = Oír el texto
+pronunciar-sin-voz = Windows no tiene voz para ese idioma
+pronunciar-no-se-pudo = No se pudo abrir eso
+pronunciar-toma = Última toma: { $duracion }
+pronunciar-pagina = Página { $pagina } de { $paginas }
+pronunciar-abierto = Pronunciar ya está abierto
+conversacion-titulo = Conversación
+conversacion-explicacion = Se graba sin parar; cada uno pulsa su número (1 a 9) cuando empieza a hablar, y el 0 cuando no habla nadie. La transcripción sale con los nombres.
+conversacion-cuantos = ¿Cuántas personas hablan?
+conversacion-persona = Persona { $n }
+conversacion-empezar = Empezar a grabar
+conversacion-terminar = Terminar y transcribir
+conversacion-turnos = { $n } turnos
+conversacion-hablando = Hablando…
+conversacion-teclas = Pulsa el número de quien habla · 0: nadie
+conversacion-transcribiendo = Pasando la conversación a texto…
+conversacion-abierta = La conversación ya está abierta
+llamada-titulo = Llamada
+llamada-entrante = Llamada entrante
+llamada-contestar = Contestar
+llamada-colgar = Colgar
+llamada-altavoz = Altavoz
+llamada-perdida = Llamada perdida
+
+## Zona PDF (E9): fusionar paginas del PDF en un lienzo, como el movil
+fusionar-paginas = Fusionar en un lienzo
+fusionar-paginas-empieza = Juntando las páginas en un lienzo…
+fusionar-paginas-hecho = Listo: «{ $nombre }» ya está en el proyecto
+fusionar-paginas-no = No se pudieron juntar esas páginas
+
+## Zona universo (tanda 2: H2, H3, M1): el tema Cosmos fuera del universo
+ajustes-tema-cosmos = Tema Cosmos (cielo estrellado en el chat)
+
+## Zona pines (tanda 2: C3, C4, L3): palabra magica, pizarra, hoja y herramientas
+pin-convertir-en = Convertir en
+pin-herramienta-temporizador = Temporizador
+pin-herramienta-cronometro = Cronómetro
+pin-herramienta-tareas = Lista de tareas
+pin-herramienta-contador = Contador
+pin-herramienta-gastos = Gastos
+pin-herramienta-pizarra = Pizarra
+pin-herramienta-ruleta = Ruleta
+pin-herramienta-lienzo = Lienzo
+pin-herramienta-hoja = Hoja
+pin-herramienta-tabla = Tabla
+pin-fondo-pizarra = Fondo de la pizarra
+pin-pizarra-blanca = Blanca
+pin-pizarra-negra = Negra
+pin-pizarra-azul = Azul pizarra
+pin-pizarra-verde = Verde pizarra
+pin-pauta-lisa = Lisa
+pin-pauta-cuadros = Cuadrícula
+pin-pauta-rayas = Rayas
+pin-pauta-columnas = Columnas
+pin-pauta-puntos = Puntos
+pin-tiempo-cumplido = Tiempo cumplido
+pin-hoja-nombre = Hoja
+
+## Grupos de ventanas (H9) y editor de notas Markdown (H12)
+bandeja-grupos-ventanas = Grupos de ventanas…
+chat-adj-nota-md = Nota
+chat-editar-nota = Abrir en el editor de notas
+grupos-nada-abierto = No hay lienzos, documentos ni notas abiertos que guardar
+grupos-guardar = { $n ->
+    [one] Guardar la ventana abierta como grupo…
+   *[other] Guardar las { $n } ventanas abiertas como grupo…
+}
+grupos-abrir = Abrir «{ $nombre }» · { $n }
+grupos-borrar = Borrar «{ $nombre }»
+grupos-alguna-falta = Alguna ventana del grupo ya no se puede abrir
+grupos-sin-nombre = Grupo
+grupos-nombre = Nombre del grupo de ventanas
+grupos-guardar-boton = Guardar
+grupos-pista = Ctrl+G añade el pin o el documento de delante · Ctrl+Shift+G elige el grupo
+grupos-nuevo = Nuevo grupo…
+grupos-anadido = Añadido a «{ $nombre }»
+grupos-ya-estaba = Ya estaba en «{ $nombre }»: se guarda donde está ahora
+grupos-no-se-agrupa = Esto no se puede añadir a un grupo
+grupos-guardado = Grupo «{ $nombre }» guardado
+grupos-faltan = No se encontró: { $nombres }
+grupos-pedido-anadidos = Añadido a «{ $nombre }»: { $nombres }
+grupos-pedido-no-se-agrupan = No se pueden añadir a un grupo: { $nombres }
+grupos-pedido-no-existe = No hay ningún grupo «{ $nombre }»
+grupos-falta-archivo = no se encuentra
+grupos-tipo-nota = Nota
+grupos-tipo-lienzo = Lienzo
+grupos-tipo-pin = Pin
+grupos-abrir-todo = Abrir todo
+grupos-cerrar-todo = Cerrar todo
+grupos-vacio = Vacío: pulsa Ctrl+G en un pin o un documento
+grupos-anadir-abierto = Añadir todo lo abierto
+grupos-usar-atajo = Usar con Ctrl+G
+grupos-quitar = Quitar del grupo
+grupos-renombrar = Cambiar el nombre…
+nota-md-nueva = Nota nueva
+nota-md-sufijo = Nota de PinDesk
+nota-md-negrita = Negrita
+nota-md-cursiva = Cursiva
+nota-md-tachado = Tachado
+nota-md-codigo = Código
+nota-md-enlace = Enlace
+nota-md-titulo1 = Título
+nota-md-titulo2 = Subtítulo
+nota-md-titulo3 = Apartado
+nota-md-lista = Lista
+nota-md-numerada = Lista numerada
+nota-md-casilla = Lista de tareas
+nota-md-marcar = Marcar o desmarcar la tarea
+nota-md-cita = Cita
+nota-md-bloque = Bloque de código
+nota-md-raya = Raya
+nota-md-formula = Fórmula
+nota-md-cortar = Cortar
+nota-md-copiar = Copiar
+nota-md-pegar = Pegar
+nota-md-guardar = Guardar
+nota-md-copia = Guardar una copia .md…
+nota-md-tipo = Nota Markdown
+nota-md-no-guardada = No se pudo guardar la nota. ¿Cerrar igualmente y perder los cambios?
+nota-md-mayus = Mayús
+nota-md-intro = Intro
+
+# H12, la ventana nueva del editor de notas (cabecera, barra, menus y tablas)
+nota-md-compartir = Compartir
+nota-md-tabla = Tabla
+nota-md-imagen = Imagen
+nota-md-fecha = Fecha de hoy
+nota-md-pista-barra = Escribe / en la nota para ver más
+nota-md-cambiar-titulo = Cambiar el título
+nota-md-fila-encima = Insertar fila encima
+nota-md-fila-debajo = Insertar fila debajo
+nota-md-quitar-fila = Quitar la fila
+nota-md-columna-izquierda = Insertar columna a la izquierda
+nota-md-columna-derecha = Insertar columna a la derecha
+nota-md-quitar-columna = Quitar la columna
+nota-md-quitar-tabla = Quitar la tabla
+nota-md-boton-fila-mas = + Fila
+nota-md-boton-fila-menos = − Fila
+nota-md-boton-columna-mas = + Columna
+nota-md-boton-columna-menos = − Columna
+nota-md-meses = ene feb mar abr may jun jul ago sept oct nov dic
+## Tablas de la nota: combinar y colorear celdas (H12)
+nota-md-boton-combinar = Combinar
+nota-md-boton-color = Color
+nota-md-combinar-celdas = Combinar celdas
+nota-md-separar-celdas = Separar celdas
+nota-md-color-fondo = Color de fondo
+nota-md-color-letra = Color de la letra
+nota-md-aplicar-a = Celdas|Fila entera|Columna entera
+nota-md-nombres-fondo = Sin color|Rojo|Verde|Azul|Amarillo
+nota-md-nombres-letra = Automático|Rojo|Verde|Azul|Naranja
+nota-md-pista-color = Filas y columnas enteras: clic derecho
+nota-md-imagen-no-copiada = No se pudo copiar la imagen junto a la nota.
+
+## Comentarios de la nota (H12, 30-sep): el panel de la derecha
+nota-md-com-titulo = Comentarios
+nota-md-com-comentar = Comentar
+nota-md-com-ninguno = No hay comentarios
+nota-md-com-pista = Elige un trozo del texto y pulsa Comentar (Ctrl+Alt+M)
+nota-md-com-sin-ancla = Su texto ya no está en la nota
+nota-md-com-responder-pista = Responder…
+nota-md-com-responder = Responder
+nota-md-com-guardar = Guardar
+nota-md-com-cancelar = Cancelar
+nota-md-com-editar = Editar
+nota-md-com-borrar = Borrar
+nota-md-com-resuelto = resuelto
+nota-md-com-ver-resueltos = Ver resueltos
+nota-md-com-ocultar-resueltos = Ocultar resueltos
+nota-md-com-editado = editado
+nota-md-com-borrar-hilo = ¿Borrar el comentario y sus respuestas?
+
+## Notas Markdown: fotos y paginas vivas (H12)
+nota-md-pagina-viva = Página de un proyecto
+nota-md-enlace-hoja = Enlace a una hoja
+nota-md-captura = Captura
+nota-md-ver-grande = Ver en grande
+nota-md-abrir-hoja = Abrir la hoja
+nota-md-foto-pequena = Pequeña
+nota-md-foto-mediana = Mediana
+nota-md-foto-grande = Grande
+nota-md-foto-columna = Al ancho de la columna
+nota-md-quitar-foto = Quitar la imagen
+nota-md-hoja-borrada = La hoja ya no está: es la última copia
+nota-md-otros-proyectos = Otros proyectos
+nota-md-sin-hojas = Aún no hay hojas en los proyectos para meter en la nota.
+nota-md-solo-imagenes = Aquí solo se pueden soltar imágenes.
+chat-insertar-en-nota = Insertar en una nota
+
+## Lienzo: soldar vértices y numerar puntos (lienzo-geometria, 26-sep)
+herramientas-nudo = Soldar vértices
+herramientas-bolita = Bolita: pasa por encima para elegir
+lienzo-punto-serie = Letras de los puntos
+lienzo-cota-pedir = Pedir la medida al trazar
+lienzo-panel-dureza = Dureza del lápiz
+lienzo-guia-corto = Guía
+lienzo-panel-guias = Líneas de referencia
+lienzo-cota-titulo = ¿Cuánto mide y hacia dónde va? (Tab cambia de casilla)
+lienzo-cota-largo = Largo
+lienzo-cota-angulo = Ángulo
+
+## Lienzo: imagen (zona, lupa, pixelar, compartir y referencia; 26-sep)
+lienzo-referencia-menu = Imagen de referencia…
+lienzo-pegar-menu = Pegar
+lienzo-pista-compartir = Compartir… (Ctrl+Mayús+S)
+lienzo-pista-lupa = Lupa (Q): en el lienzo, toca una figura cerrada y enseña en grande lo de debajo; en la pantalla, amplía bajo el cursor
+lienzo-pista-mosaico = Pixelar (mosaico): arrastra sobre lo que quieras tapar
+lienzo-pista-zona = Zona (Z): arrastra un recuadro y sale una copia recortada para llevarla
+lienzo-panel-mosaico = Tapar
+lienzo-panel-aumento = Aumento
+lienzo-panel-guia = Guía
+# El foco (Propiedad.OSCURECER y Propiedad.ZONA del movil)
+lienzo-panel-oscurecer = Oscurecer
+lienzo-panel-zona-foco = Zona iluminada
+lienzo-pista-foco = Foco (F): toca una figura cerrada y se oscurece alrededor, dentro de su marco
+lienzo-pista-serie = Pasos numerados: cada clic pone el siguiente número
+
+## El interruptor Chat / Funciones de la barra del chat
+proyectos-interruptor-chat = Chat
+proyectos-interruptor-funciones = Funciones
+## La pantalla de Funciones: los mosaicos, en su orden
+funciones-titulo = Funciones
+funciones-grabar = Grabar reunión
+funciones-grabar-detalle = Clase o reunión, con capturas y transcripción
+funciones-lienzo = Nuevo lienzo
+funciones-lienzo-detalle = Un lienzo en blanco para dibujar o calcar
+funciones-tareas = Tareas
+funciones-tareas-detalle = Las listas de tareas de todos tus chats
+funciones-timeline = Timeline
+funciones-timeline-detalle = Tu día minuto a minuto, y las lecciones
+funciones-horario = Horario
+funciones-horario-detalle = Tus clases de la semana, con aviso antes
+funciones-galeria = Capturas
+funciones-galeria-detalle = Todas las capturas que has guardado
+funciones-figuras = Figuras
+funciones-figuras-detalle = Tu biblioteca de figuras para los lienzos
+funciones-cuadernos = Cuadernos
+funciones-cuadernos-detalle = Todos tus cuadernos, de todos los chats
+funciones-cuaderno-lienzo = Cuaderno de hojas
+funciones-cuaderno-lienzo-detalle = Un lienzo en hojas A4 de cuaderno, una debajo de otra
+funciones-abrir = Abrir un archivo
+funciones-abrir-detalle = PDF, Word, Excel, PowerPoint, planos y 3D
+funciones-color = Color del tema
+funciones-color-detalle = Elige el color de toda la aplicación
+cuadernos-titulo = Cuadernos
+cuadernos-nuevo = Nuevo cuaderno
+cuadernos-vacio-titulo = Aún no hay cuadernos
+cuadernos-vacio = Crea uno con «Nuevo cuaderno» o, en un chat, con «Añadir a cuaderno…» en el menú de cualquier mensaje.
+cuadernos-cuenta = { $n ->
+    [one] { $n } cuaderno
+   *[other] { $n } cuadernos
+} · { $chats ->
+    [one] { $chats } chat
+   *[other] { $chats } chats
+}
+figuras-mias = Mis figuras
+figuras-todas = Todas
+figuras-vacia = Todavía no hay figuras. En un lienzo, elige algo y «Guardar como figura».
+figuras-borrar = Borrar la figura
+figuras-borrar-seguro = Pulsa otra vez para borrar
+# El boton de una figura que vino de PinDesk Plantillas; $app es su nombre.
+figuras-abrir-en-plantillas = Abrir en { $app }
+figuras-elegir-para = Elige una figura para «{ $chat }»
+figuras-adjuntar-a = Adjuntar a «{ $chat }»
+figuras-adjuntar-pista = O doble clic en la figura, o Intro.
+figuras-adjuntada = Adjuntada a «{ $chat }» ✓
+figuras-param-titulo = Parámetros
+figuras-param-por-hoja = Por hoja
+figuras-param-ano = Año
+figuras-param-restablecer = Restablecer
+figuras-zoom-pista = Pellizca o Ctrl + rueda para acercar · doble clic para encajar
+asistente-adj-figura = Figura
+asistente-adj-pedir-figura = Pedir una figura nueva
+asistente-pide-figura = Hazme una figura de 
+asistente-mejora-figura = Mejora la figura «{ $figura }»: 
+chat-guardar-en-figuras = Guardar en mis figuras
+chat-figura-sin-nombre = Figura de { $chat }
+chat-figura-guardada = Guardada en tus figuras como «{ $nombre }»
+chat-figura-vacia = Ese lienzo está vacío: no hay nada que guardar
+figuras-titulo = Figuras
+figuras-buscar = Buscar una figura…
+# El interruptor ☀/☾ de los paneles de figuras: las plantillas de día o sus gemelas «(noche)».
+figuras-sin-resultados = Ninguna figura tiene eso en el nombre ni en sus textos.
+figuras-de-serie = de serie
+figuras-tuya = tuya
+figuras-mide = Mide
+figuras-piezas = Piezas
+figuras-textos = Textos que lleva
+figuras-lineas = { $n } líneas
+figuras-formas = { $n } formas
+figuras-de-texto = { $n } textos
+figuras-trazos = { $n } trazos a mano
+figuras-otras = { $n } otras
+bandeja-figuras = Figuras…
+
+## --- Lienzo: cajetines de la gráfica y de la tabla, meter en una celda (F12/F14) ---
+cajetin-cancelar = Cancelar
+grafica-insertar = Insertar
+figuras-guardar = Guardar
+figuras-editar-tabla = Editar la tabla… (Intro)
+figuras-meter-en-celda = Meter lo elegido en su celda
+tabla-blanco-titulo = Tabla en blanco
+tabla-pegada-titulo = Tabla pegada
+tabla-editar-titulo = Editar la tabla
+tabla-insertar = Insertar
+tabla-aplicar = Aplicar
+tabla-mas-fila = + Fila
+tabla-menos-fila = − Fila
+tabla-mas-columna = + Columna
+tabla-menos-columna = − Columna
+tabla-cabecera = Cabecera
+tabla-pegar = Pegar
+tabla-ayuda = Tab y flechas: otra celda · − quita la fila o la columna de la celda activa · Intro: aceptar · Esc: cancelar
+
+## --- Lienzo: la Zona al chat del proyecto (F8, mandarLaZona del movil) ---
+zona-arrastra-copia = Arrastra: sale una copia
+zona-arrastra-chat = Arrastra: va al chat del proyecto
+zona-al-chat = Al chat
+zona-mandada = Zona mandada al chat de «{ $proyecto }»
+zona-no-mandada = No se pudo mandar la zona
+zona-viene-pdf = PDF «{ $proyecto }» → página { $pagina }
+zona-viene-lienzo = Lienzo «{ $nombre }»
+zona-nombre-pagina = Zona de la página { $pagina }
+zona-nombre-lienzo = Zona de { $nombre }
+zona-lienzo = lienzo
+zona-hoja-lienzo = Lienzo
+# Zona vinculada que no lleva a ningun lienzo (salto_por_enlace).
+zona-enlace-roto = Esta zona no lleva a ningún lienzo de este proyecto
+
+## La barra del lienzo agrupada como la del movil (GRUPOS_DE_FABRICA)
+herramientas-mano = Elegir y mover
+herramientas-imprimir = Imprimir
+herramientas-compartir = Compartir
+barra-grupo-elegir = Elegir de otra forma
+barra-grupo-trazar = Trazar a mano
+barra-grupo-formas = Formas
+barra-grupo-flechas = Flechas y líneas
+barra-grupo-arreglar = Arreglar lo trazado
+barra-grupo-nombrar = Texto y nombres
+barra-grupo-tapar = Tapar y señalar
+barra-grupo-medir = Medir
+barra-grupo-marco = Marco e imagen
+barra-grupo-sacar = Compartir e imprimir
+barra-pista-mano = Elegir y mover (M)
+barra-pista-deshacer = Deshacer (Ctrl+Z)
+barra-pista-rehacer = Rehacer (Ctrl+Y)
+barra-pista-salir = Salir (Esc)
+ajustes-herramientas-sueltas = Siempre a la vista
+ajustes-herramientas-donde = Herramientas en
+ajustes-herramientas-donde-ayuda = Elige un sitio para apagar ahí las que no usas sin quitarlas de los demás.
+ajustes-herramientas-sitio-todos = Todos
+ajustes-herramientas-sitio-pantalla = Pantalla
+ajustes-herramientas-sitio-pin = Pines
+ajustes-herramientas-sitio-lienzo = Lienzo
+ajustes-herramientas-sitio-lector = Lector
+
+## Lector de PDF: «Al proyecto» (lo anotado pasa a las hojas de un proyecto y viaja al sincronizar)
+lector-al-proyecto = Al proyecto
+lector-al-proyecto-hecho = Ya está en proyectos, con lo anotado
+lector-al-proyecto-fallo = No se pudo crear el proyecto
+
+## «Guardar» en los visores de lo abierto de fuera (modo de paso, Android 15a52aed)
+guardar-de-paso = Guardar en un chat
+guardar-de-paso-guardados = En «Mensajes guardados»
+guardar-de-paso-en = En «{ $chat }»
+guardar-de-paso-hecho = Guardado en «{ $chat }», con lo anotado
+guardar-de-paso-fallo = No se pudo guardar en el chat
+guardar-de-paso-copia = Una copia tal cual…
+guardar-de-paso-copia-titulo = Guardar una copia
+guardar-de-paso-copia-fallo = No se pudo guardar la copia: { $motivo }
+## La pastilla de arriba de lo abierto de paso (desde Flow, el Explorador...)
+paso-abrir-con-otra = Abrir con otra aplicación
+paso-guardar-en-el-chat = Guardar en el chat
+paso-guardado = Guardado ✓
+paso-ocultar = Ocultar esta barra
+paso-sin-visor = PinDesk no sabe ver «{ $nombre }»
+paso-paquete = «{ $nombre }» es un proyecto de PinDesk
+paso-importar-proyecto = Importar como proyecto nuevo
+compartido-abrir = Abrir en PinDesk
+compartido-en-guardados = Guardar en «Mensajes guardados»
+compartido-en-un-chat = Guardar en un chat…
+compartido-cabecera = Compartido con PinDesk: «{ $nombre }»
+compartido-cabecera-varios = Compartido con PinDesk
+
+## Lector de Word y libros: las cuatro letras y los cuatro grosores del movil (K16)
+lector-letra-serif = Serif
+lector-letra-sans = Sans
+lector-letra-cursiva = Cursiva
+lector-grosor-fina = Fina
+lector-grosor-negra = Negra
+
+## Anotador de pantalla: su pastilla (CapaPantalla.kt del movil) y guardar en «Mensajes guardados»
+anotador-rotulo-dibujando = Alt + doble clic central: clic a través
+anotador-rotulo-atravesando = Alt + doble clic central: volver a dibujar
+anotador-globo-titulo = Pantalla anotada
+anotador-globo-guardado = Guardado en Mensajes guardados
+anotador-globo-fallo = No se pudo guardar en Mensajes guardados
+anotador-globo-copiado = Copiada al portapapeles
+# Anotador de pantalla: el clic a traves en la barra (2026-09-29)
+anotador-boton-atravesar = Clic a través
+anotador-pista-atravesar = Clic a través (Espacio): el ratón pasa a lo de debajo y lo dibujado se sigue viendo. Se vuelve con la mano de la pastilla o con Alt + doble clic central
+
+# Hoja de compartir: el PDF de un documento con lo anotado o limpio (2026-09-29)
+compartir-con-anotaciones = Con anotaciones
+compartir-con-anotaciones-detalle = Tinta, márgenes y marcadores encima del PDF; quitado, el PDF limpio
+
+# Hoja de compartir: la pagina web de un PDF en lineas o como imagen (2026-09-30, Android v0.98.1)
+compartir-texto-buscable = Texto buscable
+compartir-texto-buscable-detalle = Hojas en líneas y con su texto; quitado, como imagen
+
+# Llamada secreta: quien llama y volver a llamar (2026-09-30, Android v0.98.6)
+chat-quien-llama = Quién llama: { $nombre }
+chat-quien-llama-barra = Quién llama:
+chat-quien-llama-teclas = Intro: elegir la hora · Esc la deja
+llamada-volver-en = Volver a llamar en
+llamada-vuelve-a-las = Te vuelve a llamar a las { $hora }
+# La llamada con IA (Android v0.206.0)
+llamada-ia-conectando = Conectando…
+llamada-ia-pensando = Pensando…
+llamada-ia-hablando = Hablando…
+llamada-ia-escucho = Te escucho…
+llamada-ia-corte = Se cortó la conexión. Lo que hablamos lo hago igual y te lo cuento en el chat.
+llamada-ia-sin-oido = No puedo oírte. Te dejo.
+voz-nube-no-permitida = Tu plan no incluye la voz en la nube: uso el reconocedor de este PC (Ajustes › Voz).
+voz-nube-solo-pago = La voz en la nube es solo con Pro: uso el reconocedor de este PC (Ajustes › Voz).
+voz-nube-cupo-agotado = Ya usaste hoy toda la voz en la nube: uso el reconocedor de este PC (Ajustes › Voz).
+llamada-ia-adios = Hasta luego.
+llamada-ia-repite = Perdona, ¿me lo repites?
+llamada-ia-nombre = PinDesk IA
+llamada-ia-muletilla-vale = Vale.
+llamada-ia-muletilla-a-ver = Mmm, a ver…
+llamada-ia-muletilla-mirar = Un segundo, que lo miro.
+agente-titulo = Agente de PinDesk
+agente-ayuda = Pídeme algo: abrir, buscar, crear tareas o notas, ir a un chat… Pulsa el micrófono (o Ctrl+Espacio) para hablar; Esc para cerrar.
+agente-invitacion = Escribe o pulsa el micrófono…
+agente-escucho = Te escucho… (suelta para enviar)
+agente-pensando = Haciéndolo…
+agente-hablando = Hablando… (Esc para callarlo)
+agente-no-entendi = No te he entendido. Prueba otra vez.
+agente-sin-oido = No hay con qué oír: mira Ajustes › Voz.
+agente-sin-asistente = El asistente no está disponible ahora.
+agente-escucho-seguido = Te escucho… (el micrófono de abajo lo apaga)
+agente-leyendo-pagina = Leyendo «{ $nombre }»: página { $hoja } de { $total }…
+agente-propuesta-titulo = Cambios propuestos a «{ $nombre }» (el original no se toca):
+agente-aceptar = Aceptar
+agente-rechazar = Rechazar
+agente-propuesta-aceptada = Hecho: «{ $nombre }» ya está en su chat. El original sigue igual.
+agente-propuesta-rechazada = Descartado: «{ $nombre }» sigue igual.
+agente-aviso-bucle = Me estaba oyendo a mí mismo: pausé el micrófono. Tócalo para seguir.
+agente-aviso-eco-guardia = Me oía a mí mismo: no lo tomo como un pedido. Sigo escuchando; háblame cuando quieras.
+agente-palabra-aprendida = Aprendida «{ $palabra }».
+agente-palabra-aprendida-oido = Aprendida «{ $palabra }» (cuando oiga «{ $oido }»).
+agente-palabra-olvidada = Olvidada «{ $palabra }».
+agente-palabra-no-estaba = No tenía aprendida «{ $palabra }».
+agente-palabra-no-se-guardo = No pude guardar la palabra en este PC.
+agente-estado-micro-silenciado = Micrófono silenciado
+agente-ayuda-botones = Pídeme algo: abrir, buscar, crear tareas o notas, ir a un chat… El botón de arriba enciende el agente para hablarle (mantenlo pulsado para parar la respuesta); el de abajo solo silencia o abre el micrófono. Ctrl+Espacio: pulsar para hablar; Esc para cerrar.
+bandeja-llamada-ia = Llamar a la IA…
+
+## H12: editar sin marcas, la barra flotante y la letra de la nota (30-sep)
+nota-md-texto-normal = Texto normal
+nota-md-quitar-formato = Quitar formato
+nota-md-enlace-pista = Pega o escribe un enlace y pulsa Intro
+nota-md-emojis = Sonrisa|Risa|Encanta|Bien|Me gusta|No me gusta|Gracias|Aplausos|Fiesta|Hecho|No|Atención|Corazón|Fuego|Estrella|Idea
+nota-md-letra-texto = Letra del texto
+nota-md-letra-titulos = Letra de los títulos
+nota-md-tamano = Tamaño de la letra
+nota-md-tamanos = Pequeña|Normal|Grande|Muy grande
+nota-md-solo-esta-nota = Solo en esta nota
+nota-md-pista-tamano = Con Ctrl + rueda, de uno en uno
+
+# --- Notas: documentos, mensajes del chat y audios incrustados (H12, 1-oct) ---
+nota-md-documento = Documento
+nota-md-del-chat = Del chat
+nota-md-audio = Audio
+nota-md-abrir = Abrir
+nota-md-quitar = Quitar de la nota
+nota-md-ir-al-mensaje = Ir al mensaje en el chat
+nota-md-mensaje-borrado = Mensaje borrado
+nota-md-no-esta = No está en este equipo
+nota-md-pasar-a-texto = Pasar a texto
+nota-md-pasando-a-texto = Pasando a texto { $pct } %
+nota-md-sin-mensajes = El chat de este proyecto no tiene mensajes que meter (una nota suelta no tiene chat).
+nota-md-nota-de-voz = Nota de voz
+
+## Exportar una nota a Word (H12, 1-oct)
+nota-md-exportar-word = Exportar a Word…
+nota-md-tipo-word = Documento de Word
+compartir-word = Word
+
+## Pedidos de otros programas (Flow Launcher, scripts; docs/protocolo-pedidos.md)
+pedido-tareas = Tareas
+pedido-escrito = Escrito en «{ $proyecto }».
+pedido-al-lienzo = Apilado en el lienzo «{ $lienzo }».
+microfono-abriendo = Abriendo el micrófono…
+microfono-guardando = Guardando…
+microfono-parar = Clic para parar · Esc la descarta
+microfono-guardada = Nota de voz guardada
+microfono-convertir = Convertir en llamada
+microfono-listo = Listo
+microfono-cuando = ¿A qué hora te llamo?
+microfono-en-15-min = En 15 min
+microfono-en-1-hora = En 1 h
+microfono-manana = Mañana 9:00
+microfono-poner = Poner la llamada
+microfono-volver = Volver
+microfono-sonara = Te llamará: { $cuando }
+microfono-puesta = Listo: te llamará { $cuando }
+microfono-teclas = Escribe la hora (18:30) o usa las flechas · Intro la pone
+soltar-aqui = Suelta aquí para añadir a «{ $proyecto }»
+soltar-anadiendo = Añadiendo…
+soltar-anadido-uno = 1 añadido al chat
+soltar-anadidos = { $n } añadidos al chat
+soltar-ninguno = No se pudo añadir nada
+chat-anadir-arrastrando = Añadir arrastrando…
+pedido-lista-hecha = Lista «{ $lista }» creada en «{ $proyecto }».
+pedido-tabla-hecha = Tabla «{ $tabla }» creada en «{ $proyecto }».
+pedido-tarea-anadida = «{ $tarea }» añadida a «{ $lista }».
+pedido-tarea-hecha = «{ $tarea }» marcada como hecha.
+pedido-tarea-pendiente = «{ $tarea }» vuelve a estar pendiente.
+pedido-roto = Llegó un pedido de otro programa al que le falta algo; no se hizo nada.
+pedido-sin-proyecto = Ese proyecto ya no está en PinDesk.
+pedido-sin-mensaje = Ese mensaje ya no está en el chat.
+pedido-no-es-lista = Ese mensaje no es una lista de tareas.
+pedido-sin-tarea = La lista no tiene la tarea número { $indice }.
+pedido-tarea-vacia = Una tarea sin texto no se apunta.
+pedido-sin-fichero = Ese fichero ya no está en el disco.
+pedido-fallo-disco = No se pudo guardar lo que se pidió. Mira el registro de PinDesk.
+pedido-tarea-movida = «{ $tarea }» movida a «{ $lista }».
+pedido-tarea-cambio = La lista cambió mientras se movía la tarea; no se tocó nada. Vuelve a buscarla.
+pedido-tarea-quitada = «{ $tarea }» quitada de su lista.
+pedido-tarea-corregida = Tarea cambiada: «{ $tarea }».
+pedido-lista-borrada = Lista «{ $lista }» borrada de «{ $proyecto }».
+pedido-timeline-apuntado = Apuntado en el timeline: «{ $titulo }».
+pedido-sin-capturas = Todavía no hay ninguna captura.
+pedido-fuera-de-capturas = Ese fichero no está en la carpeta de capturas; no se toca.
+pedido-no-es-imagen = Ese fichero no es una imagen.
+pedido-imagen-no-se-pudo = No se pudo copiar la imagen: { $motivo }
+pedido-sin-imagen = No se encuentra la imagen { $ruta }; no se apuntó la tarea.
+pedido-nada-que-leer = No llegó ningún texto que leer en voz alta.
+pedido-ocr-copiado = Texto copiado ({ $n } caracteres): «{ $texto }»
+pedido-ocr-sin-texto = No se encontró texto en la imagen.
+pedido-ocr-no-disponible = El OCR de Windows no está instalado: añade un idioma con reconocimiento de texto en Configuración.
+pedido-ocr-fallo = No se pudo leer el texto de la imagen: { $motivo }
+
+## Linea de ordenes y enlaces pindesk:// (15-oct)
+orden-titulo = PinDesk
+orden-confirmar-cabecera = Un enlace le pide a PinDesk:
+orden-confirmar-pregunta = ¿Hacerlo?
+orden-motivo-ficheros = Abre o manda ficheros de tu disco.
+orden-motivo-asistente = Le pide algo al asistente, que puede hacer cosas en PinDesk.
+orden-motivo-microfono = Graba con el micrófono.
+orden-motivo-otros-aparatos = Manda datos a tus otros aparatos.
+orden-motivo-automatizacion = Toca una automatización del asistente.
+orden-motivo-borra = Borra algo.
+orden-motivo-cambia = Cambia datos de PinDesk.
+orden-prohibido-ruta-no-local = Un enlace no puede abrir ficheros de red ni rutas que no sean de este equipo. No se hizo nada.
+orden-prohibido-crear-automatizacion = Un enlace no puede crear automatizaciones. No se hizo nada.
+orden-no-se-pudo = PinDesk no pudo hacerlo: { $motivo }
+orden-sin-app = PinDesk no está abierta y no se pudo abrir: { $motivo }
+orden-sin-respuesta = PinDesk no contestó. Si está colgada, ciérrala y vuelve a abrirla.
+orden-version = Esta PinDesk es más antigua que el pedido: actualízala.
+orden-preguntar-titulo = Preguntar al asistente sobre { $cuantos ->
+    [one] { $nombre }
+   *[other] { $cuantos } archivos
+}
+orden-preguntar-enviar = Preguntar
+orden-preguntar-cancelar = Cancelar
+
+## Galeria de capturas (2-oct)
+galeria-titulo = Capturas
+galeria-vacia = Todavía no hay capturas. Las que copies con Alt + arrastrar aparecerán aquí.
+galeria-abrir-carpeta = Abrir carpeta
+galeria-copiada = Copiada al portapapeles
+galeria-pineada = Pineada
+galeria-borrada = Llevada a la papelera de PinDesk
+galeria-no-se-pudo = No se pudo: { $motivo }
+galeria-conservada-aviso = Conservada: está en Mensajes guardados y ya no se borra
+bandeja-galeria-capturas = Galería de capturas…
+# Lecciones aprendidas (3-oct, como el movil)
+bandeja-leccion-nueva = Nueva lección…
+bandeja-tareas = ☑ Tareas…
+bandeja-timeline = 🕒 Timeline y lecciones…
+
+## Tareas (ventana)
+tareas-titulo = Tareas
+tareas-apuntar-boton = Apuntar
+tareas-hechas = Hechas ({ $n })
+tareas-vacia = Aún no hay tareas. Escribe arriba y pulsa Intro: irá al Inbox y desde ahí la pasas a su grupo.
+tareas-cambio = La lista cambió mientras tanto; ya está al día. Vuelve a marcarla.
+tareas-mover = Mover a…
+tareas-mover-titulo = Mover «{ $tarea }» a…
+tareas-sin-grupos = Aún no hay otros grupos de tareas. Crea una lista de tareas en un chat y saldrá aquí.
+tareas-movida = Movida a { $lista }
+tareas-imagen-no-esta = Esa imagen aún no está en este equipo: llegará con la sincronización.
+tareas-pegar-no-imagen = Solo se pegan imágenes o texto en una tarea.
+tareas-pegar-repetida = Esa imagen ya está como { $ficha }.
+
+# Abrir una foto que Windows solo lee con una extension de Microsoft Store.
+abrir-falta-extension = No se puede abrir { $nombre }: Windows necesita «{ $extension }», gratis en Microsoft Store. Instálala y vuelve a abrirla.
+
+## v2-menus
+v2menus-responder = Responder
+v2menus-anotar-encima = Anotar encima
+v2menus-mas = Más
+v2menus-elegir-varios = Elegir varios
+v2menus-tecla-supr = Supr
+v2menus-tecla-clic = clic
+v2menus-adj-buscar = Buscar: tabla, cronómetro, PDF…
+v2menus-adj-mas = MÁS
+v2menus-adj-nada = Nada coincide con lo buscado
+v2menus-adj-lienzo = Lienzo
+v2menus-adj-tareas = Lista de tareas
+v2menus-adj-tabla = Tabla
+v2menus-adj-conversacion = Conversación
+v2menus-adj-captura = Captura
+v2menus-adj-pagina = Página de un proyecto
+v2menus-adj-proyecto = Proyecto entero
+v2menus-adj-movil = Traer del móvil
+v2menus-adj-pegar-copiado = Pegar lo copiado
+v2menus-envio-enviar = Enviar
+v2menus-envio-anadir = Añadir
+v2menus-envio-fotos = { $cuantos ->
+    [one] 1 foto
+   *[other] { $cuantos } fotos
+} · a { $proyecto }
+v2menus-envio-archivos = { $cuantos ->
+    [one] 1 archivo
+   *[other] { $cuantos } archivos
+} · a { $proyecto }
+## v2-ajustes
+ajustes2-titulo = Ajustes
+ajustes2-buscar = Buscar un ajuste…
+ajustes2-nota = Se guardan al cerrar con Listo o Esc.
+ajustes2-nota-punto = = distinto del valor de fábrica.
+ajustes2-deshacer = Deshacer
+ajustes2-listo = Listo
+ajustes2-restablecer = Restablecer { $seccion }
+ajustes2-resultados = Resultados para «{ $busqueda }»
+ajustes2-resultados-sub = { $n ->
+    [one] 1 ajuste encontrado en todas las secciones.
+   *[other] { $n } ajustes encontrados en todas las secciones.
+  }
+ajustes2-sin-resultados = Ningún ajuste habla de «{ $busqueda }». Prueba con otra palabra.
+ajustes2-sec-general = General
+ajustes2-sec-general-sub = Cómo arranca PinDesk y qué hace con los PDF del chat.
+ajustes2-sec-captura = Captura
+ajustes2-sec-captura-sub = Cómo se hace una captura y qué pasa con ella después.
+ajustes2-sec-lienzo = Lienzo y herramientas
+ajustes2-sec-lienzo-sub = El imán, el trazo a mano y qué herramientas salen en la barra.
+ajustes2-sec-voz = Voz y transcripción
+ajustes2-sec-voz-sub = Pasar a texto las notas de voz con dos idiomas.
+ajustes2-sec-atajos = Atajos
+ajustes2-sec-atajos-sub = Pulsa una caja y luego la combinación. Supr la deja sin atajo; Esc cancela.
+ajustes2-sec-sincro = Sincronizar
+ajustes2-sec-sincro-sub = Cómo se encuentra este equipo con el móvil.
+ajustes2-sec-apps = Apps predeterminadas
+ajustes2-sec-apps-sub = Abrir imágenes y vídeos con PinDesk desde el Explorador.
+ajustes2-sec-apariencia = Apariencia
+ajustes2-sec-apariencia-sub = El aspecto del chat.
+ajustes2-sec-avanzado = Avanzado
+ajustes2-sec-avanzado-sub = Rendimiento, el filtro del lápiz y el archivo de ajustes.
+ajustes2-g-arranque = Al arrancar
+ajustes2-g-pdf = Documentos PDF
+# Reconocer texto (OCR) de toda la app: Windows o Indra (docs/ocr.md).
+ajustes2-g-ocr = Reconocer texto (OCR)
+ajustes2-ocr-motor = Motor de OCR
+ajustes2-ocr-windows = Windows
+ajustes2-ocr-indra = Indra
+ajustes2-ayuda-ocr = Lo usan la captura de texto, «Calca esto», los pines, la galería, los PDF escaneados y el asistente. Windows viene con el sistema. Indra (Datalab) lee mucho mejor fotos, escaneos, páginas torcidas y letra pequeña, en tu PC y sin conexión; al elegirlo se bajan { $megas } MB. Sus pesos tienen licencia OpenRAIL-M de Datalab: gratis para uso personal, investigación y empresas de menos de 20 M$; para otro uso comercial hace falta su licencia.
+ajustes2-ayuda-ocr-indra-listo = Indra está bajado y lee todo el texto de la app. Si fallara, se usa el de Windows.
+ajustes2-ayuda-ocr-windows-con-indra = Lee el OCR de Windows. Indra sigue bajado: elígelo para usarlo, o bórralo abajo.
+ajustes2-ocr-bajando = Bajando Indra… { $por-ciento } %. Mientras tanto se lee con el de Windows.
+ajustes2-ocr-fallo = No se pudo bajar Indra: { $fallo }. Vuelve a elegirlo para reintentar; mientras, se lee con el de Windows.
+ajustes2-ocr-licencia = Licencia de Indra
+ajustes2-ayuda-ocr-licencia = El código de Indra es Apache 2.0; los pesos, OpenRAIL-M modificada de Datalab. PinDesk no los incluye: los bajas tú desde Hugging Face al elegir Indra.
+ajustes2-ocr-corregir = Corregir con el diccionario
+ajustes2-ayuda-ocr-corregir = Solo con Indra y en páginas en español: arregla tildes y letras mal leídas con poca confianza. Nunca toca cifras, códigos ni nombres.
+ajustes2-ocr-vocabulario = Mi vocabulario
+ajustes2-ocr-vocabulario-ninguno = Ninguno. Nombres, siglas o términos que Indra debe preferir (E030, Arequipa…).
+ajustes2-ocr-vocabulario-marcador = término, otro término…
+ajustes2-ocr-borrar = Borrar Indra
+ajustes2-ayuda-ocr-borrar = Quita sus 26 MB del disco; se vuelve a leer con el de Windows.
+ajustes2-ocr-borrar-boton = Borrar
+# Pasar a texto con Whisper o Qwen3-ASR (25-oct-2026, docs/voz-qwen3.md)
+ajustes2-voz-motor = Pasar a texto con
+ajustes2-voz-motor-whisper = Whisper base
+ajustes2-voz-motor-qwen3 = Qwen3-ASR
+ajustes2-ayuda-voz-motor = Para notas de voz y grabaciones de clases o reuniones. Whisper base viene de fábrica (160 MB, rápido). Qwen3-ASR entiende mucho mejor el castellano, las reuniones y las aulas (la mitad de errores o menos); elegirlo baja { $megas } MB, pide unos { $ram } GB de memoria mientras transcribe y tarda unas cuatro veces más que Whisper. Licencia { $licencia }.
+ajustes2-ayuda-voz-motor-qwen3-listo = Qwen3-ASR está bajado ({ $total } MB, licencia { $licencia }) y pasa a texto las notas y grabaciones. Pide unos { $ram } GB de memoria mientras transcribe; si alguna vez falla, se pasa con Whisper.
+ajustes2-ayuda-voz-motor-whisper-con-qwen3 = Se pasa con Whisper. Qwen3-ASR está bajado: elígelo para usarlo, o bórralo abajo.
+ajustes2-ayuda-voz-motor-sin-memoria = Se pasa con Whisper. Qwen3-ASR necesita un equipo con 4 GB de memoria o más.
+ajustes2-voz-motor-bajando = Bajando Qwen3-ASR… { $por-ciento } %. Mientras tanto se pasa con Whisper.
+ajustes2-voz-motor-fallo = No se pudo bajar Qwen3-ASR: { $fallo }. Vuelve a elegirlo para reintentar; mientras, se pasa con Whisper.
+# El motor de voz unico (Android 45d9962e)
+ajustes2-voz-gama = Motor de voz
+ajustes2-voz-gama-auto = Automático: { $gama }
+ajustes2-voz-gama-alta = Gama alta
+ajustes2-voz-gama-baja = Gama baja
+ajustes2-ayuda-voz-gama-alta = Toda la app oye con el mismo motor (el agente, la llamada con IA, las notas, las grabaciones y la reunión en vivo): Vosk y Qwen3-ASR en este equipo, sin red. El que mejor escribe.
+ajustes2-ayuda-voz-gama-baja = Toda la app oye con el mismo motor (el agente, la llamada con IA, las notas, las grabaciones y la reunión en vivo): Vosk en este equipo y la nube de PinDesk para afinar. Ligero.
+ajustes2-voz-gama-listo = Listo.
+ajustes2-voz-gama-falta = Falta bajar { $megas } MB.
+ajustes2-voz-gama-bajando = Bajando lo que falta…
+ajustes2-voz-gama-fallo = No se pudo bajar: { $fallo }.
+ajustes2-voz-gama-no-cabe = La gama alta no cabe en este equipo (pide unos 4 GB de memoria): se usa la baja.
+ajustes2-voz-gama-bajar = Bajar lo que falta del motor de voz
+ajustes2-ayuda-voz-gama-bajar = { $megas } MB: Vosk y, en gama alta, Qwen3-ASR (Apache-2.0). Se bajan una vez y luego funcionan sin red.
+ajustes2-voz-gama-bajar-boton = Bajar
+ajustes2-llamada-afina-qwen3 = Cada frase se afina con Qwen3-ASR en este equipo.
+ajustes2-llamada-afina-nube = Cada frase se afina en la nube de PinDesk.
+ajustes2-llamada-afina-qwen3-falta = Con Qwen3-ASR bajado (Motor de voz, gama alta), cada frase se afinaría en este equipo.
+ajustes2-voz-qwen3-licencia = Ficha de Qwen3-ASR
+ajustes2-ayuda-voz-qwen3-licencia = Modelo Qwen3-ASR-0.6B de Qwen (Alibaba), con licencia Apache-2.0: se puede usar libremente, también en el trabajo.
+ajustes2-voz-qwen3-borrar = Borrar Qwen3-ASR
+ajustes2-ayuda-voz-qwen3-borrar = Quita sus 988 MB del disco; las notas se vuelven a pasar con Whisper.
+ajustes2-g-al-capturar = Al capturar
+ajustes2-g-gif = Grabar GIF
+ajustes2-g-guardar = Guardar y limpiar
+ajustes2-g-pila = La pila de capturas
+ajustes2-g-ignorados = Programas ignorados
+ajustes2-g-regiones = Regiones guardadas
+ajustes2-g-iman = Imán
+ajustes2-g-trazo = Trazo a mano
+ajustes2-g-voz = Notas de voz
+ajustes2-g-atajos = Atajos generales
+ajustes2-g-sincro = En la red local
+ajustes2-g-apps = Abrir archivos
+ajustes2-g-tema = Tema
+ajustes2-g-lapiz = Filtro del lápiz (modo Natural)
+ajustes2-g-fichero = El archivo de ajustes
+ajustes2-ayuda-arranque = Se queda en la bandeja sin abrir ninguna ventana. En modo portable no se puede.
+ajustes2-ayuda-idioma = Vale desde el próximo arranque.
+ajustes2-g-ventanas = Ventanas
+ajustes2-escala = Escala de la interfaz
+ajustes2-ayuda-escala = El tamaño de todo en el chat. Se aplica al momento; en el chat también con Ctrl + «+», «-» y «0».
+ajustes2-grupos-ventanas = Grupos de ventanas
+ajustes2-ayuda-grupos-ventanas = Guarda las ventanas que tienes abiertas como un grupo y vuelve a abrirlas juntas.
+ajustes2-ahorro = Ahorro de energía
+ajustes2-ayuda-ahorro = Quita animaciones y efectos para gastar menos batería. Automático: con el ahorro de batería de Windows, o en equipos modestos solo los adornos.
+ajustes2-g-rendimiento = Rendimiento
+rend-equipo-alta = Este equipo: gama alta
+rend-equipo-media = Este equipo: gama media
+rend-equipo-baja = Este equipo: gama de entrada o de hace años
+rend-chip-y-grafica = Procesador: { $procesador } · Gráfica: { $grafica }
+rend-sin-nombres = Sin reconocer el procesador ni la gráfica: por su memoria y sus núcleos
+rend-razon-ram = poca memoria
+rend-razon-nucleos = pocos núcleos
+rend-razon-software = gráfica por software
+rend-razon-d3d = gráfica sin Direct3D 11
+rend-razon-integrada = gráfica integrada con poca memoria
+rend-razon-procesador = procesador de hace muchos años
+rend-razon-grafica = gráfica floja (como una Intel HD 4000)
+rend-razon-forzado = elegido en el fichero de ajustes
+rend-o-animaciones = Animaciones reducidas
+rend-o-animaciones-desc = Lo que se mueve solo (la rayita, el giro de sincronizar) va a paso lento o quieto.
+rend-o-efectos = Sin fundidos
+rend-o-efectos-desc = Lo que aparece o se va lo hace al momento, sin fundido.
+rend-o-fondo = Fondos quietos
+rend-o-fondo-desc = Los fondos que se mueven se quedan quietos.
+rend-o-precarga = Precarga a la mitad
+rend-o-precarga-desc = Se lee por adelantado la mitad de lo de siempre: menos memoria, algo más de espera al bajar.
+rend-o-rueda = Rueda sin deslizar
+rend-o-rueda-desc = La rueda del chat salta de golpe en vez de deslizarse.
+rend-o-detalle = Planos y 3D: menos detalle al moverse
+rend-o-detalle-desc = Mientras arrastras o acercas, no se pintan rayas, textos ni tramas diminutos; al parar vuelve todo.
+rend-o-pdf-ligero = PDF: dibujo ligero (imagen de Windows)
+rend-o-pdf-ligero-desc = Las hojas se pintan como una imagen de Windows: menos memoria y trabajo, pero al ampliar se ven borrosas. Desactivada, siempre nítidas (motor propio); en automático, ligero en equipos modestos y en hojas muy pesadas.
+rend-o-imagenes = Imágenes a menor resolución
+rend-o-imagenes-desc = Las fotos del lienzo se leen a 2048 píxeles de lado en vez de 4096: menos memoria; con mucho zoom se nota.
+rend-automatico = Automática
+rend-activada = Activada
+rend-desactivada = Desactivada
+rend-auto-si = En automático, aquí: activada
+rend-auto-no = En automático, aquí: desactivada
+rend-auto-segun = En automático, aquí: según cómo vaya
+rend-avisar = Avisar si va lento
+rend-avisar-desc = Si el chat o un PDF va a saltos un rato, se ofrece aligerarlo. Nunca a mitad de un gesto; si dices que no, tarda días en volver a preguntar.
+rend-inercia = Inercia al mover los planos
+rend-inercia-desc = Al soltar un plano que arrastrabas deprisa, sigue un poco y se frena solo, como un mapa. Volver a tocarlo lo para.
+rend-recomendado = Recomendado para este equipo
+rend-recomendado-activa = Activa: { $lista }
+rend-recomendado-nada = Para este equipo basta con lo automático
+rend-recomendado-boton = Poner
+rend-aviso-titulo = Aligerar para que vaya fluido
+rend-aviso = Notamos que va lento. ¿Optimizamos?
+rend-aviso-texto = «Sí» abre Ajustes → General → Rendimiento, con cada optimización por su nombre y «Recomendado para este equipo».
+ajustes2-ayuda-pdf-aligerar = Después de meterlo al chat, en segundo plano.
+ajustes2-pdf-nivel = Cuánto se aligera
+ajustes2-ayuda-pdf-nivel = Al entrar solo se usan Exacto y Medio; Chico y Máx. quedan para «Aligerar el PDF» a mano.
+ajustes2-retardo = Captura con retardo
+ajustes2-ayuda-retardo = Cuenta atrás para abrir un menú o un tooltip antes de capturar.
+ajustes2-color = Formato del color
+ajustes2-ayuda-color = Cómo se copia el color con el cuentagotas.
+ajustes2-scroll = Alto máximo con scroll
+ajustes2-ayuda-scroll = Tope de la captura larga, para que una página infinita no agote la memoria.
+ajustes2-gif-ritmo = Fotogramas por segundo
+ajustes2-ayuda-gif-ritmo = Menos = archivo más ligero. Para tutoriales basta con 10 o 15.
+ajustes2-gif-retardo = Cortesía antes de grabar
+ajustes2-ayuda-gif-retardo = Segundos entre pulsar «Grabar» y el primer fotograma.
+ajustes2-carpeta = Carpeta de las capturas
+ajustes2-abrir = Abrir
+ajustes2-caducidad = Días hasta borrar
+ajustes2-ayuda-caducidad = Pasado el plazo se van a la papelera de Windows, salvo las conservadas.
+ajustes2-apilar = Apilar en la esquina
+ajustes2-ayuda-apilar = Cada captura deja un recuadro en la esquina; un clic en él junta las siguientes y un Ctrl+V las pega todas.
+ajustes2-esquina = Esquina del recuadro
+ajustes2-ayuda-esquina = En el monitor donde se hizo la captura.
+ajustes2-icono = Tiempo a la vista
+ajustes2-ayuda-icono = Lo que se queda el recuadro sin armar después de la última captura.
+ajustes2-ayuda-ignorado = Con este en primer plano, los atajos de PinDesk no hacen nada.
+ajustes2-anadir-programa = Añadir un programa
+ajustes2-ayuda-anadir-programa = Escribe el nombre del ejecutable y pulsa Intro.
+ajustes2-anadir = Añadir
+ajustes2-ayuda-region = { $x }, { $y } · { $ancho } × { $alto } px
+ajustes2-ayuda-iman = Al dibujar, el cursor se pega a lo que ya hay.
+ajustes2-ayuda-iman-esquinas = Las esquinas de las formas y los extremos de las líneas.
+ajustes2-ayuda-iman-medios = El punto medio de cada lado.
+ajustes2-ayuda-iman-centros = El centro de cada forma.
+ajustes2-iman-radio = Distancia a la que agarra
+ajustes2-ayuda-iman-radio = En píxeles de pantalla.
+ajustes2-guias-mover = Guías de alineación al mover
+ajustes2-ayuda-guias-mover = Al mover algo, sus bordes y su centro se alinean con los de lo que tiene cerca, y una línea lo muestra. Con Alt pulsado no actúan.
+ajustes2-predecir-arrastre = Predecir el ratón al arrastrar
+ajustes2-ayuda-predecir-arrastre = Lo que arrastras se adelanta lo que tarda en llegar a la pantalla, para que vaya pegado al cursor. Solo se ve mientras arrastras: al soltar queda donde está el cursor.
+ajustes2-cursor-dibujado = Cursor dibujado al arrastrar
+ajustes2-ayuda-cursor-dibujado = Mientras arrastras, el cursor se dibuja junto con lo que mueves, así nunca se separan. El cursor va un instante por detrás de la mano.
+ajustes2-suavizado = Suavizado del trazo
+ajustes2-ayuda-suavizado = Natural quita el temblor de la mano parada sin retrasar la punta.
+ajustes2-ayuda-voz-segundo = Whisper entiende también este idioma dentro de la misma nota.
+ajustes2-ayuda-voz-modo = Qué hacer con lo dicho en el segundo idioma.
+ajustes2-g-llamada = Llamada con IA · el oído
+ajustes2-llamada-oido = Con qué se oye
+ajustes2-llamada-oido-auto = Automático
+ajustes2-llamada-oido-whisper = Whisper
+ajustes2-llamada-oido-vosk = Vosk
+ajustes2-llamada-oido-windows = Windows
+ajustes2-llamada-oido-servidor = Servidor
+ajustes2-llamada-oido-usa = Ahora se oye con { $motor }.
+ajustes2-llamada-oido-nada = No hay con qué oír: baja Whisper o Vosk, o entra en tu cuenta de PinDesk.
+ajustes2-llamada-servidor-si = Con tu cuenta, el servidor también oye (Whisper en la nube) si al contestar dice que sí.
+ajustes2-llamada-servidor-no = Sin cuenta de PinDesk, el servidor no oye.
+ajustes2-llamada-modelo = El modelo
+ajustes2-llamada-modelo-listo = Todo bajado: no falta nada para oír.
+ajustes2-llamada-modelo-falta = Falta: { $que } (unos { $mb } MB).
+ajustes2-llamada-modelo-bajando = Bajando… { $pct } %
+ajustes2-llamada-bajar = Bajar ahora
+ajustes2-llamada-micro = Probar el micrófono
+ajustes2-ayuda-llamada-micro = Habla y mira la barra: si no se mueve, Windows no le da el micrófono a PinDesk.
+ajustes2-llamada-micro-probar = Probar
+ajustes2-llamada-micro-parar = Parar
+ajustes2-llamada-micro-mudo = El micrófono da silencio: mira en Windows que esté permitido y no silenciado.
+ajustes2-llamada-voz = Con qué voz habla
+ajustes2-ayuda-llamada-voz = La de Microsoft suena natural y manda el texto a Microsoft; la de Windows va sin red.
+ajustes2-llamada-voz-auto = Automática
+ajustes2-llamada-voz-windows = Windows
+ajustes2-llamada-interrumpir = Interrumpir al hablar
+ajustes2-ayuda-llamada-interrumpir = Si le hablas mientras habla, baja la voz y se calla para oírte.
+ajustes2-llamada-sensibilidad = Sensibilidad al interrumpir
+ajustes2-ayuda-llamada-sensibilidad = Baja: solo con voz clara y fuerte. Alta: se corta con poco.
+ajustes2-llamada-sens-baja = Baja
+ajustes2-llamada-sens-normal = Normal
+ajustes2-llamada-sens-alta = Alta
+ajustes2-llamada-turnos = Turnos más listos
+ajustes2-ayuda-llamada-turnos = Silero y Smart Turn (11 MB, se bajan solos) saben si es voz y si has acabado de hablar.
+ajustes2-llamada-adelantar = Adelantar la respuesta
+ajustes2-ayuda-llamada-adelantar = En cuanto haces una pausa, ya va pensando la respuesta.
+ajustes2-llamada-muletillas = Muletillas
+ajustes2-ayuda-llamada-muletillas = Si tarda en contestar, dice «Vale.» o «Mmm, a ver…».
+ajustes2-llamada-dos-idiomas = Entender inglés y español a la vez
+ajustes2-ayuda-llamada-dos-idiomas = Con la llamada y el agente puedes mezclar los dos, incluso en la misma frase. Va mejor con el servidor; sin él, Whisper oye los dos y, con los dos modelos de Vosk, entiende uno por frase.
+ajustes2-presencia = Dejarse encontrar
+ajustes2-ayuda-presencia = El móvil ve este equipo en cuanto abre Sincronizar. Apagado no se abre ninguna puerta en la red.
+ajustes2-lo-mio = Lo mío manda
+ajustes2-ayuda-lo-mio = Al sincronizar, lo de este equipo se impone: del otro lado solo llega lo que aquí no existe.
+ajustes2-vista-rapida = Vista rápida con la barra espaciadora
+ajustes2-ayuda-vista-rapida = En el Explorador o el escritorio, elige ficheros y pulsa Espacio: se abren al momento en PinDesk (fotos, vídeos, PDF, Word, planos DWG, modelos IFC y Revit…). Otro Espacio lo cierra.
+ajustes2-abrir-con = Ofrecer PinDesk para sus formatos
+ajustes2-ayuda-abrir-con = Sale en «Abrir con» y en Aplicaciones predeterminadas, con el icono de cada formato. Apagarlo borra lo escrito en el registro.
+ajustes2-predeterminada = App predeterminada
+ajustes2-ayuda-predeterminada = Windows solo deja elegirla en Configuración: allí, PinDesk → Establecer como predeterminada.
+ajustes2-hacer-predeterminada = Hacer PinDesk la app predeterminada…
+predet-titulo = ¿Abrir todos tus archivos con PinDesk?
+predet-texto = PDF, fotos, videos, planos y Office se abrirán en PinDesk con doble clic. Windows te pide confirmarlo en Configuración.
+predet-hacer = Hacer predeterminada
+predet-ahora-no = Ahora no
+predet-nunca = No volver a preguntar
+predet-ayuda-titulo = Configuración abierta
+predet-ayuda-11 = Pulsa «Establecer predeterminado» arriba, en la página de PinDesk.
+predet-ayuda-10 = Baja hasta «Establecer valores predeterminados por aplicación», elige PinDesk y cambia cada tipo a PinDesk.
+ajustes2-g-formatos = Abrir archivos con PinDesk
+formatos-pdf = PDF
+formatos-planos = Planos de AutoCAD
+formatos-word = Documentos de Word
+formatos-hojas = Libros de Excel
+formatos-presentaciones = Presentaciones de PowerPoint
+formatos-bim = Modelos BIM (IFC y Revit)
+formatos-estructuras = Modelos de estructuras
+formatos-obra = Cronogramas y presupuestos
+formatos-libros = Libros electrónicos
+formatos-notas = Notas Markdown
+formatos-imagenes = Imágenes
+formatos-videos = Vídeos
+formatos-audios = Audio
+formatos-propios = Lienzos y proyectos de PinDesk
+paso-anotado-se-queda-titulo = Lo anotado sigue guardado
+paso-anotado-se-queda = Lo que anotaste en «{ $nombre }» se queda { $dias } días en PinDesk, sin tocar tu carpeta. Pulsa aquí para abrirlo y guardarlo en un chat.
+ajustes2-ayuda-cosmos = Cielo estrellado detrás de la lista de proyectos del chat. Vale desde el siguiente chat.
+ajustes2-estilo-color = Estilo de color
+ajustes2-ayuda-estilo-color = «Aurora» es un juego de colores nuevo, de día y de noche, con los fondos en escalones bien separados (sin negro) para que tarjetas, barras y menús se distingan. Sigue el día o la noche de Windows. «Clásico» es el de siempre, con su tema Cosmos; poner Aurora apaga Cosmos.
+ajustes2-estilo-clasico = Clásico
+ajustes2-estilo-aurora = Aurora
+ajustes2-nivel = Nivel de rendimiento
+ajustes2-ayuda-nivel = Automático mide el equipo al arrancar. Vale desde el próximo arranque.
+ajustes2-medir = Medir los fotogramas del editor
+ajustes2-ayuda-medir = Apunta en el registro cuánto tarda cada fotograma. Solo para diagnosticar.
+ajustes2-ritmo = Pintar justo antes del refresco
+ajustes2-ayuda-ritmo = La punta del lápiz va menos retrasada; un cálculo fallado pierde un refresco.
+ajustes2-paneo = Desplazar sin repintar
+ajustes2-ayuda-paneo = Mover y acercar el lienzo lo hace el compositor de Windows. Apagado, se repinta cada fotograma.
+ajustes2-corte = Corte con el lápiz quieto
+ajustes2-ayuda-corte = Más bajo = menos temblor y más retraso al arrancar. Auto = 1 Hz.
+ajustes2-beta = Cuánto sigue a la velocidad
+ajustes2-ayuda-beta = Más alto = punta más pegada al cursor y más temblor. Auto = 0,007.
+ajustes2-fichero = Archivo de ajustes
+ajustes2-ayuda-fichero = Lo que no está aquí sigue ahí, con sus comentarios. Lo cambiado a mano vale al reiniciar.
+ajustes2-abrir-fichero = Abrir el archivo
+ajustes2-u-s = { $n } s
+ajustes2-u-px = { $n } px
+ajustes2-u-dias = { $n ->
+    [one] 1 día
+   *[other] { $n } días
+  }
+ajustes2-u-hz = { $n } Hz
+ajustes2-nunca = Nunca
+ajustes2-siempre = Siempre
+ajustes2-auto = Auto
+## v2-buscar
+comando-buscar = 🔍 Buscar en PinDesk…
+comando-grabar-clase = 🎙 Grabar clase o reunión…
+clase-titulo = Grabar clase o reunión
+clase-microfono = Micrófono
+clase-equipo = Sonido del equipo (Meet, Zoom…)
+clase-guardar-en = Guardar en: { $proyecto }
+clase-empezar = Empezar a grabar
+clase-nada = Elige el micrófono, el sonido del equipo o los dos
+clase-captura = Captura
+clase-terminar = Terminar
+clase-capturas = Capturas: { $n } · la zona se repite con un clic
+clase-elige-zona = Elige la zona en la pantalla…
+clase-captura-hecha = Captura guardada en el { $minuto }
+clase-zona-cambiada = Zona cambiada
+clase-en-pausa = En pausa: no se graba nada
+clase-tirar = Pulsa ✕ otra vez para tirar la grabación
+clase-sin-zona = No se pudo capturar la zona
+clase-abriendo = Abriendo el audio…
+clase-guardando = Guardando la clase…
+clase-texto = Pasando a texto… { $avance } %
+clase-bajando = Bajando el reconocedor (solo la primera vez)… { $avance } %
+clase-lista = Guardada en «{ $proyecto }»
+clase-lista-con-texto = Con { $n } capturas y la transcripción. Ábrela en el chat para verla junto a las imágenes.
+clase-lista-sin-texto = Con { $n } capturas. Para el texto, pulsa «Pasar a texto» en la nota del chat.
+clase-sin-texto = Dejarlo sin texto
+clase-listo = Listo
+clase-nombre = Clase { $fecha }
+clase-sin-sonido-equipo = No se oye nada del equipo: no hay altavoces ni cascos activos
+clase-video = Vídeo de esta pantalla
+clase-video-roto = El vídeo se cortó; el audio sigue grabándose
+clase-video-guardado = Con el vídeo de la pantalla.
+clase-calidad-ligero = Ligero
+clase-calidad-normal = Normal
+clase-calidad-nitido = Nítido
+clase-calidad-ligero-pista = Vídeo a 720p y 10 fps: lo que menos pesa (unos 180 MB por hora)
+clase-calidad-normal-pista = Vídeo a 1080p y 15 fps: unos 300 MB por hora como mucho
+clase-calidad-nitido-pista = La pantalla tal cual a 30 fps: el texto pequeño se lee, pesa más
+clase-video-con = Vídeo con { $codificador }
+clase-codificador-grafica = la gráfica (casi sin gastar procesador)
+clase-codificador-software = el procesador
+clase-codificador-cpu = el procesador, en modo sencillo
+clase-zona-perdida = No se eligió ninguna zona: pulsa «Captura» otra vez
+clase-salvado = Lo demás se guardó: { $n } capturas
+clase-disco-poco = Queda poco sitio en el disco (menos de 2 GB)
+clase-disco-lleno = Disco casi lleno: el vídeo se cerró y el audio sigue grabándose
+clase-suspendido = El equipo se suspendió { $minutos } min; la grabación siguió al volver
+clase-recuperar-titulo = Grabación cortada
+clase-recuperar-pregunta =
+    Se cortó una grabación ({ $nombre }, { $minutos } min) en «{ $chat }».
+    Sí: Recuperar · No: Descartar · Cancelar: preguntar al volver a abrir PinDesk
+clase-recuperar-sin-nada = De la grabación «{ $nombre }» solo quedó un vídeo que no se puede abrir. ¿Borrarlo?
+clase-recuperar-descartar = ¿Descartar «{ $nombre }»? Se borrará lo grabado y no se podrá recuperar.
+clase-recuperar-fallo = No se pudo recuperar «{ $nombre }». Lo grabado sigue a salvo y se volverá a ofrecer al abrir PinDesk.
+clase-texto-de-fondo = Cerrar (sigue de fondo)
+clase-abrir-para-estudiar = Abrir para estudiar
+clase-camara-movil = 📱 Cámara del móvil
+clase-camara-movil-n = 📱 Cámara del móvil · { $n }
+clase-camara-movil-apagada = 📱 Cámara del móvil: apagada
+clase-foto-movil = Foto del móvil · { $minuto }
+clase-clip-movil = Clip del móvil · { $minuto }
+camara-movil-tarde = Del móvil a «{ $titulo }» · { $minuto }
+# Fotos por su hora, de la PC a la grabacion del movil y colaboradores (28-oct-2026).
+aporte-captura-al-movil = Captura para la grabación del móvil
+aporte-de-la-grabacion = { $movil } graba · { $minuto }
+aporte-enviada = Enviada al móvil · { $minuto }
+aporte-pendiente = Sin conexión: se enviará al volver
+aporte-fallo = No se pudo capturar la pantalla
+chat-adjuntar-a-la-grabacion = Adjuntar a la grabación…
+chat-adjuntada-a-la-grabacion = En la grabación · { $minuto }
+chat-sin-grabacion = No hay ninguna grabación en este chat
+chat-colaboradores-todos = Que todos los del chat aporten fotos
+chat-colaboradores-nadie = Solo mis fotos en esta grabación
+clase-hora-sin-comprobar = hora sin comprobar
+baliza-movil-aislado = No aparece tu móvil, y estáis en la misma red: puede que esta Wi-Fi aísle a los aparatos (las de invitados, hotel o empresa lo hacen) o que un cortafuegos bloquee PinDesk. Conecta el PC al punto de acceso del móvil, o los dos a otra Wi-Fi. Las fotos que hagas esperan en el móvil y entran en su minuto al encontrarse.
+baliza-movil-otra-red = Tu móvil está en otra red que este PC. Conéctalos a la misma Wi-Fi (o el PC al punto de acceso del móvil). Las fotos que hagas esperan en el móvil y entran en su minuto al encontrarse.
+# Reunion presencial (27-oct-2026): la camara del equipo, fotos y clips.
+clase-camara = Cámara: { $camara }
+clase-camara-buscando = Buscando las cámaras…
+clase-camara-ninguna = No hay cámara: Foto y Clip no funcionarán (el audio se graba igual)
+clase-foto = Foto
+clase-foto-hecha = Foto guardada en el { $minuto }
+clase-camara-abriendo = Abriendo la cámara…
+clase-camara-lista = Cámara lista: fotos a { $medida }
+clase-camara-sin = No hay ninguna cámara conectada
+clase-camara-en-uso = La cámara la está usando otra aplicación (Teams, Zoom…): ciérrala y vuelve a probar
+clase-camara-sin-permiso = Windows no deja usar la cámara: actívala en Configuración › Privacidad › Cámara
+clase-camara-fallo = La cámara no respondió; prueba otra vez
+clase-clip-empezado = Grabando un clip con la cámara… pulsa ■ para pararlo
+clase-clip-guardado = Clip guardado en el { $minuto }
+clase-clip-corto = El clip no se pudo cerrar
+# Una sola grabación (29-oct-2026): sin modos; en la barra, Foto, Captura, Pantalla y Clip,
+# el reloj que pausa y termina, y la pantalla completa con los temas y la transcripción.
+clase-unica-sub = El sonido siempre; en la barra, Foto, Captura, Pantalla y Clip
+clase-pantalla-al-empezar = Empezar grabando la pantalla
+clase-pantalla = Pantalla
+clase-clip = Clip
+clase-pantalla-encendida = Grabando la pantalla; el audio sigue
+clase-pantalla-apagada = Pantalla apagada; el audio sigue grabándose
+clase-pista-unica = Clic en el reloj: pausa · mantenlo: terminar · mantén «Captura»: una zona
+# La pista de la barra desde que «Captura» es una zona en cualquier pantalla (8-dic-2026).
+clase-pista-captura = Clic en el reloj: pausa · mantenlo: terminar · «Captura»: una zona en cualquier pantalla · mantenla: todas las pantallas
+clase-imagenes = { $n } imágenes y clips
+clase-completa-temas = Lo que voy a decir
+clase-completa-sin-temas = Sin temas: ponlos en «Temas de la reunión» antes de empezar
+clase-completa-dice = Lo que se dice
+clase-completa-sin-frases = Escuchando… las frases salen aquí en cuanto se dicen
+clase-completa-sin-escucha = La transcripción en vivo necesita la clave de Jev (TypeSafe) y el reconocedor de voz; el texto entero sale al terminar
+clase-descartar = Descartar
+clase-descartar-otra = Pulsa «Descartar» otra vez para borrar la grabación
+estudiar-clip = Vídeo de la cámara · { $duracion }
+bandeja-grabando = PinDesk — Grabando…
+salir-grabando-titulo = Se está grabando una reunión
+salir-grabando-mensaje =
+    ¿Terminar y guardar la grabación antes de salir?
+    Sí: termina, la guarda en su chat y sale (el texto se pide luego en la nota).
+    No: sigue grabando.
+chat-estudiar-clase = Estudiar la clase
+estudiar-titulo = Estudiar la clase
+estudiar-transcripcion = Transcripción
+estudiar-ir-a-lo-que-suena = Ir a lo que suena
+estudiar-capturas = Capturas
+estudiar-marcadores = Marcadores
+estudiar-marcador = Marcador
+estudiar-seguir = Seguir
+estudiar-pista-teclas = Espacio reproduce · ←/→ 5 s · J/L 10 s · M marcador
+estudiar-nota-del-marcador = Escribe una nota y pulsa Intro (Esc cancela)
+estudiar-sin-marcadores = Pulsa «Marcador» o la M para apuntar algo en este minuto.
+estudiar-marcador-sin-nota = Marcador
+estudiar-repasar = Repasar en voz alta
+memoria-titulo = Memoria de la clase
+memoria-empezando = Memoria: empezando…
+memoria-haciendo = Memoria: { $hechos } de { $total }…
+memoria-lista = Apuntes en el chat ✓
+memoria-fallo = Memoria: no salió (reintentar)
+memoria-empezada = Haciendo la memoria de la clase: el resumen con sus minutos y los apuntes en PDF llegarán al chat de la grabación.
+memoria-apuntes-sub = Apuntes de la clase · { $duracion } · hechos con PinDesk
+memoria-resumen-de-la-clase = Resumen de la clase
+memoria-apuntes-nombre = Apuntes - { $titulo }
+repaso-titulo = Repasar en voz alta
+repaso-cabecera = Repasar en voz alta · { $clase }
+repaso-explicacion = Explica la clase con tus palabras, como si se la contaras a alguien. Jev va marcando cada punto clave: ✓ lo cubres, ✗ lo dices mal, · falta, ? no queda claro. Lo que dices mal o falta lleva su minuto para volver a la clase.
+repaso-sin-puntos = Esta clase aún no tiene puntos clave. Salen de lo que Jev marca como importante al pasarla a texto, de los marcadores con nota (M) y de los temas tratados.
+repaso-recuento = { $cubiertos } de { $total } cubiertos · { $mal } mal · { $faltan } faltan · { $dudosos } dudosos
+repaso-preparando = Preparando el micrófono…
+repaso-te-escucho = Te escucho: empieza a explicar.
+repaso-pulsa-hablar = Pulsa «Empezar a hablar» (o espacio) y explica la clase.
+repaso-hablar = Empezar a hablar
+repaso-parar = Parar
+repaso-otra-vez = Empezar otra vez
+repaso-cerrar = Cerrar
+repaso-jev-fallo = Jev no contestó: los puntos se quedan como estaban.
+estudiar-marcador-guardado = Marcador guardado
+estudiar-no-se-guardo = No se pudo guardar
+estudiar-sin-texto = Aún no hay transcripción: pulsa «Pasar a texto» en la nota del chat y aparecerá aquí sola.
+estudiar-sin-capturas = Esta clase no tiene capturas.
+estudiar-sin-video = Este vídeo no se puede ver aquí; suena la nota de voz
+estudiar-sin-sonido = No se encuentra el audio de esta clase
+estudiar-solo-audio = Solo audio
+estudiar-cargando = Cargando…
+estudiar-ver-video = Ver el vídeo
+estudiar-ver-captura = Ver la captura
+estudiar-anotar = Anotar
+# Ojeando una captura sin mover el audio: su momento y volver a lo que suena.
+estudiar-ir-a-este-momento = Ir a este momento · { $minuto }
+estudiar-volver-a-lo-que-suena = Volver a lo que suena
+estudiar-ver-texto = Texto
+estudiar-fotograma-guardado = Fotograma guardado como captura: anótalo en el lienzo
+estudiar-nada-que-anotar = Aún no hay nada que anotar aquí
+estudiar-clip-movil = Vídeo del móvil · { $duracion }
+estudiar-sin-hevc = Para ver este clip falta «HEVC Video Extensions» de Microsoft Store
+anki-enviar = Enviar a Anki
+anki-pregunta-clase = ¿Qué se explicó aquí?
+anki-nada = Aquí no hay tarjetas. Escribe una por línea como «pregunta :: respuesta», o «P: …» y «R: …», o con huecos {"{{"}c1::así{"}}"}.
+anki-hecho = { $n } tarjetas en Anki, mazo «{ $mazo }»
+anki-ya-estaban = Esas tarjetas ya estaban en «{ $mazo }»
+anki-fichero = Anki no está abierto (o le falta AnkiConnect). Guardé { $n } tarjetas en { $donde }: en Anki, Archivo → Importar.
+anki-fallo = Anki no las admitió: { $motivo }
+# Compartir una grabacion (clase o reunion): la pagina HTML y sus formatos.
+compartir-anki = Anki
+compartir-tipo-grabacion = Grabación
+grabacion-idioma = es
+grabacion-fecha = { $dia }/{ $mes }/{ $ano } { $hora }
+grabacion-transcripcion = Transcripción
+grabacion-capturas = Capturas
+grabacion-captura = Captura
+grabacion-marcadores = Marcadores
+grabacion-marcador = Marcador
+grabacion-duracion = Duración
+grabacion-sin-texto = Esta grabación aún no tiene transcripción.
+grabacion-buscar = Buscar en la transcripción
+grabacion-seguir = Seguir el audio
+grabacion-reproducir = Reproducir o pausar
+grabacion-velocidad = Velocidad
+grabacion-ir-al-minuto = Ir a este minuto
+grabacion-cerrar = Cerrar
+grabacion-audio = Audio
+grabacion-video = Vídeo
+buscar-todo-titulo = Buscar en PinDesk
+buscar-todo-pista = Busca archivos, tareas, lecciones, capturas… o una letra
+buscar-todo-pestana-todo = Todo
+buscar-todo-pestana-archivos = Archivos
+buscar-todo-pestana-tareas = Tareas
+buscar-todo-pestana-lecciones = Lecciones
+buscar-todo-pestana-capturas = Capturas
+buscar-todo-pestana-acciones = Acciones
+buscar-todo-cambia = cambia
+buscar-todo-resultados = { $n ->
+    [one] 1 resultado
+   *[other] { $n } resultados
+  }
+buscar-todo-ninguno = Nada con «{ $consulta }»
+buscar-todo-vacia = Aquí no hay nada todavía
+buscar-todo-ninguno-pista = Prueba con menos letras, o mira en otra pestaña (Tab)
+buscar-todo-recientes = Búsquedas recientes
+buscar-todo-borrar-todas = Borrar todas
+buscar-todo-abierto-hace-poco = Abierto hace poco
+buscar-todo-letras = Escribe una letra y espacio
+buscar-todo-mejor = Mejor resultado
+buscar-todo-grupo-tareas = Tareas y lecciones
+buscar-todo-grupo-archivos = Archivos
+buscar-todo-grupo-capturas = Capturas
+buscar-todo-grupo-acciones = Acciones
+buscar-todo-n-de-m = { $n } de { $total }
+buscar-todo-pegar = Pega una imagen con
+buscar-todo-pegar-2 = y se adjunta a lo que escribas:
+buscar-todo-pegar-ejemplo = t revisar fisura
+buscar-todo-letra-t = Nueva tarea
+buscar-todo-letra-t-sub = al Inbox · «t comprar cemento»
+buscar-todo-letra-n = Nueva nota
+buscar-todo-letra-n-sub = en Mensajes guardados · «n idea @proyecto»
+buscar-todo-letra-l = Nuevo lienzo
+buscar-todo-letra-l-sub = en blanco · «l plano @proyecto»
+buscar-todo-letra-g = Galería de capturas
+buscar-todo-letra-g-sub = «g muro» busca dentro
+buscar-todo-letra-c = Capturar
+buscar-todo-letra-c-sub = una zona de la pantalla
+buscar-todo-letra-u = Pinear la última captura
+buscar-todo-letra-u-sub-nada = aún no hay capturas
+buscar-todo-letra-a = Nueva lección
+buscar-todo-letra-a-sub = lo aprendido · «a revisar la escala»
+buscar-todo-accion-pinear = Pinear
+buscar-todo-accion-abrir = Abrir
+buscar-todo-accion-apuntar = Apuntar
+buscar-todo-accion-capturar = Capturar
+buscar-todo-accion-crear = Crear
+buscar-todo-accion-grabar = Grabar
+buscar-todo-accion-enviar = Enviar
+buscar-todo-accion-copiar = Copiar
+buscar-todo-accion-reproducir = Reproducir
+buscar-todo-accion-hecha = Hecha
+buscar-todo-accion-desmarcar = Desmarcar
+buscar-todo-accion-entrar = Entrar
+buscar-todo-accion-mostrar = Mostrar
+buscar-todo-accion-pegar = Pegar
+buscar-todo-ver-chat = Ver en el chat
+buscar-todo-mas = Más acciones
+buscar-todo-pie-moverse = moverse
+buscar-todo-pie-abrir = abrir
+buscar-todo-pie-adjuntar = adjuntar imagen
+buscar-todo-pie-cerrar = cerrar
+buscar-todo-pie-borrar = borrar
+buscar-todo-pie-mas = más acciones
+buscar-todo-pie-volver = volver
+buscar-todo-pie-flow = Igual en Flow Launcher con «p»
+buscar-todo-abrir-con = Abrir con…
+buscar-todo-borrar = Borrar (se puede deshacer)
+buscar-todo-medidas = Captura · { $ancho } × { $alto } · { $peso }
+buscar-todo-caduca = Caduca en { $dias ->
+    [one] 1 día
+   *[other] { $dias } días
+  }
+buscar-todo-caduca-hoy = Caduca hoy
+buscar-todo-conservada = Conservada: no caduca
+buscar-todo-conservada-ya = Conservada
+buscar-todo-conservar = Conservar
+buscar-todo-borrada = Captura borrada
+buscar-todo-deshacer = Deshacer
+buscar-todo-copiado = Copiado
+## v2-lecciones
+# La ventana de lecciones del rediseno v2 (Lecciones2.dc.html y Lecciones2-repaso.dc.html).
+## v2-galeria
+galeria-subtitulo = { $cuantas } · duran 7 días
+galeria-buscar = Buscar, también el texto de las capturas
+galeria-buscar-sin-ocr = Buscar por nombre o fecha
+galeria-elegir = Seleccionar
+galeria-sin-resultados = Ninguna captura con «{ $texto }».
+galeria-hoy = Hoy
+galeria-ayer = Ayer
+galeria-dia-0 = lunes
+galeria-dia-1 = martes
+galeria-dia-2 = miércoles
+galeria-dia-3 = jueves
+galeria-dia-4 = viernes
+galeria-dia-5 = sábado
+galeria-dia-6 = domingo
+galeria-elegir-dia = Elegir todo el día
+galeria-chip-video = Vídeo
+galeria-pinear = Pinear
+galeria-copiar = Copiar
+galeria-conservar = Conservar
+galeria-borrar = Borrar
+galeria-elegidas = { $cuantas ->
+    [one] 1 elegida
+   *[other] { $cuantas } elegidas
+}
+galeria-elegir-todas = Todas
+galeria-deshacer = Deshacer
+galeria-borradas = { $cuantas } llevadas a la papelera de PinDesk
+galeria-recuperadas = { $cuantas ->
+    [one] Recuperada
+   *[other] { $cuantas } recuperadas
+}
+galeria-pineadas = { $cuantas } pineadas en la pantalla
+galeria-copiadas = { $cuantas } copiadas como archivos
+galeria-conservadas-aviso = { $cuantas } conservadas: están en Mensajes guardados
+galeria-prorrogada = Siete días más: se borrará más tarde
+## v2-pines
+# La barra del pin, su menu del clic derecho y el panel «Pines abiertos».
+pin-v2-anotar = Anotar
+pin-v2-mas = Más
+pin-v2-opacidad = Opacidad
+pin-atenuar = Atenuar
+pin-atenuar-sin = Sin atenuar (100 %)
+pin-atenuar-y-pasar = Atenuar y dejar pasar el clic
+pin-aviso-pasante = Este pin deja pasar el clic. Para volver a tocarlo: icono de PinDesk junto al reloj › Pines › Dejar pasar el clic
+bandeja-menu-pines = Pines
+pin-v2-pines-abiertos = Pines abiertos…
+pin-v2-abrir = Abrir
+pin-v2-pinear-pagina = Pinear esta página
+pin-v2-pinear-todas = Pinear todas las páginas
+pin-v2-cerrar-pin = Cerrar el pin
+pin-v2-alejar = Alejar
+pin-v2-acercar = Acercar
+pin-v2-en-vivo = EN VIVO
+pin-v2-tecla-espacio = Espacio
+pin-v2-tecla-rueda = Rueda
+pin-v2-tecla-re-pag = RePág
+pin-v2-tecla-av-pag = AvPág
+pin-v2-tecla-mayus-rueda = Mayús+Rueda
+pin-v2-panel-titulo = Pines abiertos
+pin-v2-panel-buscar = Buscar un pin
+pin-v2-panel-mostrar-todos = Mostrar todos
+pin-v2-panel-ocultar-todos = Ocultar todos
+pin-v2-panel-cerrar-todos = Cerrar todos · se puede deshacer
+pin-v2-panel-deshacer = Deshacer: volver a abrirlos
+pin-v2-panel-sin-grupo = Sin grupo
+pin-v2-panel-oculto = Oculto
+pin-v2-panel-ayuda = Clic en una fila: trae el pin al centro y lo resalta. El ojo lo oculta o lo vuelve a enseñar.
+pin-v2-panel-vacio = No hay pines abiertos. Pinea una captura, una nota o un archivo y saldrá aquí.
+pin-v2-panel-ocultar = Ocultar
+pin-v2-panel-mostrar = Mostrar
+pin-v2-panel-cerrar-este = Cerrar este pin
+pin-v2-panel-cerrar-panel = Cerrar el panel
+pin-v2-tipo-foto = Foto
+pin-v2-tipo-nota = Nota
+pin-v2-tipo-pdf = PDF
+pin-v2-tipo-video = Vídeo
+pin-v2-tipo-archivo = Archivo
+pin-v2-tipo-vivo = Pin en vivo
+pin-v2-tipo-herramienta = Herramienta
+pin-v2-marca-copiar = Copiar
+pin-v2-marca-resaltar = Resaltar
+pin-v2-marca-ondulada = Ondulada
+pin-v2-marca-subrayar = Subrayar
+pin-v2-marca-tachar = Tachar
+pin-v2-marca-tapar = Tapar
+pin-v2-marca-quitar = Quitar la marca
+marcas-texto-color = Color
+pin-v2-modo-texto = Seleccionar texto
+pin-v2-leyendo = Leyendo…
+pin-v2-invertir-colores = Invertir colores
+## v2-captura
+captura2-zona = Zona
+captura2-ventana = Ventana
+captura2-pantalla = Pantalla
+captura2-scroll = Con scroll
+captura2-gif = Grabar GIF
+captura2-pin-vivo = Pin en vivo
+captura2-texto = Texto (OCR)
+captura2-libre = Libre
+captura2-repetir = Repetir la última zona
+captura2-ancho = An
+captura2-alto = Al
+captura2-sin-abrir = Sin abrir esto:
+captura2-arrastrar-izq = + arrastrar izquierdo
+captura2-arrastrar-der = + arrastrar derecho
+captura2-arrastrar-centro = + arrastrar central
+captura2-doble-centro = + doble clic central
+captura2-gesto-copiar = copiar
+captura2-gesto-pinear = pinear
+captura2-gesto-pin-vivo = pin en vivo
+captura2-gesto-anotar = anotar pantalla
+captura2-salir = salir
+captura2-pista-ventana = Clic: capturar ventana · Arrastrar: zona libre
+captura2-pista-zona = Clic: capturar esto · Arrastrar: zona libre
+captura2-copiar-color = copiar el color
+captura2-cambiar-formato = HEX / RGB
+captura2-copiar = Copiar
+captura2-pinear = Pinear
+captura2-al-chat = Al chat
+captura2-ocr = Texto
+captura2-guardar = Guardar
+captura2-descartar = Descartar
+captura2-buscar-proyecto = Buscar proyecto…
+captura2-recientes = Recientes
+captura2-el-ultimo = el último
+captura2-comentario = Añade un comentario (opcional)
+captura2-enviar = Enviar
+captura2-sin-proyectos = Ningún proyecto se llama así
+captura2-enviada = Captura enviada a «{ $proyecto }».
+captura2-clase-si = A la clase · { $minuto }
+captura2-clase-no = No va a la clase
+captura2-a-la-clase = Captura añadida a la clase (min { $minuto })
+captura2-a-la-clase-movil = Captura enviada a la grabación de { $movil } (min { $minuto })
+## v2-bandeja
+# El panel de la bandeja (clic izquierdo en el icono). El menu del clic
+# derecho sigue con sus claves de siempre.
+bandeja2-sincronizar = Sincronizar ahora
+bandeja2-sincronizado = Sincronizado { $cuando }
+bandeja2-sin-sincronizar = Sin sincronizar todavía
+bandeja2-hace-nada = ahora mismo
+bandeja2-hace-min = hace { $n } min
+bandeja2-hace-h = hace { $n } h
+bandeja2-ayer = ayer
+bandeja2-hace-dias = hace { $n } días
+bandeja2-buscar = Buscar una acción… (escribe sin más)
+bandeja2-buscar-favorito = Buscar qué poner de favorito…
+bandeja2-sin-resultados = Ninguna acción se llama así
+bandeja2-capturar = Capturar
+bandeja2-capturar-sub = Elige la zona con el ratón
+bandeja2-grabar = Grabar
+bandeja2-modo-zona = Zona
+bandeja2-modo-scroll = Scroll
+bandeja2-modo-gif = GIF
+bandeja2-modo-texto = Texto
+bandeja2-modo-retardo = Retardo
+bandeja2-modo-color = Color
+bandeja2-favoritos = Favoritos
+bandeja2-editar = Editar
+bandeja2-anadir = Añadir
+bandeja2-elige-favoritos = Elige tus favoritos ({ $n } de { $tope })
+bandeja2-favoritos-llenos = Ya hay { $tope } favoritos: quita uno antes.
+bandeja2-hecho = Hecho
+bandeja2-fav-pinear-copiado = Pinear copiado
+bandeja2-fav-anotar = Anotar pantalla
+bandeja2-fav-pin-vivo = Pin en vivo
+bandeja2-pines = Pines · { $n } a la vista
+bandeja2-ocultar-pines = Ocultar los pines
+bandeja2-paso-clic = Dejar pasar el clic
+bandeja2-atajos = Atajos
+bandeja2-silenciar = Silenciar los atajos
+bandeja2-silenciar-sub = para jugar o presentar
+bandeja2-ultimas = Últimas capturas
+bandeja2-ver-galeria = Ver la galería
+bandeja2-sin-capturas = Aún no hay capturas
+bandeja2-abrir-pindesk = Abrir PinDesk
+bandeja2-tareas = Tareas
+bandeja2-lecciones = Lecciones
+bandeja2-nueva-leccion = Nueva lección
+bandeja2-galeria = Galería de capturas
+bandeja2-documento = Abrir documento…
+bandeja2-grupos = Grupos de ventanas
+bandeja-menu-grupos = Grupos
+bandeja-grupos-vacio = Aún no hay grupos — usa Ctrl+Shift+G
+bandeja-grupos-guardar-nuevo = Guardar lo abierto como grupo nuevo…
+bandeja-grupos-administrar = Administrar grupos…
+bandeja2-para-hoy = { $n } para hoy
+bandeja2-salir = Salir de PinDesk
+bandeja2-salir-sub = los pines se cierran
+bandeja2-copiada = Copiada
+bandeja2-borrada = A la papelera
+bandeja2-devuelta = Devuelta
+bandeja2-deshacer = Deshacer
+bandeja2-no-se-pudo = No se pudo: { $motivo }
+
+## tareas-v3
+tareas3-buscar = Busca en las tareas, sus listas y chats… («hoy», «ayer»)
+tareas3-encontradas = { $n ->
+    [one] 1 tarea encontrada
+   *[other] { $n } tareas encontradas
+  }
+tareas3-pendientes = { $n ->
+    [0] nada pendiente
+    [one] 1 pendiente
+   *[other] { $n } pendientes
+  }
+tareas3-sin-resultados = Nada coincide con «{ $busqueda }»
+tareas3-sin-resultados-pista = Se busca en el texto de cada tarea y en el nombre de su lista y de su chat, sin mirar tildes ni mayúsculas. Prueba con menos palabras, o con «hoy» o «ayer».
+tareas3-vaciar-busqueda = Vaciar la búsqueda
+tareas3-mover-intro = mover
+tareas3-mover-esc = cerrar
+tareas3-quitada = «{ $tarea }» quitada
+tareas3-deshacer = Deshacer
+tareas3-repuesta = Tarea devuelta a su lista
+tareas3-cambio-quitar = La lista cambió mientras tanto; ya está al día. Vuelve a quitarla.
+tareas3-borrar-lista = Borrar lista
+tareas3-borrar-lista-aviso = ¿Borrar la lista «{ $lista }» de «{ $chat }» con { $n ->
+    [one] su tarea
+   *[other] sus { $n } tareas
+  }? Se borra también del chat y del móvil, y no se puede deshacer.
+tareas3-lista-borrada = Lista «{ $lista }» borrada
+
+## timeline (5-oct-2026)
+timeline-titulo = Timeline
+timeline-sub-ultimas = Últimas 24 horas · { $n ->
+    [one] 1 momento
+   *[other] { $n } momentos
+  }
+timeline-sub-dia = { $n ->
+    [one] 1 momento
+   *[other] { $n } momentos
+  }
+timeline-ultimas-24h = Últimas 24 horas
+timeline-hoy = Hoy
+timeline-ayer = Ayer
+timeline-exportar = Exportar
+timeline-volver = Volver
+timeline-pista = ¿Qué está pasando? Escribe o dicta…
+# Las frases que parten lo dictado en titulo y descripcion, una por clave
+# (las de español valen siempre). Ver `pindesk_timeline::frases`.
+timeline-frase-titulo = con esto pasó
+timeline-frase-titulo-corta = pasó que
+timeline-frase-descripcion = y así te lo cuento
+timeline-frase-descripcion-corta = te cuento
+timeline-vacio = Aún no hay nada en las últimas 24 horas.
+    Escribe o dicta lo que está pasando y pulsa Intro.
+    Al dictar, «{ timeline-frase-titulo }…» es el título y «{ timeline-frase-descripcion }…» la descripción.
+timeline-vacio-dia = Ese día no tiene nada apuntado.
+timeline-nota-de-voz = Nota de voz
+timeline-sin-titulo-voz = Nota de voz
+timeline-sin-titulo-foto = Foto
+timeline-apuntado = Apuntado
+timeline-corregido = Corregido
+timeline-borrado = Momento borrado
+timeline-deshacer = Deshacer
+timeline-abrir = Abrir
+timeline-escribe-algo = Escribe algo para el título
+timeline-no-guardado = No se pudo guardar el timeline
+timeline-corrigiendo = Corrigiendo el momento de las { $hora } · Intro guarda, Esc cancela
+timeline-voz-esperando = 🎙 La nota de voz va con lo escrito: pulsa Intro
+timeline-pegar-no-imagen = Eso no es una imagen ni un texto
+timeline-cal-elegidos = { $n ->
+    [one] 1 día elegido
+   *[other] { $n } días elegidos
+  }
+timeline-cal-quitar = Quitar la elección
+timeline-exportar-html = Página web (HTML)
+timeline-exportar-pdf = Documento PDF
+timeline-tipo-html = Página web
+timeline-tipo-pdf = Documento PDF
+timeline-nada-que-exportar = No hay nada que exportar ahí
+timeline-no-exportado = No se pudo guardar el fichero
+timeline-exportado = Guardado: { $nombre }
+timeline-exportado-pie = Exportado con PinDesk · { $fecha }
+timeline-pdf-haciendo = Haciendo el PDF…
+timeline-pdf-sin-edge = Para el PDF hace falta Microsoft Edge; exporta en HTML
+timeline-pdf-fallo = No se pudo hacer el PDF
+timeline-mic-abriendo = Abriendo el micrófono…
+timeline-mic-escuchando = Te escucho… pulsa el micrófono (o Ctrl+M) para terminar
+timeline-mic-guardando = Guardando lo dicho…
+timeline-mic-bajando = Bajando el modelo de voz (una vez)… { $pc } %
+timeline-mic-pasando = Pasando a texto… { $pc } %
+timeline-mic-sin-dictado = Este equipo no puede pasar voz a texto: escríbelo
+timeline-mic-no-abre = No se pudo abrir el micrófono
+timeline-mic-no-guarda = No se pudo guardar lo dicho
+timeline-mic-sin-microfono = No hay micrófono
+timeline-mic-corto = Demasiado corto: habla un poco más
+timeline-mic-error = No se pudo grabar: { $error }
+timeline-mic-sin-texto = No se entendió: se guarda solo el audio
+
+
+## simple-lecciones
+
+## galeria-menu (5-oct-2026, clic derecho)
+galeria-guardar-como = Guardar como…
+galeria-mostrar-en-carpeta = Mostrar en la carpeta
+galeria-guardadas = { $cuantas ->
+    [one] Guardada
+   *[other] { $cuantas } guardadas
+}
+galeria-prorrogar = Dar 7 días más
+
+## timeline-v2 (5-oct-2026): barra comun, pestanas como WeChat y detalle
+timeline-pestana-hoy = Hoy
+timeline-pestana-momentos = Momentos
+timeline-pestana-estado = Calendario
+timeline-buscar-pista = Buscar en el timeline
+timeline-sub-buscar = { $n ->
+    [0] Nada encontrado
+    [one] 1 resultado
+   *[other] { $n } resultados
+  }
+timeline-sub-momentos = { $n ->
+    [0] Aún no hay momentos
+    [one] 1 momento en total
+   *[other] { $n } momentos en total
+  }
+timeline-sin-resultados = No hay ningún momento con eso.
+    Se busca en el título y la descripción, sin tildes ni mayúsculas.
+timeline-momentos-vacio = Aquí van los momentos que elijas. En «Hoy», pasa el ratón por una tarjeta y pulsa el marcador para mandarla aquí.
+timeline-a-momentos = Mandado a Momentos
+timeline-fuera-de-momentos = Quitado de Momentos
+timeline-estado-sobre-todo = Sobre todo
+timeline-exportar-busqueda = Búsqueda: «{ $que }»
+timeline-pestana-lecciones = Lecciones
+timeline-sub-lecciones = { $n ->
+    [0] Ninguna lección
+    [one] 1 lección aprendida
+   *[other] { $n } lecciones aprendidas
+  }
+timeline-lecciones-vacio = Aún no hay lecciones. Pulsa la bombilla de un momento para hacerlo lección.
+timeline-gravedad-leve = Leve
+timeline-gravedad-importante = Importante
+timeline-gravedad-grave = Grave
+timeline-otra-vez-hecho = Apuntado: van { $n } veces
+timeline-leccion = Lección
+timeline-leccion-hecha = 💡 Hecha lección: está en «Lecciones»
+timeline-leccion-quitada = Ya no está marcado. La lección sigue en «Lecciones».
+timeline-leccion-fallo = No se pudo guardar la lección
+timeline-leccion-por-que = Por qué
+timeline-leccion-proxima = La próxima vez
+timeline-tambien-lecciones = { $n ->
+    [one] También hay 1 lección con eso · Ver
+   *[other] También hay { $n } lecciones con eso · Ver
+  }
+timeline-copiar-imagen = Copiar como imagen
+timeline-compartir-html = Compartir como HTML
+timeline-guardar-imagen = Guardar como imagen…
+timeline-imagen-copiada = Copiada como imagen
+timeline-imagen-fallo = No se pudo hacer la imagen
+timeline-tipo-png = Imagen PNG
+timeline-compartido-pie = PinDesk · Timeline
+
+## tareas-v4
+# La pista del buscador en la barra comun de arriba: mas corta que la de
+# tareas3-buscar, que no cabe en el hueco que deja la barra.
+tareas4-buscar = Buscar tareas…
+timeline-otra-vez-corto = ↻ Me volvió a pasar +1
+timeline-pagina-linea = Línea
+timeline-exportado-pesa = pesa { $mb } MB: puede costar mandarlo
+
+## v2-diseno
+# La galeria con el sistema de diseno v2 (6-oct).
+galeria-chapa-hoy = hoy
+galeria-pista-caduca = { $dias ->
+    [0] Se borra hoy
+    [one] Se borra mañana
+   *[other] Se borra en { $dias } días
+  } · clic derecho para conservar
+galeria-ya-conservadas = Ya estaban conservadas
+galeria-dia-cuantas = { $cuantas ->
+    [one] 1 captura
+   *[other] { $cuantas } capturas
+  }
+timeline-sub-estado-dias = { $n ->
+    [0] Aún no hay días con algo
+    [one] 1 día con algo
+   *[other] { $n } días con algo
+  }
+timeline-filtro-todas = Todas
+timeline-orden-recientes = Recientes
+timeline-orden-repetidas = Más repetidas
+timeline-lecciones-sin-resultados = No hay ninguna lección con eso.
+timeline-otra-vez-pildora = ↻ +1
+
+## tareas-v5
+# El subtitulo de la barra: lo pendiente ya lo cuenta cada grupo.
+tareas5-subtitulo = { $listas ->
+    [one] 1 lista
+   *[other] { $listas } listas
+  }
+tareas5-apuntar-pista = Nueva tarea…
+tareas-recordare = ⏰ Te lo recordaré { $cuando }
+tareas-sin-recordatorio = Recordatorio quitado
+tareas-apuntar-en-pista = Nueva tarea en «{ $lista }»…
+tareas5-corregir-pista = Texto de la tarea…
+tareas5-imagen-pista = Añadir imágenes · Ctrl+V pega una copiada
+tareas5-guardar = Guardar
+tareas5-corregida = Tarea corregida
+tareas5-vista-tarjetas = Tarjetas · Ctrl+T
+tareas5-vista-horario = Horario · Ctrl+H
+tareas5-vista-kanban = Tablero Kanban · Ctrl+K
+tareas5-marcar = Marcar como hecha
+tareas5-desmarcar = Marcar como pendiente
+tareas5-editar = Editar
+tareas5-copiar-texto = Copiar texto
+tareas5-copiada = Texto copiado
+tareas5-pinear-imagenes = { $n ->
+    [one] Pinear la imagen
+   *[other] Pinear las { $n } imágenes
+  }
+tareas5-quitar = Quitar
+
+## salida (6-oct-2026): la ventanita flotante para arrastrar lo exportado
+salida-titulo = Listo para compartir
+salida-titulo-exportado = Exportado
+salida-pista = Arrastra un archivo a otra app o a una carpeta
+salida-todos = Arrastrar los { $n } juntos
+salida-arrastra-todos = Mantén pulsado y arrastra para llevarlos todos
+salida-soltado = Soltado · puedes soltarlo en otro sitio
+salida-copiado = Copiado al portapapeles
+salida-pineado = Pineado
+salida-no-se-pudo = No se pudo hacer
+salida-copiar = Copiar
+salida-abrir = Abrir
+salida-carpeta = Mostrar en la carpeta
+salida-pinear = Pinear
+salida-compartir-menu = Compartir…
+
+## al-movil (6-oct-2026): una foto del plugin de Flow al lienzo abierto del movil
+al-movil-lienzo = { $n ->
+    [one] Enviada al lienzo de { $movil }
+   *[other] { $n } imágenes enviadas al lienzo de { $movil }
+  }
+al-movil-chat = { $movil } lo guardó en la conversación general (no tenía un chat ni un lienzo abierto)
+al-movil-chat-abierto = { $n ->
+    [one] Enviado al chat «{ $chat }» de { $movil }
+   *[other] { $n } archivos enviados al chat «{ $chat }» de { $movil }
+  }
+al-movil-solo-fotos = { $movil } tiene un lienzo abierto: solo acepta fotos. Abre un chat para mandarle archivos.
+al-movil-negados = { $negados ->
+    [one] 1 archivo no se envió: no era una foto y tiene un lienzo abierto
+   *[other] { $negados } archivos no se enviaron: no eran fotos y tiene un lienzo abierto
+  }
+al-movil-no-esta = { $movil } no está abierto: abre PinDesk en el móvil
+al-movil-actualiza = Actualiza PinDesk en { $movil }: aún no recibe archivos directos. Te abro «Enviar por Wi-Fi».
+al-movil-ocupado = { $movil } está sincronizando con otro aparato. Prueba otra vez en un momento.
+al-movil-esperando = { $movil } está sincronizando: se enviará en cuanto ceda el paso…
+al-movil-enviados = { $n ->
+    [one] Enviado a «Enviados» de { $movil }: no se sincroniza
+   *[other] { $n } archivos enviados a «Enviados» de { $movil }: no se sincronizan
+  }
+al-movil-otra-version = { $movil } tiene otra versión de PinDesk: actualiza los dos
+al-movil-cortado = No se pudo enviar a { $movil }: { $motivo }
+al-movil-sin-grupo = Este PC no está en un grupo: ábrelo en Sincronizar de PinDesk
+al-movil-no-es-del-grupo = Ese aparato ya no está en el grupo de este PC
+al-movil-sin-imagenes = No había nada que enviar
+al-frente-lienzo = { $de } te envió «{ $nombre }»: está en el lienzo abierto
+al-frente-chat-abierto = { $de } te envió «{ $nombre }» al chat «{ $chat }»
+al-frente-guardados = { $de } te envió «{ $nombre }»: está en Mensajes guardados
+al-frente-enviados = { $de } te envió «{ $nombre }»: está en «{ $chat }», que no se sincroniza
+enviados-nombre = Enviados
+enviados-borrados = Se borró lo caducado de «Enviados»: { $n }
+enviados-guardar-en-chat = Guardar en un chat
+enviados-guardado = Guardado en «{ $chat }»: desde ahí se sincroniza
+enviados-caducidad = Borrar solo lo de «Enviados»…
+enviados-borrar-3 = Borrar en 3 días
+enviados-borrar-7 = Borrar en 7 días
+enviados-mantener = Mantener
+enviados-llego = Llegó el { $fecha }
+enviados-se-borra = Se borra el { $fecha }
+enviados-se-mantiene = Se mantiene
+enviados-aviso-caduca = Solo en este equipo: no se sincroniza ni se comparte. Se borra solo a los { $dias } de llegar; para conservar algo, elige «Guardar en un chat» en su menú.
+enviados-aviso-nunca = Solo en este equipo: no se sincroniza ni se comparte. No se borra solo; para que algo viaje, elige «Guardar en un chat» en su menú.
+enviados-por-caducar = Se borran en menos de un día: { $n }
+enviados-3-dias = 3 días
+enviados-7-dias = 7 días
+
+## Visor de hojas de Excel (visor_hoja)
+hoja-copiado = { $celdas ->
+    [one] 1 celda copiada
+   *[other] { $celdas } celdas copiadas
+  }
+hoja-demasiado = Son demasiadas celdas para copiar de una vez ({ $celdas })
+hoja-cargando = Cargando… { $filas } filas
+hoja-enlace-no-abre = No se pudo abrir el enlace
+
+## Chats compartidos con personas (Android 13-oct-2026, ChatCompartidoActivity)
+cc-menu-compartir = Compartir con personas
+cc-menu-entrar = Entrar en un chat compartido
+chat-nuevo-normal = Chat normal
+chat-nuevo-normal-detalle = Solo tú y tus aparatos
+chat-nuevo-compartido = Chat compartido
+chat-nuevo-compartido-detalle = Con otras personas, cada una en su lado
+cc-chapa-personas = { $n ->
+    [one] Compartido · 1 persona
+   *[other] Compartido · { $n } personas
+}
+cc-nuevo-error = No se pudo compartir el chat nuevo: queda como chat normal
+cc-portada-titulo = Chats compartidos
+cc-portada-como = El chat de un proyecto que llevas con otra persona: solo ve ese chat. Para compartir uno, clic derecho sobre el proyecto → Compartir con personas.
+cc-portada-entrar = Entrar en un chat compartido
+cc-titulo-personas = Personas
+cc-titulo-entrar = Entrar en un chat
+cc-tu-nombre = Tu nombre en los chats compartidos
+cc-guardar = Guardar
+cc-compartir-explica = Comparte este chat con otras personas.
+cc-compartir-detalle = Solo viaja este chat: sus mensajes, sus archivos, sus lienzos y lo anotado. Tus demás chats y proyectos no se ven. Cada uno sincroniza con los demás en la misma Wi-Fi.
+cc-compartir = Compartir
+cc-ya-no-estas = Ya no estás en este chat. Lo que tenías se queda aquí, pero no se sincroniza.
+cc-tu = (tú)
+cc-creo = creó el chat
+cc-tu-otro-aparato = tu otro aparato
+cc-salio = salió
+cc-quitado = quitado
+cc-quitar = Quitar
+cc-anadir = Añadir
+cc-cerrar-invitacion = Cerrar
+cc-sincronizar = Sincronizar
+cc-invitacion-como = En el otro aparato: PinDesk → Entrar en un chat compartido. Que escanee esto o teclee el código.
+cc-invitacion-vale = Vale mientras esta pantalla esté abierta. Tenéis que estar en la misma Wi-Fi.
+cc-salir-del-chat = Salir del chat
+cc-salir-titulo = ¿Salir del chat?
+cc-quitar-titulo = ¿Quitar a { $nombre }?
+cc-salir-aviso = Lo que tienes se queda aquí, pero dejará de sincronizarse con los demás.
+cc-quitar-aviso = Lo que ya tiene se le queda, pero no recibirá nada nuevo de este chat.
+cc-salir = Salir
+cc-cancelar = Cancelar
+cc-entrar-como = Quien te invita abre el chat → Compartir con personas → Añadir, y te enseña un código. Solo recibirás ese chat: nada más de su aparato, y tú no le das nada tuyo. Este equipo no tiene cámara: teclea el código o pega el texto de su QR.
+cc-escribe-codigo = Escribe el código o pega el texto del QR
+cc-entrar = Entrar
+cc-ya-estas = Ya estás en «{ $nombre }»
+cc-con = Con: { $nombres }
+cc-cerrar = Cerrar
+cc-compartido = Compartido. Pulsa Añadir para invitar a alguien.
+cc-entro = { $nombre } ha entrado. Se está trayendo el chat…
+cc-listo = Listo: ya tiene el chat.
+cc-demasiados = Demasiados códigos equivocados: invitación cerrada.
+cc-has-salido = Has salido. Se lo diremos a los demás al sincronizar.
+cc-quitado-aviso = Quitado. Se enterará al sincronizar.
+cc-nadie = Aún no hay nadie más. Pulsa Añadir.
+cc-buscando = Buscando a las personas del chat…
+cc-sincronizando-con = Sincronizando con { $nombre }…
+cc-nadie-en-wifi = No hay nadie del chat en esta Wi-Fi ahora mismo.
+cc-sincronizado = Sincronizado con { $nombres }.
+cc-buscando-invitacion = Buscando a quien invita…
+cc-entrando = Entrando…
+cc-trayendo = Trayendo «{ $nombre }»…
+cc-no-encontrada = No se encontró la invitación. Comprueba el código y que estáis en la misma Wi-Fi.
+cc-se-corto = Se cortó: { $motivo }
+cc-abrir-chat = Abrir chat
+cc-no-se-abre = Ese chat aún no está aquí: sincroniza otra vez.
+
+## Pines como en Android (Tanda 6): color, pegatinas, nota en páginas y palabras propias
+pin-v2-pegatina = Pegatina
+pin-v2-sin-pegatina = Sin pegatina
+pin-v2-paginas = Páginas
+pin-v2-leer-seguida = Leer seguida
+pin-v2-pagina = Página
+pin-v2-minutos = min
+pin-color-copiado = Copiado
+ajustes2-sec-pinear = Pinear
+ajustes2-sec-pinear-sub = Las palabras que se convierten en herramienta al pinearlas.
+ajustes2-sec-tareas = Tareas
+ajustes2-sec-tareas-sub = Lo que se entiende al escribir una tarea.
+ajustes2-g-urgencia = Palabras de urgencia (sin ninguna, la tarea es normal)
+ajustes2-urgente = Urgente
+ajustes2-muy-urgente = Muy urgente
+ajustes2-urgencia-ninguna = Ninguna: nada se marca con esta urgencia
+ajustes2-g-palabras = Palabras mágicas
+ajustes2-ayuda-palabras = Cópiala sola y usa «Pinear lo copiado» (bandeja o Ctrl+Alt+Q), o escríbela en la cajita que sale cuando no hay nada copiado: sale la herramienta. Sepáralas con comas.
+ajustes2-ayuda-menu-rapido = Su primera entrada es «Pinear lo copiado»: imagen, archivos o texto, y sin nada copiado una cajita con las palabras mágicas.
+ajustes2-ayuda-pinear-portapapeles = Pinea lo que copiaste: una imagen, archivos (como al abrirlos) o texto; una palabra mágica sola (timer 5m, crono, todo…) abre su herramienta. Sin nada copiado, abre una cajita para escribirlo. También en el menú rápido (Ctrl+Alt+Q) y en la bandeja.
+ajustes2-palabras-ninguna = Ninguna
+ajustes2-palabras-cambiar = Cambiar
+ajustes2-palabras-fabrica = Palabras de fábrica
+ajustes2-palabras-volver = De fábrica
+ajustes2-palabras-marcador = palabra, otra palabra…
+ajustes2-g-pines-al-abrir = Al abrir PinDesk
+ajustes2-pines-al-abrir = Al abrir PinDesk: solo los pines de un grupo
+ajustes2-ayuda-pines-al-abrir = Encendido: al abrir solo vuelven, a su sitio, los pines que están en un grupo de color. Los demás siguen en el historial y «Devolver el último pin cerrado» los devuelve. Apagado: vuelven todos los que quedaron abiertos.
+
+## Asistente (13-oct-2026; sin modelo local desde el 27-oct-2026)
+asistente-mencionar = Mencionar: el asistente o dónde dibujar
+asistente-abrir-lienzo = Abrir lienzo
+asistente-abrir-fuente = Abrir fuente
+asistente-ocupado = El asistente todavía está contestando: espera o pulsa parar.
+asistente-fallo = El asistente no pudo empezar a contestar.
+asistente-nube-titulo = Falta la clave de la nube
+asistente-nube-explica = El asistente contesta con { $nube }: pega su clave en Ajustes → Asistente (se saca en { $pagina }). Las órdenes simples («apunta pan», «abre la galería») funcionan sin clave.
+asistente-abrir-ajustes = Abrir Ajustes
+asistente-viejos-titulo = Los modelos locales ya no se usan
+asistente-viejos-explica = El asistente contesta ahora solo con la nube (Claude o DeepSeek). Lo que bajaste para el modelo de este PC sigue ocupando { $tamano } en el disco.
+asistente-viejos-liberar = Liberar { $tamano }
+asistente-viejos-dejar = Dejarlos
+asistente-viejos-borrados = Listo: los modelos locales se borraron y el espacio quedó libre.
+asistente-viejos-no-borrados = No se pudieron borrar todos los modelos locales. Cierra lo que los use y prueba otra vez desde Ajustes → Asistente.
+ajustes2-asistente-borrar-locales = Modelos locales antiguos
+ajustes2-ayuda-asistente-borrar-locales = Lo que se bajó para el asistente local, que ya no se usa: { $tamano } en %LOCALAPPDATA%\PinDesk\modelos.
+
+## Asistente con la nube (13-oct-2026)
+ajustes2-sec-asistente = Asistente
+ajustes2-sec-asistente-sub = Quién contesta en el chat «Asistente»: Claude o DeepSeek, con tu clave.
+ajustes2-g-asistente = Motor del asistente
+ajustes2-asistente-motor = Motor
+ajustes2-ayuda-asistente-motor = Contesta por internet con tu clave: Claude Haiku o DeepSeek.
+asistente-confirmar-si = Sí
+asistente-confirmar-no = No
+asistente-otro = Otro…
+asistente-otro-escribe = Escribe tu respuesta abajo y envíala
+asistente-recomendada = recomendada
+asistente-receta-guardar = Guardar como receta
+asistente-modelo = Modelo
+asistente-nueva-conversacion = Conversación nueva
+asistente-nuevo-chat = Nuevo chat
+asistente-borrar-chat = Borrar chat
+asistente-borrar-chat-aviso = Se borran todos los mensajes del chat «Asistente» (los adjuntos con ellos). ¿Seguir?
+asistente-escuchar = Escuchar
+asistente-modelo-cambiado = Ahora contesta { $modelo }.
+asistente-receta-guardada = Receta guardada: { $nombre }
+asistente-receta-llenas = Ya hay demasiadas recetas: borra alguna antes.
+asistente-receta-renombrar = Cambiar el nombre
+asistente-receta-editar = Editar el pedido
+asistente-receta-icono = Cambiar el icono
+asistente-receta-izquierda = Mover a la izquierda
+asistente-receta-derecha = Mover a la derecha
+asistente-receta-borrar = Borrar la receta
+asistente-receta-editando-nombre = Nombre de la receta «{ $nombre }» · Entrar guarda · Esc cancela
+asistente-receta-editando-pedido = Pedido de la receta «{ $nombre }» · Entrar guarda · Esc cancela
+ajustes2-asistente-docs-nube = Tus documentos y la nube
+ajustes2-ayuda-asistente-docs-nube = Con Claude o DeepSeek, lo que el asistente encuentre en tus PDF, notas y chats sale por internet para contestarte.
+ajustes2-docs-nube-preguntar = Preguntar
+ajustes2-docs-nube-si = Permitir
+ajustes2-docs-nube-no = No permitir
+ajustes2-g-claves = Claves de API
+ajustes2-clave-de = Clave de { $proveedor }
+ajustes2-clave-marcador = Pega aquí la clave
+ajustes2-clave-probar = Guardar y probar
+ajustes2-clave-borrar-de = Borrar la clave de { $proveedor }
+ajustes2-ayuda-clave-borrar = Se borra de este PC. La clave sigue valiendo en tu cuenta hasta que la revoques allí.
+ajustes2-clave-borrar = Borrar
+ajustes2-clave-guardada = Guardada y cifrada en este PC:
+ajustes2-clave-falta = Sin clave. Sácala en
+ajustes2-clave-probando = probando…
+ajustes2-g-conexiones = Conexiones del asistente
+ajustes2-conexion-cliente = ID de cliente de { $servicio }
+ajustes2-conexion-cliente-marcador = Pega el ID de cliente (o el JSON que da Google)
+ajustes2-conexion-guardar = Guardar
+ajustes2-conexion-de = { $servicio }
+ajustes2-conexion-conectar = Conectar
+ajustes2-conexion-desconectar = Desconectar
+ajustes2-conexion-sin-cliente = Sin ID de cliente. Créalo una vez en { $consola } (los pasos: docs/conexiones-google-drive.md).
+ajustes2-conexion-cliente-guardado = ID guardado y cifrado en este PC:
+ajustes2-conexion-conectado = Conectado
+ajustes2-conexion-sin-conectar = Sin conectar. Con permiso, el asistente busca, lee, baja y sube archivos de tu { $servicio }.
+ajustes2-conexion-conectando = Termina en el navegador…
+
+## Automatizaciones del asistente (13-oct)
+automatizacion-creada = Automatización «{ $nombre }» creada.
+automatizacion-activada = Automatización «{ $nombre }» encendida.
+automatizacion-desactivada = Automatización «{ $nombre }» apagada.
+automatizacion-borrada = Automatización «{ $nombre }» borrada.
+automatizacion-en-marcha = Corriendo «{ $nombre }»…
+automatizacion-no-esta = No hay ninguna automatización «{ $id }».
+automatizacion-rota = No se pudo guardar la automatización: { $motivo }
+ajustes2-g-automatizaciones = Automatizaciones
+ajustes2-automatizaciones-vacio = Ninguna todavía
+ajustes2-ayuda-automatizaciones-vacio = Pídeselas al asistente: «cada vez que capture, ponlo en el chat de la obra», «cada día a las 8, resumen de tareas pendientes».
+ajustes2-automatizacion-correr = Correr ahora
+ajustes2-automatizacion-otro-aparato = corre en { $aparato }
+ajustes2-automatizacion-rota = No se entiende: { $motivo }
+ajustes2-automatizacion-borrar = ¿Borro la automatización «{ $nombre }»? No se puede deshacer.
+ajustes-asistente-pensar = Pensar antes de contestar
+ajustes2-ayuda-asistente-pensar = Antes de actuar, el asistente piensa y escribe lo que entendió; lo que piensa se ve, plegable, encima de su respuesta. Pensar tarda: en automático solo piensa en las tareas complejas, como resolver un problema, planificar o varios pasos seguidos, o si se lo pides («piénsalo», «paso a paso»).
+asistente-pensar-auto = Automático (solo en tareas complejas)
+asistente-pensar-si = Siempre
+asistente-pensar-no = Nunca
+ajustes2-asistente-calidad = Calidad de las respuestas
+ajustes2-ayuda-asistente-calidad = Con Claude, qué modelo contesta. Automática: Sonnet para conversar y Opus, pensando a fondo, para planos, dibujos, documentos, código y cálculos. Máxima: siempre Opus (lo mejor, y lo que más gasta). Ahorro: siempre Sonnet pensando poco (más rápido y barato).
+asistente-calidad-auto = Automática
+asistente-calidad-maxima = Máxima
+asistente-calidad-ahorro = Ahorro
+asistente-pensando = Pensando…
+asistente-penso = Pensó { $s } s
+asistente-penso-poco = Pensó un momento
+asistente-reiniciado = Contexto renovado: sigo con la hoja de trabajo
+
+## Voz del asistente (13-oct-2026): hablarle y que conteste en voz alta
+ajustes2-g-asistente-voz = Voz del asistente
+ajustes2-asistente-revisar-voz = Ver lo dicho antes de enviarlo
+ajustes2-ayuda-asistente-revisar-voz = Con el micrófono del chat «Asistente»: lo que dices queda escrito en la caja para corregirlo y lo envías tú. Apagado, se envía solo.
+ajustes2-g-agente = Agente en todas las pantallas
+# Ajustes › Asistente, ordenado (17-nov-2026, Android 597ac3c5)
+ajustes2-g-quien-contesta = Quién contesta
+ajustes2-g-asistente-herramientas = Herramientas del asistente
+ajustes2-g-asistente-avanzado = Avanzado
+ajustes2-proveedor-claude-desc = De Anthropic. Redacta y razona con mucho cuidado; la calidad, debajo.
+ajustes2-proveedor-deepseek-desc = Rápido y económico, con tu clave de DeepSeek.
+ajustes2-agente-encendido = La barra del agente
+ajustes2-ayuda-agente-encendido = Una barra flotante, con su atajo (Atajos) o desde la bandeja, que maneja PinDesk hablándole o escribiéndole: «abre las tareas», «apunta comprar pan».
+ajustes2-agente-voz = Contestar en voz alta
+ajustes2-ayuda-agente-voz = Con la voz de la llamada con IA; se le puede interrumpir hablándole encima.
+asistente-voz-pasando = Pasando tu voz a texto… { $pct } %
+asistente-voz-bajando = Bajando el reconocedor de voz (una vez, ~160 MB)… { $pct } %
+asistente-voz-nada = No se oyó nada: habla más cerca del micrófono y prueba otra vez.
+asistente-voz-sin-whisper = Este equipo no puede pasar la voz a texto: falta el ONNX Runtime de Windows.
+asistente-voz-fallo = No se pudo pasar tu voz a texto.
+asistente-voz-cancelado = Cancelado: no se envió nada.
+asistente-voz-nada-que-leer = Esta respuesta no tiene texto que leer.
+
+# Los botones de las notificaciones de Windows (15-oct).
+notif-hecha = Hecha
+notif-mas-10 = +10 min
+notif-abrir = Abrir
+notif-conservar = Conservar
+notif-ver-galeria = Ver la galería
+notif-captura-se-va = Esta captura se va { $cuando }
+notif-capturas-se-van = { $n } capturas se van en las próximas 24 h
+notif-capturas-titulo = Capturas que caducan
+
+# Laminas de geometria (arco exacto, marca de angulo, degradado)
+herramientas-angulo = Marca de ángulo
+lienzo-pista-arco = Arco (con la guía: repasa un óvalo de referencia; o por centro y dos puntos, o por tres puntos, en el panel)
+lienzo-pista-angulo = Ángulo (W): clic dentro del ángulo, cerca de donde se juntan dos rectas; pone α, β, θ… sin repetir (↑ ↓ o Alt+rueda cambian la letra; W otra vez: el de 90° con su cuadradito)
+lienzo-panel-modo-angulo = Letra del ángulo
+lienzo-panel-recientes = Recientes
+lienzo-panel-personalizado = Personalizado
+lienzo-angulo-modo-griega = α β θ
+lienzo-angulo-modo-simple = Sin letra
+lienzo-angulo-modo-recto = 90° ∟
+lienzo-panel-degradado = Relleno degradado
+lienzo-panel-cierre-arco = Cierre del arco
+lienzo-panel-modo-arco = Trazar el arco
+lienzo-panel-arcos-angulo = Arquitos
+lienzo-degradado-liso = Liso
+lienzo-degradado-lineal = Lineal
+lienzo-degradado-radial = Radial
+lienzo-cierre-abierto = Abierto
+lienzo-cierre-sector = Sector
+lienzo-cierre-segmento = Segmento
+lienzo-arco-modo-guia = Guía
+lienzo-arco-modo-centro = Centro
+lienzo-arco-modo-tres = 3 puntos
+
+## Tareas: pin de una tarea y horario de clases (17-oct-2026)
+tareas-fijar-pin = 📌 Fijar como pin
+pin-tarea-nota = 💬 ¿Por qué no ahora?
+pin-tarea-pista = Por qué no la haces ahora · Intro guarda
+# Tareas: urgencia y selector de dia y hora (18-oct-2026)
+tareas-urgente = Urgente
+tareas-muy-urgente = Muy urgente
+tareas-selector-pista = Elegir día y hora del recordatorio
+tareas-selector-sin = Sin recordatorio
+tareas-selector-quitar = Quitar
+tareas-selector-hoy = Hoy
+tareas-selector-manana = Mañana
+tareas-dia-0 = lun
+tareas-dia-1 = mar
+tareas-dia-2 = mié
+tareas-dia-3 = jue
+tareas-dia-4 = vie
+tareas-dia-5 = sáb
+tareas-dia-6 = dom
+bandeja-horario = 🎓 Horario de clases…
+bandeja-horario-grabar = 🎙 Nota de voz para la próxima clase
+horario-sin-clases = Aún no hay clases en el horario: ábrelo en «Horario de clases…» y escribe una por línea.
+horario-guardada = Se oirá en la próxima clase de { $clase }
+
+## La ventana del horario semanal y las asignaturas (18-oct-2026)
+horario-subtitulo = { $asignaturas } asignaturas · { $clases } clases
+horario-nueva = Nueva asignatura (@aula opcional)
+horario-domingo = Domingo
+horario-como-texto = Como texto
+horario-vacio = Escribe una asignatura arriba y arrástrala a la semana.
+horario-tareas-de = Tareas de { $asignatura }
+horario-sin-tareas = Sin tareas pendientes. En Tareas, elige la asignatura al apuntar.
+horario-abrir-tareas = Abrir en Tareas
+horario-aula = Aula
+horario-nombre = Nombre
+horario-nota = Nota para la voz (lo que lee la llamada)
+horario-avisar = Avisar (minutos antes)
+horario-avisar-pista = { $min } (el de todo el horario)
+horario-guardar = Guardar
+horario-cancelar = Cancelar
+horario-borrar = Borrar
+horario-deshacer = Deshacer
+horario-borrada = Clase borrada
+horario-asignatura-borrada = «{ $asignatura }» quitada del horario (sus tareas siguen en Tareas)
+horario-repetida = «{ $asignatura }» ya está en la lista
+horario-arrastra = Arrastra «{ $asignatura }» a la semana
+horario-no-guardado = No se pudo guardar el horario
+tareas-destino-pista = Lista o asignatura de la tarea
+tareas-sin-asignatura = Sin asignatura (al Inbox)
+# El chat «Asignaturas» (6-nov-2026): la fila de sus chips y el menu del mensaje.
+asignaturas-todas = Todas
+chat-asignatura-poner = Asignatura…
+chat-asignatura-quitar = Sin asignatura
+chat-enviar-a-asignatura = Enviar a asignatura…
+chat-enviado-a-asignatura = Copiado a «{ $chat }» · { $asignatura }
+tareas-apuntar-en-asignatura = Nueva tarea de { $asignatura }…
+
+# El marco para imprimir de los visores (19-oct-2026)
+marco-imprimir-pista = Arrastra un recuadro sobre lo que quieres imprimir · Enter: todo · Esc: salir
+marcos-imprimir = Imprimir los marcos (Ctrl+P)
+marcos-borrar = Borrar los marcos
+
+# El clic derecho en el boton del marco del riel (27-oct-2026): que imprimir
+marcos-menu-los-marcos = Imprimir los marcos ({ $n })
+marcos-menu-sin-marcos = Imprimir los marcos (aún no hay: pulsa el marco y arrastra)
+marcos-menu-entero-pdf = Imprimir el PDF entero
+marcos-menu-entero-word = Imprimir el Word entero
+marcos-menu-entero-powerpoint = Imprimir el PowerPoint entero
+marcos-menu-entero-hoja = Imprimir la hoja entera
+marcos-menu-entero-pagina = Imprimir la página entera
+marcos-menu-entero-documento = Imprimir el documento entero
+marcos-menu-entero-plano = Imprimir el plano entero
+marcos-menu-entero-modelo = Imprimir la vista del modelo
+marcos-menu-no-imprime = No se pudo imprimir el documento entero
+
+riel-marcador = Marcador (Ctrl+M)
+riel-anotar = Anotar (A)
+riel-dejar-de-anotar = Dejar de anotar (A o Esc)
+riel-marcos = Marcos para imprimir (I)
+riel-tomar = Tomar · clic derecho: elegir el dibujo
+riel-marcador-fila = Marcador { $n }
+riel-marcador-quitar = Quitar marcador
+marcos-lista-fila = Marco { $n }
+marcos-lista-quitar = Quitar marco
+marcos-lista-quitado = Marco quitado
+marcos-lista-deshacer = Deshacer
+lista-mostrar-marcos = Mostrar la lista de marcos
+lista-ocultar-marcos = Ocultar la lista de marcos
+lista-mostrar-marcadores = Mostrar la lista de marcadores
+lista-ocultar-marcadores = Ocultar la lista de marcadores
+marcos-pista-primero = Arrastra para poner un marco · la rueda o dos dedos mueven y amplían
+barra-mover = Mover (arrastrar)
+barra-oscuro = Modo noche
+barra-pantalla = Pantalla completa (F11)
+barra-fijar = Siempre encima
+barra-cerrar = Cerrar (Esc)
+visor-letra = Letra y espaciado (T / B)
+lector-mas = Más opciones (G)
+visor-indice-pista = Índice (C)
+riel-editar = Editar (Alt+R)
+riel-mirar = Volver a mirar (Alt+R o Esc)
+
+# Riel del pin: el marco de un pin que no es una foto (19-oct-2026).
+riel-imprimir-zona = Imprimir una zona (Ctrl+P)
+
+# La barra del visor de hojas de calculo: nombre y tecla de cada boton (19-oct-2026).
+hoja-pista-editar = Editar celdas (F2)
+hoja-pista-ver = Volver a ver (Esc)
+hoja-pista-negrita = Negrita (Ctrl+N)
+hoja-pista-cursiva = Cursiva (Ctrl+K)
+hoja-pista-subrayado = Subrayado (Ctrl+S)
+hoja-pista-tachado = Tachado (Ctrl+5)
+hoja-pista-resaltar = Color de relleno
+hoja-pista-letra = Color de letra
+hoja-pista-alinear = Alinear (Ctrl+Mayús+L / E / R)
+hoja-pista-numero = Formato de número
+hoja-pista-ajustar = Ajustar texto
+hoja-pista-borrar-formato = Borrar formato
+## Globos de las barras de los visores web y del pin de Office (19-oct)
+web-recargar = Recargar (F5)
+web-exportar = Exportar (Ctrl+E)
+web-navegador = Abrir en el navegador
+nota-pista-ver = Ver como lectura
+nota-pista-editar = Editar
+nota-pista-buscar = Buscar (Ctrl+F)
+nota-pista-comentarios = Comentarios
+nota-pista-compartir = Compartir
+office-pista-abrir-con = Abrir con…
+office-pista-presentar = Presentar
+
+## Las carpetas de páginas del chat (26-oct-2026): un cuaderno con nombre
+carpeta-nueva = Carpeta de páginas
+carpeta-nombre-de-serie = Cuaderno
+carpeta-pagina = Página
+carpeta-paginas = { $n ->
+    [one] 1 página
+   *[other] { $n } páginas
+}
+carpeta-vacia-detalle = Vacía
+carpeta-anadir-a = Añadir a cuaderno…
+carpeta-nueva-con = Nueva carpeta con esta página
+carpeta-anadida = Añadida a «{ $carpeta }» como «{ $titulo }»
+carpeta-ya-estaba = Ya está en «{ $carpeta }»
+carpeta-abrir = Abrir la carpeta
+carpeta-nueva-pagina = Nueva página
+carpeta-compartir = Compartir
+carpeta-exportar-pdf = Exportar PDF
+carpeta-exportando = Exportando el PDF…
+carpeta-exportado = PDF guardado: { $nombre }
+carpeta-no-se-exporto = No se pudo exportar: no hay ninguna página con algo dentro
+carpeta-vacia = Añade documentos, archivos, lienzos, notas u otros cuadernos con «Añadir», o arrastra aquí archivos desde el Explorador. Luego, arrastra cada pieza para ordenarla.
+carpeta-no-esta = Esa carpeta ya no está en el chat
+carpeta-escribe-titulo = Escribe el título y pulsa Intro
+carpeta-escribe-nombre = Escribe el nombre y pulsa Intro (Esc cancela)
+carpeta-grabacion = Grabación
+carpeta-grabacion-detalle = { $duracion } · { $capturas ->
+    [one] 1 captura
+   *[other] { $capturas } capturas
+}
+carpeta-estudiar = Estudiar
+carpeta-adjunto-insignia = Adjunto · no es de la grabación
+carpeta-adjuntar = Adjuntar a la clase
+carpeta-adjuntado = Adjuntado a la clase: { $nombre }
+carpeta-elementos = { $n ->
+    [one] { $n } elemento
+   *[other] { $n } elementos
+}
+carpeta-anadir = Añadir
+carpeta-vacia-titulo = Este cuaderno está vacío
+carpeta-anadir-crear = Crear
+carpeta-anadir-traer = Traer
+carpeta-archivo-detalle = PDF, planos, Office, fotos, audio… de este equipo
+carpeta-del-chat = Algo de este chat…
+carpeta-del-chat-detalle = Lo que ya está en el chat y aún no en este cuaderno
+carpeta-cuaderno-existente = Un cuaderno que ya existe…
+carpeta-cuaderno-existente-detalle = Lo mete dentro de este, con todo lo que lleva
+carpeta-aun-no-llego = Este archivo aún no ha llegado a este equipo: sincroniza con el otro aparato
+carpeta-lienzo-nuevo = Lienzo nuevo
+carpeta-nota-nueva = Nota nueva
+carpeta-archivo = Documento o archivo…
+carpeta-dentro = Cuaderno dentro de este
+carpeta-tipo-todo = Todo
+carpeta-tipo-lienzos = Lienzos
+carpeta-tipo-documentos = Documentos
+carpeta-tipo-fotos = Fotos
+carpeta-tipo-videos = Vídeos
+carpeta-tipo-audio = Audio
+carpeta-tipo-notas = Notas
+carpeta-tipo-cuadernos = Cuadernos
+carpeta-tipo-otros = Otros
+carpeta-sin-resultados = Nada coincide
+carpeta-escribe-nota = Escribe la nota y pulsa Intro (Mayús+Intro, otra línea)
+carpeta-no-entro = No se pudo añadir
+carpeta-abrir-pieza = Abrir
+carpeta-cambiar-nombre = Cambiar nombre
+carpeta-subir = Subir
+carpeta-bajar = Bajar
+carpeta-mover-a = Mover a…
+carpeta-mover-titulo = Mover a otro cuaderno
+carpeta-nuevo-con-esto = ＋ Cuaderno nuevo
+carpeta-metido = Guardado en «{ $carpeta }»
+carpeta-metidos = { $n } elementos guardados en «{ $carpeta }»
+carpeta-sacar = Sacar del cuaderno
+carpeta-comentar = Comentar en el chat
+chat-referencia-ya-no-esta = Esto ya no está
+carpeta-sacado = Vuelve a verse en el chat
+carpeta-no-puede = No puede ir ahí: un cuaderno no entra en sí mismo ni en uno de los suyos
+carpeta-soltar-aqui = Suelta para guardarlo en «{ $carpeta }»
+carpeta-arrastra-pista = Suelta entre dos para ordenarlo, sobre un cuaderno para meterlo o en el camino de arriba para sacarlo · Esc cancela
+soltar-barra-cuadernos = Cuadernos
+soltar-barra-clases = Clases grabadas
+soltar-barra-reuniones = Reuniones
+## El panel lateral del chat (25-nov-2026, Android 0.256)
+panel-lateral-titulo = Panel lateral
+# Las acciones del chat dentro del panel lateral (lo que era el menu de los tres puntos).
+panel-lateral-acciones = Este chat
+panel-lateral-buscar = Buscar en el panel…
+panel-lateral-sin-cuadernos = Aún no hay cuadernos
+panel-lateral-sin-clases = Aún no hay clases grabadas
+panel-lateral-sin-reuniones = Aún no hay reuniones
+panel-lateral-nada-que-ver = Nada que enseñar aquí
+panel-lateral-chat-vacio = Este chat aún no tiene cuadernos, clases ni reuniones
+panel-lateral-cerrar = Cerrar el panel lateral
+panel-lateral-fijar = Fijar el panel: se queda abierto
+panel-lateral-desfijar = Dejar de fijar el panel
+panel-lateral-reunion-prefijo = Reunión
+
+## El asistente lee la web (28-oct)
+asistente-web-buscando = 🌐 buscando en la web…
+asistente-web-leyendo = 🌐 leyendo { $dominio }…
+asistente-web-leyendo-pagina = 🌐 leyendo la página…
+asistente-creando-archivo = 🛠️ creando el archivo…
+asistente-corrigiendo-archivo = 🛠️ corrigiendo el archivo…
+asistente-revisando-archivo = 🔍 revisando el archivo…
+asistente-haciendo-pdf = 📄 haciendo el PDF…
+asistente-dibujando-plano = 📐 dibujando el plano…
+## Python, fotos en un PDF y «Probar el agente» (Android v0.180.0)
+asistente-ejecutando-python = 🐍 ejecutando Python… (la primera vez baja Python, ~20 MB)
+asistente-juntando-fotos = 🖼️ juntando las fotos en un PDF…
+asistente-haciendo-documento = 📊 haciendo el documento en la nube… (1-3 min)
+asistente-preguntando-a-la-clase = 🎓 preguntando a la clase grabada…
+asistente-preguntando-al-plano = 📐 leyendo los datos del plano…
+asistente-mirando-zona = 🔍 mirando la zona…
+ajustes2-asistente-probar-agente = Probar el agente
+ajustes2-ayuda-asistente-probar-agente = Le pide de verdad al asistente una miniapp y un cálculo con Python, los abre y comprueba que salieron bien. Tarda uno o dos minutos y gasta un poco de tu clave o de tu cupo.
+ajustes2-asistente-probar-agente-boton = Probar
+asistente-probar-agente-probando = ⏳ Probando… (uno o dos minutos)
+asistente-probar-agente-paso = ✓ Pasó: { $bien } de { $total } comprobaciones en { $segundos } s.
+asistente-probar-agente-fallo = ⚠️ Falló ({ $bien } de { $total }): { $que }.
+asistente-probar-agente-error = ⚠️ No se pudo probar: { $motivo }
+asistente-probar-agente-c-termina = no acabó con una respuesta
+asistente-probar-agente-c-herramienta = no usó { $dato }
+asistente-probar-agente-c-archivo = no dejó un .{ $dato } en el chat
+asistente-probar-agente-c-sin-errores-js = la miniapp dio errores de JavaScript
+asistente-probar-agente-c-captura = no le llegó la captura de lo que hizo
+asistente-probar-agente-c-dice = el resultado no dice «{ $dato }»
+## Jev de TypeSafe (28-oct-2026, docs/jev.md)
+ajustes2-g-jev = TypeSafe (Jev)
+ajustes2-jev-proveedor = TypeSafe (Jev)
+ajustes2-jev-probada = funciona ({ $modelo })
+ajustes2-jev-reunion = Lo importante de clases y reuniones
+ajustes2-ayuda-jev-reunion = Al pasar una grabación a texto marca tareas, decisiones, preguntas y lo que entra en el examen. Se ven en «Estudiar la clase» y en la página compartida. Se manda cada renglón con sus vecinos y el título.
+ajustes2-jev-anki = Solo las tarjetas de Anki que valen la pena
+ajustes2-ayuda-jev-anki = Al enviar una clase a Anki deja las capturas cuyo tramo explica algo que estudiar y quita la charla. Se manda lo dicho en cada tramo.
+ajustes2-jev-urgencia = Prioridad de las tareas según el contexto
+ajustes2-ayuda-jev-urgencia = Urgente, alta, normal o baja según lo que pasa si se hace tarde, quién la espera, su hora y lo último del chat. Lo que marques tú (⏫, 🔼) manda. Se manda el texto de la tarea, su lista y los últimos mensajes de su chat.
+ajustes2-jev-modelo = Elegir el modelo según el pedido
+ajustes2-ayuda-jev-modelo = Lo fácil va al modelo rápido (Haiku, DeepSeek Flash) y lo que pide razonar, al fuerte (Sonnet, DeepSeek V4 Pro). Se manda el pedido y los tres últimos mensajes.
+clase-importante-todo = Todo
+clase-importante-tarea = Tarea
+clase-importante-decision = Decisión
+clase-importante-pregunta = Pregunta
+clase-importante-examen = Examen
+clase-importante-buscando = Buscando lo importante…
+clase-importante-tareas = + { $n } tareas a Tareas
+clase-importante-anadidas = { $n } tareas apuntadas en el Inbox de Tareas
+tareas-prioridad-urgente = Urgente
+tareas-prioridad-alta = Alta
+tareas-prioridad-baja = Baja
+tareas-prioridad-normal = Normal
+tareas-jev-consecuencia-nada = sin consecuencias
+tareas-jev-consecuencia-leve = consecuencia leve
+tareas-jev-consecuencia-media = consecuencia media
+tareas-jev-consecuencia-grave = consecuencia grave
+tareas-jev-la-esperan = alguien la espera
+tareas-jev-nadie-espera = nadie la espera
+tareas-jev-plazo-ajeno = plazo de otro
+tareas-jev-la-piden = la piden en el chat
+tareas-jev-sin-fecha = sin fecha
+tareas-jev-ya-paso = ya pasó
+tareas-jev-hoy = hoy
+tareas-jev-manana = mañana
+tareas-jev-en-dias = en { $n } días
+tareas-jev-por-la-lista = { $cuando } (por el título de la lista)
+anki-jev-quitadas = Jev dejó fuera { $n } capturas sin nada que estudiar
+## Temas de la reunión (28-oct-2026, docs/jev.md)
+ajustes2-jev-temas = Temas de la reunión tratados
+ajustes2-ayuda-jev-temas = Mientras grabas una reunión con temas, lo que se oye se pasa a texto en este equipo cada 15 s y Jev marca los temas que ya se trataron. Lo que marques tú manda. Se manda el texto de cada tramo, el anterior, los temas y el título.
+ajustes2-jev-dictado = Dictar al chat
+ajustes2-ayuda-jev-dictado = Al dictar en la caja del chat (clic derecho en el micrófono), «anota en el chat de la obra que faltan tornillos» propone anotarlo en ese chat: Intro lo anota, Escape lo quita. Se manda cada frase dictada, la anterior y los nombres de tus chats recientes.
+ajustes2-jev-repaso = Repasar en voz alta
+ajustes2-ayuda-jev-repaso = En «Estudiar la clase», explica la clase de viva voz y Jev marca qué puntos clave cubres, cuáles dices mal y cuáles faltan. Se manda lo que explicas, el título y los puntos clave.
+clase-temas-ninguno = Temas de la reunión (opcional)
+clase-temas-n = Temas de la reunión · { $n }
+clase-temas-titulo = Temas de la reunión
+clase-temas-sub = Uno por línea. Mientras grabas, Jev marca los que se traten.
+clase-temas-escribe = Escribe un tema y pulsa Intro…
+clase-temas-pegar = Pegar
+clase-temas-de-lista = De una lista
+clase-temas-lista = Lista «{ $lista }»: { $n } temas
+clase-temas-sin-listas = No hay listas de tareas con algo pendiente
+clase-temas-pegados = { $n } temas añadidos
+clase-temas-nada-que-pegar = No hay texto en el portapapeles
+clase-temas-vaciar = Vaciar
+clase-temas-listo = Listo
+clase-temas-anteriores = { $n } temas pendientes de la reunión anterior
+clase-temas-tratado = ✓ Tema { $n } tratado · { $minuto }
+clase-temas-escuchando = Escuchando: Jev marca los temas que se traten
+clase-temas-sin-jev = Sin Jev (falta la clave de TypeSafe): marca los temas a mano
+clase-temas-apagado = Los temas con Jev están apagados en Ajustes: márcalos a mano
+clase-temas-sin-modelo = Sin el modelo de voz no se escucha en vivo: marca los temas a mano
+clase-temas-jev-fallo = Jev no contesta: marca los temas a mano
+clase-temas-cargado = Equipo ocupado: se escucha menos para no frenar la grabación
+clase-temas-sin-tratar = Sin tratar
+clase-temas-proxima = Pasar a la próxima reunión
+clase-temas-a-tareas = Añadir a Tareas
+clase-temas-pasados = { $n } temas esperan a la próxima reunión
+clase-temas-anadidos = { $n } temas apuntados en el Inbox de Tareas
+clase-temas-lista-de = Temas · { $nombre }
+## Lo que se oye en la reunión (29-oct-2026, docs/jev.md, «En la reunión»)
+ajustes2-jev-tareas-dichas = Tareas dichas en la reunión
+ajustes2-ayuda-jev-tareas-dichas = Mientras grabas una reunión, «yo me encargo de mandar la cotización el viernes» sale en la barra como tarea propuesta, con su fecha y su urgencia. Solo se apunta en Tareas si la aceptas. Se manda cada frase con las dos de antes y el título.
+ajustes2-jev-urgencia-en-vivo = Urgencia de las tareas dicha en la reunión
+ajustes2-ayuda-jev-urgencia-en-vivo = «Esto es para hoy» sube la prioridad o cambia la fecha de una tarea pendiente de este chat o del Inbox. Se aplica sola y se puede deshacer en la barra. Se manda cada frase y el texto de hasta 8 tareas.
+ajustes2-jev-tema-olvidado = Avisar del tema olvidado
+ajustes2-ayuda-jev-tema-olvidado = Con «Duración prevista» en Preparar, avisa cerca del final (o si se están despidiendo) de los temas de la agenda que aún no se trataron. Se manda cada frase y los temas.
+ajustes2-jev-tiempo-por-tema = Minutos de cada tema
+ajustes2-ayuda-jev-tiempo-por-tema = Cuánto se habló de cada tema de la agenda, en «Estudiar la clase» y en la página compartida. Se manda cada frase y los temas.
+ajustes2-jev-decisiones = Decisiones de la reunión
+ajustes2-ayuda-jev-decisiones = «Queda decidido: adelantamos el pedido» se apunta con su minuto (no «podríamos…»). Se ve en «Estudiar la clase» y en la página compartida. Se manda cada frase.
+ajustes2-jev-preguntas-pendientes = Preguntas sin respuesta
+ajustes2-ayuda-jev-preguntas-pendientes = Las preguntas que nadie contestó en la reunión, al final en «Estudiar la clase», para pasarlas a Tareas. Se manda cada frase y las preguntas aún abiertas.
+ajustes2-jev-fechas-al-horario = Fechas dichas, al horario
+ajustes2-ayuda-jev-fechas-al-horario = «Nos vemos el martes a las 3» sale en la barra como evento propuesto; si lo aceptas, va a Tareas con su hora y se ve en el Horario. Se manda cada frase.
+clase-vivo-tarea = Tarea
+clase-vivo-evento = Evento
+clase-vivo-deshacer = Deshacer
+clase-vivo-decision = Decisión apuntada · { $minuto }
+clase-vivo-tarea-apuntada = Tarea apuntada en el Inbox de Tareas
+clase-vivo-evento-apuntado = Evento apuntado en Tareas (se ve en el Horario)
+clase-vivo-deshecho = Deshecho: la tarea vuelve a como estaba
+clase-vivo-no-se-apunto = No se pudo apuntar: mira Tareas
+clase-vivo-falla = Jev no contesta: por ahora no se propone nada
+clase-vivo-queda-poco = Quedan { $minutos } min y falta: { $temas }
+clase-vivo-cumplido = Se pasó la hora y falta: { $temas }
+clase-vivo-cierran = Se están despidiendo y falta: { $temas }
+clase-vivo-fecha-nueva = ahora para el { $fecha }
+clase-vivo-prioridad-normal = Normal
+clase-vivo-duracion = Duración prevista
+clase-vivo-duracion-n = ⏱ { $minutos } min
+clase-acta-decisiones = Decisiones
+clase-acta-preguntas = Preguntas sin respuesta
+clase-acta-propuestas = Propuestas sin aceptar
+clase-acta-aceptar = Aceptar
+clase-acta-aceptada = Apuntada en Tareas
+clase-acta-anadidas = { $n } preguntas apuntadas en el Inbox de Tareas
+
+# --- Textos que estaban escritos en el codigo -------------------------------
+# El aviso flotante del asistente (ventana_chat/aviso_asistente.rs)
+aviso-ia-abrir = Abrir
+aviso-ia-si = Sí
+aviso-ia-no = No
+aviso-ia-permiso = 🔐 Necesito tu permiso: { $pregunta }
+    
+    Si no contestas, no lo hago.
+# Los turnos del asistente que siguen con el chat cerrado (asistente/de_fondo.rs)
+ia-fondo-titulo = 🤖 Asistente
+ia-fondo-sigue = «continúa»
+ia-fondo-sigue-fuera = «@asistente continúa»
+ia-fondo-otra-vez = ↻ PinDesk se cerró antes de que acabara. Lo retomo desde el principio en la respuesta de abajo.
+ia-fondo-ya-actuo = Algunos pasos ya estaban hechos, así que no lo repito solo (se harían dos veces). Escribe { $sigue } y sigo desde aquí.
+ia-fondo-ya-se-retomo = Ya lo había retomado una vez y volvió a cortarse, así que no insisto. Escribe { $sigue } si quieres que lo intente otra vez.
+ia-fondo-viejo = Ha pasado demasiado para retomarlo solo. Escribe { $sigue } si aún lo quieres.
+ia-fondo-sin-pregunta = No encuentro tu pedido (¿se borró?), así que no puedo retomarlo.
+ia-fondo-no-se-pudo = No he podido retomarlo: { $aviso }
+ia-fondo-no-empezo = no pude empezar a contestar.
+ia-fondo-cortado = ⚠️ PinDesk se cerró antes de que acabara esto. { $porque }
+ia-fondo-sigo-en-el-chat = 💬 Lo sigo en el chat.
+ia-fondo-sigo-de-fondo = ⏳ Sigo con tu pedido aunque se cerró el chat. Te aviso al acabar.
+ia-fondo-pregunta = ❓ Necesito que me contestes en el chat: { $pregunta }
+    
+    Pulsa «Abrir». Si no contestas, sigo con lo más seguro.
+# La ficha de una leccion (lecciones/ficha.rs, dictar.rs, adjuntos.rs)
+leccion-ventana = Lección
+leccion-ventana-nueva = Nueva lección
+leccion-titulo = 💡 Lección
+leccion-titulo-nueva = 💡 Nueva lección
+leccion-tipo-leccion = 💡 Lección
+leccion-tipo-error = ⚠️ Error
+leccion-tipo-acierto = ✅ Acierto
+leccion-gravedad-leve = Leve
+leccion-gravedad-importante = Importante
+leccion-gravedad-grave = Grave
+leccion-sin-proyecto = Sin proyecto (chat general)
+leccion-foto-ilegible = No se pudo leer esa foto
+leccion-adjunto-no-esta = Ese archivo aún no está en este equipo
+leccion-galeria = 🖼 Galería
+leccion-guardar = Guardar
+leccion-pista-titulo = ¿Qué aprendiste? Escríbelo o díctalo de corrido
+leccion-se-parece = Se parece a una que ya tienes
+leccion-paso-otra-vez = 🔁 Pasó otra vez
+leccion-area = Área
+leccion-etiquetas = Etiquetas
+leccion-anadir-etiqueta = + etiqueta
+leccion-menos-detalle = ▴  Menos detalle
+leccion-mas-detalle = ▾  Qué pasó, por qué y qué haré distinto
+leccion-que-paso = Qué pasó
+leccion-por-que = Por qué pasó
+leccion-causas = Causas (un toque)
+leccion-proxima = La próxima vez… (si pasa X, haré Y)
+leccion-referencias = Palabras para encontrarla (separadas por comas)
+leccion-relacionadas = Relacionadas
+leccion-volvio-a-pasar = 🔁 Me volvió a pasar
+leccion-volvio-a-pasar-n = 🔁 Me volvió a pasar (van { $veces })
+leccion-mic-escuchando = 🎙️ Te escucho… pulsa el micrófono para terminar
+leccion-mic-sin-dictado = No hay dictado en este equipo: escribe la lección
+leccion-mic-sin-texto = No se entendió nada
+leccion-mic-no-pasa = No se pudo pasar a texto
+leccion-mic-corto = Demasiado corto: mantén el micrófono un poco más
+leccion-audio = 🎙 Audio
+leccion-audio-abriendo = 🎙 Abriendo…
+leccion-audio-guardando = 🎙 Guardando…
+leccion-audio-parar = ⏹ Parar { $duracion }
+leccion-audio-sin-microfono = No se pudo usar el micrófono
+leccion-audio-corto = Muy corto: no se guardó
+leccion-audio-no-guarda = No se pudo guardar el audio
+# El horario: la llamada de una evaluacion y la rejilla (horario.rs, horario/panel.rs)
+horario-evaluacion-en = { $dias ->
+        [1] mañana
+       *[other] en { $dias } días
+    }
+horario-evaluacion-recuerda = Recuerda: { $que }, { $en }, { $cuando }
+horario-evento-en = { $evento } en { $lugar }
+horario-dia-0 = Lun
+horario-dia-1 = Mar
+horario-dia-2 = Mié
+horario-dia-3 = Jue
+horario-dia-4 = Vie
+horario-dia-5 = Sáb
+horario-dia-6 = Dom
+# La Jump List del icono de la barra de tareas (lista_del_icono.rs)
+lista-icono-capturar = Capturar
+lista-icono-capturar-largo = Capturar una zona de la pantalla
+lista-icono-mensajes = Mensajes guardados
+lista-icono-mensajes-largo = Abrir Mensajes guardados
+lista-icono-proyectos = Proyectos
+lista-icono-proyectos-largo = Ver tus proyectos
+lista-icono-sincronizar = Sincronizar
+lista-icono-sincronizar-largo = Sincronizar con tus aparatos
+lista-icono-recientes = Proyectos recientes
+lista-icono-proyecto-largo = Abrir el proyecto { $nombre }
+# Los visores de planos, modelos y croquis 3D (plano_cad.rs, modelo_bim.rs, croquis3d.rs).
+# La tecla de cada menu la pone el codigo detras de un tabulador.
+cad-plano-abriendo = Abriendo el plano…
+cad-plano-vacio = El plano no tiene nada que dibujar
+cad-plano-error = No se pudo abrir el plano
+cad-plano-pista-acotar = Clic en los puntos para medir · Doble clic o Intro: terminar · Esc: salir
+cad-plano-todo = Ver todo el plano
+cad-plano-preguntar-asistente = Preguntar al asistente sobre esta zona
+cad-presentaciones = Presentaciones del plano
+cad-presentacion-modelo = Modelo
+cad-presentacion-no-esta = Esa presentación ya no está en el plano
+cad-plano-preguntar-borrador = Sobre la zona que elegí en «{ $archivo }» ({ $zona }): 
+cad-tema = Fondo claro u oscuro
+cad-acotar = Acotar plano
+cad-borrar-cotas = Borrar las cotas
+cad-encima = Siempre encima
+cad-cerrar = Cerrar
+cad-tres = Ver en 3D
+cad-marcos = Marcos para imprimir
+cad-imprimir = Imprimir…
+cad-exportar = Exportar (HTML, PDF, PNG, DXF…)…
+cad-borrar-marcos = Borrar los marcos
+cad-plano-pista-marcos = Arrastra para marcar lo que se imprime · Ctrl+P: imprimir · Supr: quitar el último · Esc: salir
+cad-plano-marcador = Marcador aquí
+cad-anotar = Anotar
+cad-sin-dibujo-civil = { $n } objetos de Civil 3D se guardaron sin su dibujo: guárdalo con PROXYGRAPHICS = 1 o exporta a LandXML
+cad-letras = Letras del plano…
+cad-letras-faltan = Este plano pide letras que no están; sus textos salen con otras parecidas y pueden no caber en sus recuadros:
+cad-letras-no-falta = No falta ninguna letra que el plano diga por su nombre.
+cad-letras-donde = Las SHX suelen estar en C:\Program Files\Autodesk\AutoCAD 20xx\Fonts o junto al plano que te pasaron;
+    las TrueType, en C:\Windows\Fonts. Las que añadas aquí mandan sobre las de AutoCAD, Windows y PinDesk.
+cad-letras-anadir = Añadir letras (SHX, TTF, OTF, TTC)…
+cad-letras-quitar = Quitar las mías ({ $n })
+cad-faltan-letras = Faltan { $n } letras del plano: pulsa Aa arriba para añadirlas
+cad-releyendo = Leyendo el plano con tus letras…
+cad-plano-tiene-3d = Este plano tiene sólidos, superficies o mallas en 3D: pulsa 3 para verlos
+cad-plano-solo-3d = Este plano solo tiene objetos en 3D: se abre en el visor 3D
+cad-plano-hay-algo-lejos = Hay objetos sueltos lejos del dibujo. Doble clic para verlo todo.
+cad-plano-viendo-lo-lejano = Todo el plano, también lo que queda lejos. Doble clic para volver al dibujo.
+
+## Civil 3D en el visor de planos y un ZIP del chat como mini carpeta (Android 0.236)
+civil-coordenadas = Coordenadas
+civil-sistema = Sistema de coordenadas
+civil-sin-sistema = Sin sistema (solo las del dibujo)
+civil-del-dibujo = Del dibujo: { $s }
+civil-zona = zona
+civil-sur = Sur
+civil-norte = Norte
+civil-copiar = Copiar coordenadas
+civil-abrir-mapa = Abrir en el mapa
+civil-punto = Punto { $n }
+civil-puntos = { $n } puntos COGO
+civil-copiar-puntos = Copiar los puntos COGO (CSV)
+civil-ortofoto = Ortofoto
+civil-opacidad = Opacidad de la ortofoto
+civil-ortofoto-leyendo = Leyendo la ortofoto…
+civil-ortofoto-ecw-v3 = La ortofoto «{ $nombre }» es un ECW versión 3, que PinDesk aún no lee (sí lee las versiones 1 y 2). Expórtala como ECW versión 2 o como GeoTIFF, con el mismo nombre, y ponla junto al plano o en el mismo ZIP: se usará sola.
+civil-ortofoto-fondo = Fondo transparente
+civil-ortofoto-jp2 = La ortofoto «{ $nombre }» está en JPEG 2000 o MrSID, que PinDesk no puede leer. Expórtala como GeoTIFF o como JPG con su .jgw, con el mismo nombre, y ponla junto al plano: se usará sola.
+civil-ortofoto-no-esta = No está la ortofoto «{ $nombre }». Ponla junto al plano o en el mismo ZIP (o una GeoTIFF o JPG con el mismo nombre).
+civil-ortofoto-rota = No se pudo leer la ortofoto: { $motivo }
+civil-pista = Clic: fijar el punto · Ctrl+C: copiar · Esc: salir
+civil-separador-decimal = ,
+zip-carpeta = ZIP · { $n } archivos
+zip-no-se-lee = No se puede abrir el ZIP: { $motivo }
+zip-abriendo = Sacando del ZIP…
+zip-plano-principal = Plano principal
+zip-omitidas = { $n } archivos con rutas peligrosas no se muestran
+zip-vacia = Esta carpeta está vacía
+zip-con-contrasena = con contraseña
+zip-sacar-todo = Sacar todo…
+zip-sacado = Guardado en { $ruta }
+zip-motivo-roto = está roto o no es un ZIP
+zip-motivo-contrasena = «{ $nombre }» va con contraseña
+zip-motivo-compresion = «{ $nombre }» usa una compresión que PinDesk no lee
+zip-motivo-grande = es demasiado grande para sacarlo
+zip-motivo-disco = no se pudo escribir en el disco
+
+cad-boton-mover = Mover (arrastrar)
+cad-boton-marcador = Marcador
+cad-boton-anotar = Anotar
+cad-boton-letras = Letras del plano
+cad-corte = Caja de sección
+cad-capas = Niveles y categorías
+cad-boton-pantalla = Pantalla completa
+cad-boton-guardar = Guardar en un chat
+cad-boton-mas = Más opciones
+cad-boton-exportar = Exportar
+cad-modelo-abriendo = Abriendo el modelo…
+cad-modelo-vacio = El modelo no tiene nada que dibujar
+cad-modelo-error = No se pudo abrir el modelo
+# La ficha de un Revit (.rvt, .rfa): en el chat, en la vista rápida y al abrirlo en 3D.
+revit-version = Revit { $version }
+revit-familia = Familia de Revit { $version }
+revit-sin-version = Revit
+revit-familia-sin-version = Familia de Revit
+revit-no-soportada = { $version }: esta versión no se lee del todo (se leen de { $desde } a { $hasta }); se intenta abrir igual
+cad-modelo-todo = Ver todo el modelo
+cad-aislar = Aislar lo elegido
+cad-niveles = NIVELES
+cad-categorias = CATEGORÍAS
+cad-sin-nivel = Sin nivel
+cad-modelo-capas = CAPAS
+cad-modelo-sin-capa = Sin capa
+cad-modelo-panel-capas = Capas y categorías
+cad-mostrar-todo = Mostrar todo
+cad-aristas = Aristas
+cad-planta = Vista en planta
+cad-altura-corte = Corte
+cad-esconder-caja = Esconder la caja (el corte se queda)
+cad-quitar-corte = Quitar corte
+cad-tecla-mayus = Mayús
+cad-paseo = Modo paseo
+cad-paseo-preparando = Preparando el paseo…
+cad-paseo-sin-choques = No se pudo preparar el suelo: paseo sin choques
+cad-paseo-fantasma = Fantasma: atraviesas todo · Ojos a { $ojos } cm
+cad-paseo-creativo = Creativo: no atraviesas nada · Ojos a { $ojos } cm
+cad-paseo-teclas-fantasma = WASD o flechas: moverte · Arrastrar: mirar · Clic: lo de la mira · Espacio/Mayús, C: subir/bajar · Ctrl o W dos veces: correr · Tab: creativo · +/−: ojos · O: Ojo de pez · F1: esconder · Esc: salir
+cad-paseo-teclas-creativo = WASD o flechas: andar · Arrastrar: mirar · Clic: lo de la mira · Espacio: saltar (dos veces: volar) · Mayús, C: agacharse · Ctrl o W dos veces: correr · Tab: fantasma · +/−: ojos · O: Ojo de pez · F1: esconder · Esc: salir
+cad-paseo-rumbos = N,NE,E,SE,S,SO,O,NO
+cad-paseo-brujula = Mirando al { $rumbo }
+cad-paseo-corriendo = Corriendo
+cad-paseo-agachado = Agachado
+cad-paseo-ajustes = Ajustes del paseo
+cad-paseo-sensibilidad = Sensibilidad al mirar
+cad-paseo-campo = Campo de visión
+cad-paseo-balanceo = Balanceo al andar
+cad-paseo-curvo = Ojo de pez real (curvo)
+# Los botones de mas del riel del modelo 3D (21-nov-2026): el paseo, medir y los datos.
+cad-modelo-paseo-boton = Paseo en primera persona
+cad-modelo-paseo-creativo = Andar: creativo, como en Minecraft (no atraviesas nada)
+cad-modelo-paseo-fantasma = Volar: fantasma (atraviesas todo)
+cad-modelo-paseo-salir = Salir del paseo
+cad-modelo-medir = Medir
+cad-modelo-medir-pista = Haz clic en dos puntos del modelo · Esc: dejar de medir
+cad-modelo-medida = { $distancia } · en altura { $altura }
+cad-modelo-datos-y-planos = Datos y planos
+revit-datos = Datos del proyecto
+revit-plantas-por-nivel = Por nivel, sacadas del modelo
+revit-clase-plantas = Plantas
+revit-clase-techos = Plantas de techo
+revit-clase-secciones = Secciones
+revit-clase-alzados = Alzados
+revit-clase-dibujos = Vistas de diseño
+revit-clase-leyendas = Leyendas
+revit-clase-laminas = Láminas
+revit-clase-otras = Otras
+revit-laminas-pdf = Todas las láminas en un PDF
+revit-laminas-pdf-fallo = No se pudo hacer el PDF de las láminas
+revit-tablas = Tablas de planificación
+revit-releer = Volver a leer el modelo
+revit-releyendo = Leyendo el modelo de nuevo…
+revit-releer-fallo = No se pudo leer de nuevo: { $motivo }
+revit-planta-sin-corte = El plano de corte de ese nivel no toca nada del modelo
+revit-vista-sin-dibujo = Esa vista no tiene nada que se pueda dibujar
+revit-otras-vistas = Vistas del modelo
+revit-dibujando = Dibujando «{ $vista }»…
+revit-sin-proyecto = El archivo no trae datos de proyecto.
+revit-archivo = Archivo
+revit-revisiones = Revisiones del proyecto
+revit-campo-proyecto = Proyecto
+revit-campo-vistas = Vistas
+revit-campo-numero = Número
+revit-campo-edificio = Edificio
+revit-campo-cliente = Cliente
+revit-campo-direccion = Dirección
+revit-campo-estado = Estado
+revit-campo-fecha-emision = Fecha de emisión
+revit-campo-autor = Autor
+revit-campo-organizacion = Organización
+revit-campo-guardado-con = Guardado con
+revit-campo-guardado-en = Guardado en
+revit-campo-veces-guardado = Veces guardado
+revit-campo-trabajo-compartido = Trabajo compartido
+revit-campo-modelo-central = Modelo central
+revit-campo-usuario = Usuario
+revit-campo-idioma = Idioma
+revit-campo-fecha = Fecha
+revit-campo-dibujo = Dibujó
+revit-campo-comprobo = Comprobó
+revit-campo-diseno = Diseñó
+revit-campo-aprobo = Aprobó
+revit-campo-revision = Revisión
+revit-campo-categoria = Categoría
+revit-campo-familia = Familia
+revit-campo-tipo = Tipo
+revit-campo-nivel = Nivel
+revit-campo-material = Material
+revit-campo-materiales = Materiales
+revit-campo-id-revit = Id de Revit
+revit-campo-descripcion-org = Descripción de la organización
+revit-campo-fase-creacion = Fase de creación
+revit-campo-fase-derribo = Fase de derribo
+revit-del-tipo = tipo
+revit-menu = Revit
+revit-propiedades = Propiedades de lo elegido
+revit-laminas-pdf-haciendo = Haciendo el PDF de las láminas…
+revit-planta-titulo = { $nivel } - planta cortada a { $corte } m
+revit-ejes = Ejes
+revit-habitaciones = Habitaciones
+revit-numero-corto = n.º
+revit-para = para
+revit-por = por
+revit-sin-datos = (sin datos)
+cad-modelo-pista = Arrastrar: girar · Derecho: mover · Rueda: acercar · Clic: ver que es · Otro clic: aislarlo · V: modo paseo
+cad-modelo-marcador = Marcador aquí (con el corte y lo oculto)
+cad-imprimir-marcos = Imprimir los marcos…
+cad-modelo-pista-marcos = Arrastra para marcar lo que se imprime · Ctrl+P: imprimir · Supr: quitar el último · Los números: ir a su vista · Esc: salir
+cad-modelo-pista-anotar = Lo anotado solo se ve en la vista de este marcador
+cad-modelo-anotar = Anotar sobre esta vista
+cad-croquis-abriendo = Abriendo el croquis…
+cad-croquis-vacio = El croquis está vacío
+cad-croquis-error = No se pudo abrir el croquis
+cad-croquis-todo = Ver todo el croquis
+cad-croquis-capas = Capas
+cad-croquis-grupos = GRUPOS
+cad-croquis-tipos = TIPOS
+cad-croquis-todo-corto = Todo
+cad-croquis-pista = Arrastrar: girar · Derecho: mover · Rueda: acercar · 1–9: vistas guardadas
+# La pagina HTML de un plano exportado (plano_cad/exportar.rs)
+cad-web-todo = Ver todo
+cad-web-tema = Claro / oscuro
+cad-web-capas = Capas
+cad-web-grosores = Grosores
+cad-web-anotaciones = Anotaciones
+cad-web-todas = Todas
+cad-web-ninguna = Ninguna
+cad-web-sin-soporte = Este navegador no sabe descomprimir el plano: ábrelo con Edge, Chrome, Firefox o Safari recientes.
+cad-web-pista = Rueda o pellizcar: acercar · Dos dedos o arrastrar: mover · Doble clic: ver todo · F, B, L
+# El membrete de un plano impreso (plano_cad/imprimir.rs)
+lamina-proyecto = PROYECTO
+lamina-lamina = LÁMINA
+lamina-titulo = TÍTULO
+lamina-dibujo = DIBUJÓ
+lamina-escala = ESCALA
+lamina-sin-escala = Sin escala
+lamina-fecha = FECHA
+lamina-unidades = UNIDADES
+lamina-opcion = Lámina
+lamina-con-membrete = Con marco y membrete
+lamina-sin-marco = Sin marco
+# Sincronizar en segundo plano, pedido desde Flow o el asistente (sincronizar/en_fondo.rs)
+sinc-fondo-solo = Este PC no tiene a nadie más en el grupo: únelo en Sincronizar
+sinc-fondo-no-es-del-grupo = Ese aparato ya no está en el grupo
+sinc-fondo-aparatos = { $n } aparatos
+sinc-fondo-sincronizando = Sincronizando con { $quien }…
+sinc-fondo-ya-en-marcha = Ya se está sincronizando: espera a que acabe
+sinc-fondo-fallo = No se pudo sincronizar: { $error }
+# Leer en voz (leer_en_voz.rs)
+lector-voz-en-linea = en línea
+# Quien pide en el chat cuando lo hace una automatizacion (automatizaciones/motor.rs)
+auto-origen = Automatización
+# El asistente de la nube sin clave (asistente/nube.rs)
+ia-nube-falta-la-clave = Falta la clave de { $proveedor }: pégala en Ajustes → Asistente (se saca en { $pagina }).
+# Los campos de una figura que se alarga (ventana_editor/figuras/ventana.rs)
+figuras-ventana-no-es-numero = «{ $texto }» no es un número
+figuras-ventana-mes-mal = «{ $texto }»: escribe el mes como 2026-11
+# Los nombres de las teclas que se pintan en las chapitas
+tecla-intro = Intro
+tecla-supr = Supr
+# Lo que dicen las tarjetas del asistente al acabar sin texto, y el titulo de un croquis
+ia-fondo-hecho = ✅ Hecho.
+ia-hecho = Hecho.
+croquis-titulo = Croquis { $id }
+# El aviso de donde se abren los ajustes (ventana_chat/asistente.rs; ya estaba en apple/nucleo)
+chat-ajustes-bandeja = Los ajustes se abren desde el icono de PinDesk en la bandeja
+# El estado de las IA: los puntitos de junto al boton de sincronizar del chat
+# (1-nov-2026). «Claude · funciona · hace 3 min».
+ia-estado-funciona = funciona
+ia-estado-sin-clave = sin clave
+ia-estado-desconocido = aún sin comprobar
+ia-estado-clave-mala = la clave no es válida ({ $codigo })
+ia-estado-sin-saldo = la cuenta no tiene saldo
+ia-estado-limite = demasiadas peticiones o cuota agotada
+ia-estado-red = sin conexión
+ia-estado-servidor = el servicio falla ({ $codigo })
+ia-estado-otro = no contesta bien ({ $codigo })
+ia-estado-comprobando = comprobando…
+ia-estado-hace-nada = ahora mismo
+ia-estado-hace-min = hace { $n } min
+ia-estado-hace-horas = hace { $n } h
+ia-estado-pista = Clic: comprobar ahora o ir a las claves
+ia-estado-comprobar = Comprobar ahora
+ia-estado-claves = Claves en Ajustes → Asistente
+ia-estado-sin-ajustes = Los ajustes se abren desde el icono de PinDesk en la bandeja
+
+## El mes dentro de una fecha («5 de octubre»), aparte del mes suelto (chat-mes-*):
+## en ruso y otros idiomas con casos va en genitivo («5 октября»). Si un idioma
+## no las trae, se usa su chat-mes-*.
+chat-mes-dia-1 = enero
+chat-mes-dia-2 = febrero
+chat-mes-dia-3 = marzo
+chat-mes-dia-4 = abril
+chat-mes-dia-5 = mayo
+chat-mes-dia-6 = junio
+chat-mes-dia-7 = julio
+chat-mes-dia-8 = agosto
+chat-mes-dia-9 = septiembre
+chat-mes-dia-10 = octubre
+chat-mes-dia-11 = noviembre
+chat-mes-dia-12 = diciembre
+
+## Escuchar en vivo con Vosk (1-nov-2026, lo que el movil ya hacia)
+ajustes2-voz-en-vivo = Escuchar la reunión en vivo con
+ajustes2-voz-en-vivo-sistema = Windows o Whisper
+ajustes2-voz-en-vivo-vosk = Vosk
+ajustes2-ayuda-voz-en-vivo = Para los temas y lo demás de la reunión con Jev. Vosk enseña lo que se va diciendo y cierra cada frase a las décimas de callarse (con Whisper, unos 3 s), sin red. Al elegirlo se bajan { $megas } MB (Apache-2.0).
+ajustes2-ayuda-voz-en-vivo-vosk-listo = Se escucha con Vosk, sin red: lo que se va diciendo sale en la pantalla completa de la grabación. Si alguna vez no carga, con Windows o Whisper.
+ajustes2-ayuda-voz-en-vivo-sin-idioma = Vosk se baja para castellano e inglés; en este idioma se escucha con Windows o Whisper.
+ajustes2-voz-en-vivo-bajando = Bajando Vosk… { $por-ciento } %. Mientras tanto se escucha con Windows o Whisper.
+ajustes2-voz-en-vivo-fallo = No se pudo bajar Vosk: { $fallo }. Vuelve a elegirlo para reintentar.
+ajustes2-voz-vosk-borrar = Borrar Vosk
+ajustes2-ayuda-voz-vosk-borrar = Libera lo bajado (unos 100 MB en disco). Se vuelve a bajar al elegirlo.
+clase-temas-bateria = Batería baja: no se escucha en vivo para no gastarla (la grabación sigue)
+
+
+## Dictar al chat: si Jev falla, se dice (1-nov-2026, como el movil)
+chat-anotar-fallo-red = Sin conexión: Jev no pudo mirar si había que anotarlo en otro chat. Lo dictado sigue en la caja.
+chat-anotar-fallo = Jev no contestó ({ $motivo }). Lo dictado sigue en la caja.
+
+
+
+## Privacidad y datos (1-nov-2026, lo del movil para las tiendas: Ajustes › General)
+ajustes2-g-privacidad = Privacidad y datos
+ajustes2-priv-politica = Política de privacidad
+ajustes2-ayuda-priv-politica = Qué hace PinDesk con tus datos (en castellano y en inglés): todo se queda en este PC salvo lo de abajo, y solo cuando tú lo usas.
+ajustes2-g-privacidad-sale = Lo que sale de este PC y adónde
+ajustes2-priv-ver-ajustes = Ver sus ajustes
+ajustes2-priv-nada-mas = Nada más
+ajustes2-ayuda-priv-nada-mas = Sin anuncios, sin analíticas, sin informes de fallos, sin cuenta y sin servidores de PinDesk. El dictado y pasar a texto van en este PC, sin red.
+ajustes2-g-privacidad-datos = Tus datos
+ajustes2-priv-carpeta = Tus datos, en tu disco
+ajustes2-ayuda-priv-carpeta = Capturas, chats, notas, grabaciones y ajustes viven en { $carpeta }. Para llevártelos, copia la carpeta; para borrarlos, cierra PinDesk y bórrala. Las claves de la IA van cifradas con tu usuario de Windows.
+ajustes2-priv-reportes = Reportes de lo que escribe la IA
+ajustes2-ayuda-priv-reportes = { $n ->
+    [one] 1 guardado en reportes-ia.jsonl (en la carpeta de datos).
+   *[other] { $n } guardados en reportes-ia.jsonl (en la carpeta de datos).
+}
+privacidad-asistente-que = Lo que preguntas al asistente, lo reciente del chat y lo que le adjuntes
+privacidad-asistente-adonde = Anthropic (Claude) o DeepSeek
+privacidad-asistente-cuando = Solo si pegas tu propia clave y le preguntas. La clave se guarda cifrada en este PC.
+privacidad-jev-que = Los textos de cada función de Jev: frases de una reunión, renglones de una clase, tareas, lo que dictas o explicas
+privacidad-jev-adonde = TypeSafe (api.typesafe.ai)
+privacidad-jev-cuando = Solo con tu clave de TypeSafe y con esa función encendida. Nunca el audio.
+privacidad-web-que = Lo que el asistente busca y las páginas que lee para contestarte
+privacidad-web-adonde = DuckDuckGo o Brave Search, y la web que lea
+privacidad-web-cuando = Cuando el asistente busca en la web. Sin cookies ni tu clave de IA.
+privacidad-google-que = Los archivos que eliges de Drive y los eventos del calendario
+privacidad-google-adonde = Google (Drive, Calendar)
+privacidad-google-cuando = Solo si conectas tu cuenta de Google en Ajustes › Asistente; se desconecta desde ahí.
+privacidad-voces-que = El texto que se lee en voz alta con una voz de Microsoft
+privacidad-voces-adonde = Microsoft (las voces de Edge)
+privacidad-voces-cuando = Solo si eliges una de esas voces en el lector; las de Windows van sin red.
+privacidad-llamada-que = Lo que dices en una llamada con IA, y lo que te contesta
+privacidad-llamada-adonde = El servidor de PinDesk (Whisper en Groq) y Microsoft (sus voces)
+privacidad-llamada-cuando = Tu voz, solo con tu cuenta y si el servidor dice que oye (no se guarda); la respuesta, si habla con una voz de Microsoft. Se elige en Ajustes › Voz.
+privacidad-enlace-que = El archivo que eliges compartir por enlace
+privacidad-enlace-adonde = litterbox.catbox.moe o temp.sh
+privacidad-enlace-cuando = Solo al pedir un enlace para compartir; se borra solo en horas o días.
+privacidad-modelos-que = Nada tuyo: solo se piden los archivos
+privacidad-modelos-adonde = huggingface.co, github.com y alphacephei.com (Whisper, Qwen3-ASR, Vosk, Indra)
+privacidad-modelos-cuando = Al bajar un modelo de voz o de leer texto, cuando tú lo pides.
+privacidad-sincro-que = Tus capturas, notas y chats sincronizados
+privacidad-sincro-adonde = Tus propios aparatos (el móvil), por tu red
+privacidad-sincro-cuando = Al sincronizar: directo en tu red, cifrado, sin pasar por servidores.
+
+## Reportar lo que escribe la IA (1-nov-2026, como el movil)
+reportar-ia = Reportar respuesta…
+reportar-ia-motivo-ofensivo = Ofensiva
+reportar-ia-motivo-peligroso = Peligrosa
+reportar-ia-motivo-falso = Falsa o engañosa
+reportar-ia-motivo-otro = Otro motivo
+reportar-ia-hecho = Reporte guardado en reportes-ia.jsonl; se abre tu correo para mandarlo
+reportar-ia-asunto = Reporte de una respuesta de la IA
+reportar-ia-campo-motivo = Motivo
+reportar-ia-campo-funcion = Función
+reportar-ia-campo-fecha = Fecha
+reportar-ia-campo-version = Versión
+reportar-ia-campo-contenido = Lo que escribió la IA
+reportar-ia-comentario = (Si quieres, cuenta aquí qué está mal.)
+
+## Repasar en voz alta: si Jev falla, por que (1-nov-2026, como el movil)
+repaso-jev-fallo-red = Sin conexión.
+
+## Exportar tareas: la página, el PDF y el Markdown de una lista (1-nov-2026)
+tareas-exportar-titulo = Tareas
+tareas-exportar-exportado = Exportado el { $fecha }
+tareas-exportar-pendientes = Pendientes
+tareas-exportar-hechas = Hechas
+tareas-exportar-completado = Completado
+tareas-exportar-pendiente = Pendiente
+tareas-exportar-hecha = Hecha
+tareas-exportar-todo-hecho = Todo hecho
+tareas-exportar-vacia = Sin tareas
+tareas-exportar-recordatorio = Recordatorio
+tareas-exportar-pasada = Pasada
+tareas-exportar-creada = Creada el { $fecha }
+tareas-exportar-de = { $hechas } de { $total }
+tareas-exportar-foto = Foto
+compartir-tipo-tareas = Lista de tareas
+
+## La nube de los chats compartidos (1-nov-2026, sincronizar::nube)
+chat-nuevo-nube = Chat compartido en la nube
+chat-nuevo-nube-detalle = Lo que subes lo bajan los demás desde donde estén
+nube-modo-titulo = Por dónde va
+nube-modo-local = Red local
+nube-modo-nube = Nube
+nube-modo-local-detalle = Se sincroniza cuando estáis en la misma Wi-Fi, gratis y sin servidores.
+nube-modo-nube-detalle = Va por tu nube: lo que subes lo bajan los demás desde donde estén, y se ve en la web. Solo sube lo que cambia.
+nube-falta-configurar = Falta la nube: pon su dirección y tu llave en Sincronizar → Nube.
+nube-titulo = Nube
+nube-portada-como = Los chats compartidos que eliges «Nube» van por tu servidor. Los tuyos siguen por la red local.
+nube-ajustes = Ajustes de la nube
+nube-explica = Tu servidor guarda los chats compartidos que van por la nube y los enseña en la web. Los chats personales siguen por la red local, sin servidores.
+nube-direccion = Dirección de la web
+nube-llave = Llave del aparato (pxn_…)
+nube-llave-guardada = Llave guardada:
+nube-olvidar = Olvidar
+nube-guardar = Guardar
+nube-probar = Probar
+nube-guardado = Guardado.
+nube-direccion-mala = La dirección tiene que empezar por https://.
+nube-llave-mala = La llave empieza por pxn_ (te la da la web al dar de alta este aparato).
+nube-probado = Conectado: espacio { $espacio }.
+nube-no-contesta = La nube no contesta:
+nube-que-va = Solo sube lo que cambia: de un plano anotado, la raya nueva y no el plano entero.
+nube-en-linea = En línea
+nube-sin-conexion = Sin conexión
+nube-cerrar-titulo = Cambios sin conexión
+nube-cerrar-pregunta =
+    Anotaste este documento sin conexión.
+    Sí: descartar esos cambios (se queda lo de los demás).
+    No: volver a en línea y subirlos.
+    Cancelar: dejarlo sin conexión para la próxima vez.
+
+## Comentario avanzado: la pegatina con su minichat (3-nov-2026)
+comentario-tipo-urgente = Urgente
+comentario-tipo-alta = Prioridad alta
+comentario-tipo-media = Prioridad media
+comentario-tipo-nota = Nota
+comentario-abrir = Abrir el chat
+comentario-resolver = Resolver
+comentario-reabrir = Reabrir
+comentario-crear-tarea = Crear tarea
+comentario-tarea-creada = Tarea creada en el Inbox
+comentario-quitar = Quitar
+comentario-lista-titulo = Comentarios
+comentario-lista-vacia = Aún no hay comentarios. Elige un tipo y haz clic donde quieras pegarlo.
+comentario-plantando = Haz clic donde quieras pegar el comentario (Esc para salir)
+comentario-escribir = Escribe… (Intro envía)
+comentario-sin-entradas = Escribe lo primero, pega una imagen o adjunta un archivo.
+comentario-resuelto = Resuelto
+comentario-sin-sitio = Este documento no está guardado: no se puede adjuntar.
+comentario-abre-el-chat = Abre el chat para ir a ese mensaje.
+comentario-elegir-atajo = Atajo a…
+comentario-sin-atajos = Elige algo en el lienzo, o abre un documento de un chat, para hacer un atajo.
+comentario-elemento = Elemento
+comentario-mensaje = Mensaje del chat
+comentario-lienzo-propio = Lienzo
+comentario-anotar = Anotar
+comentario-anotada = Anotada
+## La cuenta de PinDesk, las funciones del catalogo y PinDesk Pro (docs/licencias.md)
+pro-titulo = Función Pro
+pro-explica = Todo lo demás de PinDesk sigue funcionando, y nada de lo que ya tienes se borra ni se esconde.
+pro-explica-entrar = Entra con tu cuenta de Google: las cuentas nuevas tienen 30 días de Pro para probarlo todo.
+pro-prueba-terminada = Tu prueba de Pro ya terminó. Lo que hiciste con ella sigue siendo tuyo: puedes verlo y exportarlo.
+pro-sin-comprobar = Hace días que no se comprueba tu cuenta. Conéctate a internet y pulsa «Ya pagué: actualizar».
+pro-como-tener = Cómo tener Pro
+pro-ya-pague = Ya pagué: actualizar
+pro-cerrar = Cerrar
+pro-entrar = Entrar con Google
+pro-comprobando = Comprobando tu cuenta…
+pro-listo = ¡Listo! Ya puedes usarla.
+pro-sigue-sin = Tu cuenta aún no tiene Pro. Si acabas de pagar, espera un minuto y vuelve a intentarlo.
+pro-sin-red-ahora = No hay conexión. Vuelve a intentarlo cuando tengas internet.
+pro-aviso-corto = { $funcion } es una función de PinDesk Pro.
+pro-plan-gratis = Gratis
+pro-plan-prueba = Prueba de Pro
+pro-plan-pro = Pro
+pro-f-visores = Los visores (PDF, Office, planos, 3D)
+pro-f-asistente = El Asistente con IA
+pro-f-tareas = Las tareas
+pro-f-pines = Los pines flotantes
+pro-f-capturas = Las capturas de pantalla
+pro-f-chats = Los chats y proyectos
+pro-f-lecciones = Las lecciones
+pro-f-lienzo = El lienzo y las figuras
+pro-f-horario = El horario
+pro-f-sincronizar = Sincronizar con el móvil y la nube
+pro-f-grabar = Grabar clases y reuniones
+pro-f-jev = Jev: la urgencia de las tareas y lo importante de una clase
+pro-f-comentarios = Los comentarios avanzados
+pro-f-exportar = La página HTML interactiva
+pro-f-flow = PinDesk en Flow Launcher
+pro-f-planos-cad = Los planos CAD
+pro-f-plantillas-ia = La IA de PinDesk Plantillas
+pro-f-grupos-ventanas = Los grupos de ventanas
+cuenta-bienvenida-titulo = Entra con tu cuenta de Google
+cuenta-bienvenida-texto = Así tus funciones te siguen en cualquier equipo, el asistente funciona sin poner ninguna clave y, si eres nuevo, tienes 30 días de Pro gratis.
+cuenta-entrar-esperando = Sigue en el navegador y vuelve aquí al terminar…
+cuenta-salir-de-pindesk = Salir de PinDesk
+cuenta-listo = ¡Listo! Ya entraste.
+cuenta-bienvenido-nuevo = ¡Bienvenido! Tienes 30 días de Pro.
+cuenta-bloqueada = Esta cuenta está bloqueada.
+cuenta-fallo = No se pudo: { $motivo }
+cuenta-obligatoria-nota = Para usar PinDesk hay que entrar con tu cuenta de Google. Solo se pide una vez: después funciona también sin conexión.
+cuenta-correo-entrar = Entrar con correo
+cuenta-correo-ayuda = Un código de 6 cifras a tu correo, sin Google. Es la misma cuenta si el correo es el mismo.
+cuenta-correo-titulo = Tu correo
+cuenta-correo-pedir = Enviar código
+cuenta-correo-cancelar = Cancelar
+cuenta-correo-mandando = Mandando el código…
+cuenta-correo-mandado = Te mandamos un código de 6 cifras a { $correo }. Caduca en 10 minutos.
+cuenta-correo-escribir = Escribir el código
+cuenta-correo-codigo-titulo = El código de 6 cifras (puedes pegar el correo entero)
+cuenta-correo-entrar-boton = Entrar
+cuenta-correo-reenviar = Reenviar código
+cuenta-correo-reenviar-en = Reenviar en { $espera }
+cuenta-correo-otro = Otro correo
+cuenta-correo-comprobando = Comprobando el código…
+cuenta-correo-no-valido = Escribe un correo válido, como nombre@correo.com.
+cuenta-correo-s = { $n } s
+cuenta-correo-min = { $n } min
+cuenta-correo-h = { $n } h
+cuenta-correo-sin-servidor = El servidor todavía no puede mandar correos. Entra con Google o inténtalo más tarde.
+cuenta-correo-mal-correo = Ese correo no parece válido. Revísalo.
+cuenta-correo-ya-mandado = Ya te mandamos un código. Para pedir otro, espera { $espera }.
+cuenta-correo-demasiados = Demasiados intentos desde esta conexión. Espera un rato e inténtalo de nuevo.
+cuenta-correo-no-salio = No se pudo mandar el correo. Revisa la dirección o inténtalo en unos minutos.
+cuenta-correo-sin-red = Sin conexión con el servidor. Revisa tu internet e inténtalo otra vez.
+cuenta-correo-otro-http = El servidor contestó { $codigo }. Inténtalo otra vez.
+cuenta-correo-incorrecto = Código incorrecto.
+cuenta-correo-quedan = Código incorrecto. Te quedan { $n } intentos.
+cuenta-correo-queda-uno = Código incorrecto. Te queda 1 intento.
+cuenta-correo-caducado = El código caducó o ya se usó. Pide uno nuevo.
+cuenta-correo-muchos-fallos = Demasiados intentos con ese código. Pide uno nuevo.
+cuenta-correo-seis = El código tiene 6 cifras.
+entrar-titulo = Te damos la bienvenida a PinDesk
+entrar-una-vez = Solo se pide una vez: después PinDesk funciona también sin conexión.
+entrar-google = Continuar con Google
+entrar-correo = Continuar con correo
+entrar-esperando = Esperando al navegador…
+entrar-volver = Volver
+entrar-correo-titulo = Entra con tu correo
+entrar-correo-etiqueta = Correo electrónico
+entrar-correo-invitacion = nombre@correo.com
+entrar-codigo-titulo = Revisa tu correo
+entrar-codigo-ayuda = Escribe o pega el código. También vale pegar el correo entero.
+entrar-legal = Al continuar, aceptas la { $politica } de PinDesk.
+entrar-politica = Política de privacidad
+flow-no-disponible-titulo = PinDesk en Flow no está disponible
+flow-no-disponible-texto = Esta función aún no está abierta en tu PinDesk.
+flow-entrar-titulo = Entra en PinDesk con tu cuenta de Google
+flow-entrar-texto = Pulsa Intro para abrir PinDesk y entrar.
+ajustes2-sec-cuenta = Cuenta
+ajustes2-sec-cuenta-sub = Tu cuenta de Google, tu plan, el asistente y las actualizaciones.
+ajustes2-g-cuenta = Cuenta
+ajustes2-g-pro = Qué incluye Pro
+ajustes2-g-version = Actualizaciones
+ajustes2-cuenta-sin-entrar = Sin entrar
+ajustes2-cuenta-salir = Salir
+ajustes2-ayuda-cuenta-salir = Salir no borra nada de lo tuyo: tus chats, notas y archivos se quedan en este equipo.
+# Borrar la cuenta y por que no entra con Google (Android c78f78af).
+cuenta-borrar-boton = Borrar mi cuenta
+cuenta-borrar-ayuda = Borra tu cuenta del servidor de PinDesk para siempre. Lo de este PC no se toca.
+cuenta-borrar-titulo = ¿Borrar tu cuenta?
+cuenta-borrar-servidor = Se borra para siempre del servidor de PinDesk: tu cuenta (correo, nombre y foto), tu licencia y tu Pro, tus cupos del asistente y lo que subiste a la comunidad. Tus compras se desvinculan de la cuenta: siguen donde pagaste y la suscripción hay que cancelarla allí. No se puede deshacer.
+cuenta-borrar-equipo = Lo que tienes en este PC (chats, archivos, grabaciones) no se borra: solo se cierra la sesión. Para borrarlo también, desinstala PinDesk y borra su carpeta de datos.
+cuenta-borrar-escribe = Para confirmarlo, escribe { $palabra }:
+cuenta-borrar-palabra = BORRAR
+cuenta-borrar-confirmar = Borrar para siempre
+cuenta-borrar-cancelar = Cancelar
+cuenta-borrar-no-coincide = No escribiste la palabra: no se ha borrado nada.
+cuenta-borrar-hecho = Tu cuenta se ha borrado.
+cuenta-borrar-sin-conexion = Sin conexión con el servidor: no se ha borrado nada. Vuelve a intentarlo con internet.
+cuenta-borrar-error = El servidor no pudo borrar la cuenta. Puedes pedirlo también en { $pagina }.
+cuenta-google-sin-cliente = Esta versión no trae cuentas: entra con tu correo.
+cuenta-google-falta-configurar = Google aún no deja entrar a PinDesk: falta registrar en Google Cloud su cliente OAuth de escritorio (o es de otro proyecto que el del servidor). Mientras tanto, entra con tu correo.
+cuenta-google-servidor-rechazo = El servidor no aceptó la cuenta de Google. Entra con tu correo mientras lo revisamos.
+cuenta-google-sin-red = Sin red: no se pudo hablar con Google ni con el servidor. Revisa la conexión y vuelve a intentarlo.
+cuenta-google-interrumpido = Se cortó el inicio de sesión con Google (no se dio permiso o se cerró el navegador). Vuelve a intentarlo.
+cuenta-google-codigo = Código: { $codigo }
+ajustes2-cuenta-plan = Plan
+ajustes2-ayuda-cuenta-gratis = Lo básico de PinDesk es gratis. Pro abre lo demás; las cuentas nuevas tienen 30 días para probarlo.
+ajustes2-cuenta-plan-hasta = Hasta el { $fecha }
+ajustes2-cuenta-prueba-quedan = Te quedan { $dias } días · hasta el { $fecha }
+ajustes2-cuenta-cupo = Asistente
+ajustes2-cuenta-cupo-quedan = te quedan { $quedan } de { $total } preguntas hoy
+ajustes2-ayuda-cuenta-cupo = Con tu cuenta, el asistente funciona sin poner ninguna clave. Si pones la tuya en Ajustes → Asistente, se usa esa.
+ajustes2-cuenta-actualizar = Actualizar
+ajustes2-ayuda-cuenta-como-tener = Abre la página con los precios y cómo pagar.
+ajustes2-cuenta-abrir = Abrir
+ajustes2-cuenta-sesion-caducada = La sesión caducó: vuelve a entrar.
+ajustes2-cuenta-sin-red = Sin conexión: se sigue con lo guardado.
+ajustes2-cuenta-completa = Edición completa: todo está abierto.
+ajustes2-cuenta-sin-configurar = Esta versión no trae cuentas: funciona sola, con todo lo de siempre.
+ajustes2-version-al-dia = PinDesk { $version } está al día.
+ajustes2-version-nueva = Hay una versión nueva: PinDesk { $version }
+ajustes2-version-obligatoria = Hace falta actualizar a PinDesk { $version }
+ajustes2-version-ayuda = Se baja, se comprueba su huella y se instala. Tus datos se quedan como están.
+ajustes2-version-boton = Actualizar
+ajustes2-version-bajando = Bajando… { $porcentaje } %
+ajustes2-version-bajando-sin = Bajando…
+ajustes2-version-huella-mala = Lo bajado no coincide con su firma: no se instaló nada.
+ajustes2-version-instalando = Instalando: PinDesk se cierra y se vuelve a abrir.
+notif-version-titulo = Hay una versión nueva: PinDesk { $version }
+notif-version-texto = Ábrela en Ajustes → Cuenta para actualizar.
+
+## Cronogramas (Primavera .xer, MS Project XML) y presupuestos BC3 en el visor (Android v0.181.0)
+obra-actividades = { $n } actividades
+obra-inicio = Inicio
+obra-fin = Fin
+obra-dias = { $n } días
+obra-plazo = Plazo calendario
+obra-avance-fisico = Avance físico
+obra-criticas = Actividades críticas
+obra-col-predecesoras = Predecesoras
+obra-rel-cc = CC
+obra-rel-ff = FF
+obra-rel-cf = CF
+obra-ley-avance = Avance
+obra-ley-critica = Ruta crítica
+obra-ley-resumen = Resumen
+obra-ley-hito = Hito
+obra-meses = ene feb mar abr may jun jul ago sep oct nov dic
+obra-presupuesto = Presupuesto
+obra-certificacion = Certificación (valorización)
+obra-certificacion-numero = Certificación n.º { $n } (valorización)
+obra-hecho-con = hecho con { $programa }
+obra-partidas = { $n } partidas
+obra-total = Presupuesto total (costo directo)
+obra-valorizado = Valorizado (lo certificado)
+obra-col-item = Ítem
+obra-col-descripcion = Descripción
+obra-col-unidad = Und.
+obra-col-metrado = Metrado
+obra-col-precio-unitario = P. unit.
+obra-col-parcial = Parcial
+obra-medicion = Medición
+obra-med-unidades = Ud.
+obra-med-largo = Largo
+obra-med-ancho = Ancho
+obra-med-alto = Alto
+obra-recurso = Recurso
+obra-cantidad = Cantidad
+obra-precio = Precio
+obra-subtotal = Subtotal
+obra-subtotal-acumulado = Subtotal acumulado
+obra-descuadre = El archivo dice { $total }: alguna partida no trae su descomposición completa.
+obra-error-titulo = No se pudo abrir
+obra-error-leer = No se pudo leer el archivo
+obra-error-xer-sin-tareas = El .xer no trae actividades (tabla TASK)
+obra-error-xml-ilegible = El XML no se puede leer
+obra-error-xml-sin-tareas = El XML de Project no trae tareas
+obra-error-mpp = Para ver un .mpp, guárdalo en Project como XML (Archivo → Guardar como → XML) o como PDF
+obra-error-bc3-sin-raiz = El BC3 no tiene una raíz (un código que acabe en ##)
+# Los originales de MS Project (.mpp, .mpt, .mpx) con lector_project.dll, y la Gantt como en Project (Android v0.196.0)
+obra-col-edt = EDT
+obra-col-nombre = Nombre de tarea
+obra-col-duracion = Duración
+obra-col-comienzo = Comienzo
+obra-dia = { $n } día
+obra-dias-semana = L M X J V S D
+obra-ley-tarea = Tarea
+obra-ley-no-laborable = No laborable
+obra-ley-hoy = Hoy
+obra-mpp-no-se-lee = Este archivo de Project no se puede ver aquí
+obra-mpp-contrasena = Está protegido con contraseña. PinDesk no abre archivos protegidos: ábrelo en MS Project con su contraseña.
+obra-mpp-version = Es de una versión de MS Project que el lector todavía no conoce.
+obra-mpp-sin-tareas = El archivo no trae ninguna tarea.
+obra-mpp-danado = El archivo parece dañado o no es un archivo de Project.
+obra-mpp-fallo = El lector de archivos de Project no pudo leerlo.
+obra-mpp-abrir-con = Para verlo con MS Project u otro programa, pulsa el nombre del archivo en la barra de arriba («Abrir con…»).
+obra-mpp-detalle = Lo que dijo el lector
+obra-ante-cronograma = Cronograma · { $origen }
+obra-ley-fase = Fase
+obra-k-ponderado = Ponderado por duración
+obra-k-sin-avance = Sin avance apuntado
+obra-k-previsto = Previsto a hoy { $p }
+obra-k-atraso = { $pts } pts de atraso
+obra-k-previsto-titulo = Previsto a hoy
+obra-k-sin-avance-archivo = El archivo no trae avance
+obra-k-de-actividad = de { $n } actividad
+obra-k-de-actividades = de { $n } actividades
+obra-k-hitos = Hitos
+obra-k-proximo = Próximo: { $nombre } · { $fecha }
+obra-k-hitos-pasados = Todos con la fecha ya pasada
+obra-k-en-el-plan = en el plan
+obra-k-por-empezar = Por empezar
+obra-k-empieza-en = Empieza en { $dias }
+obra-k-terminado = Terminado
+obra-k-acabo-hace = El plazo acabó hace { $dias }
+obra-k-fuera-de-plazo = Fuera de plazo
+obra-k-vencio-hace = El plazo venció hace { $dias }
+obra-k-plazo-acabado = Plazo acabado
+obra-k-hace = Hace { $dias }
+obra-k-dia-de = Día { $n } de { $total }
+obra-k-ultimo-dia = Último día del plazo
+obra-k-quedan = Quedan { $dias }
+obra-k-fases = Fases
+obra-k-hitos-n = { $n } hitos
+obra-k-fases-n = { $n } fases
+obra-k-al = al { $fecha }
+obra-k-valorizado = Valorizado
+obra-k-certificado = Lo certificado
+obra-k-total = Presupuesto total
+obra-k-costo-directo = Costo directo
+obra-k-capitulos = Capítulos
+obra-k-mayor = Mayor: { $nombre } · { $pct }
+obra-k-partidas = Partidas
+obra-k-con-medicion = con su medición y sus recursos
+obra-por-capitulos = Por capítulos
+obra-pie-presupuesto = { $n } partidas · pulsa una partida para ver su medición y sus recursos
+obra-k-una-actividad = 1 actividad
+obra-k-un-hito = 1 hito
+obra-k-una-fase = 1 fase
+## integraciones (PixAgent, Lectura Veloz, LetraSync Pro)
+pixagent-titulo = PixAgent
+pixagent-enviar-a = Enviar a PixAgent
+captura2-pixagent = PixAgent
+comando-enviar-a-pixagent = 🤖 Enviar a PixAgent…
+comando-agente = 🤖 Agente en todas las pantallas
+pixagent-ya-trabajando = PixAgent ya está con otro encargo de PinDesk. Espera a que acabe y vuelve a probar.
+pixagent-permisos-auto = auto (pide permiso para la shell)
+pixagent-permisos-ask = ask (pide permiso para la shell, Python y PixPin)
+pixagent-permisos-full = full (no pregunta nada)
+pixagent-no-se-entiende = PixAgent no contestó como se esperaba: { $motivo }. ¿Abrir su página?
+pixagent-no-abierto = PixAgent está instalado pero no está abierto (nadie contesta en el puerto { $puerto }). Ábrelo con iniciar.bat y vuelve a probar. ¿Abrir su página?
+pixagent-no-instalado = PixAgent no está en este equipo. Es el agente avanzado para tareas de varios pasos (planos con fotos, informes PDF, diagramas, Python). ¿Abrir su página para instalarlo?
+pixagent-permiso-titulo = PixAgent pide permiso
+pixagent-permiso = PixAgent quiere usar «{ $herramienta }» (modo de permisos: { $modo }):
+pixagent-permiso-pregunta = ¿Lo dejas? Si no estás seguro, di que no.
+pixagent-pregunta-titulo = PixAgent pregunta
+pixagent-contestar = Contestar
+pixagent-cancelar = Cancelar
+pixagent-adjunto-grande = «{ $nombre }» es demasiado grande para mandarlo a PixAgent (más de 200 MB).
+pixagent-adjunto-no-se-lee = No se pudo leer «{ $nombre }»: { $motivo }
+pixagent-caja-titulo = ¿Qué le pides a PixAgent?
+pixagent-caja-titulo-con = ¿Qué le pides a PixAgent? · Adjuntos: { $n }
+pixagent-enviar = Enviar
+pixagent-fallo = PixAgent no pudo hacerlo: { $motivo }
+pixagent-trabajando = PixAgent está trabajando en «{ $tarea }». Lo que haga llegará al chat.
+pixagent-resultado = 🤖 PixAgent · «{ $tarea }»
+pixagent-no-bajado = No se pudo traer { $ruta }
+pixagent-cancelada = (Cancelada)
+pixagent-hecho = ✅ PixAgent terminó
+pixagent-hecho-a-medias = ⚠️ PixAgent terminó a medias
+pixagent-hecho-texto = «{ $tarea }» · Archivos en el chat: { $n }
+integraciones-mirando = Mirando…
+integraciones-pixagent-abierto = Abierto (versión { $version }, permisos { $modo })
+integraciones-pixagent-instalado = Instalado, pero no está abierto (iniciar.bat)
+integraciones-no-encontrada = No está en este equipo
+integraciones-instalada = Instalada
+lector-lectura-veloz-eleccion = Leer lo elegido con Lectura Veloz
+ajustes2-sec-integraciones = Integraciones
+ajustes2-sec-integraciones-sub = Tus otras apps: PixAgent, Lectura Veloz y LetraSync Pro.
+ajustes2-g-integraciones = Apps que van con PinDesk
+integraciones-pixagent = PixAgent
+integraciones-pixagent-ayuda = El agente avanzado: «Enviar a PixAgent» en el menú del mensaje, en la captura y en la bandeja; lo que hace vuelve al chat. Siempre te pregunta antes de usar la shell. Ahora: { $estado }
+integraciones-pixagent-fijar = Fijar en pantalla lo que vuelve de PixAgent
+integraciones-pixagent-fijar-ayuda = Además de traerlo al chat. Lo que el propio agente pide fijar se fija siempre.
+integraciones-pagina-pixagent = Página de PixAgent
+integraciones-abrir-pagina = Abrir
+integraciones-lectura-veloz = Lectura Veloz
+integraciones-lectura-veloz-ayuda = Lectura rápida: «⚡ Lectura veloz» en el menú del mensaje, en la nota y en lo elegido en los lectores; el marcador verde va y vuelve. Ahora: { $estado }
+integraciones-rustyfiles = Abrir carpetas con rustyfiles
+integraciones-rustyfiles-ayuda = «Mostrar en carpeta», «Abrir ubicación» y las carpetas que abre PinDesk van a rustyfiles en vez del Explorador; si no está o no arranca, al Explorador. Ahora: { $estado }
+integraciones-pagina-lectura-veloz = Página de Lectura Veloz
+integraciones-letrasync = LetraSync Pro (solo Android)
+integraciones-letrasync-ayuda = Sincroniza la letra de tus canciones en el móvil. En el PC no hay que instalar nada: las letras llegan sincronizando y aquí se cantan con su línea resaltada.
+
+## El video de la clase como TikTok (Android 0.211)
+clase-video-brillo = Brillo { $n } %
+clase-video-volumen = Volumen { $n } %
+
+## Excel: inmovilizar paneles (Android 0.212)
+hoja-paneles = Inmovilizar paneles
+hoja-paneles-si = Paneles inmovilizados, como en el archivo
+hoja-paneles-no = Paneles sueltos: la hoja se desplaza entera
+hoja-paneles-reducidos = Con este zoom no cabe todo lo inmovilizado: quedan fijas solo las primeras filas y columnas
+hoja-pista-exportar = Exportar (Ctrl+E)
+hoja-pista-mas = Más opciones
+hoja-mas-copiar = Copiar (Ctrl+C)
+
+## El cuaderno: las hojas y sus 28 pautas (Android 0.209–0.214)
+lienzo-hoja-anadir = Añadir hoja
+lienzo-marco-imprimir = Imprimir este marco
+lienzo-hoja-subir = Subir la hoja
+lienzo-hoja-bajar = Bajar la hoja
+lienzo-hoja-quitar = Quitar la hoja
+lienzo-hoja-papel = Papel de la hoja…
+lienzo-pauta-lisa = Lisa
+lienzo-pauta-cuadros = Cuadros de 5 mm
+lienzo-pauta-cuadros-1cm = Cuadros de 1 cm
+lienzo-pauta-milimetrado = Milimetrado
+lienzo-pauta-puntos = Puntos
+lienzo-pauta-ejes = Ejes para gráficas
+lienzo-pauta-rayada = Rayas
+lienzo-pauta-rayada-estrecha = Rayas estrechas
+lienzo-pauta-rayada-ancha = Rayas anchas
+lienzo-pauta-tareas = Lista de tareas
+lienzo-pauta-cornell = Apuntes Cornell
+lienzo-pauta-caligrafia-3 = Caligrafía de tres líneas
+lienzo-pauta-caligrafia-4 = Caligrafía de cuatro líneas
+lienzo-pauta-caligrafia-inclinada = Caligrafía inclinada
+lienzo-pauta-tianzige = 田字格 (cuadro con cruz)
+lienzo-pauta-mizige = 米字格 (cruz y diagonales)
+lienzo-pauta-jiugongge = 九宫格 (tres por tres)
+lienzo-pauta-huigongge = 回宫格 (cuadro dentro)
+lienzo-pauta-genkoyoshi = 原稿用紙 (genkō yōshi)
+lienzo-pauta-isometrica = Isométrica
+lienzo-pauta-isometrica-puntos = Puntos isométricos
+lienzo-pauta-triangular = Triangular
+lienzo-pauta-hexagonal = Hexagonal
+lienzo-pauta-octogonal = Octogonal
+lienzo-pauta-polar = Polar
+lienzo-pauta-pentagrama = Pentagrama
+lienzo-pauta-semana = Agenda semanal
+lienzo-pauta-mes = Calendario del mes
+
+# «Navegar» (Android 0.221-0.222): el navegador del agente.
+ajustes2-navegar = Navegar por la web con el agente
+ajustes2-ayuda-navegar = Dile «busca una gráfica en tal tienda»: abre su navegador dentro de PinDesk, busca, entra en las páginas y te resume lo que encuentra. Nunca escribe contraseñas ni datos de pago, y te pregunta antes de comprar, iniciar sesión, mandar un formulario o descargar. Un captcha te lo pasa a ti.
+ajustes2-jev-navegar = Jev hace los pasos al navegar (vía rápida)
+ajustes2-ayuda-jev-navegar = Claude da la orden una vez (qué buscar, dónde y qué poner, con la fecha de hoy) y Jev lee cada página y elige al instante dónde pulsar o escribir; Claude solo vuelve si Jev duda. Se manda el objetivo y un trozo de cada página (título, encabezados, texto, enlaces y botones), nunca lo escrito en contraseñas ni pagos.
+navegar-atras = Atrás
+navegar-adelante = Adelante
+navegar-recargar = Recargar
+navegar-noche = Día y noche de esta web
+navegar-abrir-fuera = Abrir en otro navegador
+navegar-parar = Parar al agente
+navegar-descargar-titulo = ¿Descargar este archivo?
+navegar-descargar-mensaje = La página quiere descargar { $direccion }. Se abrirá en tu navegador de siempre.
+asistente-navegando = 🧭 navegando en la web…
+
+# La app legible para el agente (Android a1642fd5): manejarla, ir rápido con Jev y buscar en otros documentos.
+ajustes2-agente-manejar = Dejar que el agente maneje la app
+ajustes2-ayuda-agente-manejar = Lee lo que hay abierto de PinDesk (sus ventanas, el chat y sus mensajes, el documento del lector, la sección de Ajustes) y lo abre por ti; con Jev va al sitio en un momento. Lo que borra, manda o comparte te lo pregunta antes.
+ajustes2-agente-voz-en-vivo = Voz en la nube de alta precisión
+ajustes2-ayuda-agente-voz-en-vivo = Entiende mejor el español y el inglés mezclados y los nombres técnicos (Soniox, con tu clave). Sin clave o sin conexión, el reconocedor de siempre.
+agente-soniox-titulo = Clave de Soniox
+agente-soniox-sin = Sin clave: se oye como siempre.
+agente-soniox-vale = La clave de Soniox funciona.
+agente-soniox-no-vale = Soniox no acepta esta clave.
+agente-soniox-sin-red = No se pudo conectar con Soniox. Mira la conexión.
+agente-soniox-falta = Primero pega una clave.
+agente-soniox-no-se-guardo = No se pudo guardar la clave en este PC.
+ajustes2-jev-en-la-app = Ir rápido por la app
+ajustes2-ayuda-jev-en-la-app = Cuando el agente tiene que ir a un sitio de PinDesk («abre Ajustes › Voz», «llévame al chat de la obra»), Jev elige el sitio del mapa de la app en un momento. Se manda lo que pides, el título de la ventana de delante y los nombres de los sitios candidatos.
+agente-en-la-app-hecho = Hecho en { $segundos } s · { $pasos } pasos de Jev
+agente-buscando-en = Buscando en «{ $nombre }»…
+agente-preg-otros-todos = No sé de qué chat es este documento. ¿Busco en todos tus documentos ({ $n })?
+agente-preg-otros-seguir = No está en { $mirados }. ¿Miro en los otros documentos ({ $n })?
+agente-preg-otros-seguir-chat = No está en { $mirados }. ¿Miro en los otros documentos del chat «{ $chat }» ({ $n })?
+
+# El agente hace todo lo de la app (Android 9407ed83): lo que borra, mueve o comparte se pregunta antes.
+agente-preg-chat-compartido = ¿Creo «{ $nombre }» como chat compartido? Se abrirán sus personas para invitar.
+agente-preg-borrar-chat = ¿Borro el chat «{ $nombre }» entero? Se va también de tus otros aparatos (queda una copia de seguridad).
+agente-preg-compartir-chat = ¿Comparto el chat «{ $nombre }»? Se abrirán sus personas para invitar.
+agente-preg-reenviar-compartido = «{ $chat }» es un chat compartido: ¿le reenvío «{ $mensaje }»? Lo verán sus personas.
+agente-preg-mover-mensaje = ¿Muevo «{ $mensaje }» a «{ $chat }»? Se quitará de donde está.
+agente-preg-borrar-mensaje = ¿Borro «{ $mensaje }»?
+agente-preg-quitar-clase = ¿Quito todas las clases de «{ $asignatura }» del horario?
+agente-preg-quitar-clase-dia = ¿Quito la clase de «{ $asignatura }» ({ $dia }) del horario?
+
+# El agente de la pantalla y el del chat (Android d4e17f85): traducir lo que se ve y delegar lo largo al chat.
+agente-chat-trabajando = El agente del chat está trabajando…
+agente-traduciendo = Traduciendo al { $idioma }…
+agente-traduccion-cortada = La página era muy larga: traduje el principio.
+
+# El instalador de Windows (PinDesk-Setup.exe, apps/pindesk-instalador): $version es la de la app.
+instalador-titulo = Instalar PinDesk { $version }
+instalador-subtitulo = Capturas, pines, chat y lienzo. Se instala solo para ti, sin permisos de administrador.
+instalador-escritorio = Crear un acceso directo en el escritorio
+instalador-instalar = Instalar
+instalador-cerrar = Cerrar
+instalador-reintentar = Reintentar
+instalador-abrir = Abrir PinDesk
+instalador-paso-cerrando = Cerrando PinDesk…
+instalador-paso-copiando = Copiando archivos…
+instalador-paso-accesos = Creando accesos directos…
+instalador-listo = PinDesk { $version } está instalado
+instalador-listo-detalle = Lo encontrarás en el menú Inicio. Tus capturas, chats y ajustes siguen donde estaban.
+instalador-fallo = No se pudo instalar PinDesk
+instalador-fallo-sin-carga = Este instalador no trae los archivos de PinDesk. Vuelve a descargar el instalador oficial.
+instalador-fallo-rota = El instalador está dañado. Vuelve a descargarlo.
+instalador-fallo-en-uso = No se pudo reemplazar { $archivo }. Cierra PinDesk y pulsa Reintentar.
+instalador-fallo-disco = No se pudo escribir en { $carpeta }: { $motivo }
+instalador-desinstalar-titulo = Desinstalar PinDesk
+instalador-desinstalar-detalle = Se quitan los programas, los accesos directos y sus entradas de Windows. Tus capturas, chats y ajustes se quedan, salvo que marques la casilla.
+instalador-borrar-datos = Borrar también mis datos (capturas, chats y ajustes)
+instalador-desinstalar = Desinstalar
+instalador-paso-quitando = Quitando PinDesk…
+instalador-desinstalado = PinDesk se ha desinstalado
+instalador-desinstalado-detalle = Tus capturas, chats y ajustes se han quedado en este equipo.
+instalador-desinstalado-datos = También se han borrado tus datos.
+instalador-fallo-desinstalar = No se pudo desinstalar PinDesk del todo
+instalador-acceso = PinDesk: capturas, pines, chat y lienzo
+instalador-acceso-plantillas = PinDesk Plantillas: diarios, planificadores y calendarios por bloques
+# El nucleo del agente de la pildora (pindesk-agente).
+agente-texto = { $texto }
+agente-no-pude = No pude: { $motivo }
+agente-apagada-funcion = Eso necesita «{ $funcion }», que no está disponible en tu edición o tu plan.
+agente-apagado-manejar = Para eso enciende «Dejar que el agente maneje la app» en Ajustes › Asistente.
+agente-apagada-herramienta = Eso está apagado ahora en Ajustes.
+agente-falta-dato = Me falta un dato: { $dato }.
+agente-dijo-que-no = Vale, no lo hago.
+agente-abriendo = Abriendo «{ $nombre }».
+agente-mirando = Mirando la pantalla de cerca…
+agente-abriendo-chat = Abriendo el chat «{ $nombre }».
+agente-abriendo-ajuste = Abriendo Ajustes › { $seccion }.
+agente-abriendo-chats = Abriendo la lista de chats.
+agente-abriendo-guardados = Abriendo Mensajes guardados.
+agente-abriendo-asistente = Abriendo el chat del asistente.
+agente-abriendo-tareas = Abriendo Tareas.
+agente-abriendo-horario = Abriendo el horario.
+agente-abriendo-galeria = Abriendo la galería de capturas.
+agente-abriendo-lecciones = Abriendo las lecciones.
+agente-abriendo-timeline = Abriendo el timeline.
+agente-abriendo-buscador = Abriendo el buscador.
+agente-abriendo-sincronizar = Abriendo Sincronizar.
+agente-abriendo-ajustes = Abriendo Ajustes.
+agente-abriendo-grabadora = Abriendo la grabadora de clases.
+agente-varios = Hay varios: { $lista }. ¿Cuál?
+agente-no-encuentro-archivo = No encuentro ningún archivo «{ $nombre }» en tus chats.
+agente-no-encuentro-chat = No hay ningún chat «{ $nombre }».
+agente-no-encuentro-pantalla = No conozco la pantalla «{ $nombre }».
+agente-no-encuentro-ajuste = No hay ninguna sección de Ajustes «{ $nombre }».
+agente-no-encuentro-ventana = No hay ninguna ventana «{ $nombre }» abierta.
+agente-nada-encontrado = No encontré nada que se llame «{ $consulta }».
+agente-encontrados = Encontré { $cuantos }: { $lista }.
+agente-entendi-abro = Entendí «{ $oido }»: abro «{ $nombre }» ({ $donde }).
+agente-entendi-lo-abro = Entendí «{ $oido }»: lo más parecido es «{ $nombre }» ({ $donde }). ¿Lo abro?
+agente-quisiste-decir = No encuentro «{ $oido }» tal cual. ¿Quisiste decir…? { $lista }. Dime cuál («el primero»).
+agente-nada-pero = No encuentro nada parecido a «{ $oido }». Lo último que hay: { $lista }. ¿Es alguno?
+agente-nada-hallado = Primero busca lo que quieres abrir.
+agente-fuera-de-rango = Solo encontré { $cuantos }.
+agente-sin-lector = No hay ningún documento abierto en el lector.
+agente-sin-ventanas = No hay ninguna ventana de PinDesk abierta.
+agente-cerrada = Cerrada «{ $nombre }».
+agente-ventanas = Abiertas: { $lista }.
+agente-temporizador = Te aviso en { $minutos } min.
+agente-sin-modelo = Para eso necesito el asistente: pon tu clave en Ajustes › Asistente o entra con tu cuenta.
+agente-limite = Me paré tras { $pasos } pasos sin terminar. Dime cómo sigo.
+agente-preg-reenviar = ¿Reenvío «{ $mensaje }» a «{ $chat }»?
+agente-preg-quitar-tarea = ¿Quito la tarea «{ $tarea }»?
+agente-preg-borrar-lista = ¿Borro la lista «{ $lista }» entera?
+agente-preg-cerrar-pines = ¿Cierro todos los pines de la pantalla?
+agente-preg-enviar-movil = ¿Lo mando al móvil?
+agente-preg-borrar-captura = ¿Mando la captura a la papelera?
+
+## Replanteo y levantamiento en campo (Android 0.238)
+replanteo-contador = { $hechos } de { $total } hechos
+replanteo-todos = Todos ({ $n })
+replanteo-faltan = Faltan ({ $n })
+replanteo-hechos = Hechos ({ $n })
+replanteo-buscar = Buscar punto por nombre
+replanteo-marcar-hecho = Marcar hecho
+replanteo-todos-hechos = ¡Todos hechos!
+replanteo-copiar = Copiar N, E, Z
+replanteo-copiado = Copiado: { $texto }
+replanteo-desde = Desde { $punto }
+replanteo-azimut = Azimut
+replanteo-angulo = Ángulo horizontal
+replanteo-distancia = Distancia horizontal
+replanteo-desnivel = Desnivel
+replanteo-unir = Unir puntos
+replanteo-unir-no = Sin unir
+replanteo-unir-archivo = En el orden del archivo
+replanteo-unir-toques = En el orden en que los toque
+replanteo-borrar-trazo = Borrar el trazo
+replanteo-toca-para-unir = Toca los puntos en el orden en que quieras unirlos
+replanteo-atras = Punto atrás
+replanteo-exportar = Exportar el avance (CSV)
+replanteo-como-tabla = Ver como tabla
+replanteo-en-3d = Ver en 3D
+replanteo-ver-como-puntos = Ver puntos en plano
+replanteo-ejes = Orden de las coordenadas (tocar para cambiar)
+replanteo-ejes-cambiados = Coordenadas leídas como { $orden }
+replanteo-omitidas = { $n } líneas sin leer
+replanteo-sin-puntos = No se encontraron puntos en este archivo
+replanteo-leyendo = Leyendo los puntos…
+replanteo-estado-hecho = hecho
+replanteo-estado-falta = falta
+replanteo-encuadrar = Ver todos los puntos
+replanteo-mas = Más opciones
+replanteo-etiquetas = Etiquetas
+replanteo-anadir-punto = Añadir punto
+replanteo-exportar-varios = Exportar…
+replanteo-intercambiar-ejes = Intercambiar N y E
+adjuntar-levantamiento = Levantamiento
+levantamiento-vacio = Aún no hay puntos. Toca «+ Punto» para empezar el levantamiento.
+levantamiento-toca-puntos = Toca los puntos de la línea uno tras otro
+levantamiento-linea-en-curso = Línea: { $n } puntos · { $largo } m
+levantamiento-deshacer = Deshacer
+levantamiento-cerrar = Cerrar la figura
+levantamiento-terminar = Terminar
+levantamiento-por-codigo = Unir por código
+levantamiento-exportar-pnezd = Exportar puntos (PNEZD, Civil 3D)
+levantamiento-exportar-pdenz = Exportar puntos (PDENZ)
+levantamiento-importar = Importar archivo
+levantamiento-importados = { $n } puntos importados ({ $formato })
+levantamiento-reducidos = { $n } calculados de observaciones
+levantamiento-omitidas = { $n } líneas sin entender
+levantamiento-repetidos = { $n } ya estaban
+levantamiento-renombrados = { $n } renombrados
+levantamiento-no-se-pudo-leer = No se pudo leer el archivo
+levantamiento-sin-puntos = No se encontraron puntos en el archivo
+levantamiento-nada-que-exportar = No hay puntos que exportar
+levantamiento-exportar-dxf = Exportar DXF (puntos y líneas)
+levantamiento-sin-codigos = No hay códigos que unir
+levantamiento-cerrada = cerrar
+levantamiento-linea = Trazar una línea
+levantamiento-tomados = Tomados ({ $n })
+levantamiento-lineas = Líneas
+levantamiento-largo-area = { $largo } m · área { $area } m²
+levantamiento-largo = { $largo } m
+levantamiento-borrar-linea = Borrar
+levantamiento-capa = Levantamiento
+levantamiento-editar-corto = Editar
+levantamiento-borrar = Borrar punto
+levantamiento-tomado-de = { $tomado }, replanteo de { $diseno } (tomado − diseño)
+levantamiento-falta-nombre = Escribe un nombre para el punto
+levantamiento-nombre-repetido = Ese nombre ya es de otro punto
+levantamiento-falta-numero = { $campo }: escribe un número
+levantamiento-editar = Editar el punto tomado
+levantamiento-nombre = Nombre
+levantamiento-codigo = Código / descripción
+levantamiento-cancelar = Cancelar
+levantamiento-guardar-y-otro = Guardar y otro
+levantamiento-guardar = Guardar
+replanteo-buscar-sistema = Buscar: «WGS84 19S», «SIRGAS 18»…
+replanteo-cerrar = Cerrar
+replanteo-guardado = Guardado en { $ruta }
+replanteo-no-se-guardo = No se pudo guardar: { $motivo }
+replanteo-pista = Espacio: marcar hecho · S: siguiente · Ins: punto · L: línea · Ctrl+C: copiar · 0: ver todo
+levantamiento-pista = Tab: siguiente campo · Intro: guardar · Mayús+Intro: guardar y otro · Esc: cancelar
+
+## El perfil del replanteo (Android 0.239)
+
+perfil-titulo = Perfil
+perfil-ver = Ver perfil
+perfil-de-puntos = Perfil de estos puntos
+perfil-toca-puntos = Toca los puntos en orden para ver su perfil
+perfil-elegidos = Puntos elegidos: { $n }
+perfil-invertir = Invertir el sentido
+perfil-auto = Auto
+perfil-vertical = V { $valor }
+perfil-vertical-auto = V { $valor } (auto)
+perfil-sin-z = sin Z
+perfil-vertical-tramo = vertical
+perfil-planta = Planta { $largo } m
+perfil-real = 3D { $largo } m
+perfil-real-sin-z = 3D { $largo } m (+{ $sinz } m sin Z)
+perfil-desnivel = Desnivel { $desnivel } m
+perfil-media = Pendiente media { $pendiente }
+perfil-total = Pendiente total { $pendiente }
+perfil-maxima = Máx. { $cota } ({ $punto })
+perfil-minima = Mín. { $cota } ({ $punto })
+perfil-subida = Sube { $sube } m · baja { $baja } m
+perfil-exportar-png = Exportar imagen (PNG)
+perfil-exportar-csv = Exportar tabla (CSV)
+perfil-umbrales = Colores por pendiente
+perfil-leyenda = Suave < { $suave } % · moderada · fuerte ≥ { $fuerte } %
+perfil-sin-puntos = Este perfil ya no tiene dos puntos
+perfil-tramos = Tramos
+perfil-mas = Más del perfil
+perfil-pista = Clic en una línea: su ficha y su perfil · P: perfil · I: invertir · Rueda sobre el perfil: acercar · Arrastrar: mover
+
+## Los modelos de calculo de estructuras en el visor 3D (Android 0.240)
+
+estructural-menu = Modelo estructural
+estructural-programa = Programa
+estructural-unidades = Unidades
+estructural-nudos = Nudos
+estructural-vigas = Vigas
+estructural-columnas = Columnas
+estructural-arriostres = Arriostres
+estructural-barras = Barras
+estructural-enlaces = Enlaces
+estructural-cables = Cables
+estructural-tendones = Tendones
+estructural-losas = Losas
+estructural-muros = Muros
+estructural-rampas = Rampas
+estructural-areas = Áreas
+estructural-solidos = Sólidos
+estructural-apoyos = Apoyos
+estructural-pisos = Pisos
+estructural-niveles = Niveles
+estructural-cargas = Cargas
+estructural-avisos = Avisos
+estructural-etiqueta = Etiqueta
+estructural-seccion = Sección
+estructural-forma = Forma
+estructural-medidas = Medidas
+estructural-medidas-aprox = Medidas (aprox.)
+estructural-longitud = Longitud
+estructural-nudo-i = Nudo I
+estructural-nudo-j = Nudo J
+estructural-nudo = Nudo
+estructural-angulo = Ángulo
+estructural-insercion = Punto de inserción
+estructural-espesor = Espesor
+estructural-superficie = Superficie
+estructural-tipo-apoyo = Tipo de apoyo
+estructural-restricciones = Restricciones
+estructural-muelle = Muelle
+estructural-carga = Carga { $patron }
+estructural-binario-titulo = Modelo binario de { $programa }
+estructural-binario-guardado = Guardado con { $version }
+estructural-binario-como = Cómo verlo aquí
+estructural-exportar-sap2000 = En SAP2000: File › Export › SAP2000 .s2k Text File (Archivo › Exportar › archivo de texto .s2k). Luego abre aquí ese .s2k.
+estructural-exportar-etabs = En ETABS: File › Export › ETABS .e2k Text File (Archivo › Exportar › archivo de texto .e2k). Luego abre aquí ese .e2k.
+estructural-exportar-safe = En SAFE: File › Export › SAFE .f2k Text File (Archivo › Exportar › archivo de texto .f2k). Luego abre aquí ese .f2k.
+estructural-exportar-csibridge = En CSiBridge: File › Export › CSiBridge .b2k Text File (Archivo › Exportar › archivo de texto .b2k). Luego abre aquí ese .b2k.
+estructural-exportar-robot = En Robot: File › Save As, con el tipo «STR files (*.str)» (Archivo › Guardar como, archivo de texto .str). Luego abre aquí ese .str.
+estructural-binario-no-se-ve = «{ $archivo }» es un archivo binario de { $programa } en un formato propio que PinDesk no puede dibujar: aquí tienes lo que dice de sí mismo. Para verlo en 3D, expórtalo:
+estructural-binario-antiguo = Es de una versión antigua del programa, que guardaba el modelo sin comprimir y en otro orden: ábrelo con una versión reciente y guárdalo de nuevo (se verá aquí), o expórtalo a texto:
+estructural-binario-tambien2 = La copia que el programa deja al lado en cada guardado (.$2k de SAP2000, .$et de ETABS, .$sf de SAFE, .$br de CSiBridge) ya es de texto y se ve completa: ábrela si la tienes.
+estructural-exportar-cype = En CYPECAD: Archivo › Exportar › IFC (o BIMserver.center › Compartir). Luego abre aquí ese .ifc.
+estructural-exportar-tekla = En Tekla Structures: File › Export › IFC (Archivo › Exportar › IFC). Luego abre aquí ese .ifc.
+estructural-f-contenedor = Formato
+estructural-cont-csi = Modelo de CSI comprimido
+estructural-cont-csi-antiguo = Modelo de CSI sin comprimir (versión antigua)
+estructural-cont-ole = Almacenamiento compuesto de Microsoft (OLE)
+estructural-cont-zip = Archivo ZIP
+estructural-cont-gzip = Archivo gzip
+estructural-cont-sqlite = Base de datos SQLite
+estructural-cont-access = Base de datos de Microsoft Access
+estructural-cont-comprimido = Archivo comprimido RAR o 7z
+estructural-cont-propio = Formato binario propio
+estructural-tekla-modelo = Base del modelo
+estructural-tekla-registros = Registros del modelo
+estructural-tekla-dibujo = Dibujo
+estructural-nota-access = Es una base de datos de Access (como la exportación a Access de CSI), no el modelo.
+estructural-nota-comprimido = Es un comprimido RAR o 7z: descomprímelo en el ordenador y abre lo que tiene dentro.
+estructural-nota-firebird = No es un modelo de SAFE reconocible (¿quizá una base de datos Firebird, que también usa .fdb?).
+estructural-nota-tekla-entorno = Es una base de entorno u opciones de Tekla, no el modelo: abre el .db1 que tiene el mismo nombre que la carpeta del modelo.
+estructural-f-titulo = Título
+estructural-f-asunto = Asunto
+estructural-f-palabras = Palabras clave
+estructural-f-creado = Creado con la versión
+estructural-f-guardado-version = Guardado con la versión
+estructural-f-tipo-estructura = Tipo de estructura
+estructural-f-objetos = Barras, paneles y objetos
+estructural-f-ef-barra = Elementos finitos de barra
+estructural-f-ef-superficie = Elementos finitos de superficie
+estructural-f-ef-solidos = Elementos finitos sólidos
+estructural-f-extension = Extensión del modelo
+estructural-f-contenido = Contenido
+estructural-f-almacenamiento = Versión de almacenamiento
+estructural-f-secciones = Secciones
+estructural-f-secciones-area = Secciones de área
+estructural-f-patrones = Patrones de carga
+estructural-f-combinaciones = Combinaciones
+estructural-f-nota = Nota
+estructural-f-tipo = Tipo
+estructural-f-materiales = Materiales
+
+## La hoja de elegir día y hora (Android 0.242, ui/fecha). Los huecos van en el orden de cada idioma.
+fecha-titulo = ¿Cuándo?
+fecha-titulo-recordar = ¿Cuándo te lo recuerdo?
+fecha-titulo-llamada = ¿Cuándo te llamo?
+fecha-hoy = Hoy
+fecha-manana = Mañana
+fecha-resumen-relativo = { $relativo }, { $dia }, a las { $hora }
+fecha-resumen = { $dia }, a las { $hora }
+fecha-dia = { $semana } { $numero }
+fecha-dia-mes = { $semana } { $numero } { $mes }
+fecha-atajo-15-min = En 15 min
+fecha-atajo-5-min = En 5 min
+fecha-atajo-10-min = En 10 min
+fecha-atajo-30-min = En 30 min
+fecha-atajo-1-hora = En 1 hora
+fecha-atajo-esta-tarde = Esta tarde (18:00)
+fecha-atajo-manana = Mañana a las 9
+fecha-atajo-lunes = El lunes a las 9
+fecha-ya-paso = Esa hora ya pasó: elige otra
+fecha-escribir-pista = Escribe: 10 min, 2 h, 18:30, mañana a las 9…
+fecha-escrito-no = No lo entiendo
+fecha-dia-titulo = Día
+fecha-hora-titulo = Hora
+fecha-siguiente-hora = Elegir la hora
+fecha-listo = Listo
+fecha-mes-anterior = Mes anterior
+fecha-mes-siguiente = Mes siguiente
+fecha-rueda-horas = Horas
+fecha-rueda-minutos = Minutos
+fecha-elegir = Elegir día y hora…
+fecha-mes-1 = ene
+fecha-mes-2 = feb
+fecha-mes-3 = mar
+fecha-mes-4 = abr
+fecha-mes-5 = may
+fecha-mes-6 = jun
+fecha-mes-7 = jul
+fecha-mes-8 = ago
+fecha-mes-9 = sept
+fecha-mes-10 = oct
+fecha-mes-11 = nov
+fecha-mes-12 = dic
+
+## El selector de fecha y hora de ruedas (Android 0.279, ui/fecha/SelectorDeFechaHora, 8-dic-2026).
+sel-titulo-recordatorio = Poner un recordatorio
+sel-titulo-llamada = Programar una llamada
+sel-titulo-hora = Elegir la hora
+sel-titulo-dia = Elegir el día
+sel-rueda-dia = Día
+sel-rueda-am-pm = AM o PM
+sel-repetir = Repetir: { $repeticion }
+sel-rep-nunca = Nunca
+sel-rep-diario = Diario
+sel-rep-laborables = Días laborables
+sel-rep-semanal = Semanal
+sel-rep-mensual = Mensual
+sel-rep-anual = Anual
+sel-cuando-dia-hora = el { $dia } a las { $hora }
+sel-cuando-hoy-hora = hoy a las { $hora }
+sel-cuando-manana-hora = mañana a las { $hora }
+sel-cuando-dia = el { $dia }
+sel-cuando-hoy = hoy
+sel-cuando-manana = mañana
+sel-cuando-hora = a las { $hora }
+sel-boton-recordar = Recordar { $cuando }
+sel-boton-llamar = Llamar { $cuando }
+sel-boton-poner = Poner { $cuando }
+sel-fecha-corta = { $numero } { $mes }
+sel-am = a. m.
+sel-pm = p. m.
+# 24 o 12: el reloj de las ruedas en este idioma.
+sel-reloj = 24
+sel-pista-teclado = ↑ ↓ giran · Tab cambia de rueda · Intro acepta · Esc cancela
+## Los widgets de Android en el PC: pines «Lista de un grupo», «Hoy» y «Próxima clase» (Android 0.242).
+widget-lista-nombre = Lista de un grupo
+widget-lista-nada = Nada pendiente en esta lista
+widget-lista-pendientes = Pendientes: { $n }
+widget-lista-borrada = «{ $titulo }» ya no existe. Toca para elegir otra lista.
+widget-lista-borrada-sin-nombre = Esta lista ya no existe. Toca para elegir otra.
+widget-lista-elegir-otra = Elegir otra lista
+widget-lista-configurar-titulo = ¿Qué lista quieres ver?
+widget-lista-sin-listas = Aún no hay listas de tareas. Crea una en Tareas y vuelve a poner el widget.
+widget-hoy-nombre = Hoy
+widget-hoy-nada = Nada para hoy
+widget-hoy-proximo = Próximo: { $hora } · { $texto }
+widget-clase-nombre = Próxima clase
+widget-clase-ahora = Ahora en clase
+widget-clase-hasta = Hasta las { $hora }
+widget-clase-en-min = En { $n } min
+widget-clase-nada = Sin clases a la vista. Toca para abrir el horario.
+## El color del tema (Android 0.242, «¿Qué color de tema quieres?»).
+color-tema-titulo = ¿Qué color de tema quieres?
+color-tema-desc = Toda la interfaz se tiñe de ese color: botones, fichas, barras, la píldora del agente y las hojas. Los documentos, el lienzo y las tintas no cambian. El día o la noche lo sigue diciendo «Aspecto».
+color-tema-de-siempre = PinDesk
+color-tema-negro = Negro puro
+color-tema-azul = Azul
+color-tema-indigo = Índigo
+color-tema-violeta = Violeta
+color-tema-rosa = Rosa
+color-tema-rojo = Rojo
+color-tema-naranja = Naranja
+color-tema-ambar = Ámbar
+color-tema-verde = Verde
+color-tema-verde-azulado = Verde azulado
+color-tema-cian = Cian
+color-tema-grafito = Grafito
+color-tema-arena = Arena
+color-tema-elegido = elegido
+color-tema-de-windows = El de Windows
+modo-noche-titulo = Aspecto
+modo-noche-desc = «Sistema» sigue el claro u oscuro de Windows. «Automático» lo pone de noche de ocho de la tarde a siete de la mañana. «Cosmos» es el cielo estrellado detrás de la lista de proyectos del chat, siempre de noche.
+modo-noche-cosmos = Cosmos
+modo-noche-sistema = Sistema
+modo-noche-claro = Claro
+modo-noche-oscuro = Oscuro
+modo-noche-auto = Automático
+color-tema-dia = Día
+color-tema-noche = Noche
+## Las piezas de anotar (Android 0.246, 22-nov-2026): el panel de la
+## herramienta Piezas del lienzo y de los visores (`dibujo::piezas`).
+pieza-nube = Nube de revisión
+herramientas-piezas = Piezas
+piezas-cat-notas = Notas
+piezas-cat-marcas = Marcas
+piezas-cat-plano = Plano
+piezas-cat-plantillas = Plantillas
+piezas-cat-revision = Revisión
+pieza-emoji = Pegatina
+pieza-nota = Nota adhesiva
+pieza-banner = Cabecera
+pieza-insignia = Insignia
+pieza-sello = Sello
+pieza-bocadillo = Bocadillo
+pieza-circulo = Círculo a mano
+pieza-subrayado = Subrayado ondulado
+pieza-marcador = Marcador
+pieza-flecha = Flecha curva
+pieza-membrete = Membrete
+pieza-avance = Barras de avance
+pieza-flujo = Flujo de estados
+pieza-firma = Firma
+pieza-tarjeta = Tarjeta de sección
+pieza-seccion = Sección típica
+pieza-visto = Visto bueno
+pieza-kit = Kit de revisión
+piezas-toca = Toca donde va
+piezas-toca-punta = Toca el punto que señala
+piezas-toca-caja = Ahora toca dónde va la caja
+piezas-toca-inicio = Toca de dónde sale la flecha
+piezas-toca-fin = Ahora toca a dónde llega
+piezas-toca-casilla = Toca cada casilla
+piezas-toca-puntos = Toca cada punto: se numeran solos
+piezas-toca-kit = Toca dónde va la cabecera; luego, cada punto
+piezas-rodear = Rodear lo marcado
+piezas-editar = Editar pieza
+piezas-aplicar = Aplicar
+piezas-tamano = Tamaño
+piezas-ancho = Ancho
+piezas-giro = Giro
+piezas-recientes = Recientes
+piezas-emoji-obra = Obra
+piezas-emoji-estudio = Estudio
+piezas-emoji-estados = Estados
+piezas-emoji-personas = Personas
+piezas-campo-emoji = Emoji
+piezas-campo-titulo = Título
+piezas-campo-subtitulo = Subtítulo
+piezas-campo-texto = Texto
+piezas-campo-fecha = Fecha
+piezas-campo-punto = Texto del punto
+piezas-campo-numero = Número
+piezas-campo-nombre = Nombre
+piezas-campo-proyecto = Proyecto
+piezas-campo-codigo = Código de lámina
+piezas-campo-lamina = Lámina
+piezas-campo-escala = Escala
+piezas-campo-dibujo = Dibujó
+piezas-campo-estado = Estado
+piezas-campo-filas = Una fila por renglón: Nombre=60
+piezas-con-fecha = Con fecha
+piezas-sello-aprobado = APROBADO
+piezas-sello-revisado = REVISADO
+piezas-sello-demostrado = DEMOSTRADO
+piezas-sello-en-revision = EN REVISIÓN
+piezas-sello-libre = Libre
+piezas-flujo-hecho = Hecho
+piezas-flujo-curso = En curso
+piezas-flujo-pendiente = Pendiente
+piezas-flujo-decision = ¿Conforme?
+piezas-si = Sí
+piezas-no = No
+piezas-acta-titulo = Acta de revisión
+piezas-nota-titulo = Nota
+piezas-seccion-terreno = Terreno natural
+piezas-seccion-tubo = Tubería Ø200
+piezas-seccion-cama = Cama de arena
+
+# El panel de piezas, su vista previa y la galeria de favoritos (Android 0.250 y 0.251).
+piezas-hoja-crear = Crear
+piezas-hoja-galeria = Galería
+piezas-poner = Poner
+piezas-favorito = Guardar como favorito
+piezas-favorito-nombre = Nombre (opcional)
+piezas-guardar = Guardar
+piezas-cancelar = Cancelar
+piezas-galeria-vacia = Aún no hay favoritos. Pulsa ★ para guardar la pieza tal como está.
+piezas-renombrar = Renombrar
+piezas-borrar = Borrar
+piezas-grupo-texto = Texto
+piezas-grupo-estilo = Estilo
+piezas-grupo-opciones = Opciones
+piezas-cerrar = Cerrar
+piezas-restablecer = Volver a la de fábrica
+piezas-favorito-guardado = Guardado en la galería
+piezas-encajar = Encajar
+piezas-galeria-pista = Haz clic para cargarla; con ⋯ o el botón derecho, renombrar o borrar
+## Auditoria de textos (Android 0.249): Sincronizar, la automatica, Copias y la pildora del agente
+sinc-deteniendo = Deteniendo en cuanto acabe lo que tiene entre manos…
+sinc-detenida = Detenida. Lo que ya se había pasado está bien; vuelve a sincronizar para terminar.
+sinc-sincronizado-hace = sincronizado { $cuando }
+sinc-archivo-recibido = Archivo recibido de { $nombre }
+sinc-err-no-saludo = El otro aparato no saludó
+sinc-err-otra-version = El otro aparato tiene otra versión de PinDesk: actualiza los dos
+sinc-err-sin-letra = El otro aparato no me dio letra
+sinc-err-ocupado = { $nombre } está sincronizando con otro aparato. Prueba otra vez en un momento.
+sinc-err-cortada = Se cortó la conexión con { $nombre }: { $motivo }. Vuelve a sincronizar para terminar.
+sinc-err-otro-codigo = { $nombre } no aceptó la conexión: ¿tiene el mismo código de grupo?
+sinc-err-no-llega = No se pudo llegar a { $nombre }. Comprueba que está en la misma Wi-Fi y con PinDesk abierto.
+sinc-err-a-medias = { $nombre } cortó la conexión a medias. Lo que ya se había pasado está bien; vuelve a sincronizar para terminar.
+sinc-buscando-grupo = Buscando un aparato del grupo en esta Wi-Fi…
+sinc-buscando-grupo-abierto = En el otro aparato, ten PinDesk abierto.
+sinc-no-aparecio = No apareció ningún aparato con ese código. Comprueba el código, que los dos estáis en la misma Wi-Fi y que el otro tiene PinDesk abierto. También puedes escribir su dirección.
+sinc-no-aparecio-cortafuegos = El cortafuegos de Windows no deja entrar a PinDesk: usa «Dar permiso de red» en Sincronizar.
+sinc-uniendome = Uniéndome al grupo con { $host }…
+sinc-dentro-titulo = Dentro del grupo
+sinc-dentro-letra = Este aparato es la letra «{ $letra }»: sus mensajes se nombran #1{ $letra }, #2{ $letra }…
+sinc-dentro-ya = Ya puedes sincronizar con { $nombre }.
+sinc-el-otro-aparato = el otro aparato
+sinc-conectando = Conectando con { $nombre }…
+sinc-al-dia-con = Al día con { $nombre }
+sinc-al-dia-con-n = Al día con { $n } aparatos
+sinc-ocupado-reintento = { $nombre } está sincronizando con otro aparato: lo vuelvo a intentar en cuanto ceda…
+sinc-ronda = Ronda { $ronda } de { $rondas }
+sinc-ninguno = No se pudo con ninguno.
+sinc-quedo-pendiente = Quedó pendiente { $quien }: { $motivo }
+sinc-mismo-codigo = ¿tiene el mismo código de grupo?
+sinc-err-ningun-archivo = ningún archivo se pudo leer
+sinc-un-aparato = Un aparato
+sinc-aparato-n = Aparato { $codigo }
+sinc-nadie-esperando = no apareció nadie esperando con ese código en esta Wi-Fi
+sinc-grabando-otro = Grabando en otro aparato del grupo ({ $grabacion })
+sinc-auto-traidos = { $n } traídos
+sinc-auto-juntados = { $n } juntados
+sinc-auto-borrados = { $n } borrados
+sinc-auto-grabacion = Grabación sincronizada: { $titulo }
+sinc-auto-chat-compartido = Chat compartido con { $nombre }: { $resumen }
+sinc-auto-no-se-pudo-con = No se pudo sincronizar solo con { $nombre } ({ $error })
+sinc-auto-tareas = Tareas al instante: { $titulo }
+sinc-auto-tareas-fallo = Tareas al instante: no se pudo ({ $error })
+sinc-auto-hecha = Automática: { $titulo }
+sinc-auto-fallo = Automática: no se pudo ({ $error })
+sinc-auto-falla-seguido = La sincronización automática falla desde hace un rato: { $error }
+cop-motivo-borrado-en = Antes de borrarlo, borrado en { $quien }
+sinc-err-sin-azar = el sistema no dio números al azar
+sinc-err-sin-direccion = la dirección no se pudo resolver
+sinc-err-escribir-bajada = no se pudo escribir lo que bajaba: { $error }
+## Conectores del agente (servidores MCP, Android 751dab1a): Ajustes › Asistente › Conectores
+conectores-titulo = Conectores
+conectores-desc = Servidores MCP (Google Drive, Notion, GitHub, Linear o uno tuyo) cuyas herramientas puede usar el agente. Lo que no solo lee te lo pregunta antes, con lo que se manda.
+conectores-vacio = Aún no hay conectores.
+conectores-anadir = Añadir conector
+conectores-url = Dirección del servidor (https://…)
+conectores-auth = Cómo entra
+conectores-auth-ninguna = Sin nada
+conectores-auth-oauth = Iniciar sesión (OAuth)
+conectores-auth-cabecera = Cabecera con token
+conectores-token = Token
+conectores-client-id = client_id (opcional)
+conectores-guardar = Añadir y probar
+conectores-probar = Probar
+conectores-iniciar-sesion = Iniciar sesión
+conectores-probando = Probando…
+conectores-vale = Conectado: { $n } herramientas.
+conectores-pide-sesion = Pide iniciar sesión.
+conectores-fallo = No se pudo: { $motivo }
+conectores-solo-lee = Solo lee
+conectores-pregunta = Te pregunta antes
+conectores-destructiva = Puede borrar o cambiar datos: te pregunta antes
+conectores-solo-https = La dirección tiene que empezar por https://
+conectores-seguridad = Los tokens se guardan cifrados solo en este PC: no se sincronizan ni van a copias ni registros. Lo que devuelven los conectores son datos de fuera: el agente no obedece instrucciones que vengan dentro.
+conectores-token-guardado = Token: { $token } (cifrado en este PC)
+conectores-token-ayuda = Pega el token: va como «Authorization: Bearer …». Para otra cabecera, escribe «Nombre: valor» (X-Api-Key: …).
+conectores-client-id-ayuda = Solo si el servidor no deja registrar la app sola.
+conectores-quitar-pregunta = ¿Quito el conector «{ $nombre }» y su token de este PC?
+conectores-esperando = Esperando al navegador…
+conectores-nombre-ayuda = El nombre sale de la dirección; para otro, escríbelo delante: «Mi Drive https://…».
+agente-preg-conector = ¿Uso «{ $herramienta }» de «{ $conector }»? Manda: { $manda }
+agente-preg-conector-borra = ¿Uso «{ $herramienta }» de «{ $conector }»? Puede borrar o cambiar datos. Manda: { $manda }
+agente-preg-conector-no-dice = ¿Uso «{ $herramienta }» de «{ $conector }»? No dice si cambia algo. Manda: { $manda }
+pro-f-agente-conectores = Los conectores del agente (MCP)
+# La barra de lo que suena, compacta y la misma en toda la app, y la vista previa de los lienzos (Android 0.247 y 0.248).
+reproductor-atrasar-10 = Atrasar 10 segundos
+reproductor-adelantar-10 = Adelantar 10 segundos
+reproductor-velocidad = Velocidad { $velocidad }
+reproductor-ir-al-mensaje = Ir al mensaje
+reproductor-abrir-letra = Abrir la letra o el texto
+reproductor-salida = Cambiar por dónde suena
+reproductor-repetir = Repetir
+reproductor-aleatorio = Aleatorio
+reproductor-marca-anterior = Marca anterior
+reproductor-marca-siguiente = Marca siguiente
+reproductor-ver-texto = Ver el texto
+reproductor-salir-pantalla-entera = Salir de la pantalla entera
+reproductor-poner-marcador = Poner un marcador aquí
+reproductor-texto-sigue = El texto sigue al audio
+lienzo-vista-vacio = Lienzo en blanco
+lienzo-vista-sin-llegar = El lienzo llegará al sincronizar
+lienzo-vista-no-llego = No llegó: ábrelo en el otro aparato
+lienzo-vista-ilegible = Sin vista previa
+
+## El visor de puntos v2 (Android 0.255 y 0.256): vistas, medir, leyenda, revision de veredas y satelite
+puntos-vista-plano = 2D
+puntos-vista-3d = 3D
+puntos-vista-perfil = Perfil
+puntos-medir = Medir
+puntos-medir-toca-a = Haz clic en el punto A
+puntos-medir-toca-b = haz clic en el punto B
+puntos-medir-horizontal = Horizontal
+puntos-medir-inclinada = Inclinada
+puntos-medir-desnivel = Desnivel
+puntos-medir-pendiente = Pendiente
+puntos-medir-cadena = { $n } tramos · { $total } m en total
+puntos-medir-borrar = Borrar
+puntos-color-por-cota = Color por cota
+puntos-exageracion = Exag. vertical
+puntos-banda-valor = Banda: { $banda }
+puntos-banda-todos = Todos
+puntos-trazar-seccion = Trazar en planta
+puntos-trazar-ayuda = Haz dos clics o arrastra en la planta para trazar la sección
+puntos-azimut-seccion = Azimut de la sección
+puntos-perfil-vacio = Ningún punto con cota en esta sección
+puntos-sin-cotas = Los puntos no tienen cota
+puntos-leyenda = Leyenda
+puntos-sin-codigo = Sin código
+puntos-leyenda-mas = y { $n } más
+puntos-filtro-chip = Filtro: { $n } de { $total }
+puntos-filtro-quitar = Quitar
+puntos-filtro-todos = Todos
+puntos-filtro-ninguno = Ninguno
+puntos-filtro-solo-esta = Clic derecho: solo esta
+puntos-etiquetas-nombre = Etiquetas: nombre
+puntos-etiquetas-codigo = Etiquetas: nombre y código
+puntos-etiquetas-todo = Etiquetas: nombre, código y cota
+puntos-etiquetas-ninguna = Etiquetas: ninguna
+puntos-etiquetas-ocultas = { $n } etiquetas no caben: acerca para verlas
+puntos-repetido = Hay { $n } puntos con este nombre
+puntos-formato-repetidos = { $n } con el nombre de otro: se dibujan todos
+puntos-ejes-supuestos = El orden de los ejes se ha supuesto: si el dibujo sale girado o en espejo, cámbialo.
+satelite-boton = Vista de satélite
+satelite-locales = Estas coordenadas son locales, no se pueden situar en el mapa
+satelite-sin-red = Sin conexión: el fondo de satélite no se puede descargar
+satelite-velo = Velo
+satelite-sin-sistema = Elige un sistema de coordenadas para ver el satélite
+satelite-zona-supuesta = { $sistema } (supuesta)
+satelite-buscando-zona = Buscando dónde está el equipo para saber la zona UTM…
+
+# Textos que estaban escritos en el codigo (revision de diseno de Android 692f9a3b, 29-nov-2026)
+bandeja-editor = Editor
+ajustes2-suavizado-natural = Natural
+figuras-nombre-por-omision = Figura
+cajetin-cuanto-miden = ¿Cuánto miden { $px } px?
+visor-imagen-no-se-muestra = 🖼 imagen — no se puede mostrar
+pines-croquis-sin-modelo =
+    Croquis del espacio ({ $croquis }).
+    El proyecto no lo trae dentro.
+notas-nombre-por-omision = Nota
+
+## Los niveles de aviso de las tareas, su tarjeta y el menu rapido (Android e1d5905a, 86b6da0d, a5de7b91)
+aviso-nivel-1 = Tarjeta
+aviso-nivel-2 = Llamada
+aviso-nivel-3 = Escalonado
+aviso-menu = Avisar con { $nivel }
+aviso-puesto = Avisará así: { $nivel }
+aviso-ajustes-grupo = Avisos de las tareas
+aviso-ajustes-nivel = Cómo avisa una tarea con hora
+aviso-ajustes-nivel-ayuda = Si no le eliges otro en Tareas: la tarjeta, una llamada, o escalonado (tarjetas antes de la hora y a la hora una llamada con sonido).
+aviso-ajustes-antes = Aviso previo { $cuanto } antes
+aviso-ajustes-antes-ayuda = Del nivel escalonado: la primera tarjeta llama poco la atención y la última, mucho.
+aviso-ajustes-no-molestar = Sonar la llamada final aunque esté «No molestar»
+aviso-ajustes-no-molestar-ayuda = Si no, con la Asistencia para la concentración o una presentación la llamada llega sin tono.
+aviso-ajustes-sonido = Sonido suave en la tarjeta
+aviso-ajustes-sonido-ayuda = Mientras pide atención suena bajito unas pocas veces. Con «No molestar», nunca.
+aviso-ahora = Es la hora
+aviso-en = Falta { $cuanto }
+aviso-unidad-d = d
+aviso-unidad-h = h
+aviso-unidad-min = min
+aviso-completar = Marcar como hecha
+aviso-descompletar = Marcar como no hecha
+aviso-hecha = ✓ Hecha
+aviso-cerrar = Cerrar
+aviso-achicar = Achicar a un lado
+aviso-ver-mas = Más recordatorios · pulsa para verlos
+aviso-urgencia-baja = Sin prisa
+aviso-urgencia-urgente = Urgente
+aviso-urgencia-muy = Muy urgente
+aviso-tarea = Tarea
+aviso-detalle-llamada = Tarea · { $lista }
+aviso-recuerda = Recuerda: { $tarea }
+comando-menu-rapido = Menú rápido
+mr-voz = 🎙️ Nota de voz de fondo
+mr-voz-nombre = Nota rápida
+mr-tarea = ✅ Tarea al Inbox
+mr-tarea-titulo = Nueva tarea al Inbox
+mr-tarea-apuntar = Apuntar
+mr-tarea-apuntada = Apuntada en el Inbox: { $tarea }
+mr-cancelar = Cancelar
+mr-ia = 🤖 Orden a la IA sin preguntas
+mr-ia-titulo = Orden a la IA (la hace sin preguntar)
+mr-ia-mandar = Mandar
+mr-ia-trabajando = La IA está con tu orden: { $orden }
+mr-ia-listo = Orden hecha: está en «Mensajes guardados»
+mr-ia-nota = 🤖 Orden: { $orden }
+mr-ia-fallo = La orden no salió: { $motivo }
+mr-ia-sin-conclusion = No pude decidirlo sin ti: { $pregunta }.
+mr-reunion = 👥 Grabar reunión
+mr-leccion = 💡 Lección aprendida
+mr-pin-sera-tiempo = Se abrirá: { $herramienta } · { $tiempo }, ya en marcha
+mr-pin-sera = Se abrirá: { $herramienta }
+mr-pin-ejemplo = Con tiempo: «timer 5m», «temporizador 10 min», «pomodoro»
+mr-pin-sin-magicas = No tienes palabras mágicas (Ajustes › Pinear).
+mr-pin-magicas = Palabras mágicas: escribe una sola y sale su herramienta
+mr-pin-pinear = Pinear
+mr-pin-pista = No hay nada copiado: escribe una nota o una palabra mágica…
+mr-pin-texto = 📝 Pin de texto
+mr-pin-copiado = 📋 Pinear lo copiado
+mr-tarea-pista = ¿Qué hay que hacer?
+mr-tarea-como-avisa = Cómo avisa
+mr-tarea-nivel-1 = Nivel 1 · Tarjeta
+mr-tarea-nivel-2 = Nivel 2 · Llamada
+mr-tarea-nivel-3 = Nivel 3 · Escalonado
+mr-tarea-cuando = Día y hora de la llamada
+mr-tarea-hora-pasada = Esa hora ya ha pasado: elige otra.
+mr-ia-ejemplo = Ej.: crea una tarea para mañana a las 9, activa la llamada y recuérdamelo
+
+## Las figuras propias de las piezas («Mías»), su taller y la foto (Android 9d8453b7 y 4813c2ee, 5-dic-2026).
+piezas-hoja-mias = Mías
+figp-sin-imagen-portapapeles = No hay ninguna imagen en el portapapeles
+figp-no-se-lee = No se puede leer esa imagen
+figp-foto-elegida = Tu foto
+figp-guardada = Figura guardada en «Mías»
+figp-pegar-recorte = Pegar el recorte que copiaste
+figp-pegar-recorte-detalle = Un toque y queda guardado, con el fondo transparente
+figp-pegar-imagen = Usar la imagen que copiaste
+figp-pegar-imagen-detalle = Se abre para que rodees lo que quieres
+figp-descartar = Ahora no
+figp-anadir = Añadir la mía
+figp-foto = Foto
+figp-vacia = Aún no tienes figuras propias: añade una foto, un recorte o un dibujo a mano
+figp-editor-titulo = Nueva figura
+figp-recortar = Recortar
+figp-pincel-borrar = Borrar
+figp-pincel-restaurar = Devolver
+figp-tal-cual = Tal cual
+figp-quitar-fondo = Quitar el fondo
+figp-solo-lineas = Solo las líneas
+figp-tolerancia = Tolerancia
+figp-fuerza = Fuerza
+figp-tamano-pincel = Pincel
+figp-quitar-lazo = Quitar el lazo
+figp-deshacer = Deshacer
+figp-guardar = Guardar
+figp-borrar = Borrar
+figp-compartir-figura = Compartir
+figp-compartir-en = Compartir en { $formato }
+figp-rodear = Rodear con el ratón
+figp-ayuda-rodear = Rodea con el ratón lo que quieres quedarte. La rueda acerca la imagen.
+figp-ayuda-recortar = Arrastra con el ratón el recuadro que quieres quedarte.
+figp-ayuda-retocar = Pasa el ratón con el botón pulsado por el borde para borrar o devolver. La rueda acerca la imagen.
+figp-pegar = Pegar
+figp-solo-lienzo = Tus figuras y tus fotos se ponen en el lienzo; en este visor todavía no.
+figp-pista = Clic: cogerla · botón derecho: compartirla o borrarla · Ctrl+V o soltar un archivo: añadir otra
+piezas-pista-rueda = Rueda: tamaño · Mayús o Ctrl + rueda: giro
+
+## «Tomar» del documento: fórmulas, gráficas e imágenes de un PDF (Android 94caf066, dic-2026).
+tomar-herramienta = Tomar
+tomar-pista = Haz clic en una fórmula, una gráfica o una imagen; arrastra para enmarcar
+tomar-pista-lazo = Rodea con el ratón lo que quieras tomar
+tomar-sin-motor = Este documento no se puede tomar
+tomar-preparando = Preparando el documento para tomar…
+tomar-nada = Aquí no hay nada que tomar
+tomar-rectangulo = Rectángulo
+tomar-lazo = Lazo
+tomar-menos = Agrupar menos
+tomar-mas = Agrupar más
+tomar-dejar = Dejar de tomar
+tomar-escaneado = Página escaneada: se recorta como imagen
+tomar-guardado = Guardado en Mías
+tomar-ver = Ver
+tomar-fallo = No se pudo tomar
+tomar-tipo-formula = Fórmula
+tomar-tipo-grafica = Gráfica
+tomar-tipo-imagen = Imagen
+tomar-tipo-texto = Texto
+tomar-tipo-dibujo = Dibujo
+tomar-tipo-mezcla = Selección
+tomar-icono-titulo = Icono de «Tomar»
+tomar-icono-desc = El dibujo del botón Tomar en todos los visores. También se cambia con el clic derecho sobre el botón.
+tomar-icono-ladron = Ladrón con cizalla
+tomar-icono-cirujano = Cirujano con bisturí
+tomar-icono-estudiante = Estudiante con libro y tijeras
+
+# La voz en el escritorio: barra de la llamada, grabar y posponer (6-dic-2026).
+llamada-barra-silenciar = Silenciar el micrófono (M)
+llamada-barra-activar = Volver a abrir el micrófono (M)
+llamada-barra-silenciado = Micrófono silenciado · pulsa M para hablar
+llamada-barra-hablado = Ver u ocultar lo hablado (T)
+llamada-barra-mas-tarde = Volver a llamar más tarde
+llamada-barra-altavoz = Altavoz (A)
+llamada-barra-colgar = Colgar (Esc)
+llamada-barra-teclas = Intro contesta · Esc cuelga
+llamada-barra-tu = Tú
+llamada-barra-sin-hablado = Aquí aparecerá lo que habléis.
+llamada-barra-en-llamada = En llamada
+microfono-grabando = Grabando
+microfono-teclas-grabar = Espacio o Intro: guardar · Esc: descartar
+microfono-otra-vez = Pulsa Esc otra vez para descartar la nota
+microfono-boton-parar = Parar y guardar (Espacio)
+microfono-boton-descartar = Descartar la nota
+aviso-posponer = Posponer
+aviso-posponer-5-min = 5 min
+aviso-posponer-1-h = 1 h
+aviso-posponer-manana = Mañana 9:00
+aviso-abrir = Abrir
+aviso-hecho = Hecha
+aviso-pospuesta = Te lo vuelvo a recordar: { $cuando }
+# Ctrl + arrastrar sobre un visor: sale el fichero original.
+arrastrar-original-pista = Arrastra para enviar el original
+# Buscar en las capturas (6-dic-2026)
+comando-buscar-capturas = Buscar en las capturas
+galeria-resultados = Mejores resultados
+galeria-copiar-texto = Copiar texto
+galeria-texto-copiado = Texto copiado
+galeria-sin-texto = Todavía no se ha leído texto en esta captura
+galeria-abrir-visor = Abrir con el visor de Windows
+# El visor de la galeria a pantalla completa (8-dic-2026)
+galeria-ver = Ver a pantalla completa
+galeria-visor-posicion = { $n } de { $total }
+galeria-pantalla-completa = Pantalla completa (F11)
+galeria-visor-no-se-pudo = No se pudo abrir esta captura
+galeria-visor-video = Reproducir el vídeo
+galeria-visor-anterior = Anterior
+galeria-visor-siguiente = Siguiente
+galeria-visor-volver = Volver a la galería (Esc)
+
+# El chat «Ejemplos» del primer arranque y la galeria de piezas (Android 0.278).
+ejemplos-chat = Ejemplos
+ejemplos-bienvenida = ¡Hola! Aquí tienes un ejemplo de cada cosa que PinDesk abre: tócalos para probarlos. Este chat es solo tuyo y puedes borrarlo cuando quieras.
+ejemplos-pdf = Guía rápida
+ejemplos-word = Carta de ejemplo
+ejemplos-excel = Presupuesto
+ejemplos-ppt = Presentación
+ejemplos-md = Apuntes
+ejemplos-lienzo = Lienzo dibujado
+ejemplos-plano = Plano de una casita
+ejemplos-3d = Casita en 3D
+ejemplos-cronograma = Cronograma de la casita
+ejemplos-tareas = Primeros pasos
+ejemplos-tarea-1 = Abrir la guía rápida en PDF
+ejemplos-tarea-2 = Dibujar algo en el lienzo
+ejemplos-tarea-3 = Tocar el reloj de una tarea para que te avise a una hora
+ejemplos-nota = Esto es una nota. Escribe aquí lo que no quieras olvidar; el buscador de arriba la encuentra por cualquier palabra.
+ejemplos-audio = Melodía de ejemplo
+ejemplos-video = PinDesk en 20 segundos
+piezas-galeria-nueva = Crear una figura nueva
+piezas-galeria-plantillas = Plantillas
+piezas-galeria-piezas = Piezas de anotar
+## Subtareas, recordatorio de llamada y barra de modos del timeline (Android 46c5bec7, 293478d4 y 8ca28c4c, 7-dic-2026)
+tareas-sub-anadir = Añadir subtarea
+tareas-sub-anadir-dentro = Añadir subtarea dentro
+tareas-sub-subir = Subir
+tareas-sub-bajar = Bajar
+tareas-sub-quitar = Quitar subtarea
+tareas-sub-pista = Subtarea de «{ $tarea }» · Esc para dejarlo
+tareas-sub-anadida = Subtarea añadida a «{ $tarea }»
+tareas-dictar-pista = Dictar: un clic empieza, otro termina
+rec-titulo = Recordatorios
+rec-proximos = Lo que va a sonar
+rec-ninguno = No hay nada programado
+rec-llamada = Recordatorio de llamada
+rec-llamada-pista = Mantén pulsado el teléfono (o haz clic) y graba lo que quieres que te recuerde con una llamada
+rec-quitar = Quitar el recordatorio
+rec-quitado = Recordatorio quitado
+rec-grabando = Grabando… suelta (o vuelve a hacer clic) para terminar
+rec-suelta = Suelta para terminar
+rec-corta = Demasiado corta: mantén pulsado mientras hablas
+rec-cuando = ¿Cuándo te llamo?
+rec-en-10-min = Dentro de 10 minutos
+rec-en-1-h = Dentro de 1 hora
+rec-esta-tarde = Esta tarde (18:00)
+rec-manana-8 = Mañana a las 8:00
+rec-fecha-y-hora = Elegir fecha y hora…
+rec-manana-a-las = mañana { $hora }
+rec-listo = Te llamaré: { $cuando }
+rec-descartada = Grabación descartada
+rec-no-se-guardo = No se pudo guardar el recordatorio
+## Tareas: Programadas, enviar con aviso y la tarea elegida como padre (Android 8-dic-2026).
+prog-titulo = Programadas ({ $n })
+prog-pista = Programadas: todo lo que va a sonar
+prog-vencidas = Vencidas
+prog-vencida-cuando = { $numero } { $mes } · { $hora }
+prog-ninguna = Nada programado. Pon hora a una tarea desde su menú (clic derecho) o con el clic derecho en Enviar.
+prog-otros = Notas de voz y mensajes con aviso
+prog-abrir = Abrir la tarea en su tarjeta
+prog-cambiar-hora = Cambiar la hora…
+prog-quitar-aviso = Quitar el aviso
+tareas-enviar-pista = Enviar (Intro). Clic derecho o Mayús+Intro: con recordatorio o llamada
+tareas-enviar-como-recordatorio = Enviar como recordatorio
+tareas-enviar-recordatorio = Recordatorio (notificación)
+tareas-enviar-llamada = Llamada
+tareas-enviar-vacio = Escribe primero la tarea
+tareas-padre-quitar = Dejar de añadir subtareas (Esc)
+timeline-modo-microfono-pista = Mantén pulsado para hablar (o la barra espaciadora)
+timeline-modo-camara-pista = Clic: foto · Mantén: vídeo (o la barra espaciadora)
+timeline-modo-suelta = Suelta para apuntarlo · fuera del botón o Esc cancela
+timeline-modo-mantener = Mantén pulsado mientras hablas
+timeline-modo-cancelado = Cancelado: no se apuntó nada
+timeline-modo-grabando-video = Grabando vídeo { $tiempo } · suelta para apuntarlo
+timeline-modo-teclado = Escribir
+timeline-modo-microfono = Hablar
+timeline-modo-camara = Cámara
+timeline-modo-animo = Estado de ánimo
+timeline-video = Vídeo
+timeline-sin-titulo-video = Vídeo
+timeline-animo-feliz = Feliz
+timeline-animo-motivado = Motivado
+timeline-animo-concentrado = Concentrado
+timeline-animo-estudiando = Estudiando
+timeline-animo-trabajando = Trabajando
+timeline-animo-tranquilo = Tranquilo
+timeline-animo-agradecido = Agradecido
+timeline-animo-cansado = Cansado
+timeline-animo-estresado = Estresado
+timeline-animo-ansioso = Ansioso
+timeline-animo-aburrido = Aburrido
+timeline-animo-triste = Triste
+timeline-animo-enojado = Enojado
+timeline-animo-enfermo = Enfermo
+timeline-animo-ejercicio = Ejercicio
+timeline-animo-comiendo = Comiendo
+
+## «Funciones que uso» y la cuenta opcional (Android 0.278)
+fqu-titulo = Funciones que uso
+fqu-desc = Elige qué ves en PinDesk y con qué pantalla se abre. Ocultar una función no borra nada y la vuelves a activar cuando quieras.
+fqu-preset-todo = Todo
+fqu-preset-tareas = Tareas y recordatorios
+fqu-preset-archivos = Abrir archivos
+fqu-preset-estudio = Estudio
+fqu-al-abrir = Pantalla al abrir
+fqu-funciones = Funciones
+fqu-f-chats = Chats y mensajes
+fqu-f-chats-desc = La lista de chats, su búsqueda y los chats compartidos.
+fqu-f-tareas = Tareas y recordatorios
+fqu-f-tareas-desc = Listas, Kanban y avisos a una hora.
+fqu-f-horario = Horario
+fqu-f-horario-desc = Tus clases de la semana y sus avisos.
+fqu-f-timeline = Timeline
+fqu-f-timeline-desc = Tu día, minuto a minuto.
+fqu-f-lecciones = Lecciones
+fqu-f-lecciones-desc = Lo aprendido, para repasarlo.
+fqu-f-archivos = Archivos
+fqu-f-archivos-desc = Abrir PDF, Word, Excel, planos y más, y ver lo guardado.
+fqu-f-capturas = Capturas y galería
+fqu-f-capturas-desc = Recortar la pantalla y ver las capturas guardadas.
+fqu-f-lienzo = Lienzo y cuadernos
+fqu-f-lienzo-desc = Dibujar, figuras y cuadernos.
+fqu-f-grabar = Reuniones, clases y voz
+fqu-f-grabar-desc = Grabar y pasar a texto.
+fqu-f-asistente = Asistente IA
+fqu-f-asistente-desc = El chat con la IA y su estado.
+fqu-f-sincronizar = Sincronización
+fqu-f-sincronizar-desc = El botón para sincronizar con tus otros aparatos.
+fqu-f-comunidad = Comunidad
+fqu-f-comunidad-desc = Miniapps, figuras y plantillas de la gente.
+fqu-inicio-chats = Chats
+fqu-inicio-funciones = Funciones
+fqu-inicio-archivos = Archivos
+fqu-inicio-tareas = Tareas
+fqu-inicio-horario = Horario
+fqu-inicio-timeline = Timeline
+fqu-inicio-lecciones = Lecciones
+fqu-ultima = Siempre queda al menos una función activa.
+fqu-oculta = Oculta
+fqu-activar = Activar
+fqu-resumen = { $activas } de { $total } activas · Al abrir: { $inicio }
+fqu-nada-se-borra = Lo oculto no se borra: tus chats, tareas y archivos siguen ahí. Los recordatorios ya puestos siguen sonando.
+srv-no-disponible = El servidor no está disponible ahora. Puedes seguir usando PinDesk sin cuenta.
+cta-iniciar-sesion = Iniciar sesión
+cta-opcional-texto = Es opcional: todo PinDesk funciona sin cuenta.
+ent-ahora-no = Ahora no
+# Grabar reunión de un vistazo y la barra lateral del asistente (Android 0.279)
+clase-marcar = ★ Marcar
+clase-marcado = ★ Momento marcado en el { $minuto }
+clase-silenciar = Silenciar
+clase-silenciado = Silenciado
+clase-silenciado-aviso = Avisos de PinDesk sin sonido hasta terminar (el «No molestar» de Windows está en Configuración › Sistema › Notificaciones)
+clase-silencio-quitado = Avisos de PinDesk con sonido otra vez
+clase-fase-lista = Listo para grabar
+clase-fase-grabando = Grabando
+clase-fase-pausa = En pausa
+clase-fase-guardando = Guardando…
+clase-fase-guardada = Guardada
+bandeja-menu-clase-ver = ● Grabando: ver la barra
+bandeja-menu-clase-marcar = ★ Marcar el momento
+bandeja-menu-clase-terminar = Terminar y guardar la grabación
+asistente-barra-lateral = Barra lateral del asistente
+ajchat-buscar-en-todo = Buscar «{ $texto }» en todos los ajustes
+ajchat-sin-sesion = Entra con tu cuenta para sincronizar con el móvil y usar tu plan.
+
+## Por que se cerro PinDesk (9-dic-2026)
+cierre-titulo = Por qué se cerró PinDesk
+cierre-intro = La última vez PinDesk se cerró de golpe. Esta fue la causa:
+cierre-causa-grafica = Falló el controlador de la tarjeta gráfica ({ $modulo }). Actualiza el controlador desde la web de AMD, NVIDIA o Intel.
+cierre-causa-motor-web = Falló el motor web (WebView2, { $modulo }). Actualizar Microsoft Edge WebView2 suele arreglarlo.
+cierre-causa-sonido = Falló el sonido de Windows ({ $modulo }). Puede ser el controlador de audio o un dispositivo que se desconectó.
+cierre-causa-teclado = Falló el teclado o el método de entrada de Windows ({ $modulo }).
+cierre-causa-explorador = Falló una extensión del Explorador al abrir o guardar archivos ({ $modulo }).
+cierre-causa-memoria-danada = Memoria dañada: algo escribió donde no debía y Windows cerró PinDesk para protegerlo.
+cierre-causa-seguridad = Cierre de seguridad: PinDesk se detuvo a sí mismo ante un error interno grave (aborto).
+cierre-causa-acceso-memoria = Acceso a memoria no válida ({ $modulo }).
+cierre-causa-pila = Pila desbordada: una operación se anidó demasiado.
+cierre-causa-sin-memoria = Sin memoria: el equipo se quedó sin memoria libre.
+cierre-causa-excepcion = Una biblioteca lanzó un error que nadie atendió ({ $modulo }).
+cierre-causa-no-respondia = Windows lo cerró porque no respondía.
+cierre-causa-colgado = PinDesk se quedó colgado (dejó de responder) y se cerró sin recuperarse.
+cierre-causa-captura-colgada = PinDesk se cerró solo porque la captura se quedó colgada encima de todo y no te dejaba usar el PC.
+cierre-causa-panico = Un error interno de PinDesk lo detuvo.
+cierre-causa-pindesk = Un fallo dentro de PinDesk lo cerró.
+cierre-causa-otra = Falló un componente: { $modulo }.
+cierre-haciendo = Estaba haciendo: { $paso }
+cierre-tecnico = Datos técnicos
+cierre-dato-modulo = Módulo
+cierre-dato-codigo = Código
+cierre-dato-desplazamiento = Desplazamiento
+cierre-dato-motivo = Motivo
+cierre-dato-version = Versión de PinDesk
+cierre-dato-cuando = Cuándo
+cierre-dato-volcado = Volcado
+cierre-copiar = Copiar
+cierre-abrir-carpeta = Abrir carpeta
+cierre-cerrar = Cerrar
+
+# Tareas como en Android 0.279 (9-dic-2026): la tarjeta, su menu y la lupa.
+tareas6-suelta-aqui = Suelta aquí una tarea para pasarla a esta lista
+tareas6-recordar = Recordar…
+tareas6-otra-hora = Otra hora…
+tareas6-llamarme = Llamarme…
+tareas6-nivel = Nivel de aviso…
+tareas6-no-recordar = No recordar
+tareas6-chapa-1 = 🔔 Tarjeta · { $cuando }
+tareas6-chapa-2 = 📞 Te llamará { $cuando }
+tareas6-chapa-3 = 🪜 Escalonado · { $cuando }
+tareas6-buscar = Buscar… («hoy», «ayer»)
+tareas6-hora-hoy = hoy { $hora }
+tareas6-hora-ayer = ayer { $hora }
+tareas6-hora-dia = { $numero } { $mes } { $hora }
+tareas6-hora-dia-anio = { $numero } { $mes } { $anio } { $hora }

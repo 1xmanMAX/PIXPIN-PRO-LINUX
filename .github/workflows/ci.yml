@@ -1,0 +1,224 @@
+name: CI
+
+on:
+  push:
+    branches: [main, "ccr-**"]
+  pull_request:
+  workflow_dispatch:
+
+env:
+  CARGO_TERM_COLOR: always
+  RUSTFLAGS: "-D warnings"
+
+jobs:
+  # Todo lo que vive en L0/L2 puro corre aqui: rapido y sin GPU. No cubre el
+  # icono de bandeja real, el registro de atajos globales ni la escritura en
+  # HKCU\...\Run: esos tests estan marcados #[ignore] porque necesitan una
+  # sesion de escritorio interactiva (Shell_NotifyIconW lo atiende Explorer,
+  # RegisterHotKey necesita una estacion de ventanas con entrada) que
+  # windows-latest, al ser un runner hospedado sin sesion interactiva, no
+  # ofrece de forma fiable. Esos tests se ejecutan a mano en una maquina de
+  # desarrollo con `cargo test -- --ignored`; lo que si corre aqui es la
+  # logica pura: parseo de atajos, resolucion de rutas, ida y vuelta de
+  # ajustes TOML, Fluent, y la creacion/destruccion de la ventana
+  # solo-mensajes (que si funciona sin sesion interactiva).
+  #
+  # Formato, Clippy y pruebas van en trabajos aparte (23-oct): con todo en
+  # uno, un fallo de formato paraba antes de probar nada y no se sabia si
+  # las pruebas pasaban.
+  formato:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+        # Su paso usa bash: en un runner propio puede ser el de WSL y fallar.
+        if: runner.environment == 'github-hosted'
+        with:
+          components: rustfmt
+      - name: Rust (runner propio)
+        if: runner.environment != 'github-hosted'
+        shell: pwsh
+        run: rustup default stable ; rustup component add rustfmt; rustc -V
+      - name: Formato
+        run: cargo fmt --all --check
+
+  # Los textos (Android 0.249, `TextosFijosTest`): que no aparezca un texto
+  # nuevo escrito en el codigo (saldria en espanol en los catorce idiomas;
+  # los de antes estan en herramientas/textos-fijos-pendientes.txt), que los
+  # catalogos cuadren y que la copia de apple/ este al dia. Solo Python, sin
+  # compilar nada.
+  textos:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Textos escritos en el codigo
+        run: python3 herramientas/textos_fijos.py
+      - name: Catalogos de idioma
+        run: python3 herramientas/idiomas.py estado --estricto
+      - name: Copia de los catalogos en apple/
+        run: python3 herramientas/idiomas.py apple --comprobar
+
+  # El JavaScript de las paginas exportadas y de la extension, sin navegador.
+  pruebas-js:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Pruebas con node
+        run: >-
+          node --test
+          crates/pindesk-motor2d/pruebas_js/gestos_vista.test.mjs
+          extensiones/navegador/pruebas/nucleo.test.mjs
+          herramientas/lector-md/src/marcas-texto.test.mjs
+
+  clippy:
+    # En tu PC (runner propio): solo a mano (Actions → CI → Run workflow) o
+    # en cada push si la variable CI_WINDOWS_EN_PUSH es «si», para no tener el
+    # PC compilando media hora tras cada cambio.
+    if: github.event_name == 'workflow_dispatch' || vars.CI_WINDOWS_EN_PUSH == 'si'
+    runs-on: ${{ fromJSON(vars.RUNNER_WINDOWS || '["self-hosted","Windows","X64"]') }}
+    steps:
+      - uses: actions/checkout@v4
+        # En tu PC se conserva target\ entre compilaciones (sin esto se borraria
+        # y cada entrega compilaria todo de cero).
+        with:
+          clean: false
+      - uses: dtolnay/rust-toolchain@stable
+        # Su paso usa bash: en un runner propio puede ser el de WSL y fallar.
+        if: runner.environment == 'github-hosted'
+        with:
+          components: clippy
+      - name: Rust (runner propio)
+        if: runner.environment != 'github-hosted'
+        shell: pwsh
+        run: rustup default stable ; rustup component add clippy; rustc -V
+      - uses: Swatinem/rust-cache@v2
+        # En un runner propio target\ ya se queda en el disco: subir la cache a
+        # GitHub solo gastaria tiempo.
+        if: runner.environment == 'github-hosted'
+      - name: Clippy
+        run: cargo clippy --workspace --all-targets -- -D warnings
+
+  pruebas:
+    # En tu PC (runner propio): solo a mano (Actions → CI → Run workflow) o
+    # en cada push si la variable CI_WINDOWS_EN_PUSH es «si», para no tener el
+    # PC compilando media hora tras cada cambio.
+    if: github.event_name == 'workflow_dispatch' || vars.CI_WINDOWS_EN_PUSH == 'si'
+    runs-on: ${{ fromJSON(vars.RUNNER_WINDOWS || '["self-hosted","Windows","X64"]') }}
+    steps:
+      - uses: actions/checkout@v4
+        # En tu PC se conserva target\ entre compilaciones (sin esto se borraria
+        # y cada entrega compilaria todo de cero).
+        with:
+          clean: false
+      - uses: dtolnay/rust-toolchain@stable
+        # Su paso usa bash: en un runner propio puede ser el de WSL y fallar.
+        if: runner.environment == 'github-hosted'
+      - name: Rust (runner propio)
+        if: runner.environment != 'github-hosted'
+        shell: pwsh
+        run: rustup default stable; rustc -V
+      - uses: Swatinem/rust-cache@v2
+        # En un runner propio target\ ya se queda en el disco: subir la cache a
+        # GitHub solo gastaria tiempo.
+        if: runner.environment == 'github-hosted'
+      # --test-threads=1 no es opcional: varios tests toman recursos globales
+      # del sistema (el mutex de instancia unica, la clase de ventana, el icono
+      # de bandeja) y compiten entre si en paralelo. Sin esto, CI fallaria de
+      # forma intermitente, que es la peor manera de descubrirlo.
+      - name: Tests
+        # --no-fail-fast: un crate que falla no deja sin probar a los demas.
+        run: cargo test --workspace --no-fail-fast -- --test-threads=1
+
+  # El nucleo que compartira la version de Mac, iPad e iPhone: formato,
+  # sincronizar, lienzo, documentos y la logica de la interfaz. Corre en Linux
+  # para demostrar que no depende de Windows (ver
+  # docs/investigacion/2026-10-15-mac-ipad-iphone.md, fase 0). Si un crate de
+  # esta lista gana una dependencia de Windows, el guardian lo para aqui
+  # antes de que rompa el port.
+  nucleo-portable:
+    runs-on: ubuntu-latest
+    env:
+      PORTABLES: >-
+        pindesk-geom pindesk-nivel pindesk-lecciones pindesk-sistema
+        pindesk-motor2d pindesk-tinta pindesk-timeline pindesk-docs pindesk-hojas
+        pindesk-office pindesk-sincro pdfsqueeze-core pindesk-ui pindesk-store
+        pindesk-proyecto pindesk-plantillas pindesk-licencia pindesk-artefactos
+        pindesk-cronogramas promax-core pindesk-calculadora pindesk-pixagent
+        pindesk-conclave pindesk-navegar pindesk-instalador pindesk-agente
+        pindesk-replanteo pindesk-frase pindesk-voz pindesk-pdf-rapido
+        pindesk-codec pindesk-cad pindesk-bim pindesk-pdf pindesk-aligerar
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+        # Su paso usa bash: en un runner propio puede ser el de WSL y fallar.
+        if: runner.environment == 'github-hosted'
+      - name: Rust (runner propio)
+        if: runner.environment != 'github-hosted'
+        shell: pwsh
+        run: rustup default stable; rustc -V
+      - uses: Swatinem/rust-cache@v2
+      - name: Guardian (ningun crate portable depende de Windows)
+        shell: bash
+        run: |
+          mal=0
+          for p in $PORTABLES; do
+            if cargo tree -q -p "$p" -e normal --target x86_64-unknown-linux-gnu --prefix none \
+                | grep -qE '^(windows|webview2)[a-z0-9_-]* v'; then
+              echo "::error::$p depende de Windows y es parte del nucleo portable"
+              mal=1
+            fi
+          done
+          exit $mal
+      - name: Tests del nucleo en Linux
+        shell: bash
+        run: cargo test $(printf -- '-p %s ' $PORTABLES) -- --test-threads=1
+      # lector-estructural (Android 0.240) no es del espacio de trabajo (es
+      # su propio espacio, librerias/SINCRONIA.md) y ningun crate portable
+      # depende de ella: `-p` no la encuentra junto a los de arriba.
+      - name: Tests de lector-estructural en Linux
+        shell: bash
+        run: cargo test --manifest-path librerias/lector-estructural/Cargo.toml -- --test-threads=1
+      # eco-de-voz (el cancelador de eco de Android 0.244, librerias/SINCRONIA.md):
+      # pindesk-voz la usa por ruta, pero `-p pindesk-voz` no corre sus pruebas
+      # (el eco simulado: ERLE, habla doble, retardo, otra sala).
+      - name: Tests de eco-de-voz en Linux
+        shell: bash
+        run: cargo test --release --manifest-path librerias/eco-de-voz/Cargo.toml -- --test-threads=1
+      # lector-pdf (el lector de PDF propio de Android c7cdccc8, con su motor
+      # de dibujo y sus decodificadores, librerias/SINCRONIA.md):
+      # pindesk-pdf-rapido la usa por ruta, pero `-p pindesk-pdf-rapido` no
+      # corre sus pruebas (PDFs inventados, 3000 hojas, cifrados, rotos,
+      # mutaciones, dibujo y CCITT/JBIG2/JPX). En release: en debug tardan.
+      - name: Tests de lector-pdf en Linux
+        shell: bash
+        run: cargo test --release --manifest-path librerias/lector-pdf/Cargo.toml -- --test-threads=1
+
+  # La copia del nucleo para la version de Apple (apple/nucleo, su propio
+  # espacio de trabajo). En macOS, que es donde vivira.
+  apple-nucleo:
+    runs-on: macos-latest
+    defaults:
+      run:
+        working-directory: apple
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+        # Su paso usa bash: en un runner propio puede ser el de WSL y fallar.
+        if: runner.environment == 'github-hosted'
+      - name: Rust (runner propio)
+        if: runner.environment != 'github-hosted'
+        shell: pwsh
+        run: rustup default stable; rustc -V
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: apple
+      - name: Tests del nucleo en macOS
+        run: cargo test --workspace -- --test-threads=1
+
+  licencias:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: EmbarkStudios/cargo-deny-action@v2
+        with:
+          command: check licenses bans sources

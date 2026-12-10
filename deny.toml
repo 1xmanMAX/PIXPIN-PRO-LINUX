@@ -1,0 +1,65 @@
+# Puerta de licencias. Protege la decision D2/D3 del documento maestro:
+# PinDesk es MIT y no puede heredar copyleft de ninguna dependencia.
+# QuickView (GPL-3.0) es referencia de tecnicas, nunca de codigo.
+
+[licenses]
+# Solo licencias permisivas compatibles con MIT.
+#
+# La LGPL no esta, a proposito. lector-project (librerias/lector-project, el
+# lector de MS Project) era LGPL-2.1+ (derivado de MPXJ) e iba aparte, como
+# lector_project.dll; desde el 10-nov-2026 es propio y propietario
+# (LicenseRef-PinDesk-Propietaria, escrito desde docs/formato-project) y se
+# enlaza por ruta en pindesk-cronogramas (docs/lector-project.md). Si una
+# dependencia LGPL apareciera, esta lista lo pararia.
+allow = [
+    # Los crates propios de PinDesk (codigo cerrado, LICENSE).
+    "LicenseRef-PinDesk-Propietaria",
+    "MIT",
+    "Apache-2.0",
+    "Apache-2.0 WITH LLVM-exception",
+    "BSD-2-Clause",
+    "BSD-3-Clause",
+    "ISC",
+    "Zlib",
+    "Unicode-3.0",
+    "CC0-1.0",
+    "MPL-2.0",
+]
+confidence-threshold = 0.9
+# jpeg-encoder (lo trae pdfsqueeze-core para recodificar las fotos de los
+# PDF) es «(MIT OR Apache-2.0) AND IJG»: parte de su codigo viene de la
+# libjpeg del Independent JPEG Group. La licencia IJG es permisiva; solo pide
+# decir en la documentacion que el programa se basa en parte en su trabajo
+# (ver crates/pdfsqueeze-core/PROCEDENCIA.md). Se permite solo para este
+# crate, no en general.
+exceptions = [
+    { allow = ["IJG"], crate = "jpeg-encoder" },
+    # El icono de la bandeja de PinDesk para Linux (apps/pindesk-linux):
+    # dominio publico, sin condiciones.
+    { allow = ["Unlicense"], crate = "ksni" },
+]
+
+[bans]
+# Cualquier copyleft fuerte es un fallo de build, no un aviso.
+deny = []
+multiple-versions = "warn"
+
+[advisories]
+yanked = "deny"
+ignore = [
+    # ttf-parser lo trae lopdf 0.42 (pdfsqueeze-core). No es un fallo, es que
+    # su autor lo dejo. La alternativa era quedarse en lopdf 0.36, que tiene un
+    # fallo de verdad (RUSTSEC-2026-0187, un PDF que aborta el proceso). Y lopdf
+    # corre en el ejecutable aparte del compresor (`pixpin-aligerar.exe`),
+    # nunca en el de la aplicacion.
+    { id = "RUSTSEC-2026-0192", reason = "sin mantener, no vulnerable; lo trae lopdf 0.42, que arregla RUSTSEC-2026-0187" },
+]
+
+[sources]
+unknown-registry = "deny"
+unknown-git = "deny"
+# Ya no hay dependencias por git: los planos DWG/DXF (lector-cad), IFC
+# (lector-ifc) y Revit (lector-rvt) se leen con librerias propias, por ruta
+# (librerias/), desde nov-2026.
+allow-git = [
+]

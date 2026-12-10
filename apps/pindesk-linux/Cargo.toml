@@ -1,0 +1,65 @@
+# PinDesk para Linux: la app nativa de escritorio (X11 y Wayland).
+#
+# No es una copia (como `apple/`): vive en el mismo espacio de trabajo y usa
+# los crates portables de `crates/` tal cual, para que el formato de los
+# datos, los ajustes y la galeria sean los mismos que en Windows. Lo que en
+# Windows hace Win32/Direct2D aqui lo hace lo de Linux, sin GTK ni Qt:
+#
+# - ventanas y entrada: `winit` (Wayland y X11 con el mismo codigo);
+# - dibujo: `softbuffer` (el bufer de la ventana, sin GPU ni drivers) y el
+#   pintor propio de `src/pixeles.rs`, que solo copia filas y mezcla;
+# - captura: X11 directo (`x11rb`) o el portal de escritorio por D-Bus
+#   (`zbus`) en Wayland;
+# - bandeja: StatusNotifierItem (`ksni`), la de KDE, GNOME con AppIndicator,
+#   XFCE, Cinnamon...;
+# - portapapeles: `arboard` (X11 y wlr-data-control).
+#
+# Plan completo: docs/investigacion/2026-12-10-linux.md.
+[package]
+name = "pindesk-linux"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+description = "PinDesk para Linux: capturas, pines flotantes y galeria"
+
+[[bin]]
+name = "pindesk"
+path = "src/main.rs"
+
+# Fuera de Linux el binario solo dice que es la version de Linux: asi
+# `cargo clippy --workspace` sigue igual en Windows y no baja nada de esto.
+[target.'cfg(target_os = "linux")'.dependencies]
+pindesk-sistema = { path = "../../crates/pindesk-sistema" }
+winit = { version = "0.30", default-features = false, features = ["x11", "wayland", "wayland-dlopen", "wayland-csd-adwaita-notitle", "rwh_06"] }
+softbuffer = { version = "0.4", default-features = false, features = ["x11", "x11-dlopen", "wayland", "wayland-dlopen"] }
+x11rb = { version = "0.13", features = ["randr"] }
+zbus = { version = "5", default-features = false, features = ["blocking-api", "async-io"] }
+ksni = { version = "0.3", default-features = false, features = ["blocking", "async-io"] }
+arboard = { version = "3", default-features = false, features = ["image-data", "wayland-data-control"] }
+image = { version = "0.25", default-features = false, features = ["png", "jpeg", "webp", "gif", "bmp"] }
+ab_glyph = "0.2"
+toml = "1.1.4"
+libc = "0.2.189"
+
+# `cargo deb -p pindesk-linux` (paquete/empaquetar.sh). Las bibliotecas de
+# X11 y Wayland se abren al vuelo (dlopen), asi que dpkg-shlibdeps no las ve:
+# van escritas a mano.
+[package.metadata.deb]
+name = "pindesk"
+maintainer = "Max Anthony Mamani Maquera"
+copyright = "Max Anthony Mamani Maquera"
+license-file = ["../../LICENSE", "0"]
+extended-description = """\
+Captura la pantalla (X11 y Wayland), deja cualquier imagen flotando encima \
+de todo y guarda las capturas en la galeria de PinDesk, con los mismos \
+datos que PinDesk para Windows."""
+section = "graphics"
+priority = "optional"
+depends = "$auto, libxkbcommon0, libxkbcommon-x11-0, libxcb1, libwayland-client0"
+recommends = "xdg-desktop-portal, libnotify-bin, fontconfig"
+assets = [
+    ["target/release/pindesk", "usr/bin/", "755"],
+    ["paquete/pindesk.desktop", "usr/share/applications/", "644"],
+    ["../../herramientas/logo/pindesk-logo.svg", "usr/share/icons/hicolor/scalable/apps/pindesk.svg", "644"],
+]

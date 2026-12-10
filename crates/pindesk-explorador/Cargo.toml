@@ -1,0 +1,14 @@
+[package]
+name = "pindesk-explorador"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+
+# Con que programa se ensena una carpeta o un fichero en su carpeta
+# («Mostrar en carpeta», «Abrir ubicacion», abrir una carpeta): rustyfiles si
+# esta instalado y el ajuste lo deja, y si no o si falla, el Explorador de
+# Windows. Solo la eleccion y los argumentos, sin lanzar nada: puro y sin
+# dependencias, se prueba en cualquier sistema. Lo lanza
+# `pindesk_shell::abrir`.
+[dependencies]
