@@ -26,6 +26,8 @@ pub enum AccionPin {
 pub struct Pin {
     pub imagen: Imagen,
     zoom: f32,
+    /// El ultimo paso de rueda: cuando y cuanto (ver [`Pin::rueda_en`]).
+    ultima_rueda: Option<(std::time::Instant, f32)>,
     vista: Option<Imagen>,
     pub encima: bool,
 }
@@ -36,6 +38,7 @@ impl Pin {
         Pin {
             imagen,
             zoom: zoom.clamp(ZOOM_MIN, ZOOM_MAX),
+            ultima_rueda: None,
             vista: None,
             encima: false,
         }
@@ -64,6 +67,23 @@ impl Pin {
         self.zoom = nuevo;
         let (w, h) = self.tamano();
         AccionPin::Redimensionar(w, h)
+    }
+
+    /// **Rueda con su hora**: winit en X11 entrega cada paso de rueda dos
+    /// veces (por XInput2 y por el boton 4/5 de siempre), con decimas de
+    /// milisegundo entre medias. Un paso igual al anterior que llega antes
+    /// de `DUPLICADO` es ese eco y no se cuenta; una rueda de verdad no da
+    /// pasos tan seguidos.
+    pub fn rueda_en(&mut self, pasos: f32, ahora: std::time::Instant) -> AccionPin {
+        const DUPLICADO: std::time::Duration = std::time::Duration::from_millis(3);
+        let eco = self
+            .ultima_rueda
+            .is_some_and(|(t, p)| p == pasos && ahora.saturating_duration_since(t) < DUPLICADO);
+        self.ultima_rueda = Some((ahora, pasos));
+        if eco {
+            return AccionPin::Nada;
+        }
+        self.rueda(pasos)
     }
 
     pub fn tamano_real(&mut self) -> AccionPin {
@@ -138,6 +158,29 @@ mod pruebas {
         assert_eq!(
             p.tecla(Some('1'), false, false),
             AccionPin::Redimensionar(100, 50)
+        );
+    }
+
+    #[test]
+    fn el_eco_de_la_rueda_no_cuenta() {
+        use std::time::{Duration, Instant};
+        let mut p = Pin::nuevo(Imagen::vacia(100, 50, 0xFF000000), 1.0);
+        let t = Instant::now();
+        assert_eq!(p.rueda_en(1.0, t), AccionPin::Redimensionar(110, 55));
+        // El mismo paso 0,1 ms despues: el eco de X11.
+        assert_eq!(
+            p.rueda_en(1.0, t + Duration::from_micros(100)),
+            AccionPin::Nada
+        );
+        // El siguiente paso de verdad si cuenta.
+        assert_eq!(
+            p.rueda_en(1.0, t + Duration::from_millis(30)),
+            AccionPin::Redimensionar(121, 61)
+        );
+        // Un paso al reves pegado tampoco es eco.
+        assert_eq!(
+            p.rueda_en(-1.0, t + Duration::from_millis(31)),
+            AccionPin::Redimensionar(110, 55)
         );
     }
 

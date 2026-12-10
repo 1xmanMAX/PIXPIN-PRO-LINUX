@@ -26,6 +26,8 @@ mod instancia;
 #[cfg(target_os = "linux")]
 mod letra;
 #[cfg(target_os = "linux")]
+mod menu;
+#[cfg(target_os = "linux")]
 mod orden;
 #[cfg(target_os = "linux")]
 mod pin;

@@ -51,7 +51,8 @@ impl<F: Fn(Orden) + Send + 'static> Tray for Icono<F> {
             .into()
         };
         vec![
-            item(format!("Capturar\t{}", self.atajo), Orden::Capturar),
+            // Sin tabulador: casi ningun panel lo pinta como columna de atajo.
+            item(format!("Capturar ({})", self.atajo), Orden::Capturar),
             item("Copiar la pantalla entera".into(), Orden::CapturarYCopiar),
             item("Pinear el portapapeles".into(), Orden::PinearPortapapeles),
             MenuItem::Separator,

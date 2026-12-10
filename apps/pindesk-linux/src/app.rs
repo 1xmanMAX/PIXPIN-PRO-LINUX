@@ -27,6 +27,7 @@ use winit::window::{Fullscreen, Window, WindowId, WindowLevel};
 
 use crate::captura::{self, Pantalla, Sesion};
 use crate::letra::Letra;
+use crate::menu::{Menu, Opcion, Respuesta};
 use crate::orden::{self, Orden, Pedido};
 use crate::pin::{AccionPin, Pin};
 use crate::pixeles::{Imagen, Lienzo, Rect};
@@ -129,6 +130,11 @@ fn arrancar(primera: Vec<Orden>) -> Result<(), String> {
         (Sesion::Wayland, _) => "atajo del escritorio → pindesk capturar".into(),
     };
 
+    let atajo_aviso = if sesion == Sesion::X11 && atajo_texto != "sin atajo" {
+        atajo_texto.clone()
+    } else {
+        "«pindesk capturar» (ponlo en un atajo de teclado del escritorio)".into()
+    };
     let p = proxy.clone();
     let _icono = bandeja::poner(
         move |o| {
@@ -140,7 +146,15 @@ fn arrancar(primera: Vec<Orden>) -> Result<(), String> {
         },
         atajo_texto,
     )
-    .inspect_err(|e| eprintln!("pindesk: sin icono en la bandeja ({e})"))
+    .inspect_err(|e| {
+        // Sin bandeja (GNOME sin la extension AppIndicator) nada dice que
+        // PinDesk esta en marcha ni como se usa: se avisa una vez.
+        eprintln!("pindesk: sin icono en la bandeja ({e})");
+        avisar(
+            "PinDesk está en marcha",
+            &format!("Este escritorio no tiene bandeja. Para capturar: {atajo_aviso}."),
+        );
+    })
     .ok();
 
     for o in primera {
@@ -158,6 +172,7 @@ fn arrancar(primera: Vec<Orden>) -> Result<(), String> {
         mods: ModifiersState::empty(),
         ultima_zona: None,
         capturando: false,
+        raton_en_menu: None,
     };
     bucle.run_app(&mut app).map_err(|e| e.to_string())
 }
@@ -202,9 +217,23 @@ enum Tipo {
         monitor: Rect,
         sel: Option<Seleccion>,
     },
+    /// El menu del clic derecho de un pin (`menu.rs`).
+    Menu {
+        menu: Menu,
+        /// El pin al que se le pide lo elegido.
+        pin: WindowId,
+        /// Si ya tuvo el foco: winit avisa de `Focused(false)` al crearla,
+        /// antes de tenerlo, y eso no es «clic fuera».
+        tuvo_foco: bool,
+    },
     Pin {
         pin: Pin,
         ultimo_clic: Option<Instant>,
+        /// Donde se pulso el izquierdo, mientras siga pulsado y sin
+        /// arrastrar todavia (ver `ARRASTRE_MINIMO`).
+        pulsado: Option<(f64, f64)>,
+        /// Donde esta el raton dentro del pin.
+        raton: (f64, f64),
     },
 }
 
@@ -226,6 +255,9 @@ struct App {
     mods: ModifiersState,
     ultima_zona: Option<Rect>,
     capturando: bool,
+    /// Donde esta el raton dentro del menu abierto (para saber que se
+    /// elige al soltar: el evento de soltar no trae la posicion).
+    raton_en_menu: Option<(i32, i32)>,
 }
 
 impl App {
@@ -281,6 +313,10 @@ impl App {
             Err(e) => return avisar("No se pudo pintar", &e.to_string()),
         };
         win.request_redraw();
+        // La ventana nueva (la seleccion o un pin) recibe el teclado: en
+        // X11 sin gestor de ventanas, o con uno que no da el foco a lo que
+        // se abre, Esc y los atajos no llegarian.
+        win.focus_window();
         self.ventanas.insert(win.id(), Ventana { win, sup, tipo });
     }
 
@@ -407,6 +443,8 @@ impl App {
             Tipo::Pin {
                 pin,
                 ultimo_clic: None,
+                pulsado: None,
+                raton: (0.0, 0.0),
             },
         );
     }
@@ -448,9 +486,16 @@ impl App {
                 }
             }
             Tipo::Pin { pin, .. } => pin.pintar(&mut l),
+            Tipo::Menu { menu, .. } => menu.pintar(&mut l, self.letra.as_ref()),
         }
         v.win.pre_present_notify();
         let _ = buf.present();
+        if let Tipo::Menu {
+            tuvo_foco: false, ..
+        } = v.tipo
+        {
+            subir_x11(&v.win);
+        }
     }
 
     fn accion_de_seleccion(&mut self, el: &ActiveEventLoop, id: WindowId, a: Accion) {
@@ -484,6 +529,150 @@ impl App {
         }
     }
 
+    /// Abre el menu del pin `pin` con la esquina en `raton` (pantalla).
+    fn abrir_menu(&mut self, el: &ActiveEventLoop, pin: WindowId, raton: (i32, i32)) {
+        // Un menu a la vez: el de otro pin se cierra.
+        self.ventanas
+            .retain(|_, v| !matches!(v.tipo, Tipo::Menu { .. }));
+        let tam = Menu::tamano(self.letra.as_ref());
+        let pantalla = el
+            .available_monitors()
+            .map(|m| {
+                let (p, s) = (m.position(), m.size());
+                Rect::nuevo(p.x, p.y, s.width as i32, s.height as i32)
+            })
+            .find(|r| r.contiene(raton))
+            .unwrap_or(Rect::nuevo(0, 0, 1920, 1080));
+        let (x, y) = Menu::sitio(raton, tam, pantalla);
+        let atr = Window::default_attributes()
+            .with_title("PinDesk — menú")
+            .with_decorations(false)
+            .with_resizable(false)
+            .with_window_level(WindowLevel::AlwaysOnTop)
+            .with_inner_size(PhysicalSize::new(tam.0, tam.1))
+            .with_position(PhysicalPosition::new(x, y));
+        // En X11, como los menus de GTK o Qt: una ventana que el escritorio
+        // no maneja (override-redirect). Si la manejara, decidiria el orden
+        // y dejaba el menu tapado por su pin, que tambien es «siempre
+        // encima» y acaba de subir al pulsarlo.
+        let atr = {
+            use winit::platform::x11::WindowAttributesExtX11;
+            atr.with_override_redirect(captura::sesion() == Sesion::X11)
+        };
+        self.crear_ventana(
+            el,
+            atr,
+            Tipo::Menu {
+                menu: Menu::nuevo(),
+                pin,
+                tuvo_foco: false,
+            },
+        );
+    }
+
+    fn evento_de_menu(&mut self, id: WindowId, ev: WindowEvent) {
+        let Some(Ventana {
+            win,
+            tipo:
+                Tipo::Menu {
+                    menu,
+                    pin,
+                    tuvo_foco,
+                },
+            ..
+        }) = self.ventanas.get_mut(&id)
+        else {
+            return;
+        };
+        let ancho = win.inner_size().width as i32;
+        let r = match ev {
+            WindowEvent::CursorMoved { position, .. } => {
+                let p = (position.x as i32, position.y as i32);
+                self.raton_en_menu = Some(p);
+                menu.raton_movido(ancho, p)
+            }
+            WindowEvent::CursorLeft { .. } => menu.raton_movido(ancho, (-1, -1)),
+            WindowEvent::MouseInput {
+                state: ElementState::Released,
+                ..
+            } => {
+                let p = self.raton_en_menu.unwrap_or((-1, -1));
+                menu.soltar(ancho, p)
+            }
+            WindowEvent::KeyboardInput { event, .. } if event.state == ElementState::Pressed => {
+                match event.logical_key {
+                    Key::Named(NamedKey::Escape) => Respuesta::Cerrar,
+                    Key::Named(NamedKey::ArrowDown) => menu.flecha(true),
+                    Key::Named(NamedKey::ArrowUp) => menu.flecha(false),
+                    Key::Named(NamedKey::Enter) => menu.intro(),
+                    _ => Respuesta::Nada,
+                }
+            }
+            WindowEvent::Focused(true) => {
+                *tuvo_foco = true;
+                // El pin y el menu son «siempre encima», y el escritorio
+                // deja arriba el pin que se acaba de pulsar: sin subirlo,
+                // el menu sale tapado por su propio pin.
+                subir_x11(win);
+                Respuesta::Nada
+            }
+            // Clic fuera (otra ventana se lleva el foco): se va, como un
+            // menu de cualquier escritorio.
+            WindowEvent::Focused(false) if *tuvo_foco => Respuesta::Cerrar,
+            _ => Respuesta::Nada,
+        };
+        let pin = *pin;
+        match r {
+            Respuesta::Nada => {}
+            Respuesta::Repintar => win.request_redraw(),
+            Respuesta::Cerrar => {
+                self.ventanas.remove(&id);
+                self.raton_en_menu = None;
+                self.devolver_foco(pin);
+            }
+            Respuesta::Elegida(o) => {
+                self.ventanas.remove(&id);
+                self.raton_en_menu = None;
+                self.devolver_foco(pin);
+                self.opcion_del_menu(pin, o);
+            }
+        }
+    }
+
+    /// El menu abierto de `pin`, si lo tiene.
+    fn menu_de(&self, pin: WindowId) -> Option<WindowId> {
+        self.ventanas.iter().find_map(|(id, v)| match v.tipo {
+            Tipo::Menu { pin: p, .. } if p == pin => Some(*id),
+            _ => None,
+        })
+    }
+
+    /// El teclado vuelve al pin del menu que se cerro.
+    fn devolver_foco(&self, pin: WindowId) {
+        if let Some(v) = self.ventanas.get(&pin) {
+            v.win.focus_window();
+        }
+    }
+
+    fn opcion_del_menu(&mut self, id: WindowId, o: Opcion) {
+        let Some(Ventana {
+            tipo: Tipo::Pin { pin, .. },
+            ..
+        }) = self.ventanas.get_mut(&id)
+        else {
+            return;
+        };
+        let a = match o {
+            Opcion::Copiar => AccionPin::Copiar,
+            Opcion::Guardar => AccionPin::Guardar,
+            Opcion::TamanoReal => pin.tamano_real(),
+            Opcion::Acercar => pin.rueda(1.0),
+            Opcion::Alejar => pin.rueda(-1.0),
+            Opcion::Cerrar => AccionPin::Cerrar,
+        };
+        self.accion_de_pin(id, a);
+    }
+
     fn accion_de_pin(&mut self, id: WindowId, a: AccionPin) {
         let Some(v) = self.ventanas.get_mut(&id) else {
             return;
@@ -500,6 +689,9 @@ impl App {
             }
             AccionPin::Cerrar => {
                 self.ventanas.remove(&id);
+                // Y su menu, si estaba abierto.
+                self.ventanas
+                    .retain(|_, v| !matches!(v.tipo, Tipo::Menu { pin, .. } if pin == id));
             }
             AccionPin::Copiar => {
                 let img = pin.imagen.clone();
@@ -512,6 +704,35 @@ impl App {
         }
     }
 }
+
+/// El identificador X11 de `win`; `None` en Wayland.
+fn id_x11(win: &Window) -> Option<u32> {
+    use winit::raw_window_handle::{HasWindowHandle, RawWindowHandle};
+    match win.window_handle().ok()?.as_raw() {
+        RawWindowHandle::Xlib(h) => Some(h.window as u32),
+        RawWindowHandle::Xcb(h) => Some(h.window.get()),
+        _ => None,
+    }
+}
+
+/// Sube `win` encima de las demas en X11 (`XRaiseWindow`); en Wayland no
+/// hace falta ni se puede (lo decide el compositor).
+fn subir_x11(win: &Window) {
+    use x11rb::connection::Connection;
+    use x11rb::protocol::xproto::{ConfigureWindowAux, ConnectionExt as _, StackMode};
+    let Some(id) = id_x11(win) else {
+        return;
+    };
+    let Ok((c, _)) = x11rb::connect(None) else {
+        return;
+    };
+    let _ = c.configure_window(id, &ConfigureWindowAux::new().stack_mode(StackMode::ABOVE));
+    let _ = c.flush();
+}
+
+/// Cuantos pixeles hay que mover con el boton pulsado para que un clic en
+/// un pin pase a ser arrastrarlo (lo de Windows: `SM_CXDRAG`, 4).
+const ARRASTRE_MINIMO: f64 = 4.0;
 
 /// Donde esta el raton en X11 (para elegir monitor). `None` si no se sabe.
 fn raton_x11() -> Option<(i32, i32)> {
@@ -558,8 +779,11 @@ impl ApplicationHandler<Evento> for App {
         }
         let ctrl = self.mods.control_key();
         let mayus = self.mods.shift_key();
-        let es_seleccion = match self.ventanas.get(&id) {
-            Some(v) => matches!(v.tipo, Tipo::Seleccion { .. }),
+        let (es_seleccion, es_menu) = match self.ventanas.get(&id) {
+            Some(v) => (
+                matches!(v.tipo, Tipo::Seleccion { .. }),
+                matches!(v.tipo, Tipo::Menu { .. }),
+            ),
             None => return,
         };
         match ev {
@@ -570,6 +794,32 @@ impl ApplicationHandler<Evento> for App {
             WindowEvent::Resized(_) => {
                 if let Some(v) = self.ventanas.get(&id) {
                     v.win.request_redraw();
+                }
+            }
+            _ if es_menu => self.evento_de_menu(id, ev),
+            // **Con su menu abierto, el pin se lo pasa**: en X11 el menu no
+            // lo maneja el escritorio y el teclado sigue en el pin, asi que
+            // las flechas, Intro y Esc son del menu; y que el pin pierda el
+            // foco (clic en otra ventana) o se pulse es «clic fuera».
+            _ if self.menu_de(id).is_some()
+                && matches!(
+                    ev,
+                    WindowEvent::KeyboardInput { .. }
+                        | WindowEvent::Focused(false)
+                        | WindowEvent::MouseInput {
+                            state: ElementState::Pressed,
+                            ..
+                        }
+                ) =>
+            {
+                let menu = self.menu_de(id).expect("mirado arriba");
+                match ev {
+                    WindowEvent::KeyboardInput { .. } => self.evento_de_menu(menu, ev),
+                    WindowEvent::Focused(false) if captura::sesion() == Sesion::Wayland => {}
+                    _ => {
+                        self.ventanas.remove(&menu);
+                        self.raton_en_menu = None;
+                    }
                 }
             }
             _ if es_seleccion => {
@@ -605,12 +855,19 @@ impl ApplicationHandler<Evento> for App {
             _ => {
                 let Some(Ventana {
                     win,
-                    tipo: Tipo::Pin { pin, ultimo_clic },
+                    tipo:
+                        Tipo::Pin {
+                            pin,
+                            ultimo_clic,
+                            pulsado,
+                            raton,
+                        },
                     ..
                 }) = self.ventanas.get_mut(&id)
                 else {
                     return;
                 };
+                let mut menu_en = None;
                 let a = match ev {
                     WindowEvent::MouseInput {
                         state: ElementState::Pressed,
@@ -624,11 +881,25 @@ impl ApplicationHandler<Evento> for App {
                             if doble {
                                 AccionPin::Cerrar
                             } else {
-                                let _ = win.drag_window();
+                                // El teclado del pin (Esc, Ctrl+C...) va a
+                                // quien se pulso, aunque el escritorio no
+                                // de el foco al hacer clic.
+                                win.focus_window();
+                                // El arrastre empieza al mover, no al pulsar:
+                                // si el escritorio se llevara ya el raton para
+                                // mover la ventana, el segundo clic de un
+                                // doble clic seria suyo y el pin no se
+                                // cerraria.
+                                *pulsado = Some(*raton);
                                 AccionPin::Nada
                             }
                         }
                         MouseButton::Middle => AccionPin::Cerrar,
+                        MouseButton::Right => {
+                            let origen = win.inner_position().unwrap_or_default();
+                            menu_en = Some((origen.x + raton.0 as i32, origen.y + raton.1 as i32));
+                            AccionPin::Nada
+                        }
                         _ => AccionPin::Nada,
                     },
                     WindowEvent::MouseWheel { delta, .. } => {
@@ -636,7 +907,25 @@ impl ApplicationHandler<Evento> for App {
                             MouseScrollDelta::LineDelta(_, y) => y,
                             MouseScrollDelta::PixelDelta(p) => (p.y / 40.0) as f32,
                         };
-                        pin.rueda(pasos)
+                        pin.rueda_en(pasos, Instant::now())
+                    }
+                    WindowEvent::MouseInput {
+                        state: ElementState::Released,
+                        button: MouseButton::Left,
+                        ..
+                    } => {
+                        *pulsado = None;
+                        AccionPin::Nada
+                    }
+                    WindowEvent::CursorMoved { position, .. } => {
+                        *raton = (position.x, position.y);
+                        if let Some((x, y)) = *pulsado
+                            && (position.x - x).hypot(position.y - y) >= ARRASTRE_MINIMO
+                        {
+                            *pulsado = None;
+                            let _ = win.drag_window();
+                        }
+                        AccionPin::Nada
                     }
                     WindowEvent::CursorEntered { .. } => {
                         pin.encima = true;
@@ -659,6 +948,9 @@ impl ApplicationHandler<Evento> for App {
                     _ => AccionPin::Nada,
                 };
                 self.accion_de_pin(id, a);
+                if let Some(sitio) = menu_en {
+                    self.abrir_menu(el, id, sitio);
+                }
             }
         }
     }
