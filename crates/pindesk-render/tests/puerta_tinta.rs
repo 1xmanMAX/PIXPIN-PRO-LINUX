@@ -9,6 +9,7 @@
 //! - **Repintar los 1.000 trazos completos** (p.ej. al reconstruir la capa
 //!   estatica, o sin ella en un nivel de GPU mas modesto): no tiene un tope
 //!   de 3 ms en la spec, pero si tiene que caber en un fotograma de 60 Hz.
+#![cfg(windows)]
 
 use std::time::Instant;
 

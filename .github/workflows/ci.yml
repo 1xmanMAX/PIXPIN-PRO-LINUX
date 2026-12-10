@@ -147,6 +147,7 @@ jobs:
         pindesk-conclave pindesk-navegar pindesk-instalador pindesk-agente
         pindesk-replanteo pindesk-frase pindesk-voz pindesk-pdf-rapido
         pindesk-codec pindesk-cad pindesk-bim pindesk-pdf pindesk-aligerar
+        pindesk-render
     steps:
       - uses: actions/checkout@v4
       - uses: dtolnay/rust-toolchain@stable

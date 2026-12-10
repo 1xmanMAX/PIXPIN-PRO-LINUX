@@ -7,20 +7,28 @@
 //! el trazado se lee y se construye como geometria UNA vez por icono y se
 //! guarda en el motor; cada fotograma solo pone la transformada y dibuja.
 
+#[cfg(windows)]
 use windows::Win32::Graphics::Direct2D::Common::{
     D2D_RECT_F, D2D1_BEZIER_SEGMENT, D2D1_FIGURE_BEGIN_FILLED, D2D1_FIGURE_END_CLOSED,
     D2D1_FIGURE_END_OPEN, D2D1_FILL_MODE_ALTERNATE, D2D1_FILL_MODE_WINDING,
 };
+#[cfg(windows)]
 use windows::Win32::Graphics::Direct2D::{
     D2D1_ANTIALIAS_MODE_PER_PRIMITIVE, D2D1_CAP_STYLE_FLAT, D2D1_CAP_STYLE_ROUND,
     D2D1_LAYER_OPTIONS1_NONE, D2D1_LAYER_PARAMETERS1, D2D1_LINE_JOIN_MITER, D2D1_LINE_JOIN_ROUND,
     D2D1_STROKE_STYLE_PROPERTIES1, ID2D1Geometry, ID2D1PathGeometry1, ID2D1StrokeStyle,
 };
+#[cfg(windows)]
 use windows::core::Interface;
+#[cfg(windows)]
 use windows_numerics::{Matrix3x2, Vector2};
 
-use crate::lienzo::{Pintor, RectF};
+#[cfg(windows)]
+use crate::lienzo::Pintor;
+use crate::lienzo::RectF;
+#[cfg(windows)]
 use crate::motor::Color;
+#[cfg(windows)]
 use crate::trayecto_svg::{Tramo, analizar};
 
 /// Los iconos de Material que usa el chat del movil, copiados tal cual.
@@ -70,6 +78,7 @@ pub struct Icono {
     pub trazos: &'static [TrazoIcono],
 }
 
+#[cfg(windows)]
 /// Producto de transformadas en el orden de Direct2D (vector fila): primero
 /// `a`, despues `b`.
 fn componer(a: &Matrix3x2, b: &Matrix3x2) -> Matrix3x2 {
@@ -92,6 +101,7 @@ pub fn encaje(vista: (f32, f32, f32, f32), caja: RectF) -> (f32, f32, f32) {
     (escala, dx, dy)
 }
 
+#[cfg(windows)]
 impl Pintor<'_> {
     /// Pinta `icono` encajado en `caja` con `color` como `currentColor`.
     pub fn icono(&self, icono: &Icono, caja: RectF, color: Color) {
@@ -463,6 +473,7 @@ mod pruebas {
         assert!((dy - 50.0).abs() < 1e-4, "{dy}");
     }
 
+    #[cfg(windows)]
     #[test]
     fn componer_aplica_primero_la_de_la_izquierda() {
         let escalar = Matrix3x2 {

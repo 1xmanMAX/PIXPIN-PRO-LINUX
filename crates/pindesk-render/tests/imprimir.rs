@@ -6,6 +6,7 @@
 //! impresion, que en un CI o en un Windows recortado puede no estar; se
 //! lanza a mano con `cargo test -p pindesk-render --test imprimir -- --ignored`.
 //! `PINDESK_MUESTRA_IMPRESION` dice donde dejar el fichero para mirarlo.
+#![cfg(windows)]
 
 use pindesk_render::imprimir::{Trabajo, imprimir};
 use pindesk_render::{Color, MotorRender, RectF};

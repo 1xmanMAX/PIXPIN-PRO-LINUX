@@ -49,6 +49,7 @@ pub fn cuidadoso() -> bool {
 /// minimizada) devuelve una vez lo que Direct2D y el controlador guardan de
 /// reserva. Perder el primer plano manda mensajes a la ventana
 /// (`WM_ACTIVATE`), asi que esa vuelta llega aunque no se mueva el raton.
+#[cfg(windows)]
 pub struct AlQuedarseDetras {
     detras: bool,
     /// Los avisos de poca memoria de Windows (`pindesk_nivel::presion`):
@@ -57,12 +58,14 @@ pub struct AlQuedarseDetras {
     presion: pindesk_nivel::presion::Vigia,
 }
 
+#[cfg(windows)]
 impl Default for AlQuedarseDetras {
     fn default() -> Self {
         Self::nuevo()
     }
 }
 
+#[cfg(windows)]
 impl AlQuedarseDetras {
     /// La ventana empieza delante.
     pub fn nuevo() -> Self {

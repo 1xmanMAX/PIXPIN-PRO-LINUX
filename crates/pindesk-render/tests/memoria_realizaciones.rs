@@ -23,6 +23,7 @@
 //! ```text
 //! cargo test --release -p pindesk-render --test memoria_realizaciones -- --ignored --nocapture --test-threads=1
 //! ```
+#![cfg(windows)]
 
 use pindesk_render::{CacheTinta, Color, MotorRender};
 use windows::Win32::Graphics::Direct3D11::ID3D11Device;

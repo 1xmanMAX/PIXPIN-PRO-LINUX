@@ -5,6 +5,7 @@
 //! set PINDESK_OFFICE_MUESTRAS=C:\carpeta\con\muestras
 //! cargo test -p pindesk-render --test office_efectos -- --ignored
 //! ```
+#![cfg(windows)]
 
 use std::path::PathBuf;
 

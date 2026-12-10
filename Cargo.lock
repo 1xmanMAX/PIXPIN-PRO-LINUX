@@ -2881,6 +2881,7 @@ dependencies = [
 name = "pindesk-render"
 version = "0.25.15"
 dependencies = [
+ "ab_glyph",
  "image",
  "pindesk-codec",
  "pindesk-hojas",
@@ -2889,6 +2890,7 @@ dependencies = [
  "pindesk-pdf",
  "serde_json",
  "thiserror 2.0.20",
+ "tiny-skia 0.11.4",
  "windows",
  "windows-core",
  "windows-future",

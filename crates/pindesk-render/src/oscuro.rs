@@ -259,7 +259,7 @@ mod pruebas {
 /// `PINDESK_XLSX` es el libro (una copia, nunca el original) y
 /// `PINDESK_MUESTRAS` la carpeta del PNG:
 /// `cargo test -p pindesk-render --lib muestra_de_excel_en_oscuro -- --ignored --nocapture`.
-#[cfg(test)]
+#[cfg(all(test, windows))]
 mod muestras {
     use crate::MotorRender;
     use crate::fuera_de_pantalla::FueraDePantalla;
