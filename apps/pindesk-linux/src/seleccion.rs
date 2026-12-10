@@ -25,14 +25,16 @@ const MINIMO: i32 = 4;
 pub enum Boton {
     Copiar,
     Pinear,
+    AlChat,
     Guardar,
     Cancelar,
 }
 
 impl Boton {
-    const TODOS: [Boton; 4] = [
+    const TODOS: [Boton; 5] = [
         Boton::Copiar,
         Boton::Pinear,
+        Boton::AlChat,
         Boton::Guardar,
         Boton::Cancelar,
     ];
@@ -41,6 +43,7 @@ impl Boton {
         match self {
             Boton::Copiar => "Copiar  ⏎",
             Boton::Pinear => "Pinear  Ctrl P",
+            Boton::AlChat => "Al chat  Ctrl M",
             Boton::Guardar => "Guardar  Ctrl S",
             Boton::Cancelar => "×  Esc",
         }
@@ -68,6 +71,8 @@ pub enum Accion {
     /// el pin justo encima de donde estaba.
     Pinear(Imagen, Rect),
     Guardar(Imagen),
+    /// Mandarla al chat («Mensajes guardados»), como en Windows.
+    AlChat(Imagen),
     /// Copiar el color bajo el raton (`#RRGGBB`).
     CopiarColor(String),
 }
@@ -168,6 +173,7 @@ impl Seleccion {
             Boton::Copiar => Accion::Copiar(self.recorte()),
             Boton::Pinear => Accion::Pinear(self.recorte(), self.zona.unwrap_or(self.area())),
             Boton::Guardar => Accion::Guardar(self.recorte()),
+            Boton::AlChat => Accion::AlChat(self.recorte()),
             Boton::Cancelar => Accion::Cancelar,
         }
     }
@@ -241,6 +247,7 @@ impl Seleccion {
             (Tecla::Intro, _) | (Tecla::Letra('c'), true) => self.hacer(Boton::Copiar),
             (Tecla::Letra('p'), true) => self.hacer(Boton::Pinear),
             (Tecla::Letra('s'), true) => self.hacer(Boton::Guardar),
+            (Tecla::Letra('m'), true) => self.hacer(Boton::AlChat),
             (Tecla::Letra('a'), true) | (Tecla::Letra('p'), false) => {
                 self.zona = Some(self.area());
                 Accion::Repintar

@@ -108,6 +108,96 @@ pub fn leer_imagen(ruta: &Path) -> Result<Imagen, String> {
     Ok(Imagen::de_rgba(rgba.width(), rgba.height(), rgba.as_raw()))
 }
 
+/// Las capturas de la galeria, de la mas nueva a la mas vieja, con su
+/// fecha (ms UTC, la del fichero).
+pub fn capturas(raiz: &Path) -> Vec<(PathBuf, i64)> {
+    let Ok(dir) = std::fs::read_dir(carpeta_galeria(raiz)) else {
+        return Vec::new();
+    };
+    let mut v: Vec<(PathBuf, i64)> = dir
+        .flatten()
+        .filter_map(|e| {
+            let ruta = e.path();
+            let ext = ruta.extension()?.to_str()?.to_ascii_lowercase();
+            if !matches!(
+                ext.as_str(),
+                "png" | "jpg" | "jpeg" | "webp" | "gif" | "bmp"
+            ) {
+                return None;
+            }
+            let cuando = e
+                .metadata()
+                .ok()?
+                .modified()
+                .ok()?
+                .duration_since(std::time::UNIX_EPOCH)
+                .ok()?
+                .as_millis() as i64;
+            Some((ruta, cuando))
+        })
+        .collect();
+    v.sort_by(|a, b| b.1.cmp(&a.1).then_with(|| b.0.cmp(&a.0)));
+    v
+}
+
+/// **Manda `ruta` a la papelera del escritorio** (la de freedesktop, la
+/// que ven Nautilus, Dolphin o Thunar), no la borra: como en Windows, lo
+/// que se fue por error se restaura desde ahi.
+pub fn a_la_papelera(ruta: &Path) -> Result<(), String> {
+    let datos = std::env::var_os("XDG_DATA_HOME")
+        .map(PathBuf::from)
+        .filter(|p| p.is_absolute())
+        .or_else(|| std::env::var_os("HOME").map(|h| PathBuf::from(h).join(".local/share")))
+        .ok_or("sin carpeta personal")?;
+    let papelera = datos.join("Trash");
+    let (ficheros, info) = (papelera.join("files"), papelera.join("info"));
+    std::fs::create_dir_all(&ficheros).map_err(|e| e.to_string())?;
+    std::fs::create_dir_all(&info).map_err(|e| e.to_string())?;
+    let nombre = ruta
+        .file_name()
+        .ok_or("sin nombre")?
+        .to_string_lossy()
+        .to_string();
+    let mut libre = nombre.clone();
+    let mut n = 2;
+    while ficheros.join(&libre).exists() || info.join(format!("{libre}.trashinfo")).exists() {
+        libre = format!("{n}.{nombre}");
+        n += 1;
+    }
+    let absoluta = std::fs::canonicalize(ruta).map_err(|e| e.to_string())?;
+    let s = entorno::ahora_local_ms().div_euclid(1000);
+    let dia = s.div_euclid(86_400);
+    let (a, m, d) = crate::ui::fecha_de_dia(dia);
+    let resto = s.rem_euclid(86_400);
+    let fecha = format!(
+        "{a:04}-{m:02}-{d:02}T{:02}:{:02}:{:02}",
+        resto / 3600,
+        resto / 60 % 60,
+        resto % 60
+    );
+    let ruta_codificada: String = absoluta
+        .to_string_lossy()
+        .bytes()
+        .map(|b| {
+            if b.is_ascii_alphanumeric() || b"/-_.~".contains(&b) {
+                (b as char).to_string()
+            } else {
+                format!("%{b:02X}")
+            }
+        })
+        .collect();
+    std::fs::write(
+        info.join(format!("{libre}.trashinfo")),
+        format!("[Trash Info]\nPath={ruta_codificada}\nDeletionDate={fecha}\n"),
+    )
+    .map_err(|e| e.to_string())?;
+    if std::fs::rename(&absoluta, ficheros.join(&libre)).is_err() {
+        std::fs::copy(&absoluta, ficheros.join(&libre)).map_err(|e| e.to_string())?;
+        std::fs::remove_file(&absoluta).map_err(|e| e.to_string())?;
+    }
+    Ok(())
+}
+
 /// El atajo de capturar: el de `pindesk.toml` (la tabla nueva `[comandos]`
 /// con `capturar-region`, o la vieja `[atajos] region`), y si no hay,
 /// Ctrl+Alt+X como en Windows. `None` si el usuario lo dejo vacio.

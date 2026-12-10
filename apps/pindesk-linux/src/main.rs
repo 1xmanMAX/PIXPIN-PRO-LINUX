@@ -20,7 +20,11 @@ mod bandeja;
 #[cfg(target_os = "linux")]
 mod captura;
 #[cfg(target_os = "linux")]
+mod chat;
+#[cfg(target_os = "linux")]
 mod datos;
+#[cfg(target_os = "linux")]
+mod galeria;
 #[cfg(target_os = "linux")]
 mod instancia;
 #[cfg(target_os = "linux")]
@@ -30,11 +34,17 @@ mod menu;
 #[cfg(target_os = "linux")]
 mod orden;
 #[cfg(target_os = "linux")]
+mod panel;
+#[cfg(target_os = "linux")]
 mod pin;
 #[cfg(target_os = "linux")]
 mod pixeles;
 #[cfg(target_os = "linux")]
+mod principal;
+#[cfg(target_os = "linux")]
 mod seleccion;
+#[cfg(target_os = "linux")]
+mod ui;
 
 #[cfg(target_os = "linux")]
 fn main() -> std::process::ExitCode {

@@ -15,8 +15,23 @@ pub enum Orden {
     PinearPortapapeles,
     /// Dejar flotando una imagen del disco.
     Pinear(PathBuf),
-    /// Abrir la carpeta de la galeria en el gestor de ficheros.
+    /// Abrir la galeria de capturas (la ventana).
     AbrirGaleria,
+    /// Abrir la carpeta de las capturas en el gestor de ficheros.
+    AbrirCarpetaGaleria,
+    /// Abrir la ventana de PinDesk: los proyectos y su chat.
+    AbrirProyectos,
+    /// Abrir el panel de la bandeja (el clic izquierdo en el icono).
+    AbrirPanel,
+    /// Abrir el fichero de ajustes (`pindesk.toml`).
+    AbrirAjustes,
+    /// Capturar dentro de tantos segundos (para menus que se cierran al
+    /// mover el raton).
+    CapturarEn(u32),
+    /// Ocultar los pines, o volver a ensenarlos si ya estaban ocultos.
+    OcultarPines,
+    /// Cerrar todos los pines.
+    CerrarPines,
     /// Cerrar PinDesk.
     Salir,
 }
@@ -30,6 +45,13 @@ impl Orden {
             Orden::PinearPortapapeles => "pinear-portapapeles".into(),
             Orden::Pinear(ruta) => format!("pinear {}", ruta.display()),
             Orden::AbrirGaleria => "galeria".into(),
+            Orden::AbrirCarpetaGaleria => "carpeta".into(),
+            Orden::AbrirProyectos => "abrir".into(),
+            Orden::AbrirPanel => "panel".into(),
+            Orden::AbrirAjustes => "ajustes".into(),
+            Orden::CapturarEn(s) => format!("capturar-en {s}"),
+            Orden::OcultarPines => "ocultar-pines".into(),
+            Orden::CerrarPines => "cerrar-pines".into(),
             Orden::Salir => "salir".into(),
         }
     }
@@ -47,6 +69,13 @@ impl Orden {
             ("pinear-portapapeles", None) => Orden::PinearPortapapeles,
             ("pinear", Some(r)) if !r.is_empty() => Orden::Pinear(PathBuf::from(r)),
             ("galeria", None) => Orden::AbrirGaleria,
+            ("carpeta", None) => Orden::AbrirCarpetaGaleria,
+            ("abrir", None) => Orden::AbrirProyectos,
+            ("panel", None) => Orden::AbrirPanel,
+            ("ajustes", None) => Orden::AbrirAjustes,
+            ("capturar-en", Some(r)) => Orden::CapturarEn(r.parse().ok().filter(|s| *s <= 60)?),
+            ("ocultar-pines", None) => Orden::OcultarPines,
+            ("cerrar-pines", None) => Orden::CerrarPines,
             ("salir", None) => Orden::Salir,
             _ => return None,
         })
@@ -56,8 +85,12 @@ impl Orden {
 /// Lo que pide la linea de comandos.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum Pedido {
-    /// Sin argumentos: arrancar (o, si ya corre, no hacer nada).
+    /// Sin argumentos (el lanzador del menu de aplicaciones): la ventana de
+    /// PinDesk, arrancando la app si no corre.
     Arrancar,
+    /// `--bandeja` (el arranque al entrar en la sesion): solo el icono, sin
+    /// abrir nada; si ya corre, no hace nada.
+    EnLaBandeja,
     /// Ordenes para la app (arrancandola si no corre).
     Ordenes(Vec<Orden>),
     Ayuda,
@@ -94,9 +127,22 @@ pub fn de_argumentos(args: &[String], actual: &std::path::Path) -> Result<Pedido
         "copiar-pantalla" | "--copiar-pantalla" => solo(Orden::CapturarYCopiar),
         "pinear-portapapeles" | "--pinear-portapapeles" => solo(Orden::PinearPortapapeles),
         "galeria" | "--galeria" => solo(Orden::AbrirGaleria),
+        "carpeta" | "--carpeta" => solo(Orden::AbrirCarpetaGaleria),
+        "abrir" | "--abrir" => solo(Orden::AbrirProyectos),
+        "panel" | "--panel" => solo(Orden::AbrirPanel),
+        "ajustes" | "--ajustes" => solo(Orden::AbrirAjustes),
+        "ocultar-pines" => solo(Orden::OcultarPines),
+        "cerrar-pines" => solo(Orden::CerrarPines),
+        "capturar-en" | "--capturar-en" => match args.get(1).and_then(|s| s.parse::<u32>().ok()) {
+            Some(s) if args.len() == 2 && s <= 60 => {
+                Ok(Pedido::Ordenes(vec![Orden::CapturarEn(s)]))
+            }
+            _ => Err("uso: pindesk capturar-en <segundos, hasta 60>".into()),
+        },
         "salir" | "--salir" => solo(Orden::Salir),
         "pinear" | "--pinear" if args.len() > 1 => Ok(pinear(&args[1..], actual)),
         "pinear" | "--pinear" => Err("uso: pindesk pinear <imagen>...".into()),
+        "--bandeja" | "bandeja" if args.len() == 1 => Ok(Pedido::EnLaBandeja),
         "-h" | "--help" | "ayuda" => Ok(Pedido::Ayuda),
         "-V" | "--version" => Ok(Pedido::Version),
         // «Abrir con PinDesk» del gestor de ficheros (`Exec=pindesk %F`):
@@ -113,12 +159,21 @@ pub const AYUDA: &str = "\
 PinDesk para Linux: capturas, pines flotantes y galeria.
 
 Uso:
-  pindesk                       Arranca en la bandeja (si ya corre, no hace nada)
+  pindesk                       Abre la ventana de PinDesk (proyectos y chat),
+                                arrancando la app si no corre
+  pindesk --bandeja             Arranca solo en la bandeja (al entrar en la sesion)
+  pindesk abrir                 Abre la ventana de PinDesk: proyectos y chat
+  pindesk panel                 Abre el panel de la bandeja
   pindesk capturar              Elegir una zona: Intro copia, Ctrl+P pinea, Ctrl+S guarda
   pindesk copiar-pantalla       Copia la pantalla entera sin preguntar
   pindesk pinear <imagen>       Deja una imagen flotando encima de todo
   pindesk pinear-portapapeles   Deja flotando la imagen del portapapeles
-  pindesk galeria               Abre la carpeta de las capturas
+  pindesk capturar-en <s>       Captura dentro de <s> segundos
+  pindesk galeria               Abre la galeria de capturas
+  pindesk carpeta               Abre la carpeta de las capturas
+  pindesk ocultar-pines         Oculta los pines (otra vez: los vuelve a ensenar)
+  pindesk cerrar-pines          Cierra todos los pines
+  pindesk ajustes               Abre pindesk.toml
   pindesk salir                 Cierra PinDesk
 
 En X11 el atajo de fabrica es Ctrl+Alt+X (el de [atajos] region en
@@ -143,6 +198,13 @@ mod pruebas {
             Orden::PinearPortapapeles,
             Orden::Pinear(PathBuf::from("/home/ana/foto con espacios.png")),
             Orden::AbrirGaleria,
+            Orden::AbrirCarpetaGaleria,
+            Orden::AbrirProyectos,
+            Orden::AbrirPanel,
+            Orden::AbrirAjustes,
+            Orden::CapturarEn(3),
+            Orden::OcultarPines,
+            Orden::CerrarPines,
             Orden::Salir,
         ] {
             assert_eq!(Orden::de_linea(&format!("{}\n", o.a_linea())), Some(o));
@@ -160,6 +222,10 @@ mod pruebas {
     #[test]
     fn sin_argumentos_arranca() {
         assert_eq!(de_argumentos(&[], Path::new("/")), Ok(Pedido::Arrancar));
+        assert_eq!(
+            de_argumentos(&args(&["--bandeja"]), Path::new("/")),
+            Ok(Pedido::EnLaBandeja)
+        );
     }
 
     #[test]

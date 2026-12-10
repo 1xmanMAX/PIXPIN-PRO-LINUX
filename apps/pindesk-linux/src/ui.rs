@@ -1,0 +1,546 @@
+//! **La base de las ventanas con interfaz**: el panel de la bandeja, la
+//! galeria y la ventana de proyectos. Se pintan con el mismo `Pintor` de
+//! `pindesk-render` que Windows (aqui en la CPU, con tiny-skia), con los
+//! colores del rediseno v2 de Windows, y se manejan igual: cada pantalla
+//! pinta, apunta donde quedo cada cosa que se puede pulsar ([`Zonas`]) y
+//! responde al raton y al teclado con una [`Respuesta`].
+//!
+//! Las miniaturas se leen y se achican en otro hilo ([`Miniaturas`]): abrir
+//! la galeria con cien capturas no espera a ninguna.
+
+use std::collections::HashMap;
+use std::path::{Path, PathBuf};
+use std::sync::mpsc::{Receiver, Sender, channel};
+
+use pindesk_render::icono::Icono;
+use pindesk_render::{Color, EstiloTexto, Mapa, MotorRender, Pintor, RectF, Tramo};
+
+use crate::orden::Orden;
+
+/// Un color de `0xRRGGBB`.
+pub const fn rgb(c: u32) -> Color {
+    Color {
+        r: ((c >> 16) & 0xff) as f32 / 255.0,
+        g: ((c >> 8) & 0xff) as f32 / 255.0,
+        b: (c & 0xff) as f32 / 255.0,
+        a: 1.0,
+    }
+}
+
+/// Lo mismo con transparencia.
+pub const fn rgba(c: u32, a: f32) -> Color {
+    let mut k = rgb(c);
+    k.a = a;
+    k
+}
+
+/// Los colores del tema oscuro v2 de PinDesk para Windows.
+pub mod tema {
+    use super::{rgb, rgba};
+    use pindesk_render::Color;
+
+    pub const FONDO: u32 = 0x1c1c1e;
+    pub const FONDO_C: Color = rgb(FONDO);
+    pub const PANEL: Color = rgb(0x232325);
+    pub const TARJETA: Color = rgb(0x2c2c2e);
+    pub const TARJETA_ENCIMA: Color = rgb(0x3a3a3c);
+    pub const BORDE: Color = rgba(0xffffff, 0.08);
+    pub const TEXTO: Color = rgb(0xf2f2f7);
+    pub const TEXTO_2: Color = rgb(0x98989f);
+    pub const TEXTO_3: Color = rgb(0x6c6c70);
+    pub const ACENTO: Color = rgb(0x0a84ff);
+    pub const ACENTO_ENCIMA: Color = rgb(0x2b95ff);
+    pub const ROJO: Color = rgb(0xff453a);
+    pub const VERDE: Color = rgb(0x30d158);
+    pub const BURBUJA: Color = rgb(0x2f4f78);
+}
+
+/// Lo que pide una pantalla tras un evento.
+#[derive(Debug, Clone, PartialEq)]
+pub enum Respuesta {
+    Nada,
+    Repintar,
+    /// Cerrar esta ventana.
+    Cerrar,
+    /// Una orden para la app (capturar, abrir un pin...).
+    Hacer(Orden),
+    /// La orden, y cerrar esta ventana (el panel, tras elegir).
+    HacerYCerrar(Orden),
+    /// Copiar una imagen del disco al portapapeles.
+    CopiarImagen(PathBuf),
+    /// Copiar un texto.
+    CopiarTexto(String),
+    /// Mandar la imagen del portapapeles al chat del proyecto (id).
+    PegarEnChat(String),
+    /// Un aviso corto del escritorio.
+    Avisar(String, String),
+}
+
+/// Las teclas que entienden las pantallas.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum Tecla {
+    Esc,
+    Intro,
+    Arriba,
+    Abajo,
+    Borrar,
+    Supr,
+    AvPag,
+    RePag,
+    Inicio,
+    Fin,
+    /// Lo que se escribe (ya con mayusculas, acentos...).
+    Texto(String),
+}
+
+/// Una ventana con interfaz.
+pub trait Pantalla {
+    /// El color de fondo (`0xRRGGBB`), para lo que no se pinte.
+    fn fondo(&self) -> u32 {
+        tema::FONDO
+    }
+    /// Pinta todo en `ancho` x `alto` (pixeles logicos).
+    fn pintar(&mut self, p: &Pintor, cx: &mut Contexto, ancho: f32, alto: f32);
+    fn raton(&mut self, _x: f32, _y: f32) -> Respuesta {
+        Respuesta::Nada
+    }
+    /// El raton salio de la ventana.
+    fn fuera(&mut self) -> Respuesta {
+        Respuesta::Nada
+    }
+    /// Un boton pulsado (`derecho` o izquierdo) en `x`, `y`.
+    fn pulsar(&mut self, _x: f32, _y: f32, _derecho: bool) -> Respuesta {
+        Respuesta::Nada
+    }
+    fn rueda(&mut self, _pasos: f32) -> Respuesta {
+        Respuesta::Nada
+    }
+    fn tecla(&mut self, _t: Tecla, _ctrl: bool) -> Respuesta {
+        Respuesta::Nada
+    }
+    /// Un fichero soltado encima.
+    fn soltado(&mut self, _ruta: PathBuf) -> Respuesta {
+        Respuesta::Nada
+    }
+    /// Se cierra si pierde el foco (el panel de la bandeja).
+    fn efimera(&self) -> bool {
+        false
+    }
+    /// Algo cambio fuera (una captura nueva, un mensaje): volver a leer.
+    fn refrescar(&mut self) {}
+    /// Para las pruebas y el depurado: que pantalla es.
+    fn nombre(&self) -> &'static str;
+}
+
+/// Donde quedo pintada cada cosa que se puede pulsar, en el ultimo pintado.
+#[derive(Debug)]
+pub struct Zonas<T: Copy> {
+    v: Vec<(RectF, T)>,
+}
+
+impl<T: Copy> Default for Zonas<T> {
+    fn default() -> Self {
+        Zonas { v: Vec::new() }
+    }
+}
+
+impl<T: Copy> Zonas<T> {
+    pub fn limpiar(&mut self) {
+        self.v.clear();
+    }
+    pub fn poner(&mut self, r: RectF, que: T) {
+        self.v.push((r, que));
+    }
+    /// La de mas arriba (la ultima pintada) bajo `x`, `y`.
+    pub fn en(&self, x: f32, y: f32) -> Option<T> {
+        self.v
+            .iter()
+            .rev()
+            .find(|(r, _)| dentro(r, x, y))
+            .map(|(_, t)| *t)
+    }
+}
+
+pub fn dentro(r: &RectF, x: f32, y: f32) -> bool {
+    x >= r.x && y >= r.y && x < r.x + r.ancho && y < r.y + r.alto
+}
+
+pub const fn caja(x: f32, y: f32, ancho: f32, alto: f32) -> RectF {
+    RectF { x, y, ancho, alto }
+}
+
+/// Lo que comparten todas las pantallas al pintar.
+pub struct Contexto {
+    pub miniaturas: Miniaturas,
+}
+
+// ---- Dibujos de siempre -------------------------------------------------
+
+/// Texto en negrita en una linea.
+pub fn negrita(p: &Pintor, t: &str, x: f32, y: f32, tam: f32, color: Color) {
+    let largo = t.encode_utf16().count() as u32;
+    p.parrafo(
+        t,
+        x,
+        y,
+        tam,
+        10_000.0,
+        &[Tramo {
+            inicio: 0,
+            longitud: largo,
+            estilo: EstiloTexto {
+                negrita: true,
+                ..Default::default()
+            },
+        }],
+        color,
+    );
+}
+
+/// Texto centrado en vertical en `r`, desde su izquierda (con `...` si no
+/// cabe).
+pub fn texto_en(p: &Pintor, t: &str, r: RectF, tam: f32, color: Color) {
+    let (_, alto) = p.medir_texto("Ag", tam);
+    p.texto_linea(t, r.x, r.y + (r.alto - alto) / 2.0, tam, r.ancho, color);
+}
+
+/// Texto centrado del todo en `r`.
+pub fn centrado(p: &Pintor, t: &str, r: RectF, tam: f32, color: Color) {
+    let (ancho, alto) = p.medir_texto(t, tam);
+    p.texto(
+        t,
+        r.x + (r.ancho - ancho) / 2.0,
+        r.y + (r.alto - alto) / 2.0,
+        tam,
+        color,
+    );
+}
+
+/// Un icono de Material de `lado` centrado en `r`.
+pub fn icono_en(p: &Pintor, i: &Icono, r: RectF, lado: f32, color: Color) {
+    p.icono(
+        i,
+        caja(
+            r.x + (r.ancho - lado) / 2.0,
+            r.y + (r.alto - lado) / 2.0,
+            lado,
+            lado,
+        ),
+        color,
+    );
+}
+
+/// Una tecla dibujada (`Ctrl Alt X`), con su borde; devuelve su ancho.
+pub fn tecla(p: &Pintor, t: &str, x: f32, centro_y: f32, tam: f32, claro: bool) -> f32 {
+    let (ancho, alto) = p.medir_texto(t, tam);
+    let r = caja(x, centro_y - (alto + 6.0) / 2.0, ancho + 12.0, alto + 6.0);
+    let (fondo, borde, letra) = if claro {
+        (rgba(0xffffff, 0.18), rgba(0xffffff, 0.35), rgb(0xffffff))
+    } else {
+        (rgba(0xffffff, 0.06), tema::BORDE, tema::TEXTO_2)
+    };
+    p.rellenar_redondeado(r, 5.0, fondo);
+    p.trazar_redondeado(r, 5.0, 1.0, borde);
+    p.texto(t, x + 6.0, r.y + 3.0, tam, letra);
+    r.ancho
+}
+
+/// Un campo de texto con lupa: lo escrito o, vacio, la pista.
+pub fn campo(p: &Pintor, r: RectF, escrito: &str, pista: &str, foco: bool, lupa: bool) {
+    p.rellenar_redondeado(r, 10.0, tema::TARJETA);
+    p.trazar_redondeado(
+        r,
+        10.0,
+        if foco { 1.5 } else { 1.0 },
+        if foco { tema::ACENTO } else { tema::BORDE },
+    );
+    let mut x = r.x + 14.0;
+    if lupa {
+        icono_en(
+            p,
+            &pindesk_render::icono::material::SEARCH,
+            caja(r.x + 8.0, r.y, 24.0, r.alto),
+            18.0,
+            tema::TEXTO_2,
+        );
+        x = r.x + 38.0;
+    }
+    let dentro = caja(x, r.y, r.ancho - (x - r.x) - 10.0, r.alto);
+    if escrito.is_empty() {
+        texto_en(p, pista, dentro, 14.0, tema::TEXTO_3);
+        if foco {
+            p.rellenar(caja(x, r.y + r.alto / 2.0 - 9.0, 1.5, 18.0), tema::TEXTO);
+        }
+    } else {
+        texto_en(p, escrito, dentro, 14.0, tema::TEXTO);
+        if foco {
+            let (ancho, _) = p.medir_texto(escrito, 14.0);
+            let cx = (x + ancho + 1.0).min(dentro.x + dentro.ancho);
+            p.rellenar(caja(cx, r.y + r.alto / 2.0 - 9.0, 1.5, 18.0), tema::TEXTO);
+        }
+    }
+}
+
+/// `m` cubriendo `r` (recortada por el centro), con esquinas de `radio`.
+pub fn imagen_cubriendo(p: &Pintor, m: &Mapa, r: RectF, radio: f32) {
+    let (w, h) = m.tamano();
+    let (w, h) = (w as f32, h as f32);
+    if w <= 0.0 || h <= 0.0 {
+        return;
+    }
+    let escala = (r.ancho / w).max(r.alto / h);
+    let (fw, fh) = (r.ancho / escala, r.alto / escala);
+    let fuente = caja((w - fw) / 2.0, (h - fh) / 2.0, fw, fh);
+    let recorta = radio > 0.0 && p.empujar_recorte_redondeado(r, radio);
+    p.bitmap(m, r, Some(fuente), false);
+    if recorta {
+        p.soltar_recorte_redondeado();
+    }
+}
+
+/// `m` entera dentro de `r`, sin deformar; devuelve donde quedo.
+pub fn imagen_cabiendo(p: &Pintor, m: &Mapa, r: RectF, radio: f32) -> RectF {
+    let (w, h) = m.tamano();
+    let escala = (r.ancho / w as f32).min(r.alto / h as f32).min(1.0);
+    let d = caja(
+        r.x,
+        r.y,
+        (w as f32 * escala).max(1.0),
+        (h as f32 * escala).max(1.0),
+    );
+    let recorta = radio > 0.0 && p.empujar_recorte_redondeado(d, radio);
+    p.bitmap(m, d, None, false);
+    if recorta {
+        p.soltar_recorte_redondeado();
+    }
+    d
+}
+
+/// El color de un avatar de iniciales, fijo para cada nombre.
+pub fn color_de_avatar(nombre: &str) -> Color {
+    const PALETA: [u32; 8] = [
+        0xf5a06b, 0xe5737a, 0xa58de3, 0xee7fb7, 0x5fb3e8, 0x5cc8a0, 0xe0b44f, 0x8f9fe8,
+    ];
+    let h = nombre.bytes().fold(2166136261u32, |h, b| {
+        (h ^ u32::from(b)).wrapping_mul(16777619)
+    });
+    rgb(PALETA[h as usize % PALETA.len()])
+}
+
+/// Las iniciales de un nombre: `Casa Lima` → `CL`.
+pub fn iniciales(nombre: &str) -> String {
+    let mut s: String = nombre
+        .split_whitespace()
+        .filter_map(|w| w.chars().find(|c| c.is_alphanumeric()))
+        .take(2)
+        .flat_map(char::to_uppercase)
+        .collect();
+    if s.is_empty() {
+        s = "?".into();
+    }
+    s
+}
+
+/// Un avatar redondo con iniciales.
+pub fn avatar(p: &Pintor, nombre: &str, centro: (f32, f32), radio: f32) {
+    p.circulo(centro, radio, color_de_avatar(nombre));
+    let i = iniciales(nombre);
+    let tam = radio * 0.72;
+    let (ancho, alto) = p.medir_texto(&i, tam);
+    p.texto(
+        &i,
+        centro.0 - ancho / 2.0,
+        centro.1 - alto / 2.0,
+        tam,
+        Color::BLANCO,
+    );
+}
+
+// ---- Fechas -------------------------------------------------------------
+
+/// El dia local (dias desde 1970) de un instante en ms UTC.
+pub fn dia_local(utc_ms: i64) -> i64 {
+    (utc_ms + pindesk_sistema::entorno::desfase_local_ms()).div_euclid(86_400_000)
+}
+
+/// `HH:MM` local de un instante en ms UTC.
+pub fn hora(utc_ms: i64) -> String {
+    let s = (utc_ms + pindesk_sistema::entorno::desfase_local_ms()).div_euclid(1000);
+    let m = s.div_euclid(60);
+    format!(
+        "{:02}:{:02}",
+        m.div_euclid(60).rem_euclid(24),
+        m.rem_euclid(60)
+    )
+}
+
+/// Año, mes y dia de un dia desde 1970 (algoritmo de Howard Hinnant).
+pub fn fecha_de_dia(dia: i64) -> (i64, u32, u32) {
+    let z = dia + 719_468;
+    let era = z.div_euclid(146_097);
+    let doe = z - era * 146_097;
+    let yoe = (doe - doe / 1460 + doe / 36_524 - doe / 146_096) / 365;
+    let doy = doe - (365 * yoe + yoe / 4 - yoe / 100);
+    let mp = (5 * doy + 2) / 153;
+    let d = (doy - (153 * mp + 2) / 5 + 1) as u32;
+    let m = if mp < 10 { mp + 3 } else { mp - 9 } as u32;
+    (yoe + era * 400 + i64::from(m <= 2), m, d)
+}
+
+const DIAS: [&str; 7] = [
+    "jueves",
+    "viernes",
+    "sábado",
+    "domingo",
+    "lunes",
+    "martes",
+    "miércoles",
+];
+const MESES: [&str; 12] = [
+    "ene", "feb", "mar", "abr", "may", "jun", "jul", "ago", "sept", "oct", "nov", "dic",
+];
+
+/// `martes 6 oct`.
+pub fn fecha_corta(dia: i64) -> String {
+    let (_, m, d) = fecha_de_dia(dia);
+    format!(
+        "{} {d} {}",
+        DIAS[dia.rem_euclid(7) as usize],
+        MESES[(m - 1) as usize]
+    )
+}
+
+/// `6 oct`.
+pub fn fecha_sin_dia(dia: i64) -> String {
+    let (_, m, d) = fecha_de_dia(dia);
+    format!("{d} {}", MESES[(m - 1) as usize])
+}
+
+/// `Hoy`, `Ayer` o el dia de la semana con mayuscula (y la fecha si queda
+/// lejos), como en la galeria de Windows.
+pub fn nombre_de_dia(dia: i64, hoy: i64) -> String {
+    match hoy - dia {
+        0 => "Hoy".into(),
+        1 => "Ayer".into(),
+        2..=6 => {
+            let mut s = DIAS[dia.rem_euclid(7) as usize].to_string();
+            if let Some(c) = s.get_mut(0..1) {
+                c.make_ascii_uppercase();
+            }
+            s
+        }
+        _ => {
+            let (a, m, d) = fecha_de_dia(dia);
+            format!("{d} {} {a}", MESES[(m - 1) as usize])
+        }
+    }
+}
+
+// ---- Miniaturas ---------------------------------------------------------
+
+type Pedida = (PathBuf, u32);
+type Hecha = (Pedida, Option<(u32, u32, Vec<u8>)>);
+
+enum Estado {
+    Pidiendo,
+    Lista(Mapa),
+    Mala,
+}
+
+/// Las miniaturas de las imagenes del disco, hechas en otro hilo.
+pub struct Miniaturas {
+    pedir: Sender<Pedida>,
+    llegan: Receiver<Hecha>,
+    hechas: HashMap<Pedida, Estado>,
+}
+
+impl Miniaturas {
+    /// `aviso` se llama (desde el hilo de las miniaturas) cuando hay una
+    /// lista: es para despertar al bucle y repintar.
+    pub fn nuevas(aviso: impl Fn() + Send + 'static) -> Miniaturas {
+        let (pedir, piden) = channel::<Pedida>();
+        let (hecha, llegan) = channel::<Hecha>();
+        std::thread::Builder::new()
+            .name("miniaturas".into())
+            .spawn(move || {
+                while let Ok(p) = piden.recv() {
+                    let r = achicar(&p.0, p.1);
+                    if hecha.send((p, r)).is_err() {
+                        break;
+                    }
+                    aviso();
+                }
+            })
+            .ok();
+        Miniaturas {
+            pedir,
+            llegan,
+            hechas: HashMap::new(),
+        }
+    }
+
+    /// La miniatura de `ruta` con el lado mayor de `lado` pixeles, si ya esta
+    /// hecha; si no, se pide y llegara.
+    pub fn de(&mut self, motor: &MotorRender, ruta: &Path, lado: u32) -> Option<Mapa> {
+        while let Ok((p, r)) = self.llegan.try_recv() {
+            let e = match r.and_then(|(w, h, px)| motor.bitmap_desde_pixeles(w, h, &px).ok()) {
+                Some(m) => Estado::Lista(m),
+                None => Estado::Mala,
+            };
+            self.hechas.insert(p, e);
+        }
+        let clave = (ruta.to_path_buf(), lado);
+        match self.hechas.get(&clave) {
+            Some(Estado::Lista(m)) => Some(m.clone()),
+            Some(_) => None,
+            None => {
+                self.hechas.insert(clave.clone(), Estado::Pidiendo);
+                let _ = self.pedir.send(clave);
+                None
+            }
+        }
+    }
+}
+
+/// Lee `ruta` y la achica a `lado` como mucho, en RGBA.
+fn achicar(ruta: &Path, lado: u32) -> Option<(u32, u32, Vec<u8>)> {
+    let img = image::open(ruta).ok()?;
+    let img = if img.width() > lado || img.height() > lado {
+        img.thumbnail(lado, lado)
+    } else {
+        img
+    };
+    let r = img.to_rgba8();
+    Some((r.width(), r.height(), r.into_raw()))
+}
+
+#[cfg(test)]
+mod pruebas {
+    use super::*;
+
+    #[test]
+    fn fechas() {
+        assert_eq!(fecha_de_dia(0), (1970, 1, 1));
+        // 2026-12-10 es jueves.
+        let d = 20_797;
+        assert_eq!(fecha_de_dia(d), (2026, 12, 10));
+        assert_eq!(fecha_corta(d), "jueves 10 dic");
+        assert_eq!(nombre_de_dia(d, d), "Hoy");
+        assert_eq!(nombre_de_dia(d - 1, d), "Ayer");
+        assert_eq!(nombre_de_dia(d - 2, d), "Martes");
+        assert_eq!(nombre_de_dia(d - 30, d), "10 nov 2026");
+    }
+
+    #[test]
+    fn iniciales_y_zonas() {
+        assert_eq!(iniciales("Casa Lima"), "CL");
+        assert_eq!(iniciales("mensajes guardados y más"), "MG");
+        assert_eq!(iniciales("  "), "?");
+        let mut z = Zonas::default();
+        z.poner(caja(0.0, 0.0, 100.0, 100.0), 1);
+        z.poner(caja(10.0, 10.0, 10.0, 10.0), 2);
+        assert_eq!(z.en(15.0, 15.0), Some(2));
+        assert_eq!(z.en(50.0, 50.0), Some(1));
+        assert_eq!(z.en(150.0, 50.0), None);
+    }
+}

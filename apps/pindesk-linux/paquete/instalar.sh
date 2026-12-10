@@ -73,7 +73,7 @@ mv -f "$bin_dir/pindesk.nuevo" "$bin_dir/pindesk"
 sed "s|^Exec=pindesk|Exec=$bin_dir/pindesk|" "$aqui/pindesk.desktop" > "$apps/pindesk.desktop"
 if [ "$autoarranque" = 1 ]; then
     mkdir -p "$auto"
-    sed -e "s|^Exec=pindesk.*|Exec=$bin_dir/pindesk|" -e '/^Actions=/d' -e '/^\[Desktop Action/,$d' \
+    sed -e "s|^Exec=pindesk.*|Exec=$bin_dir/pindesk --bandeja|" -e '/^Actions=/d' -e '/^\[Desktop Action/,$d' \
         "$aqui/pindesk.desktop" > "$auto/pindesk.desktop"
     echo "X-GNOME-Autostart-enabled=true" >> "$auto/pindesk.desktop"
 fi

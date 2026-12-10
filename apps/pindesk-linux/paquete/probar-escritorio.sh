@@ -32,10 +32,10 @@ $B nada-de-esto >/dev/null 2>&1; comprobar "orden desconocida sale con 2" "[ $? 
 comprobar "salir sin app corriendo no arranca nada" "timeout 5 $B salir"
 
 echo "== Arranque e instancia unica"
-PATH=$D/bin:$PATH $B > $D/app.log 2>&1 & AP=$!
+PATH=$D/bin:$PATH $B --bandeja > $D/app.log 2>&1 & AP=$!
 sleep 1.5
 comprobar "la app sigue viva" "kill -0 $AP"
-comprobar "segunda vez no abre otra" "$B 2>&1 | grep -q 'ya esta en marcha'"
+comprobar "segunda vez no abre otra" "$B --bandeja 2>&1 | grep -q 'ya esta en marcha'"
 
 echo "== Pinear un fichero"
 $B pinear $D/rojo.png
@@ -190,13 +190,90 @@ xdotool key ctrl+alt+x; sleep 1
 comprobar "el atajo abre la captura" "esperar '[ \$(sels) = 1 ]'"
 xdotool key Escape; sleep 0.4
 
+echo "== Interfaz: galeria, panel y proyectos"
+ventanas() { xdotool search --name "$1" 2>/dev/null | wc -l; }
+fotos_en_chats() { cat $XDG_DATA_HOME/PinDesk/proyectos/*/guardados.jsonl 2>/dev/null | grep -c '"IMAGEN"'; }
+$B carpeta; sleep 0.8
+comprobar "carpeta abre la carpeta de capturas" "grep -q PinDesk/capturas $D/xdg-open.txt"
+$B galeria
+comprobar "galeria abre la ventana de la galeria" "esperar '[ \$(ventanas \"PinDesk.*galer\") = 1 ]'"
+$B galeria; sleep 0.5
+comprobar "  una sola aunque se pida dos veces" "[ \$(ventanas 'PinDesk.*galer') = 1 ]"
+G=$(xdotool search --name 'PinDesk.*galer' | head -1); eval $(xdotool getwindowgeometry --shell $G)
+sleep 0.5; import -window root $D/f-galeria.png
+xdotool mousemove $((X+118)) $((Y+190)); sleep 0.3; xdotool click 1; sleep 0.6
+comprobar "  clic en una captura la pinea" "esperar '[ \$(pins) = 1 ]'"
+F0=$(fotos_en_chats)
+xdotool mousemove $((X+118)) $((Y+190)); sleep 0.3; xdotool click 3; sleep 0.6
+comprobar "  clic derecho la manda al chat" "[ \$(fotos_en_chats) = \$((F0+1)) ]"
+xdotool mousemove $((X+300)) $((Y+20)) click 1; sleep 0.3; xdotool key Escape; sleep 0.5
+comprobar "  Esc cierra la galeria (y solo ella: el pin sigue)" "[ \$(ventanas 'PinDesk.*galer') = 0 ] && [ \$(pins) = 1 ]"
+
+$B ocultar-pines; sleep 0.5
+comprobar "ocultar-pines los oculta" "[ \$(xdotool search --onlyvisible --name 'PinDesk.*pin$' | wc -l) = 0 ] && [ \$(pins) = 1 ]"
+$B ocultar-pines; sleep 0.5
+comprobar "  otra vez los vuelve a ensenar" "[ \$(xdotool search --onlyvisible --name 'PinDesk.*pin$' | wc -l) = 1 ]"
+$B cerrar-pines; sleep 0.5
+comprobar "cerrar-pines los cierra todos" "[ \$(pins) = 0 ]"
+
+xdotool mousemove 1200 700; $B panel
+comprobar "panel abre el panel de la bandeja" "esperar '[ \$(ventanas \"PinDesk.*panel\$\") = 1 ]'"
+sleep 0.5; import -window root $D/g-panel.png
+P=$(xdotool search --name 'PinDesk.*panel$' | head -1)
+xdotool key Escape; sleep 0.5
+comprobar "  Esc lo cierra" "[ \$(ventanas 'PinDesk.*panel\$') = 0 ]"
+$B panel; esperar '[ $(ventanas "PinDesk.*panel$") = 1 ]'; sleep 0.4
+rm -f $D/xdg-open.txt
+xdotool type carpeta; sleep 0.2; xdotool key Return; sleep 0.8
+comprobar "  buscar «carpeta» e Intro abre la carpeta y lo cierra" "grep -q PinDesk/capturas $D/xdg-open.txt && [ \$(ventanas 'PinDesk.*panel\$') = 0 ]"
+$B panel; esperar '[ $(ventanas "PinDesk.*panel$") = 1 ]'; sleep 0.4
 $B galeria; sleep 0.8
-comprobar "galeria abre la carpeta de capturas" "grep -q PinDesk/capturas $D/xdg-open.txt"
+comprobar "  si el foco se va a otra ventana, se cierra" "[ \$(ventanas 'PinDesk.*panel\$') = 0 ] && [ \$(ventanas 'PinDesk.*galer') = 1 ]"
+G=$(xdotool search --name 'PinDesk.*galer' | head -1); eval $(xdotool getwindowgeometry --shell $G)
+xdotool mousemove $((X+300)) $((Y+20)) click 1; sleep 0.3; xdotool key Escape; sleep 0.5
+$B panel; esperar '[ $(ventanas "PinDesk.*panel$") = 1 ]'; sleep 0.4
+xdotool key Return
+comprobar "  Intro captura" "esperar '[ \$(sels) = 1 ]'"
+xdotool key Escape; sleep 0.4
+
+$B
+comprobar "pindesk a secas (el lanzador del menu) abre la ventana de proyectos" "esperar '[ \$(ventanas \"^PinDesk\$\") = 1 ]'"
+$B abrir; sleep 0.5
+comprobar "  y abrir la trae al frente sin abrir otra" "[ \$(ventanas '^PinDesk\$') = 1 ]"
+comprobar "  con «Mensajes guardados» creado" "grep -q 'Mensajes guardados' $XDG_DATA_HOME/PinDesk/proyectos/indice.json"
+sleep 0.6
+xdotool type "hola desde linux"; xdotool key Return; sleep 0.6
+comprobar "  escribir e Intro guarda la nota en el chat" "grep -h 'hola desde linux' $XDG_DATA_HOME/PinDesk/proyectos/*/guardados.jsonl | grep -q '\"NOTA\"'"
+xdotool key ctrl+n; xdotool type "Obra nueva"; xdotool key Return; sleep 0.6
+comprobar "  Ctrl+N crea un proyecto" "grep -q 'Obra nueva' $XDG_DATA_HOME/PinDesk/proyectos/indice.json"
+xdotool type "primera nota"; xdotool key Return; sleep 0.6
+comprobar "  y su nota va a su propio chat" "[ \$(grep -l 'primera nota' $XDG_DATA_HOME/PinDesk/proyectos/*/guardados.jsonl | wc -l) = 1 ] && ! grep -l 'primera nota' \$(grep -l 'hola desde linux' $XDG_DATA_HOME/PinDesk/proyectos/*/guardados.jsonl)"
+xclip -selection clipboard -t image/png -i $D/rojo.png; sleep 0.3
+F0=$(fotos_en_chats)
+xdotool key ctrl+v; sleep 0.8
+comprobar "  Ctrl+V pega la imagen copiada en el chat" "[ \$(fotos_en_chats) = \$((F0+1)) ]"
+sleep 0.5; import -window root $D/h-proyectos.png
+# Alt+F4 de verdad (con --window, xdotool manda el soltar a una ventana que
+# ya no existe y deja teclas pulsadas en la sesion).
+xdotool key alt+F4; sleep 0.5
+comprobar "  se cierra y la app sigue" "[ \$(ventanas '^PinDesk\$') = 0 ] && kill -0 $AP"
+
+F0=$(fotos_en_chats)
+$B capturar
+comprobar "captura de nuevo tras cerrar la ventana de proyectos" "esperar '[ \$(sels) = 1 ]'"; sleep 0.5
+xdotool mousemove 60 60; sleep 0.2; xdotool mousedown 1; sleep 0.2; xdotool mousemove 120 110; sleep 0.2; xdotool mousemove 160 140; sleep 0.2; xdotool mouseup 1; sleep 0.3
+xdotool key ctrl+m; sleep 0.8
+comprobar "  Ctrl+M la manda al chat" "[ \$(sels) = 0 ] && [ \$(fotos_en_chats) = \$((F0+1)) ]"
+
+$B capturar-en 1; sleep 0.4
+comprobar "capturar-en 1 no captura enseguida" "[ \$(sels) = 0 ]"
+comprobar "  pero si al segundo" "esperar '[ \$(sels) = 1 ]'"
+xdotool key Escape; sleep 0.4
 
 echo "== Salir"
 $B salir; sleep 1
 comprobar "salir cierra la app" "! kill -0 $AP 2>/dev/null"
-comprobar "el enchufe queda libre (vuelve a arrancar)" "($B >/dev/null 2>&1 & P=\$!; sleep 1; kill -0 \$P && $B salir && sleep 0.5 && ! kill -0 \$P)"
+comprobar "el enchufe queda libre (vuelve a arrancar)" "($B --bandeja >/dev/null 2>&1 & P=\$!; sleep 1; kill -0 \$P && $B salir && sleep 0.5 && ! kill -0 \$P)"
 
 echo "== Registro de la app"; cat $D/app.log
 echo "RESULTADO: $OK bien, $MAL mal"

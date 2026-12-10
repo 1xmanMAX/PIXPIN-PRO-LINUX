@@ -36,9 +36,9 @@ impl<F: Fn(Orden) + Send + 'static> Tray for Icono<F> {
         }
     }
 
-    /// Clic en el icono: capturar, como en Windows.
+    /// Clic en el icono: el panel, como en Windows v2.
     fn activate(&mut self, _x: i32, _y: i32) {
-        (self.mandar)(Orden::Capturar);
+        (self.mandar)(Orden::AbrirPanel);
     }
 
     fn menu(&self) -> Vec<MenuItem<Self>> {
@@ -56,6 +56,7 @@ impl<F: Fn(Orden) + Send + 'static> Tray for Icono<F> {
             item("Copiar la pantalla entera".into(), Orden::CapturarYCopiar),
             item("Pinear el portapapeles".into(), Orden::PinearPortapapeles),
             MenuItem::Separator,
+            item("Abrir PinDesk".into(), Orden::AbrirProyectos),
             item("Abrir la galería".into(), Orden::AbrirGaleria),
             MenuItem::Separator,
             item("Salir".into(), Orden::Salir),

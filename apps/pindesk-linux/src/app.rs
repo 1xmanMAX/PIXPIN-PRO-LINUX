@@ -26,19 +26,25 @@ use winit::keyboard::{Key, ModifiersState, NamedKey};
 use winit::window::{Fullscreen, Window, WindowId, WindowLevel};
 
 use crate::captura::{self, Pantalla, Sesion};
+use crate::galeria::Galeria;
 use crate::letra::Letra;
 use crate::menu::{Menu, Opcion, Respuesta};
 use crate::orden::{self, Orden, Pedido};
+use crate::panel::Panel;
 use crate::pin::{AccionPin, Pin};
 use crate::pixeles::{Imagen, Lienzo, Rect};
+use crate::principal::Principal;
 use crate::seleccion::{self, Accion, Seleccion};
-use crate::{atajo_x11, bandeja, datos, instancia};
+use crate::ui::{Pantalla as PantallaUi, Respuesta as RespuestaUi};
+use crate::{atajo_x11, bandeja, chat, datos, instancia, panel, ui};
 
 /// Lo que despierta al bucle desde otros hilos.
 #[derive(Debug)]
 pub enum Evento {
     Orden(Orden),
     Capturada(Result<Pantalla, String>, Destino),
+    /// Hay miniaturas nuevas: repintar las ventanas con interfaz.
+    Miniaturas,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -66,7 +72,10 @@ pub fn principal() -> ExitCode {
             println!("pindesk {}", env!("CARGO_PKG_VERSION"));
             return ExitCode::SUCCESS;
         }
-        Pedido::Arrancar => Vec::new(),
+        // Desde el menu de aplicaciones: la ventana, como al abrir PinDesk en
+        // Windows. Si ya corre, se le pide que la abra.
+        Pedido::Arrancar => vec![Orden::AbrirProyectos],
+        Pedido::EnLaBandeja => Vec::new(),
         Pedido::Ordenes(o) => o,
     };
     // Si ya corre una, se le pasan las ordenes y listo.
@@ -130,6 +139,11 @@ fn arrancar(primera: Vec<Orden>) -> Result<(), String> {
         (Sesion::Wayland, _) => "atajo del escritorio → pindesk capturar".into(),
     };
 
+    let atajo_aviso_corto = if sesion == Sesion::X11 && atajo_texto != "sin atajo" {
+        atajo_texto.clone()
+    } else {
+        "sin atajo".into()
+    };
     let atajo_aviso = if sesion == Sesion::X11 && atajo_texto != "sin atajo" {
         atajo_texto.clone()
     } else {
@@ -162,6 +176,13 @@ fn arrancar(primera: Vec<Orden>) -> Result<(), String> {
     }
 
     let contexto = Context::new(bucle.owned_display_handle()).map_err(|e| e.to_string())?;
+    let p = proxy.clone();
+    let cx = ui::Contexto {
+        miniaturas: ui::Miniaturas::nuevas(move || {
+            let _ = p.send_event(Evento::Miniaturas);
+        }),
+    };
+    let motor = pindesk_render::MotorRender::nuevo().map_err(|e| format!("{e:?}"))?;
     let mut app = App {
         proxy,
         contexto,
@@ -173,6 +194,10 @@ fn arrancar(primera: Vec<Orden>) -> Result<(), String> {
         ultima_zona: None,
         capturando: false,
         raton_en_menu: None,
+        cx,
+        motor,
+        atajo: atajo_aviso_corto,
+        pines_ocultos: false,
     };
     bucle.run_app(&mut app).map_err(|e| e.to_string())
 }
@@ -226,6 +251,17 @@ enum Tipo {
         /// antes de tenerlo, y eso no es «clic fuera».
         tuvo_foco: bool,
     },
+    /// Una ventana con interfaz (`ui.rs`): el panel, la galeria, la de
+    /// proyectos.
+    Ui {
+        pantalla: Box<dyn PantallaUi>,
+        /// Donde dibuja (se rehace si cambia el tamano).
+        mapa: Option<pindesk_render::Mapa>,
+        /// Donde esta el raton, en pixeles logicos.
+        raton: (f32, f32),
+        /// Como en el menu: `Focused(false)` llega antes de tenerlo.
+        tuvo_foco: bool,
+    },
     Pin {
         pin: Pin,
         ultimo_clic: Option<Instant>,
@@ -258,6 +294,11 @@ struct App {
     /// Donde esta el raton dentro del menu abierto (para saber que se
     /// elige al soltar: el evento de soltar no trae la posicion).
     raton_en_menu: Option<(i32, i32)>,
+    cx: ui::Contexto,
+    motor: pindesk_render::MotorRender,
+    /// El atajo de capturar, para ensenarlo en el panel.
+    atajo: String,
+    pines_ocultos: bool,
 }
 
 impl App {
@@ -291,9 +332,12 @@ impl App {
         }
     }
 
-    fn guardar(&self, img: &Imagen) {
+    fn guardar(&mut self, img: &Imagen) {
         match datos::guardar_en_galeria(&self.raiz, img) {
-            Ok(r) => avisar("Guardada en la galería", &r.display().to_string()),
+            Ok(r) => {
+                avisar("Guardada en la galería", &r.display().to_string());
+                self.refrescar_ui();
+            }
             Err(e) => avisar("No se pudo guardar", &e),
         }
     }
@@ -357,6 +401,59 @@ impl App {
                 Err(e) => avisar("No se pudo abrir", &e),
             },
             Orden::AbrirGaleria => {
+                let raiz = self.raiz.clone();
+                self.abrir_ui(el, "galeria", || {
+                    let atr = Window::default_attributes()
+                        .with_title("PinDesk — galería")
+                        .with_inner_size(winit::dpi::LogicalSize::new(1180.0, 780.0))
+                        .with_min_inner_size(winit::dpi::LogicalSize::new(520.0, 360.0));
+                    (atr, Box::new(Galeria::nueva(raiz)) as Box<dyn PantallaUi>)
+                });
+            }
+            Orden::AbrirProyectos => {
+                let raiz = self.raiz.clone();
+                self.abrir_ui(el, "proyectos", || {
+                    let atr = Window::default_attributes()
+                        .with_title("PinDesk")
+                        .with_inner_size(winit::dpi::LogicalSize::new(1100.0, 720.0))
+                        .with_min_inner_size(winit::dpi::LogicalSize::new(760.0, 480.0));
+                    (atr, Box::new(Principal::nueva(raiz)) as Box<dyn PantallaUi>)
+                });
+            }
+            Orden::AbrirPanel => self.abrir_panel(el),
+            Orden::AbrirAjustes => {
+                let f = pindesk_sistema::nombre::ajustes_en(&self.raiz);
+                if !f.exists() {
+                    let _ = std::fs::create_dir_all(&self.raiz);
+                    let _ = std::fs::write(
+                        &f,
+                        "# Ajustes de PinDesk (los mismos que en Windows).\n\n[atajos]\n# El atajo de capturar (X11). Vacio: sin atajo.\nregion = \"Ctrl+Alt+X\"\n",
+                    );
+                }
+                abrir_con_el_escritorio(&f);
+            }
+            Orden::CapturarEn(segundos) => {
+                let p = self.proxy.clone();
+                std::thread::spawn(move || {
+                    std::thread::sleep(Duration::from_secs(u64::from(segundos)));
+                    let _ = p.send_event(Evento::Orden(Orden::Capturar));
+                });
+            }
+            Orden::OcultarPines => {
+                self.pines_ocultos = !self.pines_ocultos;
+                for v in self.ventanas.values() {
+                    if matches!(v.tipo, Tipo::Pin { .. }) {
+                        v.win.set_visible(!self.pines_ocultos);
+                    }
+                }
+                self.ventanas
+                    .retain(|_, v| !matches!(v.tipo, Tipo::Menu { .. }));
+            }
+            Orden::CerrarPines => {
+                self.ventanas
+                    .retain(|_, v| !matches!(v.tipo, Tipo::Pin { .. } | Tipo::Menu { .. }));
+            }
+            Orden::AbrirCarpetaGaleria => {
                 let dir = datos::carpeta_galeria(&self.raiz);
                 let _ = std::fs::create_dir_all(&dir);
                 if let Err(e) = std::process::Command::new("xdg-open").arg(&dir).spawn() {
@@ -417,6 +514,16 @@ impl App {
     /// Abre un pin con `img`; `sitio` es donde ponerlo en la pantalla (la
     /// zona de la captura); sin sitio, centrado.
     fn abrir_pin(&mut self, el: &ActiveEventLoop, img: Imagen, sitio: Option<(i32, i32)>) {
+        // Un pin nuevo con los demas ocultos: vuelven todos (como en
+        // Windows, ocultar no es perderlos).
+        if self.pines_ocultos {
+            self.pines_ocultos = false;
+            for v in self.ventanas.values() {
+                if matches!(v.tipo, Tipo::Pin { .. }) {
+                    v.win.set_visible(true);
+                }
+            }
+        }
         let pantalla = el
             .primary_monitor()
             .or_else(|| el.available_monitors().next())
@@ -463,6 +570,29 @@ impl App {
         let Ok(mut buf) = v.sup.buffer_mut() else {
             return;
         };
+        if let Tipo::Ui { pantalla, mapa, .. } = &mut v.tipo {
+            if mapa
+                .as_ref()
+                .is_none_or(|m| m.tamano() != (w.get(), h.get()))
+            {
+                *mapa = self.motor.mapa_de_dibujo(w.get(), h.get()).ok();
+            }
+            let Some(m) = mapa.as_ref() else {
+                return;
+            };
+            let escala = v.win.scale_factor() as f32;
+            let (lw, lh) = (w.get() as f32 / escala, h.get() as f32 / escala);
+            let cx = &mut self.cx;
+            let _ = self.motor.dibujar(m, |p| {
+                p.con_escala((0.0, 0.0), escala, escala, |p| {
+                    pantalla.pintar(p, cx, lw, lh);
+                });
+            });
+            m.volcar_en(&mut buf, pantalla.fondo());
+            v.win.pre_present_notify();
+            let _ = buf.present();
+            return;
+        }
         let mut l = Lienzo {
             px: &mut buf,
             ancho: w.get() as i32,
@@ -487,6 +617,7 @@ impl App {
             }
             Tipo::Pin { pin, .. } => pin.pintar(&mut l),
             Tipo::Menu { menu, .. } => menu.pintar(&mut l, self.letra.as_ref()),
+            Tipo::Ui { .. } => {}
         }
         v.win.pre_present_notify();
         let _ = buf.present();
@@ -523,6 +654,7 @@ impl App {
             Accion::Copiar(img) => self.copiar_imagen(&img),
             Accion::CopiarColor(hex) => self.copiar_texto(&hex),
             Accion::Guardar(img) => self.guardar(&img),
+            Accion::AlChat(img) => self.al_chat(&img),
             Accion::Pinear(img, r) => {
                 self.abrir_pin(el, img, Some((monitor.x + r.x, monitor.y + r.y)));
             }
@@ -705,6 +837,303 @@ impl App {
     }
 }
 
+/// Las ventanas con interfaz: abrirlas, pasarles los eventos y hacer lo que
+/// piden.
+impl App {
+    /// Trae al frente la ventana `nombre` si ya esta abierta; si no, la abre
+    /// con lo que da `hacer`.
+    fn abrir_ui(
+        &mut self,
+        el: &ActiveEventLoop,
+        nombre: &str,
+        hacer: impl FnOnce() -> (winit::window::WindowAttributes, Box<dyn PantallaUi>),
+    ) {
+        for v in self.ventanas.values_mut() {
+            if let Tipo::Ui { pantalla, .. } = &mut v.tipo
+                && pantalla.nombre() == nombre
+            {
+                pantalla.refrescar();
+                v.win.set_minimized(false);
+                v.win.focus_window();
+                v.win.request_redraw();
+                return;
+            }
+        }
+        let (atr, pantalla) = hacer();
+        self.crear_ventana(
+            el,
+            atr,
+            Tipo::Ui {
+                pantalla,
+                mapa: None,
+                raton: (-1.0, -1.0),
+                tuvo_foco: false,
+            },
+        );
+    }
+
+    /// El panel de la bandeja, junto al raton (como sale junto al icono), o
+    /// lo cierra si ya estaba abierto.
+    fn abrir_panel(&mut self, el: &ActiveEventLoop) {
+        let abierto: Vec<WindowId> = self
+            .ventanas
+            .iter()
+            .filter(|(_, v)| matches!(&v.tipo, Tipo::Ui { pantalla, .. } if pantalla.nombre() == "panel"))
+            .map(|(id, _)| *id)
+            .collect();
+        if !abierto.is_empty() {
+            for id in abierto {
+                self.ventanas.remove(&id);
+            }
+            return;
+        }
+        let raton = raton_x11();
+        let monitor = el
+            .available_monitors()
+            .find(|m| {
+                let (p, t) = (m.position(), m.size());
+                raton.is_some_and(|(x, y)| {
+                    x >= p.x && y >= p.y && x < p.x + t.width as i32 && y < p.y + t.height as i32
+                })
+            })
+            .or_else(|| el.primary_monitor())
+            .or_else(|| el.available_monitors().next());
+        let (mx, my, mw, mh, escala) = monitor
+            .map(|m| {
+                (
+                    m.position().x,
+                    m.position().y,
+                    m.size().width as i32,
+                    m.size().height as i32,
+                    m.scale_factor(),
+                )
+            })
+            .unwrap_or((0, 0, 1920, 1080, 1.0));
+        let (pw, ph) = (
+            (f64::from(panel::ANCHO) * escala) as i32,
+            ((f64::from(panel::ALTO) * escala) as i32).min(mh - 24),
+        );
+        // Sin raton conocido (Wayland), abajo a la derecha, junto al reloj.
+        let (rx, ry) = raton.unwrap_or((mx + mw - 12, my + mh - 12));
+        let x = (rx - pw / 2).clamp(mx + 12, mx + mw - pw - 12);
+        let y = if ry > my + mh / 2 {
+            ry - ph - 12
+        } else {
+            ry + 12
+        }
+        .clamp(my + 12, (my + mh - ph - 12).max(my));
+        let pines = self
+            .ventanas
+            .values()
+            .filter(|v| matches!(v.tipo, Tipo::Pin { .. }))
+            .count();
+        let atr = Window::default_attributes()
+            .with_title("PinDesk — panel")
+            .with_decorations(false)
+            .with_resizable(false)
+            .with_window_level(WindowLevel::AlwaysOnTop)
+            .with_inner_size(PhysicalSize::new(pw as u32, ph as u32))
+            .with_position(PhysicalPosition::new(x, y));
+        let pantalla = Panel::nuevo(
+            self.raiz.clone(),
+            self.atajo.clone(),
+            pines,
+            self.pines_ocultos,
+        );
+        self.crear_ventana(
+            el,
+            atr,
+            Tipo::Ui {
+                pantalla: Box::new(pantalla),
+                mapa: None,
+                raton: (-1.0, -1.0),
+                tuvo_foco: false,
+            },
+        );
+    }
+
+    /// Que vuelvan a leer del disco (una captura guardada, un mensaje).
+    fn refrescar_ui(&mut self) {
+        for v in self.ventanas.values_mut() {
+            if let Tipo::Ui { pantalla, .. } = &mut v.tipo {
+                pantalla.refrescar();
+                v.win.request_redraw();
+            }
+        }
+    }
+
+    fn evento_de_ui(&mut self, el: &ActiveEventLoop, id: WindowId, ev: WindowEvent, ctrl: bool) {
+        let Some(Ventana {
+            win,
+            tipo:
+                Tipo::Ui {
+                    pantalla,
+                    raton,
+                    tuvo_foco,
+                    ..
+                },
+            ..
+        }) = self.ventanas.get_mut(&id)
+        else {
+            return;
+        };
+        let escala = win.scale_factor() as f32;
+        let r = match ev {
+            WindowEvent::CursorMoved { position, .. } => {
+                *raton = (position.x as f32 / escala, position.y as f32 / escala);
+                pantalla.raton(raton.0, raton.1)
+            }
+            WindowEvent::CursorLeft { .. } => pantalla.fuera(),
+            WindowEvent::MouseInput {
+                state: ElementState::Pressed,
+                button,
+                ..
+            } => match button {
+                MouseButton::Left | MouseButton::Right => {
+                    win.focus_window();
+                    let (x, y) = *raton;
+                    pantalla.pulsar(x, y, button == MouseButton::Right)
+                }
+                _ => RespuestaUi::Nada,
+            },
+            WindowEvent::MouseWheel { delta, .. } => {
+                let pasos = match delta {
+                    MouseScrollDelta::LineDelta(_, y) => y,
+                    MouseScrollDelta::PixelDelta(p) => (p.y / 60.0) as f32,
+                };
+                pantalla.rueda(pasos)
+            }
+            WindowEvent::KeyboardInput { event, .. } if event.state == ElementState::Pressed => {
+                match tecla_ui(&event, ctrl) {
+                    Some(t) => pantalla.tecla(t, ctrl),
+                    None => RespuestaUi::Nada,
+                }
+            }
+            WindowEvent::DroppedFile(ruta) => pantalla.soltado(ruta),
+            WindowEvent::Focused(true) => {
+                *tuvo_foco = true;
+                RespuestaUi::Nada
+            }
+            WindowEvent::Focused(false) if *tuvo_foco && pantalla.efimera() => RespuestaUi::Cerrar,
+            _ => RespuestaUi::Nada,
+        };
+        self.respuesta_ui(el, id, r);
+    }
+
+    fn respuesta_ui(&mut self, el: &ActiveEventLoop, id: WindowId, r: RespuestaUi) {
+        match r {
+            RespuestaUi::Nada => {}
+            RespuestaUi::Repintar => {
+                if let Some(v) = self.ventanas.get(&id) {
+                    v.win.request_redraw();
+                }
+            }
+            RespuestaUi::Cerrar => {
+                self.ventanas.remove(&id);
+            }
+            RespuestaUi::Hacer(o) => self.orden(el, o),
+            RespuestaUi::HacerYCerrar(o) => {
+                self.ventanas.remove(&id);
+                // Que el panel se vaya antes de congelar la pantalla.
+                if matches!(o, Orden::Capturar | Orden::CapturarYCopiar) {
+                    let p = self.proxy.clone();
+                    std::thread::spawn(move || {
+                        std::thread::sleep(Duration::from_millis(180));
+                        let _ = p.send_event(Evento::Orden(o));
+                    });
+                } else {
+                    self.orden(el, o);
+                }
+            }
+            RespuestaUi::CopiarImagen(ruta) => match datos::leer_imagen(&ruta) {
+                Ok(img) => {
+                    self.copiar_imagen(&img);
+                    avisar("Copiada", "La captura está en el portapapeles.");
+                }
+                Err(e) => avisar("No se pudo copiar", &e),
+            },
+            RespuestaUi::CopiarTexto(t) => self.copiar_texto(&t),
+            RespuestaUi::PegarEnChat(proyecto) => self.pegar_en_chat(&proyecto),
+            RespuestaUi::Avisar(t, d) => {
+                avisar(&t, &d);
+                self.refrescar_ui();
+            }
+        }
+    }
+
+    /// Una captura, como foto en «Mensajes guardados».
+    fn al_chat(&mut self, img: &Imagen) {
+        let hecho = chat::guardados(&self.raiz)
+            .map_err(|e| e.to_string())
+            .and_then(|id| self.foto_al_chat(img, &id));
+        match hecho {
+            Ok(()) => avisar("En el chat", "La captura está en «Mensajes guardados»."),
+            Err(e) => avisar("No se pudo mandar al chat", &e),
+        }
+    }
+
+    /// Guarda `img` como PNG y la manda al chat de `proyecto`.
+    fn foto_al_chat(&mut self, img: &Imagen, proyecto: &str) -> Result<(), String> {
+        let tmp = self.raiz.join("tmp");
+        let _ = std::fs::create_dir_all(&tmp);
+        let ruta = datos::ruta_nueva_en(&tmp, pindesk_sistema::entorno::ahora_local_ms());
+        let hecho = datos::guardar_png(&ruta, img)
+            .and_then(|()| chat::adjuntar(&self.raiz, proyecto, &ruta).map_err(|e| e.to_string()));
+        let _ = std::fs::remove_file(&ruta);
+        self.refrescar_ui();
+        hecho.map(|_| ())
+    }
+
+    /// La imagen copiada, como foto en el chat de `proyecto`.
+    fn pegar_en_chat(&mut self, proyecto: &str) {
+        let img = match self.portapapeles().map(|p| p.get_image()) {
+            Some(Ok(i)) => Imagen::de_rgba(i.width as u32, i.height as u32, &i.bytes),
+            Some(Err(_)) => return avisar("Nada que pegar", "No hay ninguna imagen copiada."),
+            None => return,
+        };
+        if let Err(e) = self.foto_al_chat(&img, proyecto) {
+            avisar("No se pudo pegar", &e);
+        }
+    }
+}
+
+/// Abre un fichero o carpeta con la aplicacion del escritorio.
+fn abrir_con_el_escritorio(ruta: &std::path::Path) {
+    match std::process::Command::new("xdg-open").arg(ruta).spawn() {
+        Ok(mut h) => {
+            std::thread::spawn(move || h.wait());
+        }
+        Err(e) => avisar("No se pudo abrir", &e.to_string()),
+    }
+}
+
+/// La tecla de `winit` a la de las pantallas con interfaz.
+fn tecla_ui(e: &winit::event::KeyEvent, ctrl: bool) -> Option<ui::Tecla> {
+    use ui::Tecla as T;
+    Some(match &e.logical_key {
+        Key::Named(NamedKey::Escape) => T::Esc,
+        Key::Named(NamedKey::Enter) => T::Intro,
+        Key::Named(NamedKey::ArrowUp) => T::Arriba,
+        Key::Named(NamedKey::ArrowDown) => T::Abajo,
+        Key::Named(NamedKey::Backspace) => T::Borrar,
+        Key::Named(NamedKey::Delete) => T::Supr,
+        Key::Named(NamedKey::PageDown) => T::AvPag,
+        Key::Named(NamedKey::PageUp) => T::RePag,
+        Key::Named(NamedKey::Home) => T::Inicio,
+        Key::Named(NamedKey::End) => T::Fin,
+        Key::Named(NamedKey::Space) if !ctrl => T::Texto(" ".into()),
+        Key::Character(s) if ctrl => T::Texto(s.to_string()),
+        _ if !ctrl => {
+            let t = e.text.as_ref()?;
+            if t.chars().any(char::is_control) {
+                return None;
+            }
+            T::Texto(t.to_string())
+        }
+        _ => return None,
+    })
+}
+
 /// El identificador X11 de `win`; `None` en Wayland.
 fn id_x11(win: &Window) -> Option<u32> {
     use winit::raw_window_handle::{HasWindowHandle, RawWindowHandle};
@@ -769,6 +1198,13 @@ impl ApplicationHandler<Evento> for App {
         match e {
             Evento::Orden(o) => self.orden(el, o),
             Evento::Capturada(r, d) => self.capturada(el, r, d),
+            Evento::Miniaturas => {
+                for v in self.ventanas.values() {
+                    if matches!(v.tipo, Tipo::Ui { .. }) {
+                        v.win.request_redraw();
+                    }
+                }
+            }
         }
     }
 
@@ -777,12 +1213,23 @@ impl ApplicationHandler<Evento> for App {
             self.mods = m.state();
             return;
         }
+        // **Las teclas «sinteticas» no cuentan**: al ganar el foco, winit
+        // repite como pulsadas las teclas que siguen abajo. Cerrar la galeria
+        // con Esc daba el foco al pin de detras, que recibia ese mismo Esc y
+        // se cerraba tambien: un Esc cerraba dos ventanas.
+        if let WindowEvent::KeyboardInput {
+            is_synthetic: true, ..
+        } = &ev
+        {
+            return;
+        }
         let ctrl = self.mods.control_key();
         let mayus = self.mods.shift_key();
-        let (es_seleccion, es_menu) = match self.ventanas.get(&id) {
+        let (es_seleccion, es_menu, es_ui) = match self.ventanas.get(&id) {
             Some(v) => (
                 matches!(v.tipo, Tipo::Seleccion { .. }),
                 matches!(v.tipo, Tipo::Menu { .. }),
+                matches!(v.tipo, Tipo::Ui { .. }),
             ),
             None => return,
         };
@@ -797,6 +1244,7 @@ impl ApplicationHandler<Evento> for App {
                 }
             }
             _ if es_menu => self.evento_de_menu(id, ev),
+            _ if es_ui => self.evento_de_ui(el, id, ev, ctrl),
             // **Con su menu abierto, el pin se lo pasa**: en X11 el menu no
             // lo maneja el escritorio y el teclado sigue en el pin, asi que
             // las flechas, Intro y Esc son del menu; y que el pin pierda el
