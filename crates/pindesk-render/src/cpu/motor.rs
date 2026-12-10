@@ -190,6 +190,19 @@ impl Mapa {
         self.0.borrow().data().to_vec()
     }
 
+    /// **Lo contrario de [`Mapa::volcar_en`]**: pone en el mapa, opacos,
+    /// los pixeles `0x00RRGGBB` del bufer de una ventana, para pintar
+    /// encima de lo que ya hay.
+    pub fn cargar_desde(&self, origen: &[u32]) {
+        let mut p = self.0.borrow_mut();
+        for (d, s) in p.data_mut().chunks_exact_mut(4).zip(origen) {
+            d[0] = (s >> 16) as u8;
+            d[1] = (s >> 8) as u8;
+            d[2] = *s as u8;
+            d[3] = 255;
+        }
+    }
+
     /// Los pixeles en RGBA recto, como los quiere un PNG.
     pub fn a_rgba(&self) -> Vec<u8> {
         let mut v = self.premultiplicados();

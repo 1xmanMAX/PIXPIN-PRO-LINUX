@@ -1,19 +1,22 @@
-//! **La ventana de PinDesk**: los proyectos a la izquierda y el chat del
-//! elegido a la derecha, como la de Windows (y como el movil). Lee y escribe
-//! los mismos ficheros (`chat.rs`), asi que un proyecto que llega de
+//! **La ventana de PinDesk**: la de los chats, como la de Windows hoy
+//! (`ventana_chat.rs`, con la cara de Telegram que comparte con Android):
+//! la lista de chats a la izquierda, con su avatar, su ultima linea, la
+//! fecha y lo que queda por leer, y el chat elegido a la derecha sobre su
+//! papel de color, con las burbujas verdes de lo que mandas tu y blancas de
+//! lo demas, el dia en una pastilla y el codigo de cada mensaje
+//! (`#12·K7Q2`).
+//!
+//! Lee y escribe los mismos ficheros (`chat.rs`): un chat que llega de
 //! Windows o de Android se abre aqui tal cual.
 //!
-//! - La lista: «Mensajes guardados» arriba, luego lo ultimo tocado; el
-//!   buscador filtra por nombre y por la ultima linea; «+» crea uno.
-//! - El chat: las notas, las fotos (un clic la deja flotando como pin), los
-//!   archivos y las notas de voz (con su texto si ya se paso), con el dia
-//!   entre medias y el codigo de cada mensaje (`#12·K7Q2`) como en Windows.
-//! - Escribir: Intro manda la nota; Ctrl+V pega la imagen copiada; un
-//!   fichero soltado encima entra en el chat.
+//! Sigue el tema claro u oscuro del escritorio (`escritorio::oscuro`), con
+//! los colores de Windows para cada uno.
 //!
-//! Teclado: escribir va a la caja de abajo; Ctrl+F busca un proyecto;
-//! Ctrl+N crea uno; Alt o Ctrl con ↑ ↓ cambian de proyecto; AvPag y RePag
-//! desplazan el chat; Esc borra la busqueda o cancela.
+//! Teclado: escribir va a la caja de abajo; Intro manda; Ctrl+V pega la
+//! imagen copiada; Ctrl+O adjunta un archivo; Ctrl+F busca un chat;
+//! Ctrl+Shift+F busca dentro del chat; Ctrl+N crea uno; Alt o Ctrl con ↑ ↓
+//! cambian de chat; AvPag y RePag desplazan; Esc borra la busqueda; Ctrl+W
+//! cierra la ventana (PinDesk sigue en la bandeja).
 
 use std::path::PathBuf;
 
@@ -24,23 +27,124 @@ use pindesk_render::{Color, Pintor, RectF};
 
 use crate::chat;
 use crate::orden::Orden;
-use crate::ui::{self, Contexto, Pantalla, Respuesta, Tecla, Zonas, caja, tema};
+use crate::ui::{self, Contexto, Pantalla, Respuesta, Tecla, Zonas, caja, rgb, rgba};
 
-const LISTA: f32 = 340.0;
-const FILA: f32 = 68.0;
-const CABECERA: f32 = 64.0;
-const CAJA: f32 = 72.0;
-const ANCHO_BURBUJA: f32 = 520.0;
-const LADO_FOTO: f32 = 340.0;
+const FILA: f32 = 62.0;
+const ARRIBA_LISTA: f32 = 68.0;
+const CABECERA: f32 = 60.0;
+const ABAJO: f32 = 70.0;
+const RADIO_BURBUJA: f32 = 17.0;
+const LADO_FOTO: f32 = 320.0;
+const TEXTO_TAM: f32 = 14.0;
+
+/// Los colores de un tema: los de `CLARO` y `OSCURO` de Windows.
+#[derive(Debug, Clone, Copy)]
+pub struct Colores {
+    lista: Color,
+    texto: Color,
+    apagado: Color,
+    fila_sobre: Color,
+    fila_elegida: Color,
+    texto_elegido: Color,
+    contador: Color,
+    buscador: Color,
+    enviar: Color,
+    papel: (Color, Color),
+    separador: Color,
+    burbuja_mia: Color,
+    tinta_mia: Color,
+    hora_mia: Color,
+    burbuja_otra: Color,
+    tinta_otra: Color,
+    hora_otra: Color,
+    dia: Color,
+    dia_texto: Color,
+    isla: Color,
+    isla_borde: Color,
+    campo: Color,
+    campo_apagado: Color,
+    pildora: Color,
+    pildora_texto: Color,
+    circulo: Color,
+    circulo_icono: Color,
+    redondo: Color,
+    redondo_icono: Color,
+}
+
+pub const CLARO: Colores = Colores {
+    lista: rgb(0xffffff),
+    texto: rgb(0x222222),
+    apagado: rgb(0x999999),
+    fila_sobre: rgb(0xf1f1f1),
+    fila_elegida: rgb(0x419fd9),
+    texto_elegido: rgb(0xffffff),
+    contador: rgb(0x40a7e3),
+    buscador: rgb(0xf1f1f1),
+    enviar: rgb(0x40a7e3),
+    papel: (rgb(0x86bfb2), rgb(0x8ab8d2)),
+    separador: rgb(0xe0e0e0),
+    burbuja_mia: rgb(0xefffde),
+    tinta_mia: rgb(0x101b24),
+    hora_mia: rgb(0x3f7a30),
+    burbuja_otra: rgb(0xffffff),
+    tinta_otra: rgb(0x222222),
+    hora_otra: rgb(0x707579),
+    dia: rgb(0xe1e3f3),
+    dia_texto: rgb(0x42465e),
+    isla: rgb(0xffffff),
+    isla_borde: rgba(0x101b24, 0.10),
+    campo: rgb(0xeceef8),
+    campo_apagado: rgb(0x5d5f71),
+    pildora: rgb(0xffffff),
+    pildora_texto: rgb(0x1b1b21),
+    circulo: rgb(0xffdea6),
+    circulo_icono: rgb(0x3e2d00),
+    redondo: rgb(0x4a3a12),
+    redondo_icono: rgb(0xf5e6b8),
+};
+
+pub const OSCURO: Colores = Colores {
+    lista: rgb(0x17212b),
+    texto: rgb(0xf5f5f5),
+    apagado: rgb(0x7f91a4),
+    fila_sobre: rgb(0x202b36),
+    fila_elegida: rgb(0x2b5278),
+    texto_elegido: rgb(0xffffff),
+    contador: rgb(0x4082bc),
+    buscador: rgb(0x242f3d),
+    enviar: rgb(0x5288c1),
+    papel: (rgb(0x151e27), rgb(0x10161d)),
+    separador: rgb(0x101921),
+    burbuja_mia: rgb(0x3e618a),
+    tinta_mia: rgb(0xfafafa),
+    hora_mia: rgb(0xc8e0f2),
+    burbuja_otra: rgb(0x243447),
+    tinta_otra: rgb(0xf5f5f5),
+    hora_otra: rgb(0xadb9c5),
+    dia: rgb(0x242b55),
+    dia_texto: rgb(0xc5c9ea),
+    isla: rgb(0x14192d),
+    isla_borde: rgb(0x3a4060),
+    campo: rgb(0x242b55),
+    campo_apagado: rgb(0xb4b9d7),
+    pildora: rgb(0x161b31),
+    pildora_texto: rgb(0xe8eaf6),
+    circulo: rgb(0x493a11),
+    circulo_icono: rgb(0xfee8b7),
+    redondo: rgb(0x4a3a12),
+    redondo_icono: rgb(0xf5e6b8),
+};
 
 #[derive(Debug, Clone, Copy, PartialEq)]
 enum Z {
     Buscar,
+    Capturar,
     Nuevo,
-    Proyecto(usize),
+    Chat(usize),
+    BuscarEnChat,
     Escribir,
+    Adjuntar,
     Enviar,
-    Pegar,
     Mensaje(usize),
     Foto(usize),
 }
@@ -50,41 +154,60 @@ enum Foco {
     Escribir,
     Buscar,
     Nuevo,
+    BuscarEnChat,
 }
 
 pub struct Principal {
     raiz: PathBuf,
-    proyectos: Vec<Ficha>,
+    c: Colores,
+    chats: Vec<Ficha>,
     elegido: Option<String>,
     mensajes: Vec<Mensaje>,
     escrito: String,
     buscado: String,
     nuevo: String,
+    en_chat: String,
+    /// La barra de buscar dentro del chat esta abierta.
+    buscando_en_chat: bool,
     foco: Foco,
     /// Cuanto se subio el chat desde abajo del todo.
     desde_abajo: f32,
     alto_chat: f32,
     alto_vista: f32,
     desplazada_lista: f32,
+    alto_lista: f32,
     zonas: Zonas<Z>,
     encima: Option<Z>,
 }
 
+/// El ancho de la lista para una ventana de `ancho`.
+fn ancho_lista(ancho: f32) -> f32 {
+    if ancho >= 1000.0 {
+        392.0
+    } else {
+        (ancho * 0.36).clamp(260.0, 392.0)
+    }
+}
+
 impl Principal {
-    pub fn nueva(raiz: PathBuf) -> Principal {
+    pub fn nueva(raiz: PathBuf, oscuro: bool) -> Principal {
         let mut p = Principal {
             raiz,
-            proyectos: Vec::new(),
+            c: if oscuro { OSCURO } else { CLARO },
+            chats: Vec::new(),
             elegido: None,
             mensajes: Vec::new(),
             escrito: String::new(),
             buscado: String::new(),
             nuevo: String::new(),
+            en_chat: String::new(),
+            buscando_en_chat: false,
             foco: Foco::Escribir,
             desde_abajo: 0.0,
             alto_chat: 0.0,
             alto_vista: 0.0,
             desplazada_lista: 0.0,
+            alto_lista: 0.0,
             zonas: Zonas::default(),
             encima: None,
         };
@@ -93,13 +216,27 @@ impl Principal {
     }
 
     fn visibles(&self) -> Vec<usize> {
-        let q = self.buscado.to_lowercase();
-        (0..self.proyectos.len())
+        let q = ui::sin_acentos(&self.buscado);
+        (0..self.chats.len())
             .filter(|&i| {
-                let f = &self.proyectos[i];
+                let f = &self.chats[i];
                 q.is_empty()
-                    || f.nombre.to_lowercase().contains(&q)
-                    || f.resumen.to_lowercase().contains(&q)
+                    || ui::sin_acentos(&f.nombre).contains(&q)
+                    || ui::sin_acentos(&f.resumen).contains(&q)
+            })
+            .collect()
+    }
+
+    /// Los mensajes que se ven: todos, o los que llevan lo buscado.
+    fn a_la_vista(&self) -> Vec<usize> {
+        let q = ui::sin_acentos(&self.en_chat);
+        (0..self.mensajes.len())
+            .filter(|&i| {
+                if !self.buscando_en_chat || q.is_empty() {
+                    return true;
+                }
+                let m = &self.mensajes[i];
+                ui::sin_acentos(&cuerpo(m)).contains(&q) || ui::sin_acentos(&m.nombre).contains(&q)
             })
             .collect()
     }
@@ -109,11 +246,13 @@ impl Principal {
         self.mensajes = chat::mensajes(&self.raiz, id);
         self.desde_abajo = 0.0;
         self.foco = Foco::Escribir;
+        self.buscando_en_chat = false;
+        self.en_chat.clear();
     }
 
     fn ficha(&self) -> Option<&Ficha> {
         let id = self.elegido.as_deref()?;
-        self.proyectos.iter().find(|f| f.id == id)
+        self.chats.iter().find(|f| f.id == id)
     }
 
     fn enviar(&mut self) -> Respuesta {
@@ -128,6 +267,7 @@ impl Principal {
             Ok(_) => {
                 self.escrito.clear();
                 self.refrescar();
+                self.desde_abajo = 0.0;
                 Respuesta::Repintar
             }
             Err(e) => Respuesta::Avisar("No se pudo guardar el mensaje".into(), e.to_string()),
@@ -147,7 +287,7 @@ impl Principal {
                 self.abrir(&id);
                 Respuesta::Repintar
             }
-            Err(e) => Respuesta::Avisar("No se pudo crear el proyecto".into(), e.to_string()),
+            Err(e) => Respuesta::Avisar("No se pudo crear el chat".into(), e.to_string()),
         }
     }
 
@@ -158,10 +298,10 @@ impl Principal {
         }
         let ahora = v
             .iter()
-            .position(|&i| Some(self.proyectos[i].id.as_str()) == self.elegido.as_deref())
+            .position(|&i| Some(self.chats[i].id.as_str()) == self.elegido.as_deref())
             .unwrap_or(0) as isize;
         let k = (ahora + paso).clamp(0, v.len() as isize - 1) as usize;
-        let id = self.proyectos[v[k]].id.clone();
+        let id = self.chats[v[k]].id.clone();
         self.abrir(&id);
         Respuesta::Repintar
     }
@@ -176,155 +316,182 @@ impl Principal {
         Respuesta::Repintar
     }
 
+    fn adjuntar(&self) -> Respuesta {
+        match &self.elegido {
+            Some(id) => Respuesta::ElegirArchivo(id.clone()),
+            None => Respuesta::Nada,
+        }
+    }
+
     // ---- Pintar ---------------------------------------------------------
 
-    fn pintar_lista(&mut self, p: &Pintor, alto: f32) {
-        p.rellenar(caja(0.0, 0.0, LISTA, alto), tema::PANEL);
-        p.rellenar(caja(LISTA - 1.0, 0.0, 1.0, alto), tema::BORDE);
-        let buscar = caja(12.0, 12.0, LISTA - 24.0 - 50.0, 40.0);
-        ui::campo(
+    fn pintar_lista(&mut self, p: &Pintor, lista: f32, alto: f32) {
+        let c = self.c;
+        p.rellenar(caja(0.0, 0.0, lista, alto), c.lista);
+        p.rellenar(caja(lista - 1.0, 0.0, 1.0, alto), c.separador);
+
+        // El logo, el buscador y el boton redondo de capturar.
+        ui::logo(p, caja(10.0, 19.0, 30.0, 30.0));
+        let buscar = caja(48.0, 17.0, lista - 48.0 - 56.0, 34.0);
+        pastilla_campo(
             p,
             buscar,
             &self.buscado,
             "Buscar",
             self.foco == Foco::Buscar,
-            true,
+            c.buscador,
+            c.texto,
+            c.apagado,
         );
         self.zonas.poner(buscar, Z::Buscar);
-        let mas = caja(LISTA - 12.0 - 42.0, 11.0, 42.0, 42.0);
+        let cap = caja(lista - 46.0, 16.0, 36.0, 36.0);
         p.circulo(
-            (mas.x + 21.0, mas.y + 21.0),
-            21.0,
-            if self.encima == Some(Z::Nuevo) {
-                tema::ACENTO_ENCIMA
+            (cap.x + 18.0, cap.y + 18.0),
+            18.0,
+            if self.encima == Some(Z::Capturar) {
+                mezclar(c.redondo, Color::BLANCO, 0.12)
             } else {
-                tema::ACENTO
+                c.redondo
             },
         );
-        ui::icono_en(p, &material::ADD, mas, 24.0, Color::BLANCO);
-        self.zonas.poner(mas, Z::Nuevo);
+        ui::icono_en(p, &material::CROP_FREE, cap, 20.0, c.redondo_icono);
+        self.zonas.poner(cap, Z::Capturar);
 
-        let arriba = 64.0;
-        p.rellenar(caja(0.0, arriba - 1.0, LISTA - 1.0, 1.0), tema::BORDE);
+        let arriba = ARRIBA_LISTA;
         let mut y = arriba - self.desplazada_lista;
-        p.con_recorte(caja(0.0, arriba, LISTA - 1.0, alto - arriba), |p| {
+        let visibles = self.visibles();
+        self.alto_lista =
+            visibles.len() as f32 * FILA + if self.foco == Foco::Nuevo { FILA } else { 0.0 } + 90.0;
+        p.con_recorte(caja(0.0, arriba, lista - 1.0, alto - arriba), |p| {
             if self.foco == Foco::Nuevo {
-                let r = caja(12.0, y + 12.0, LISTA - 24.0, 44.0);
-                ui::campo(
+                let r = caja(12.0, y + 12.0, lista - 24.0, 38.0);
+                pastilla_campo(
                     p,
                     r,
                     &self.nuevo,
-                    "Nombre del proyecto nuevo · Intro",
+                    "Nombre del chat nuevo · Intro",
                     true,
-                    false,
+                    c.buscador,
+                    c.texto,
+                    c.apagado,
                 );
                 y += FILA;
             }
-            let visibles = self.visibles();
             if visibles.is_empty() {
                 ui::centrado(
                     p,
-                    "Ningún proyecto se llama así",
-                    caja(0.0, y + 20.0, LISTA, 24.0),
+                    "Ningún chat se llama así",
+                    caja(0.0, y + 20.0, lista, 24.0),
                     13.0,
-                    tema::TEXTO_2,
+                    c.apagado,
                 );
             }
+            let hoy = ui::dia_local(pindesk_sistema::entorno::ahora_utc_ms());
             for i in visibles {
-                let r = caja(0.0, y, LISTA - 1.0, FILA);
+                let r = caja(0.0, y, lista - 1.0, FILA);
                 y += FILA;
                 if r.y > alto || r.y + r.alto < arriba {
                     continue;
                 }
-                let f = &self.proyectos[i];
+                let f = &self.chats[i];
                 let elegido = Some(f.id.as_str()) == self.elegido.as_deref();
                 if elegido {
-                    p.rellenar(r, ui::rgb(0x2b4a6e));
-                } else if self.encima == Some(Z::Proyecto(i)) {
-                    p.rellenar(r, tema::TARJETA);
+                    p.rellenar(r, c.fila_elegida);
+                } else if self.encima == Some(Z::Chat(i)) {
+                    p.rellenar(r, c.fila_sobre);
                 }
-                ui::avatar(p, &f.nombre, (36.0, r.y + FILA / 2.0), 24.0);
-                let x = 72.0;
-                let ancho = LISTA - x - 14.0;
+                let (tinta, suave) = if elegido {
+                    (c.texto_elegido, rgba(0xffffff, 0.85))
+                } else {
+                    (c.texto, c.apagado)
+                };
+                avatar_de_chat(p, f, (33.0, r.y + FILA / 2.0), 23.0);
+                let x = 68.0;
                 let cuando = if f.tocado > 0 {
-                    let hoy = ui::dia_local(pindesk_sistema::entorno::ahora_utc_ms());
                     let dia = ui::dia_local(f.tocado);
                     if dia == hoy {
                         ui::hora(f.tocado)
                     } else {
-                        ui::nombre_de_dia(dia, hoy)
+                        let (_, m, d) = ui::fecha_de_dia(dia);
+                        format!("{d:02}/{m:02}")
                     }
                 } else {
                     String::new()
                 };
                 let (ancho_c, _) = p.medir_texto(&cuando, 12.0);
-                p.texto(
-                    &cuando,
-                    LISTA - 14.0 - ancho_c,
-                    r.y + 15.0,
-                    12.0,
-                    tema::TEXTO_3,
-                );
+                p.texto(&cuando, lista - 14.0 - ancho_c, r.y + 12.0, 12.0, suave);
                 p.texto_linea(
                     &f.nombre,
                     x,
-                    r.y + 13.0,
-                    15.0,
-                    ancho - ancho_c - 8.0,
-                    tema::TEXTO,
+                    r.y + 10.0,
+                    14.0,
+                    lista - x - 22.0 - ancho_c,
+                    tinta,
                 );
                 let resumen = if !f.resumen.is_empty() {
                     f.resumen.replace('\n', " ")
-                } else if f.hojas > 0 {
-                    format!("{} hojas", f.hojas)
                 } else {
                     "Sin mensajes todavía".into()
                 };
-                p.texto_linea(
-                    &resumen,
-                    x,
-                    r.y + 37.0,
-                    13.0,
-                    ancho,
-                    if elegido {
-                        ui::rgb(0xc7d6ea)
-                    } else {
-                        tema::TEXTO_2
-                    },
-                );
-                self.zonas.poner(r, Z::Proyecto(i));
+                let mut ancho_r = lista - x - 14.0;
+                if f.sin_leer > 0 && !elegido {
+                    let t = f.sin_leer.to_string();
+                    let (w, _) = p.medir_texto(&t, 11.5);
+                    let lado = (w + 12.0).max(20.0);
+                    let b = caja(lista - 14.0 - lado, r.y + 32.0, lado, 20.0);
+                    p.rellenar_redondeado(b, 10.0, c.contador);
+                    ui::centrado(p, &t, b, 11.5, Color::BLANCO);
+                    ancho_r -= lado + 8.0;
+                }
+                p.texto_linea(&resumen, x, r.y + 34.0, 13.0, ancho_r, suave);
+                self.zonas.poner(r, Z::Chat(i));
             }
         });
+
+        // El boton flotante de chat nuevo.
+        let centro = (lista - 46.0, alto - 46.0);
+        let mas = caja(centro.0 - 27.0, centro.1 - 27.0, 54.0, 54.0);
+        p.circulo((centro.0, centro.1 + 2.0), 28.0, rgba(0x000000, 0.12));
+        p.circulo(
+            centro,
+            27.0,
+            if self.encima == Some(Z::Nuevo) {
+                mezclar(c.enviar, Color::NEGRO, 0.1)
+            } else {
+                c.enviar
+            },
+        );
+        ui::icono_en(p, &material::ADD, mas, 30.0, Color::BLANCO);
+        self.zonas.poner(mas, Z::Nuevo);
     }
 
-    /// Lo que mide de alto un mensaje en el chat (sin el hueco).
-    fn alto_de(&self, p: &Pintor, cx: &mut Contexto, m: &Mensaje) -> f32 {
-        let pie = 22.0;
+    /// El ancho maximo de una burbuja en un chat de `ancho_c`.
+    fn ancho_max(ancho_c: f32) -> f32 {
+        (ancho_c * 0.68).clamp(220.0, 520.0)
+    }
+
+    /// Lo que mide de alto un mensaje (sin el hueco).
+    fn alto_de(&self, p: &Pintor, cx: &mut Contexto, m: &Mensaje, maximo: f32) -> f32 {
+        let pie = 20.0;
         if let Some(f) = self.foto_de(m) {
-            let (w, h) = cx
-                .miniaturas
-                .de(p.motor(), &f, 720)
-                .map(|m| m.tamano())
-                .unwrap_or((340, 220));
-            let escala = (LADO_FOTO / w as f32).min(LADO_FOTO / h as f32).min(1.0);
-            let pie_texto = if m.texto.trim().is_empty() {
+            let (w, h) = tamano_foto(cx, p, &f);
+            let texto = if m.texto.trim().is_empty() {
                 0.0
             } else {
-                p.medir_parrafo(m.texto.trim(), 14.0, ANCHO_BURBUJA - 28.0, &[])
+                p.medir_parrafo(m.texto.trim(), TEXTO_TAM, maximo - 24.0, &[])
                     .1
-                    + 8.0
+                    + 6.0
+                    + pie
             };
-            return h as f32 * escala + 16.0 + pie_texto + pie;
+            let _ = w;
+            return h + 8.0 + texto;
         }
-        let texto = cuerpo(m);
-        p.medir_parrafo(
-            &texto,
-            14.0,
-            ANCHO_BURBUJA - 28.0 - icono_de(m).map_or(0.0, |_| 30.0),
-            &[],
-        )
-        .1 + 20.0
-            + pie
+        if let Some(ic) = adjunto(m) {
+            let _ = ic;
+            let (_, h) = p.medir_parrafo(&detalle(m), 12.5, maximo - 90.0, &[]);
+            return 16.0 + 20.0 + h.max(16.0) + 6.0 + pie;
+        }
+        p.medir_parrafo(&cuerpo(m), TEXTO_TAM, maximo - 24.0, &[]).1 + 16.0 + pie
     }
 
     fn foto_de(&self, m: &Mensaje) -> Option<PathBuf> {
@@ -334,141 +501,212 @@ impl Principal {
         chat::fichero(&self.raiz, self.elegido.as_deref()?, m)
     }
 
-    fn pintar_chat(&mut self, p: &Pintor, cx: &mut Contexto, ancho: f32, alto: f32) {
-        let x0 = LISTA;
-        let ancho_c = ancho - LISTA;
-        p.rellenar(caja(x0, 0.0, ancho_c, alto), ui::rgb(0x161618));
+    fn pintar_chat(&mut self, p: &Pintor, cx: &mut Contexto, x0: f32, ancho: f32, alto: f32) {
+        let c = self.c;
+        let ancho_c = ancho - x0;
+        p.rect_degradado(
+            caja(x0, 0.0, ancho_c, alto),
+            (x0, 0.0),
+            (ancho, alto),
+            c.papel.0,
+            c.papel.1,
+        );
         let Some(f) = self.ficha().cloned() else {
-            ui::icono_en(
-                p,
-                &material::FORUM,
-                caja(x0, alto / 2.0 - 70.0, ancho_c, 48.0),
-                44.0,
-                tema::TEXTO_3,
+            let t = "Elige un chat para empezar";
+            let (w, _) = p.medir_texto(t, 13.0);
+            let r = caja(
+                x0 + (ancho_c - w - 28.0) / 2.0,
+                alto / 2.0 - 14.0,
+                w + 28.0,
+                28.0,
             );
-            ui::centrado(
-                p,
-                "Elige un proyecto",
-                caja(x0, alto / 2.0 - 10.0, ancho_c, 24.0),
-                17.0,
-                tema::TEXTO,
-            );
+            p.rellenar_redondeado(r, 14.0, rgba(0x000000, 0.22));
+            ui::centrado(p, t, r, 13.0, Color::BLANCO);
             return;
         };
 
-        // Cabecera.
-        p.rellenar(caja(x0, 0.0, ancho_c, CABECERA), tema::FONDO_C);
-        p.rellenar(caja(x0, CABECERA - 1.0, ancho_c, 1.0), tema::BORDE);
-        ui::avatar(p, &f.nombre, (x0 + 36.0, CABECERA / 2.0), 20.0);
-        ui::negrita(p, &f.nombre, x0 + 68.0, 11.0, 17.0, tema::TEXTO);
-        let n = self.mensajes.len();
-        let mut sub = format!("{n} {}", if n == 1 { "mensaje" } else { "mensajes" });
-        if let Some(a) = &f.aparato {
-            sub.push_str(&format!(" · creado en {a}"));
-        }
-        p.texto(&sub, x0 + 68.0, 37.0, 12.0, tema::TEXTO_2);
-
         // Los mensajes, de abajo arriba.
         let arriba = CABECERA;
-        let abajo = alto - CAJA;
+        let abajo = alto - ABAJO;
         self.alto_vista = abajo - arriba;
+        let maximo = Self::ancho_max(ancho_c);
         let hoy = ui::dia_local(pindesk_sistema::entorno::ahora_utc_ms());
-        let mut altos = Vec::with_capacity(self.mensajes.len());
-        let mut total = 16.0;
+        let vista = self.a_la_vista();
+        let mut altos = Vec::with_capacity(vista.len());
+        let mut total = 14.0;
         let mut dia_antes = None;
-        for m in &self.mensajes {
+        for &i in &vista {
+            let m = &self.mensajes[i];
             let dia = ui::dia_local(m.cuando);
-            let separador = if dia_antes != Some(dia) { 44.0 } else { 0.0 };
+            let separador = if dia_antes != Some(dia) { 40.0 } else { 0.0 };
             dia_antes = Some(dia);
-            let h = self.alto_de(p, cx, m);
+            let h = self.alto_de(p, cx, m, maximo);
             altos.push((separador, h));
-            total += separador + h + 10.0;
+            total += separador + h + 6.0;
         }
         self.alto_chat = total;
         self.desde_abajo = self.desde_abajo.min((total - self.alto_vista).max(0.0));
-        let mut y = if total < self.alto_vista {
-            arriba + 8.0
-        } else {
-            abajo - total + self.desde_abajo
-        };
+        let mut y = abajo - total + self.desde_abajo + 6.0;
         let mensajes = std::mem::take(&mut self.mensajes);
-        p.con_recorte(caja(x0, arriba, ancho_c, abajo - arriba), |p| {
-            if mensajes.is_empty() {
-                ui::icono_en(
-                    p,
-                    &material::EDIT_NOTE,
-                    caja(x0, alto / 2.0 - 80.0, ancho_c, 48.0),
-                    44.0,
-                    tema::TEXTO_3,
+        p.con_recorte(caja(x0, 0.0, ancho_c, abajo), |p| {
+            if vista.is_empty() {
+                let t = if mensajes.is_empty() {
+                    "Aún no hay mensajes aquí"
+                } else {
+                    "Ningún mensaje lleva eso"
+                };
+                let (w, _) = p.medir_texto(t, 13.0);
+                let r = caja(
+                    x0 + (ancho_c - w - 28.0) / 2.0,
+                    alto / 2.0 - 40.0,
+                    w + 28.0,
+                    28.0,
                 );
-                ui::centrado(
-                    p,
-                    "Aún no hay mensajes",
-                    caja(x0, alto / 2.0 - 20.0, ancho_c, 24.0),
-                    17.0,
-                    tema::TEXTO,
-                );
-                ui::centrado(
-                    p,
-                    "Escribe abajo, pega una imagen (Ctrl+V) o arrastra un archivo aquí.",
-                    caja(x0, alto / 2.0 + 8.0, ancho_c, 20.0),
-                    13.0,
-                    tema::TEXTO_2,
-                );
+                p.rellenar_redondeado(r, 14.0, c.dia);
+                ui::centrado(p, t, r, 13.0, c.dia_texto);
             }
             let mut dia_antes = None;
-            for (i, m) in mensajes.iter().enumerate() {
-                let (sep, h) = altos[i];
+            for (k, &i) in vista.iter().enumerate() {
+                let m = &mensajes[i];
+                let (sep, h) = altos[k];
                 let dia = ui::dia_local(m.cuando);
                 if dia_antes != Some(dia) {
                     dia_antes = Some(dia);
-                    if y + sep > arriba && y < abajo {
+                    if y + sep > 0.0 && y < abajo {
                         let t = ui::nombre_de_dia(dia, hoy);
-                        let (w, _) = p.medir_texto(&t, 12.0);
-                        let r = caja(x0 + (ancho_c - w - 24.0) / 2.0, y + 10.0, w + 24.0, 24.0);
-                        p.rellenar_redondeado(r, 12.0, ui::rgb(0x2a2d3e));
-                        ui::centrado(p, &t, r, 12.0, tema::TEXTO);
+                        let (w, _) = p.medir_texto(&t, 12.5);
+                        let r = caja(x0 + (ancho_c - w - 24.0) / 2.0, y + 9.0, w + 24.0, 24.0);
+                        p.rellenar_redondeado(r, 12.0, c.dia);
+                        ui::centrado(p, &t, r, 12.5, c.dia_texto);
                     }
                     y += sep;
                 }
-                if y + h > arriba && y < abajo {
-                    self.pintar_mensaje(p, cx, i, m, x0 + 20.0, y, h);
+                if y + h > 0.0 && y < abajo {
+                    self.pintar_mensaje(p, cx, i, m, x0, ancho_c, maximo, y, h);
                 }
-                y += h + 10.0;
+                y += h + 6.0;
             }
         });
         self.mensajes = mensajes;
 
-        // La caja de escribir.
-        p.rellenar(caja(x0, abajo, ancho_c, CAJA), tema::FONDO_C);
-        p.rellenar(caja(x0, abajo, ancho_c, 1.0), tema::BORDE);
-        let pegar = caja(x0 + 14.0, abajo + 14.0, 44.0, 44.0);
-        boton_redondo(
-            p,
-            pegar,
-            &material::CONTENT_PASTE,
-            self.encima == Some(Z::Pegar),
-            false,
+        // La cabecera: pastillas flotando sobre el papel, con un velo del
+        // papel debajo para que no se lean mezcladas con lo que pasa.
+        let velo = c.papel.0;
+        p.rect_degradado(
+            caja(x0, 0.0, ancho_c, CABECERA),
+            (x0, 0.0),
+            (x0, CABECERA),
+            Color { a: 0.85, ..velo },
+            Color { a: 0.0, ..velo },
         );
-        self.zonas.poner(pegar, Z::Pegar);
-        let campo = caja(x0 + 66.0, abajo + 14.0, ancho_c - 66.0 - 72.0, 44.0);
-        ui::campo(
+        self.pintar_cabecera(p, &f, x0, ancho_c);
+        self.pintar_caja(p, x0, ancho_c, alto);
+    }
+
+    fn pintar_cabecera(&mut self, p: &Pintor, f: &Ficha, x0: f32, ancho_c: f32) {
+        let c = self.c;
+        let y = 8.0;
+        let h = 44.0;
+        let derecha = x0 + ancho_c - 10.0 - h;
+        let lupa = caja(derecha, y, h, h);
+        sombra_pastilla(p, lupa, h / 2.0);
+        p.rellenar_redondeado(lupa, h / 2.0, c.pildora);
+        ui::icono_en(
+            p,
+            if self.buscando_en_chat {
+                &material::CLOSE
+            } else {
+                &material::SEARCH
+            },
+            lupa,
+            22.0,
+            c.pildora_texto,
+        );
+        self.zonas.poner(lupa, Z::BuscarEnChat);
+
+        if self.buscando_en_chat {
+            let ancho = (ancho_c - 2.0 * h - 60.0).min(420.0);
+            let r = caja(x0 + (ancho_c - ancho) / 2.0, y, ancho, h);
+            sombra_pastilla(p, r, h / 2.0);
+            pastilla_campo(
+                p,
+                r,
+                &self.en_chat,
+                "Buscar en este chat",
+                self.foco == Foco::BuscarEnChat,
+                c.pildora,
+                c.pildora_texto,
+                c.campo_apagado,
+            );
+            return;
+        }
+        let (w, _) = p.medir_texto(&f.nombre, 15.0);
+        let ancho = (w + 16.0 + 32.0 + 10.0 + 18.0).min(ancho_c - 2.0 * h - 60.0);
+        let r = caja(x0 + (ancho_c - ancho) / 2.0, y, ancho, h);
+        sombra_pastilla(p, r, h / 2.0);
+        p.rellenar_redondeado(r, h / 2.0, c.pildora);
+        avatar_de_chat(p, f, (r.x + 8.0 + 16.0, r.y + h / 2.0), 16.0);
+        ui::texto_en(
+            p,
+            &f.nombre,
+            caja(r.x + 8.0 + 32.0 + 10.0, r.y, r.ancho - 68.0, h),
+            15.0,
+            c.pildora_texto,
+        );
+    }
+
+    fn pintar_caja(&mut self, p: &Pintor, x0: f32, ancho_c: f32, alto: f32) {
+        let c = self.c;
+        let isla = caja(x0 + 8.0, alto - ABAJO + 8.0, ancho_c - 16.0, ABAJO - 16.0);
+        sombra_pastilla(p, isla, isla.alto / 2.0);
+        p.rellenar_redondeado(isla, isla.alto / 2.0, c.isla);
+        p.trazar_redondeado(isla, isla.alto / 2.0, 1.0, c.isla_borde);
+        let clip = caja(isla.x + 6.0, isla.y + 6.0, 42.0, isla.alto - 12.0);
+        if self.encima == Some(Z::Adjuntar) {
+            p.circulo(
+                (clip.x + 21.0, clip.y + clip.alto / 2.0),
+                19.0,
+                rgba(0x808080, 0.15),
+            );
+        }
+        ui::icono_en(p, &material::ATTACH_FILE, clip, 22.0, c.campo_apagado);
+        self.zonas.poner(clip, Z::Adjuntar);
+        let campo = caja(
+            isla.x + 52.0,
+            isla.y + 6.0,
+            isla.ancho - 52.0 - 56.0,
+            isla.alto - 12.0,
+        );
+        pastilla_campo(
             p,
             campo,
             &self.escrito,
-            "Escribe algo…",
+            "Escribe un mensaje…",
             self.foco == Foco::Escribir,
-            false,
+            c.campo,
+            c.pildora_texto,
+            c.campo_apagado,
         );
         self.zonas.poner(campo, Z::Escribir);
-        let enviar = caja(x0 + ancho_c - 58.0, abajo + 14.0, 44.0, 44.0);
-        boton_redondo(
-            p,
-            enviar,
-            &material::SEND,
-            self.encima == Some(Z::Enviar),
-            true,
+        let enviar = caja(
+            isla.x + isla.ancho - 52.0,
+            isla.y + 4.0,
+            46.0,
+            isla.alto - 8.0,
         );
+        let tinta = if self.escrito.trim().is_empty() {
+            mezclar(c.enviar, c.isla, 0.35)
+        } else {
+            c.enviar
+        };
+        if self.encima == Some(Z::Enviar) {
+            p.circulo(
+                (enviar.x + 23.0, enviar.y + enviar.alto / 2.0),
+                20.0,
+                rgba(0x808080, 0.15),
+            );
+        }
+        ui::icono_en(p, &material::SEND, enviar, 24.0, tinta);
         self.zonas.poner(enviar, Z::Enviar);
     }
 
@@ -479,124 +717,279 @@ impl Principal {
         cx: &mut Contexto,
         i: usize,
         m: &Mensaje,
-        x: f32,
+        x0: f32,
+        ancho_c: f32,
+        maximo: f32,
         y: f32,
         h: f32,
     ) {
-        let foto = self.foto_de(m);
-        let mapa = foto
-            .as_ref()
-            .and_then(|f| cx.miniaturas.de(p.motor(), f, 720));
-        let ancho = if let Some(mp) = &mapa {
-            let (w, hh) = mp.tamano();
-            let escala = (LADO_FOTO / w as f32).min(LADO_FOTO / hh as f32).min(1.0);
-            (w as f32 * escala + 16.0).max(180.0)
-        } else if foto.is_some() {
-            LADO_FOTO + 16.0
+        let c = self.c;
+        let mia = es_mio(m);
+        let (fondo, tinta, hora) = if mia {
+            (c.burbuja_mia, c.tinta_mia, c.hora_mia)
         } else {
-            let t = cuerpo(m);
-            let extra = icono_de(m).map_or(0.0, |_| 30.0);
-            let (w, _) = p.medir_parrafo(&t, 14.0, ANCHO_BURBUJA - 28.0 - extra, &[]);
-            (w + 28.0 + extra).max(150.0)
+            (c.burbuja_otra, c.tinta_otra, c.hora_otra)
         };
-        let r = caja(x, y, ancho.min(ANCHO_BURBUJA), h);
-        let encima = matches!(self.encima, Some(Z::Mensaje(k) | Z::Foto(k)) if k == i);
+        let foto = self.foto_de(m);
+        let pie = pie_de(m);
+        let (ancho_pie, _) = p.medir_texto(&pie.0, 10.5);
+        let ancho_pie = ancho_pie + 12.0 + p.medir_texto(&pie.1, 11.0).0 + 22.0;
+        let ancho = if let Some(f) = &foto {
+            let (w, _) = tamano_foto(cx, p, f);
+            w + 8.0
+        } else if adjunto(m).is_some() {
+            let (w1, _) = p.medir_texto(&titulo_adjunto(m), 14.0);
+            let (w2, _) = p.medir_parrafo(&detalle(m), 12.5, maximo - 90.0, &[]);
+            (w1.max(w2) + 90.0).max(ancho_pie).min(maximo)
+        } else {
+            let (w, _) = p.medir_parrafo(&cuerpo(m), TEXTO_TAM, maximo - 24.0, &[]);
+            (w + 24.0).max(ancho_pie).min(maximo)
+        };
+        let x = if mia {
+            x0 + ancho_c - 16.0 - ancho
+        } else {
+            x0 + 16.0
+        };
+        let r = caja(x, y, ancho, h);
         p.rellenar_redondeado(
-            r,
-            14.0,
-            if encima {
-                ui::rgb(0x375a86)
-            } else {
-                tema::BURBUJA
-            },
+            caja(r.x, r.y + 1.0, r.ancho, r.alto),
+            RADIO_BURBUJA,
+            rgba(0x000000, 0.08),
         );
+        p.rellenar_redondeado(r, RADIO_BURBUJA, fondo);
+        if matches!(self.encima, Some(Z::Mensaje(k) | Z::Foto(k)) if k == i) {
+            p.rellenar_redondeado(r, RADIO_BURBUJA, rgba(0x000000, 0.04));
+        }
         self.zonas.poner(r, Z::Mensaje(i));
-        let mut ty = y + 10.0;
+
         if let Some(f) = &foto {
-            let zona = caja(x + 8.0, y + 8.0, r.ancho - 16.0, LADO_FOTO);
-            if let Some(mp) = &mapa {
-                let d = ui::imagen_cabiendo(p, mp, zona, 10.0);
-                self.zonas.poner(d, Z::Foto(i));
-                ty = d.y + d.alto + 8.0;
-            } else {
-                let d = caja(zona.x, zona.y, zona.ancho, 204.0);
-                p.rellenar_redondeado(d, 10.0, ui::rgba(0x000000, 0.25));
-                ui::icono_en(p, &material::IMAGE, d, 32.0, tema::TEXTO_2);
-                ty = d.y + d.alto + 8.0;
+            let (w, hh) = tamano_foto(cx, p, f);
+            let d = caja(x + 4.0, y + 4.0, w, hh);
+            match cx.miniaturas.de(p.motor(), f, 720) {
+                Some(mp) => ui::imagen_cubriendo(p, &mp, d, RADIO_BURBUJA - 4.0),
+                None => {
+                    p.rellenar_redondeado(d, RADIO_BURBUJA - 4.0, rgba(0x000000, 0.12));
+                    ui::icono_en(p, &material::IMAGE, d, 32.0, hora);
+                }
             }
-            let _ = f;
-            if !m.texto.trim().is_empty() {
+            self.zonas.poner(d, Z::Foto(i));
+            if m.texto.trim().is_empty() {
+                // El pie encima de la foto, en una pastilla oscura.
+                let (w1, _) = p.medir_texto(&pie.0, 10.5);
+                let (w2, _) = p.medir_texto(&pie.1, 11.0);
+                let pw = w1 + w2 + 26.0;
+                let pr = caja(d.x + d.ancho - pw - 8.0, d.y + d.alto - 28.0, pw, 20.0);
+                p.rellenar_redondeado(pr, 10.0, rgba(0x000000, 0.45));
+                let cx_ = pr.x + 6.0;
+                let et = caja(cx_ - 2.0, pr.y + 2.0, w1 + 8.0, 16.0);
+                p.rellenar_redondeado(et, 5.0, rgba(0xffffff, 0.18));
+                p.texto(&pie.0, cx_ + 2.0, pr.y + 3.5, 10.5, Color::BLANCO);
+                p.texto(
+                    &pie.1,
+                    et.x + et.ancho + 4.0,
+                    pr.y + 3.0,
+                    11.0,
+                    Color::BLANCO,
+                );
+            } else {
                 p.parrafo(
                     m.texto.trim(),
-                    x + 14.0,
-                    ty,
-                    14.0,
-                    ANCHO_BURBUJA - 28.0,
+                    x + 12.0,
+                    d.y + d.alto + 6.0,
+                    TEXTO_TAM,
+                    maximo - 24.0,
                     &[],
-                    tema::TEXTO,
+                    tinta,
                 );
+                pintar_pie(p, &pie, x + 10.0, y + h - 19.0, tinta, hora);
             }
-        } else {
-            let mut tx = x + 14.0;
-            if let Some(ic) = icono_de(m) {
-                ui::icono_en(p, ic, caja(x + 10.0, ty, 24.0, 22.0), 20.0, tema::TEXTO);
-                tx += 30.0;
-            }
-            p.parrafo(
-                &cuerpo(m),
-                tx,
-                ty,
-                14.0,
-                ANCHO_BURBUJA - 28.0 - (tx - x - 14.0),
-                &[],
-                tema::TEXTO,
+            return;
+        }
+        if let Some(ic) = adjunto(m) {
+            let centro = (x + 12.0 + 22.0, y + 12.0 + 22.0);
+            p.circulo(centro, 22.0, c.circulo);
+            ui::icono_en(
+                p,
+                ic,
+                caja(centro.0 - 22.0, centro.1 - 22.0, 44.0, 44.0),
+                22.0,
+                c.circulo_icono,
             );
+            p.texto_linea(
+                &titulo_adjunto(m),
+                x + 66.0,
+                y + 12.0,
+                14.0,
+                r.ancho - 78.0,
+                tinta,
+            );
+            p.parrafo(
+                &detalle(m),
+                x + 66.0,
+                y + 32.0,
+                12.5,
+                maximo - 90.0,
+                &[],
+                hora,
+            );
+            pintar_pie(p, &pie, x + 10.0, y + h - 19.0, tinta, hora);
+            return;
         }
-        // El pie: el codigo del mensaje y la hora.
-        let pie_y = y + h - 20.0;
-        let mut px = x + 12.0;
-        if let Some(c) = m.codigo_chat() {
-            let t = format!("#{c}");
-            let (w, _) = p.medir_texto(&t, 11.0);
-            let et = caja(px, pie_y - 1.0, w + 10.0, 17.0);
-            p.rellenar_redondeado(et, 5.0, ui::rgba(0xffffff, 0.12));
-            p.texto(&t, px + 5.0, pie_y, 11.0, ui::rgb(0xc7d6ea));
-            px += et.ancho + 8.0;
-        }
-        p.texto(&ui::hora(m.cuando), px, pie_y, 11.0, ui::rgb(0xa9b8cc));
+        p.parrafo(
+            &cuerpo(m),
+            x + 12.0,
+            y + 8.0,
+            TEXTO_TAM,
+            maximo - 24.0,
+            &[],
+            tinta,
+        );
+        pintar_pie(p, &pie, x + 10.0, y + h - 19.0, tinta, hora);
     }
 }
 
-/// Lo que se lee de un mensaje que no es foto.
+/// El avatar de un chat: «Mensajes guardados» con su marcador, como en
+/// Telegram; los demas, con sus iniciales y su color.
+fn avatar_de_chat(p: &Pintor, f: &Ficha, centro: (f32, f32), radio: f32) {
+    if f.es_guardados() {
+        p.circulo(centro, radio, rgb(0x65aadd));
+        ui::icono_en(
+            p,
+            &material::BOOKMARK,
+            caja(centro.0 - radio, centro.1 - radio, radio * 2.0, radio * 2.0),
+            radio * 0.95,
+            Color::BLANCO,
+        );
+        return;
+    }
+    p.circulo(centro, radio, color_de_avatar(&f.id));
+    let i = ui::iniciales(&f.nombre);
+    let tam = radio * 0.75;
+    let (ancho, alto) = p.medir_texto(&i, tam);
+    p.texto(
+        &i,
+        centro.0 - ancho / 2.0,
+        centro.1 - alto / 2.0,
+        tam,
+        Color::BLANCO,
+    );
+}
+
+/// Los siete de Telegram, elegidos por el codigo del chat como en Windows
+/// (`color_avatar`): un chat tiene el mismo color en todos los aparatos.
+fn color_de_avatar(codigo: &str) -> Color {
+    const COLORES: [u32; 7] = [
+        0xe17076, 0xfaa774, 0xa695e7, 0x7bc862, 0x6ec9cb, 0x65aadd, 0xee7aae,
+    ];
+    let suma: u32 = codigo.bytes().map(u32::from).sum();
+    rgb(COLORES[suma as usize % COLORES.len()])
+}
+
+fn mezclar(a: Color, b: Color, t: f32) -> Color {
+    Color {
+        r: a.r + (b.r - a.r) * t,
+        g: a.g + (b.g - a.g) * t,
+        b: a.b + (b.b - a.b) * t,
+        a: 1.0,
+    }
+}
+
+fn sombra_pastilla(p: &Pintor, r: RectF, radio: f32) {
+    p.rellenar_redondeado(
+        caja(r.x, r.y + 1.5, r.ancho, r.alto),
+        radio,
+        rgba(0x000000, 0.10),
+    );
+}
+
+/// Un campo de texto redondo del todo, sin borde.
+#[allow(clippy::too_many_arguments)]
+fn pastilla_campo(
+    p: &Pintor,
+    r: RectF,
+    escrito: &str,
+    pista: &str,
+    foco: bool,
+    fondo: Color,
+    tinta: Color,
+    apagado: Color,
+) {
+    p.rellenar_redondeado(r, r.alto / 2.0, fondo);
+    let x = r.x + 14.0;
+    let dentro = caja(x, r.y, r.ancho - 28.0, r.alto);
+    let (_, alto_letra) = p.medir_texto("Ag", 14.0);
+    let cy = r.y + r.alto / 2.0;
+    if escrito.is_empty() {
+        ui::texto_en(p, pista, dentro, 14.0, apagado);
+        if foco {
+            p.rellenar(caja(x, cy - alto_letra / 2.0, 1.5, alto_letra), tinta);
+        }
+    } else {
+        // Lo ultimo escrito siempre a la vista.
+        let (ancho, _) = p.medir_texto(escrito, 14.0);
+        let sobra = (ancho - dentro.ancho + 4.0).max(0.0);
+        p.con_recorte(dentro, |p| {
+            p.texto(escrito, x - sobra, cy - alto_letra / 2.0, 14.0, tinta);
+        });
+        if foco {
+            let cx = (x + ancho - sobra + 1.0).min(dentro.x + dentro.ancho);
+            p.rellenar(caja(cx, cy - alto_letra / 2.0, 1.5, alto_letra), tinta);
+        }
+    }
+}
+
+/// El codigo del mensaje (`#12·K7Q2`) y su hora.
+fn pie_de(m: &Mensaje) -> (String, String) {
+    (
+        m.codigo_chat().map(|c| format!("#{c}")).unwrap_or_default(),
+        ui::hora(m.cuando),
+    )
+}
+
+fn pintar_pie(p: &Pintor, pie: &(String, String), x: f32, y: f32, tinta: Color, hora: Color) {
+    let mut px = x;
+    if !pie.0.is_empty() {
+        let (w, _) = p.medir_texto(&pie.0, 10.5);
+        let et = caja(px, y - 1.0, w + 10.0, 16.0);
+        p.rellenar_redondeado(et, 5.0, Color { a: 0.08, ..tinta });
+        p.texto(&pie.0, px + 5.0, y + 0.5, 10.5, hora);
+        px += et.ancho + 6.0;
+    }
+    p.texto(&pie.1, px, y, 11.0, hora);
+}
+
+/// Lo de quien es: a la derecha y en verde lo que se manda desde los
+/// aparatos de uno; a la izquierda lo del asistente.
+fn es_mio(m: &Mensaje) -> bool {
+    let de_la_ia = |s: &Option<String>| {
+        s.as_deref()
+            .is_some_and(|s| matches!(s.to_ascii_lowercase().as_str(), "ia" | "asistente"))
+    };
+    !(de_la_ia(&m.aparato) || de_la_ia(&m.origen))
+}
+
+/// El tamano en el chat de una foto (logico).
+fn tamano_foto(cx: &mut Contexto, p: &Pintor, f: &std::path::Path) -> (f32, f32) {
+    let (w, h) = cx
+        .miniaturas
+        .de(p.motor(), f, 720)
+        .map(|m| m.tamano())
+        .unwrap_or((320, 200));
+    let escala = (LADO_FOTO / w as f32).min(LADO_FOTO / h as f32);
+    (
+        (w as f32 * escala).max(140.0),
+        (h as f32 * escala).max(90.0),
+    )
+}
+
+/// Lo que se lee de un mensaje de texto.
 fn cuerpo(m: &Mensaje) -> String {
     match m.clase {
-        Some(Clase::Voz) => {
-            let s = m.duracion_ms / 1000;
-            let t = m
-                .transcripcion
-                .as_deref()
-                .filter(|t| !t.trim().is_empty())
-                .unwrap_or("Nota de voz");
-            format!("{t}  ({}:{:02})", s / 60, s % 60)
-        }
-        Some(Clase::Archivo | Clase::Pagina) => {
-            let kb = m.bytes as f64 / 1024.0;
-            let peso = if kb >= 1024.0 {
-                format!("{:.1} MB", kb / 1024.0)
-            } else {
-                format!("{kb:.0} KB")
-            };
-            let nombre = if m.nombre.is_empty() {
-                "Archivo"
-            } else {
-                &m.nombre
-            };
-            if m.bytes > 0 {
-                format!("{nombre}\n{peso}")
-            } else {
-                nombre.to_string()
-            }
-        }
+        Some(Clase::Voz) => m
+            .transcripcion
+            .clone()
+            .filter(|t| !t.trim().is_empty())
+            .unwrap_or_else(|| "Nota de voz".into()),
         _ => {
             let t = m.resumen();
             if t.trim().is_empty() {
@@ -612,51 +1005,79 @@ fn cuerpo(m: &Mensaje) -> String {
     }
 }
 
-fn icono_de(m: &Mensaje) -> Option<&'static Icono> {
+/// Los mensajes que van con su circulo (archivo, nota de voz...).
+fn adjunto(m: &Mensaje) -> Option<&'static Icono> {
     match m.clase {
         Some(Clase::Voz) => Some(&material::MIC),
         Some(Clase::Archivo) => Some(&material::DESCRIPTION),
         Some(Clase::Pagina) => Some(&material::MENU_BOOK),
         Some(Clase::Proyecto) => Some(&material::FOLDER),
         Some(Clase::MiniApp) => Some(&material::CHECKLIST),
-        Some(Clase::Imagen | Clase::Dibujo) => Some(&material::IMAGE),
         _ => None,
     }
 }
 
-fn boton_redondo(p: &Pintor, r: RectF, icono: &Icono, encima: bool, lleno: bool) {
-    let c = (r.x + r.ancho / 2.0, r.y + r.alto / 2.0);
-    let fondo = match (lleno, encima) {
-        (true, false) => tema::ACENTO,
-        (true, true) => tema::ACENTO_ENCIMA,
-        (false, true) => tema::TARJETA_ENCIMA,
-        (false, false) => tema::TARJETA,
-    };
-    p.circulo(c, r.ancho / 2.0, fondo);
-    ui::icono_en(
-        p,
-        icono,
-        r,
-        20.0,
-        if lleno { Color::BLANCO } else { tema::TEXTO },
-    );
+fn titulo_adjunto(m: &Mensaje) -> String {
+    match m.clase {
+        Some(Clase::Voz) => {
+            let s = m.duracion_ms / 1000;
+            format!("Nota de voz · {}:{:02}", s / 60, s % 60)
+        }
+        _ if !m.nombre.is_empty() => m.nombre.clone(),
+        _ => "Archivo".into(),
+    }
+}
+
+fn detalle(m: &Mensaje) -> String {
+    match m.clase {
+        Some(Clase::Voz) => m
+            .transcripcion
+            .clone()
+            .filter(|t| !t.trim().is_empty())
+            .unwrap_or_else(|| "Sin transcribir".into()),
+        _ => {
+            let kb = m.bytes as f64 / 1024.0;
+            let peso = if m.bytes <= 0 {
+                String::new()
+            } else if kb >= 1024.0 {
+                format!("{:.1} MB", kb / 1024.0)
+            } else {
+                format!("{kb:.0} KB")
+            };
+            let tipo = std::path::Path::new(&m.nombre)
+                .extension()
+                .map(|e| e.to_string_lossy().to_uppercase())
+                .unwrap_or_default();
+            match (tipo.is_empty(), peso.is_empty()) {
+                (false, false) => format!("{tipo} · {peso}"),
+                (false, true) => tipo,
+                (true, false) => peso,
+                (true, true) => "Archivo".into(),
+            }
+        }
+    }
 }
 
 impl Pantalla for Principal {
     fn nombre(&self) -> &'static str {
-        "proyectos"
+        "chats"
+    }
+
+    fn fondo(&self) -> u32 {
+        let c = self.c.lista;
+        ((c.r * 255.0) as u32) << 16 | ((c.g * 255.0) as u32) << 8 | (c.b * 255.0) as u32
     }
 
     fn refrescar(&mut self) {
-        self.proyectos = chat::proyectos(&self.raiz);
+        self.chats = chat::proyectos(&self.raiz);
         let sigue = self
             .elegido
             .as_ref()
-            .is_some_and(|id| self.proyectos.iter().any(|f| &f.id == id));
+            .is_some_and(|id| self.chats.iter().any(|f| &f.id == id));
         if sigue {
             let id = self.elegido.clone().unwrap_or_default();
             self.mensajes = chat::mensajes(&self.raiz, &id);
-        } else if let Some(f) = self.proyectos.first() {
+        } else if let Some(f) = self.chats.first() {
             let id = f.id.clone();
             self.abrir(&id);
         }
@@ -664,9 +1085,10 @@ impl Pantalla for Principal {
 
     fn pintar(&mut self, p: &Pintor, cx: &mut Contexto, ancho: f32, alto: f32) {
         self.zonas.limpiar();
-        p.limpiar(tema::FONDO_C);
-        self.pintar_chat(p, cx, ancho, alto);
-        self.pintar_lista(p, alto);
+        let lista = ancho_lista(ancho);
+        p.limpiar(self.c.lista);
+        self.pintar_chat(p, cx, lista, ancho, alto);
+        self.pintar_lista(p, lista, alto);
     }
 
     fn raton(&mut self, x: f32, y: f32) -> Respuesta {
@@ -688,10 +1110,14 @@ impl Pantalla for Principal {
         if derecho {
             return match z {
                 Some(Z::Mensaje(i) | Z::Foto(i)) => match self.mensajes.get(i) {
-                    Some(m) if !m.texto.trim().is_empty() => {
-                        Respuesta::CopiarTexto(m.texto.trim().to_string())
+                    Some(m) if !cuerpo(m).trim().is_empty() && self.foto_de(m).is_none() => {
+                        Respuesta::CopiarTexto(cuerpo(m).trim().to_string())
                     }
-                    _ => Respuesta::Nada,
+                    Some(m) => match self.foto_de(m) {
+                        Some(f) => Respuesta::CopiarImagen(f),
+                        None => Respuesta::Nada,
+                    },
+                    None => Respuesta::Nada,
                 },
                 _ => Respuesta::Nada,
             };
@@ -701,14 +1127,26 @@ impl Pantalla for Principal {
                 self.foco = Foco::Buscar;
                 Respuesta::Repintar
             }
+            Some(Z::Capturar) => Respuesta::Hacer(Orden::Capturar),
             Some(Z::Nuevo) => {
                 self.foco = Foco::Nuevo;
                 self.desplazada_lista = 0.0;
                 Respuesta::Repintar
             }
-            Some(Z::Proyecto(i)) => {
-                let id = self.proyectos[i].id.clone();
+            Some(Z::Chat(i)) => {
+                let id = self.chats[i].id.clone();
                 self.abrir(&id);
+                Respuesta::Repintar
+            }
+            Some(Z::BuscarEnChat) => {
+                self.buscando_en_chat = !self.buscando_en_chat;
+                self.en_chat.clear();
+                self.desde_abajo = 0.0;
+                self.foco = if self.buscando_en_chat {
+                    Foco::BuscarEnChat
+                } else {
+                    Foco::Escribir
+                };
                 Respuesta::Repintar
             }
             Some(Z::Escribir) => {
@@ -716,22 +1154,31 @@ impl Pantalla for Principal {
                 Respuesta::Repintar
             }
             Some(Z::Enviar) => self.enviar(),
-            Some(Z::Pegar) => match &self.elegido {
-                Some(id) => Respuesta::PegarEnChat(id.clone()),
-                None => Respuesta::Nada,
-            },
+            Some(Z::Adjuntar) => self.adjuntar(),
             Some(Z::Foto(i)) => match self.mensajes.get(i).and_then(|m| self.foto_de(m)) {
                 Some(f) => Respuesta::Hacer(Orden::Pinear(f)),
                 None => Respuesta::Nada,
             },
-            Some(Z::Mensaje(_)) | None => Respuesta::Nada,
+            Some(Z::Mensaje(i)) => {
+                // Un archivo se abre con su programa, como en el gestor de
+                // archivos.
+                let m = self.mensajes.get(i);
+                match m
+                    .filter(|m| adjunto(m).is_some())
+                    .and_then(|m| chat::fichero(&self.raiz, self.elegido.as_deref()?, m))
+                {
+                    Some(f) => Respuesta::AbrirFuera(f),
+                    None => Respuesta::Nada,
+                }
+            }
+            None => Respuesta::Nada,
         }
     }
 
     fn rueda(&mut self, pasos: f32) -> Respuesta {
-        if self.encima.is_some_and(|z| matches!(z, Z::Proyecto(_))) {
+        if self.encima.is_some_and(|z| matches!(z, Z::Chat(_))) {
             let max =
-                (self.visibles().len() as f32 * FILA - (self.alto_vista + CAJA - 64.0)).max(0.0);
+                (self.alto_lista - (self.alto_vista + ABAJO + CABECERA - ARRIBA_LISTA)).max(0.0);
             let nuevo = (self.desplazada_lista - pasos * 60.0).clamp(0.0, max);
             if nuevo != self.desplazada_lista {
                 self.desplazada_lista = nuevo;
@@ -746,7 +1193,12 @@ impl Pantalla for Principal {
         let pagina = (self.alto_vista - 60.0).max(60.0);
         if ctrl {
             return match t {
-                Tecla::Texto(s) if s.eq_ignore_ascii_case("f") => {
+                Tecla::Texto(s) if s == "F" => {
+                    self.buscando_en_chat = true;
+                    self.foco = Foco::BuscarEnChat;
+                    Respuesta::Repintar
+                }
+                Tecla::Texto(s) if s == "f" => {
                     self.foco = Foco::Buscar;
                     Respuesta::Repintar
                 }
@@ -754,12 +1206,16 @@ impl Pantalla for Principal {
                     self.foco = Foco::Nuevo;
                     Respuesta::Repintar
                 }
+                Tecla::Texto(s) if s.eq_ignore_ascii_case("o") => self.adjuntar(),
+                Tecla::Texto(s) if s.eq_ignore_ascii_case("w") => Respuesta::Cerrar,
                 Tecla::Texto(s) if s.eq_ignore_ascii_case("v") => match &self.elegido {
                     Some(id) => Respuesta::PegarEnChat(id.clone()),
                     None => Respuesta::Nada,
                 },
                 Tecla::Arriba => self.mover_eleccion(-1),
                 Tecla::Abajo => self.mover_eleccion(1),
+                Tecla::Inicio => self.desplazar_chat(f32::MAX),
+                Tecla::Fin => self.desplazar_chat(f32::MIN),
                 _ => Respuesta::Nada,
             };
         }
@@ -767,12 +1223,15 @@ impl Pantalla for Principal {
             Foco::Escribir => &mut self.escrito,
             Foco::Buscar => &mut self.buscado,
             Foco::Nuevo => &mut self.nuevo,
+            Foco::BuscarEnChat => &mut self.en_chat,
         };
         match t {
             Tecla::Texto(s) => {
                 texto.push_str(&s);
-                if self.foco == Foco::Buscar {
-                    self.desplazada_lista = 0.0;
+                match self.foco {
+                    Foco::Buscar => self.desplazada_lista = 0.0,
+                    Foco::BuscarEnChat => self.desde_abajo = 0.0,
+                    _ => {}
                 }
                 Respuesta::Repintar
             }
@@ -783,9 +1242,10 @@ impl Pantalla for Principal {
             Tecla::Intro => match self.foco {
                 Foco::Escribir => self.enviar(),
                 Foco::Nuevo => self.crear(),
+                Foco::BuscarEnChat => Respuesta::Nada,
                 Foco::Buscar => {
                     if let Some(&i) = self.visibles().first() {
-                        let id = self.proyectos[i].id.clone();
+                        let id = self.chats[i].id.clone();
                         self.abrir(&id);
                     }
                     Respuesta::Repintar
@@ -795,6 +1255,15 @@ impl Pantalla for Principal {
                 match self.foco {
                     Foco::Buscar => self.buscado.clear(),
                     Foco::Nuevo => self.nuevo.clear(),
+                    Foco::BuscarEnChat => {
+                        self.en_chat.clear();
+                        self.buscando_en_chat = false;
+                    }
+                    Foco::Escribir if !self.escrito.is_empty() => self.escrito.clear(),
+                    Foco::Escribir if self.buscando_en_chat => {
+                        self.buscando_en_chat = false;
+                        self.en_chat.clear();
+                    }
                     Foco::Escribir => {}
                 }
                 self.foco = Foco::Escribir;
@@ -819,6 +1288,7 @@ impl Pantalla for Principal {
         match chat::adjuntar(&self.raiz, &id, &ruta) {
             Ok(_) => {
                 self.refrescar();
+                self.desde_abajo = 0.0;
                 Respuesta::Repintar
             }
             Err(e) => Respuesta::Avisar("No se pudo añadir".into(), e.to_string()),
@@ -831,12 +1301,12 @@ mod pruebas {
     use super::*;
 
     #[test]
-    fn crear_escribir_y_cambiar_de_proyecto() {
+    fn crear_escribir_buscar_y_cambiar_de_chat() {
         let raiz = std::env::temp_dir().join(format!("pindesk-principal-{}", std::process::id()));
         std::fs::create_dir_all(&raiz).unwrap();
-        let mut v = Principal::nueva(raiz.clone());
+        let mut v = Principal::nueva(raiz.clone(), false);
         // Al abrir, «Mensajes guardados» esta y se abre.
-        assert_eq!(v.proyectos.len(), 1);
+        assert_eq!(v.chats.len(), 1);
         assert!(v.elegido.is_some());
         v.tecla(Tecla::Texto("n".into()), true);
         for c in "Obra".chars() {
@@ -844,15 +1314,40 @@ mod pruebas {
         }
         v.tecla(Tecla::Intro, false);
         assert_eq!(v.ficha().unwrap().nombre, "Obra");
-        for c in "hola".chars() {
-            v.tecla(Tecla::Texto(c.to_string()), false);
+        for t in ["hola", "adiós"] {
+            for c in t.chars() {
+                v.tecla(Tecla::Texto(c.to_string()), false);
+            }
+            v.tecla(Tecla::Intro, false);
         }
-        v.tecla(Tecla::Intro, false);
-        assert_eq!(v.mensajes.len(), 1);
+        assert_eq!(v.mensajes.len(), 2);
         assert_eq!(v.mensajes[0].texto, "hola");
         assert!(v.escrito.is_empty());
+        // Buscar dentro del chat, sin acentos.
+        v.tecla(Tecla::Texto("F".into()), true);
+        for c in "adios".chars() {
+            v.tecla(Tecla::Texto(c.to_string()), false);
+        }
+        assert_eq!(v.a_la_vista(), vec![1]);
+        v.tecla(Tecla::Esc, false);
+        assert_eq!(v.a_la_vista().len(), 2);
+        assert!(matches!(
+            v.tecla(Tecla::Texto("o".into()), true),
+            Respuesta::ElegirArchivo(_)
+        ));
+        assert_eq!(v.tecla(Tecla::Texto("w".into()), true), Respuesta::Cerrar);
         v.tecla(Tecla::Arriba, true);
         assert!(v.ficha().unwrap().es_guardados());
         std::fs::remove_dir_all(&raiz).ok();
+    }
+
+    #[test]
+    fn lo_de_la_ia_va_a_la_izquierda() {
+        let mut m = Mensaje::default();
+        assert!(es_mio(&m));
+        m.aparato = Some("IA".into());
+        assert!(!es_mio(&m));
+        assert_eq!(ancho_lista(1100.0), 392.0);
+        assert!(ancho_lista(700.0) < 392.0);
     }
 }

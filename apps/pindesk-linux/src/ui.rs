@@ -52,7 +52,6 @@ pub mod tema {
     pub const ACENTO_ENCIMA: Color = rgb(0x2b95ff);
     pub const ROJO: Color = rgb(0xff453a);
     pub const VERDE: Color = rgb(0x30d158);
-    pub const BURBUJA: Color = rgb(0x2f4f78);
 }
 
 /// Lo que pide una pantalla tras un evento.
@@ -74,6 +73,10 @@ pub enum Respuesta {
     PegarEnChat(String),
     /// Un aviso corto del escritorio.
     Avisar(String, String),
+    /// Elegir archivos (el dialogo del escritorio) para el chat (id).
+    ElegirArchivo(String),
+    /// Abrir un fichero con su programa (`xdg-open`).
+    AbrirFuera(PathBuf),
 }
 
 /// Las teclas que entienden las pantallas.
@@ -151,6 +154,19 @@ impl<T: Copy> Zonas<T> {
     pub fn poner(&mut self, r: RectF, que: T) {
         self.v.push((r, que));
     }
+    /// Deja solo lo que cae dentro de `r`, cortado a `r` (lo que se
+    /// desplazo fuera de la vista no se pulsa).
+    pub fn recortar(&mut self, r: RectF) {
+        self.v.retain_mut(|(z, _)| {
+            let x0 = z.x.max(r.x);
+            let y0 = z.y.max(r.y);
+            let x1 = (z.x + z.ancho).min(r.x + r.ancho);
+            let y1 = (z.y + z.alto).min(r.y + r.alto);
+            *z = caja(x0, y0, x1 - x0, y1 - y0);
+            x1 > x0 && y1 > y0
+        });
+    }
+
     /// La de mas arriba (la ultima pintada) bajo `x`, `y`.
     pub fn en(&self, x: f32, y: f32) -> Option<T> {
         self.v
@@ -298,33 +314,25 @@ pub fn imagen_cubriendo(p: &Pintor, m: &Mapa, r: RectF, radio: f32) {
     }
 }
 
-/// `m` entera dentro de `r`, sin deformar; devuelve donde quedo.
-pub fn imagen_cabiendo(p: &Pintor, m: &Mapa, r: RectF, radio: f32) -> RectF {
-    let (w, h) = m.tamano();
-    let escala = (r.ancho / w as f32).min(r.alto / h as f32).min(1.0);
-    let d = caja(
-        r.x,
-        r.y,
-        (w as f32 * escala).max(1.0),
-        (h as f32 * escala).max(1.0),
+/// El logo de PinDesk: el cuadrado azul con la «P».
+pub fn logo(p: &Pintor, r: RectF) {
+    p.rellenar_redondeado(r, 8.0, rgb(0x2f6bff));
+    p.rect_degradado(
+        caja(r.x + 2.0, r.y + 2.0, r.ancho - 4.0, r.alto - 4.0),
+        (r.x, r.y),
+        (r.x + r.ancho, r.y + r.alto),
+        rgba(0x37c2ff, 0.0),
+        rgba(0x8b5cf6, 0.55),
     );
-    let recorta = radio > 0.0 && p.empujar_recorte_redondeado(d, radio);
-    p.bitmap(m, d, None, false);
-    if recorta {
-        p.soltar_recorte_redondeado();
-    }
-    d
-}
-
-/// El color de un avatar de iniciales, fijo para cada nombre.
-pub fn color_de_avatar(nombre: &str) -> Color {
-    const PALETA: [u32; 8] = [
-        0xf5a06b, 0xe5737a, 0xa58de3, 0xee7fb7, 0x5fb3e8, 0x5cc8a0, 0xe0b44f, 0x8f9fe8,
-    ];
-    let h = nombre.bytes().fold(2166136261u32, |h, b| {
-        (h ^ u32::from(b)).wrapping_mul(16777619)
-    });
-    rgb(PALETA[h as usize % PALETA.len()])
+    let (w, h) = p.medir_texto("P", r.alto * 0.62);
+    negrita(
+        p,
+        "P",
+        r.x + (r.ancho - w) / 2.0 - 1.0,
+        r.y + (r.alto - h) / 2.0 - 1.0,
+        r.alto * 0.62,
+        Color::BLANCO,
+    );
 }
 
 /// Las iniciales de un nombre: `Casa Lima` → `CL`.
@@ -341,19 +349,19 @@ pub fn iniciales(nombre: &str) -> String {
     s
 }
 
-/// Un avatar redondo con iniciales.
-pub fn avatar(p: &Pintor, nombre: &str, centro: (f32, f32), radio: f32) {
-    p.circulo(centro, radio, color_de_avatar(nombre));
-    let i = iniciales(nombre);
-    let tam = radio * 0.72;
-    let (ancho, alto) = p.medir_texto(&i, tam);
-    p.texto(
-        &i,
-        centro.0 - ancho / 2.0,
-        centro.1 - alto / 2.0,
-        tam,
-        Color::BLANCO,
-    );
+/// En minusculas y sin tildes: para buscar sin que importen.
+pub fn sin_acentos(t: &str) -> String {
+    t.to_lowercase()
+        .chars()
+        .map(|c| match c {
+            'á' | 'à' | 'ä' => 'a',
+            'é' | 'è' | 'ë' => 'e',
+            'í' | 'ì' | 'ï' => 'i',
+            'ó' | 'ò' | 'ö' => 'o',
+            'ú' | 'ù' | 'ü' => 'u',
+            c => c,
+        })
+        .collect()
 }
 
 // ---- Fechas -------------------------------------------------------------

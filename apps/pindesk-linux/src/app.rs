@@ -45,12 +45,22 @@ pub enum Evento {
     Capturada(Result<Pantalla, String>, Destino),
     /// Hay miniaturas nuevas: repintar las ventanas con interfaz.
     Miniaturas,
+    /// Algo cambio en el disco: que las ventanas vuelvan a leer.
+    Refrescar,
+    /// Los archivos elegidos en el dialogo del escritorio, para un chat.
+    Adjuntar(String, Vec<PathBuf>),
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Destino {
     Elegir,
     Copiar,
+    /// La pantalla entera, ya elegida, con el lapiz.
+    Anotar,
+    /// Con la zona de la vez anterior elegida.
+    UltimaZona,
+    /// El cuentagotas: un clic copia el color.
+    Color,
 }
 
 pub fn principal() -> ExitCode {
@@ -74,7 +84,7 @@ pub fn principal() -> ExitCode {
         }
         // Desde el menu de aplicaciones: la ventana, como al abrir PinDesk en
         // Windows. Si ya corre, se le pide que la abra.
-        Pedido::Arrancar => vec![Orden::AbrirProyectos],
+        Pedido::Arrancar => vec![Orden::AbrirPinDesk],
         Pedido::EnLaBandeja => Vec::new(),
         Pedido::Ordenes(o) => o,
     };
@@ -122,11 +132,17 @@ fn arrancar(primera: Vec<Orden>) -> Result<(), String> {
 
     let raiz = datos::raiz();
     let atajo = datos::atajo_de_capturar(&raiz);
+    // «Silenciar los atajos» del panel: el atajo sigue cogido (en X11 soltar
+    // y volver a coger es otra conexion), pero no hace nada.
+    let callados = std::sync::Arc::new(std::sync::atomic::AtomicBool::new(false));
     let atajo_texto = match (sesion, atajo) {
         (Sesion::X11, Some(a)) => {
             let p = proxy.clone();
+            let callado = callados.clone();
             match atajo_x11::escuchar(a, move || {
-                let _ = p.send_event(Evento::Orden(Orden::Capturar));
+                if !callado.load(std::sync::atomic::Ordering::Relaxed) {
+                    let _ = p.send_event(Evento::Orden(Orden::Capturar));
+                }
             }) {
                 Ok(()) => texto_atajo(&a),
                 Err(e) => {
@@ -153,7 +169,7 @@ fn arrancar(primera: Vec<Orden>) -> Result<(), String> {
     let _icono = bandeja::poner(
         move |o| {
             // Que el menu de la bandeja se cierre antes de congelar.
-            if matches!(o, Orden::Capturar | Orden::CapturarYCopiar) {
+            if o.mira_la_pantalla() {
                 std::thread::sleep(Duration::from_millis(220));
             }
             let _ = p.send_event(Evento::Orden(o));
@@ -198,6 +214,8 @@ fn arrancar(primera: Vec<Orden>) -> Result<(), String> {
         motor,
         atajo: atajo_aviso_corto,
         pines_ocultos: false,
+        paso_clics: false,
+        callados,
     };
     bucle.run_app(&mut app).map_err(|e| e.to_string())
 }
@@ -240,7 +258,10 @@ enum Tipo {
         pantalla: Imagen,
         /// El monitor, en coordenadas de la pantalla (para poner el pin).
         monitor: Rect,
-        sel: Option<Seleccion>,
+        sel: Option<Box<Seleccion>>,
+        destino: Destino,
+        /// Donde se pinta lo de encima (lo dibujado y las barras).
+        mapa: Option<pindesk_render::Mapa>,
     },
     /// El menu del clic derecho de un pin (`menu.rs`).
     Menu {
@@ -299,6 +320,9 @@ struct App {
     /// El atajo de capturar, para ensenarlo en el panel.
     atajo: String,
     pines_ocultos: bool,
+    /// Los clics atraviesan los pines.
+    paso_clics: bool,
+    callados: std::sync::Arc<std::sync::atomic::AtomicBool>,
 }
 
 impl App {
@@ -332,14 +356,34 @@ impl App {
         }
     }
 
+    /// «Guardar»: en la carpeta de Imagenes del usuario (`~/Imágenes/PinDesk`),
+    /// donde la busca cualquier otro programa, y en la galeria de PinDesk.
     fn guardar(&mut self, img: &Imagen) {
-        match datos::guardar_en_galeria(&self.raiz, img) {
-            Ok(r) => {
-                avisar("Guardada en la galería", &r.display().to_string());
-                self.refrescar_ui();
-            }
+        self.a_la_galeria(img);
+        let carpeta = crate::escritorio::carpeta_de_imagenes();
+        let hecho = std::fs::create_dir_all(&carpeta)
+            .map_err(|e| format!("{}: {e}", carpeta.display()))
+            .and_then(|()| {
+                let ruta =
+                    datos::ruta_nueva_en(&carpeta, pindesk_sistema::entorno::ahora_local_ms());
+                datos::guardar_png(&ruta, img).map(|()| ruta)
+            });
+        match hecho {
+            Ok(r) => avisar("Guardada en Imágenes", &r.display().to_string()),
             Err(e) => avisar("No se pudo guardar", &e),
         }
+    }
+
+    /// Toda captura que sale de la seleccion queda en la galeria, como en
+    /// Windows (la pila de capturas), escrita en otro hilo.
+    fn a_la_galeria(&self, img: &Imagen) {
+        let (raiz, img, p) = (self.raiz.clone(), img.clone(), self.proxy.clone());
+        std::thread::spawn(move || {
+            if let Err(e) = datos::guardar_en_galeria(&raiz, &img) {
+                eprintln!("pindesk: la galeria no guardo la captura: {e}");
+            }
+            let _ = p.send_event(Evento::Refrescar);
+        });
     }
 
     fn crear_ventana(
@@ -366,7 +410,11 @@ impl App {
 
     fn orden(&mut self, el: &ActiveEventLoop, o: Orden) {
         match o {
-            Orden::Capturar | Orden::CapturarYCopiar => {
+            Orden::Capturar
+            | Orden::CapturarYCopiar
+            | Orden::AnotarPantalla
+            | Orden::CapturarUltima
+            | Orden::Cuentagotas => {
                 let abierta = self
                     .ventanas
                     .values()
@@ -375,10 +423,12 @@ impl App {
                     return;
                 }
                 self.capturando = true;
-                let destino = if o == Orden::Capturar {
-                    Destino::Elegir
-                } else {
-                    Destino::Copiar
+                let destino = match o {
+                    Orden::CapturarYCopiar => Destino::Copiar,
+                    Orden::AnotarPantalla => Destino::Anotar,
+                    Orden::CapturarUltima if self.ultima_zona.is_some() => Destino::UltimaZona,
+                    Orden::Cuentagotas => Destino::Color,
+                    _ => Destino::Elegir,
                 };
                 let p = self.proxy.clone();
                 std::thread::spawn(move || {
@@ -410,14 +460,18 @@ impl App {
                     (atr, Box::new(Galeria::nueva(raiz)) as Box<dyn PantallaUi>)
                 });
             }
-            Orden::AbrirProyectos => {
+            Orden::AbrirPinDesk => {
                 let raiz = self.raiz.clone();
-                self.abrir_ui(el, "proyectos", || {
+                let oscuro = crate::escritorio::oscuro(&raiz);
+                self.abrir_ui(el, "chats", || {
                     let atr = Window::default_attributes()
                         .with_title("PinDesk")
                         .with_inner_size(winit::dpi::LogicalSize::new(1100.0, 720.0))
                         .with_min_inner_size(winit::dpi::LogicalSize::new(760.0, 480.0));
-                    (atr, Box::new(Principal::nueva(raiz)) as Box<dyn PantallaUi>)
+                    (
+                        atr,
+                        Box::new(Principal::nueva(raiz, oscuro)) as Box<dyn PantallaUi>,
+                    )
                 });
             }
             Orden::AbrirPanel => self.abrir_panel(el),
@@ -452,6 +506,34 @@ impl App {
             Orden::CerrarPines => {
                 self.ventanas
                     .retain(|_, v| !matches!(v.tipo, Tipo::Pin { .. } | Tipo::Menu { .. }));
+            }
+            Orden::DejarPasarClics => {
+                self.paso_clics = !self.paso_clics;
+                for v in self.ventanas.values() {
+                    if matches!(v.tipo, Tipo::Pin { .. }) {
+                        let _ = v.win.set_cursor_hittest(!self.paso_clics);
+                    }
+                }
+                if self.paso_clics {
+                    avisar(
+                        "Los clics atraviesan los pines",
+                        "Para volver a usarlos: el panel de la bandeja o «pindesk dejar-pasar».",
+                    );
+                }
+                self.refrescar_ui();
+            }
+            Orden::SilenciarAtajos => {
+                use std::sync::atomic::Ordering;
+                let antes = self.callados.fetch_xor(true, Ordering::Relaxed);
+                avisar(
+                    if antes {
+                        "Atajos de PinDesk de vuelta"
+                    } else {
+                        "Atajos de PinDesk en silencio"
+                    },
+                    "El atajo de capturar se cambia en el panel de la bandeja.",
+                );
+                self.refrescar_ui();
             }
             Orden::AbrirCarpetaGaleria => {
                 let dir = datos::carpeta_galeria(&self.raiz);
@@ -507,6 +589,8 @@ impl App {
                 pantalla: recorte,
                 monitor,
                 sel: None,
+                destino: d,
+                mapa: None,
             },
         );
     }
@@ -554,6 +638,13 @@ impl App {
                 raton: (0.0, 0.0),
             },
         );
+        if self.paso_clics {
+            for v in self.ventanas.values() {
+                if matches!(v.tipo, Tipo::Pin { .. }) {
+                    let _ = v.win.set_cursor_hittest(false);
+                }
+            }
+        }
     }
 
     fn pintar(&mut self, id: WindowId) {
@@ -599,20 +690,46 @@ impl App {
             alto: h.get() as i32,
         };
         match &mut v.tipo {
-            Tipo::Seleccion { pantalla, sel, .. } => {
+            Tipo::Seleccion {
+                pantalla,
+                sel,
+                destino,
+                mapa,
+                ..
+            } => {
                 if sel
                     .as_ref()
                     .is_none_or(|s| s.tamano_de_ventana() != (tam.width as i32, tam.height as i32))
                 {
                     let ultima = self.ultima_zona;
-                    *sel = Some(Seleccion::nueva(
-                        pantalla.clone(),
-                        (tam.width, tam.height),
-                        ultima,
-                    ));
+                    let chats = chat::proyectos(&self.raiz)
+                        .into_iter()
+                        .map(|f| (f.id, f.nombre))
+                        .collect();
+                    let s = Seleccion::nueva(pantalla.clone(), (tam.width, tam.height), ultima)
+                        .con_chats(chats)
+                        .con_escala_ui(v.win.scale_factor() as f32);
+                    *sel = Some(Box::new(match destino {
+                        Destino::Anotar => s.empezando(seleccion::Empezar::Anotar),
+                        Destino::UltimaZona => s.empezando(seleccion::Empezar::UltimaZona),
+                        Destino::Color => s.como_cuentagotas(),
+                        _ => s,
+                    }));
                 }
                 if let Some(s) = sel {
                     s.pintar(&mut l, self.letra.as_ref());
+                    // Lo de encima, con el Pintor, sobre lo ya pintado.
+                    if mapa
+                        .as_ref()
+                        .is_none_or(|m| m.tamano() != (w.get(), h.get()))
+                    {
+                        *mapa = self.motor.mapa_de_dibujo(w.get(), h.get()).ok();
+                    }
+                    if let Some(m) = mapa.as_ref() {
+                        m.cargar_desde(l.px);
+                        let _ = self.motor.dibujar(m, |p| s.pintar_encima(p));
+                        m.volcar_en(l.px, 0);
+                    }
                 }
             }
             Tipo::Pin { pin, .. } => pin.pintar(&mut l),
@@ -635,7 +752,7 @@ impl App {
             Some(Ventana {
                 tipo: Tipo::Seleccion { sel, monitor, .. },
                 ..
-            }) => (sel.as_ref().and_then(Seleccion::zona), *monitor),
+            }) => (sel.as_ref().and_then(|s| s.zona()), *monitor),
             _ => return,
         };
         if cerrar {
@@ -651,11 +768,21 @@ impl App {
                     v.win.request_redraw();
                 }
             }
-            Accion::Copiar(img) => self.copiar_imagen(&img),
-            Accion::CopiarColor(hex) => self.copiar_texto(&hex),
+            Accion::Copiar(img) => {
+                self.a_la_galeria(&img);
+                self.copiar_imagen(&img);
+            }
+            Accion::CopiarColor(hex) => {
+                self.copiar_texto(&hex);
+                avisar("Color copiado", &hex);
+            }
             Accion::Guardar(img) => self.guardar(&img),
-            Accion::AlChat(img) => self.al_chat(&img),
+            Accion::AlChat(img, chat_id, comentario) => {
+                self.a_la_galeria(&img);
+                self.al_chat(&img, &chat_id, &comentario);
+            }
             Accion::Pinear(img, r) => {
+                self.a_la_galeria(&img);
                 self.abrir_pin(el, img, Some((monitor.x + r.x, monitor.y + r.y)));
             }
         }
@@ -937,8 +1064,16 @@ impl App {
         let pantalla = Panel::nuevo(
             self.raiz.clone(),
             self.atajo.clone(),
-            pines,
-            self.pines_ocultos,
+            panel::Estado {
+                pines,
+                ocultos: self.pines_ocultos,
+                paso_clics: self.paso_clics,
+                callados: self.callados.load(std::sync::atomic::Ordering::Relaxed),
+                sesion: match captura::sesion() {
+                    Sesion::X11 => "X11",
+                    Sesion::Wayland => "Wayland",
+                },
+            },
         );
         self.crear_ventana(
             el,
@@ -1035,7 +1170,7 @@ impl App {
             RespuestaUi::HacerYCerrar(o) => {
                 self.ventanas.remove(&id);
                 // Que el panel se vaya antes de congelar la pantalla.
-                if matches!(o, Orden::Capturar | Orden::CapturarYCopiar) {
+                if o.mira_la_pantalla() {
                     let p = self.proxy.clone();
                     std::thread::spawn(move || {
                         std::thread::sleep(Duration::from_millis(180));
@@ -1058,16 +1193,41 @@ impl App {
                 avisar(&t, &d);
                 self.refrescar_ui();
             }
+            RespuestaUi::AbrirFuera(ruta) => abrir_con_el_escritorio(&ruta),
+            RespuestaUi::ElegirArchivo(chat) => {
+                let p = self.proxy.clone();
+                std::thread::spawn(move || {
+                    match crate::escritorio::elegir_archivos("Adjuntar al chat") {
+                        Ok(v) if !v.is_empty() => {
+                            let _ = p.send_event(Evento::Adjuntar(chat, v));
+                        }
+                        Ok(_) => {}
+                        Err(e) => avisar("No se pudo adjuntar", &e),
+                    }
+                });
+            }
         }
     }
 
-    /// Una captura, como foto en «Mensajes guardados».
-    fn al_chat(&mut self, img: &Imagen) {
-        let hecho = chat::guardados(&self.raiz)
-            .map_err(|e| e.to_string())
-            .and_then(|id| self.foto_al_chat(img, &id));
+    /// Una captura, como foto en el chat `id`, con su comentario.
+    fn al_chat(&mut self, img: &Imagen, id: &str, comentario: &str) {
+        let nombre = chat::proyectos(&self.raiz)
+            .into_iter()
+            .find(|f| f.id == id)
+            .map(|f| f.nombre)
+            .unwrap_or_default();
+        let hecho = self.foto_al_chat(img, id).and_then(|()| {
+            if comentario.trim().is_empty() {
+                Ok(())
+            } else {
+                chat::escribir(&self.raiz, id, comentario)
+                    .map(|_| ())
+                    .map_err(|e| e.to_string())
+            }
+        });
+        self.refrescar_ui();
         match hecho {
-            Ok(()) => avisar("En el chat", "La captura está en «Mensajes guardados»."),
+            Ok(()) => avisar("En el chat", &format!("La captura está en «{nombre}».")),
             Err(e) => avisar("No se pudo mandar al chat", &e),
         }
     }
@@ -1186,7 +1346,10 @@ fn tecla_de(k: &Key) -> Option<seleccion::Tecla> {
         Key::Named(NamedKey::ArrowRight) => T::Flecha(1, 0),
         Key::Named(NamedKey::ArrowUp) => T::Flecha(0, -1),
         Key::Named(NamedKey::ArrowDown) => T::Flecha(0, 1),
-        Key::Character(s) => T::Letra(s.chars().next()?.to_ascii_lowercase()),
+        Key::Named(NamedKey::Backspace) => T::Borrar,
+        Key::Named(NamedKey::Tab) => T::Tab,
+        Key::Named(NamedKey::Space) => T::Letra(' '),
+        Key::Character(s) => T::Letra(s.chars().next()?),
         _ => return None,
     })
 }
@@ -1198,6 +1361,15 @@ impl ApplicationHandler<Evento> for App {
         match e {
             Evento::Orden(o) => self.orden(el, o),
             Evento::Capturada(r, d) => self.capturada(el, r, d),
+            Evento::Adjuntar(chat, rutas) => {
+                for r in rutas {
+                    if let Err(e) = chat::adjuntar(&self.raiz, &chat, &r) {
+                        avisar("No se pudo adjuntar", &e.to_string());
+                    }
+                }
+                self.refrescar_ui();
+            }
+            Evento::Refrescar => self.refrescar_ui(),
             Evento::Miniaturas => {
                 for v in self.ventanas.values() {
                     if matches!(v.tipo, Tipo::Ui { .. }) {

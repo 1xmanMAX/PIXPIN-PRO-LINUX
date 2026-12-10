@@ -56,7 +56,7 @@ impl<F: Fn(Orden) + Send + 'static> Tray for Icono<F> {
             item("Copiar la pantalla entera".into(), Orden::CapturarYCopiar),
             item("Pinear el portapapeles".into(), Orden::PinearPortapapeles),
             MenuItem::Separator,
-            item("Abrir PinDesk".into(), Orden::AbrirProyectos),
+            item("Abrir PinDesk".into(), Orden::AbrirPinDesk),
             item("Abrir la galería".into(), Orden::AbrirGaleria),
             MenuItem::Separator,
             item("Salir".into(), Orden::Salir),

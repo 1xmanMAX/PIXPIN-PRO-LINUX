@@ -20,7 +20,7 @@ pub enum Orden {
     /// Abrir la carpeta de las capturas en el gestor de ficheros.
     AbrirCarpetaGaleria,
     /// Abrir la ventana de PinDesk: los proyectos y su chat.
-    AbrirProyectos,
+    AbrirPinDesk,
     /// Abrir el panel de la bandeja (el clic izquierdo en el icono).
     AbrirPanel,
     /// Abrir el fichero de ajustes (`pindesk.toml`).
@@ -32,27 +32,65 @@ pub enum Orden {
     OcultarPines,
     /// Cerrar todos los pines.
     CerrarPines,
+    /// Capturar la pantalla entera y abrirla ya con el lapiz.
+    AnotarPantalla,
+    /// Capturar con la zona de la vez anterior ya elegida.
+    CapturarUltima,
+    /// El cuentagotas: copiar el color de un punto de la pantalla.
+    Cuentagotas,
+    /// Que los clics atraviesen los pines (o vuelvan a pararse en ellos).
+    DejarPasarClics,
+    /// Callar el atajo de capturar (para jugar o presentar), o devolverlo.
+    SilenciarAtajos,
     /// Cerrar PinDesk.
     Salir,
 }
 
+/// Las ordenes sin argumentos y su palabra (en la linea de comandos y en
+/// el enchufe).
+const PALABRAS: [(&str, Orden); 16] = [
+    ("capturar", Orden::Capturar),
+    ("copiar-pantalla", Orden::CapturarYCopiar),
+    ("pinear-portapapeles", Orden::PinearPortapapeles),
+    ("galeria", Orden::AbrirGaleria),
+    ("carpeta", Orden::AbrirCarpetaGaleria),
+    ("abrir", Orden::AbrirPinDesk),
+    ("panel", Orden::AbrirPanel),
+    ("ajustes", Orden::AbrirAjustes),
+    ("ocultar-pines", Orden::OcultarPines),
+    ("cerrar-pines", Orden::CerrarPines),
+    ("anotar", Orden::AnotarPantalla),
+    ("ultima-zona", Orden::CapturarUltima),
+    ("color", Orden::Cuentagotas),
+    ("dejar-pasar", Orden::DejarPasarClics),
+    ("silenciar-atajos", Orden::SilenciarAtajos),
+    ("salir", Orden::Salir),
+];
+
 impl Orden {
+    /// Si congela la pantalla: lo que se abrio para pedirla (el panel, el
+    /// menu de la bandeja) tiene que haberse ido antes, o saldria.
+    pub fn mira_la_pantalla(&self) -> bool {
+        matches!(
+            self,
+            Orden::Capturar
+                | Orden::CapturarYCopiar
+                | Orden::AnotarPantalla
+                | Orden::CapturarUltima
+                | Orden::Cuentagotas
+        )
+    }
+
     /// La linea que viaja por el enchufe (una orden por linea).
     pub fn a_linea(&self) -> String {
         match self {
-            Orden::Capturar => "capturar".into(),
-            Orden::CapturarYCopiar => "copiar-pantalla".into(),
-            Orden::PinearPortapapeles => "pinear-portapapeles".into(),
             Orden::Pinear(ruta) => format!("pinear {}", ruta.display()),
-            Orden::AbrirGaleria => "galeria".into(),
-            Orden::AbrirCarpetaGaleria => "carpeta".into(),
-            Orden::AbrirProyectos => "abrir".into(),
-            Orden::AbrirPanel => "panel".into(),
-            Orden::AbrirAjustes => "ajustes".into(),
             Orden::CapturarEn(s) => format!("capturar-en {s}"),
-            Orden::OcultarPines => "ocultar-pines".into(),
-            Orden::CerrarPines => "cerrar-pines".into(),
-            Orden::Salir => "salir".into(),
+            otra => PALABRAS
+                .iter()
+                .find(|(_, o)| o == otra)
+                .map(|(p, _)| p.to_string())
+                .unwrap_or_default(),
         }
     }
 
@@ -64,22 +102,19 @@ impl Orden {
             None => (linea, None),
         };
         Some(match (cabeza, resto) {
-            ("capturar", None) => Orden::Capturar,
-            ("copiar-pantalla", None) => Orden::CapturarYCopiar,
-            ("pinear-portapapeles", None) => Orden::PinearPortapapeles,
             ("pinear", Some(r)) if !r.is_empty() => Orden::Pinear(PathBuf::from(r)),
-            ("galeria", None) => Orden::AbrirGaleria,
-            ("carpeta", None) => Orden::AbrirCarpetaGaleria,
-            ("abrir", None) => Orden::AbrirProyectos,
-            ("panel", None) => Orden::AbrirPanel,
-            ("ajustes", None) => Orden::AbrirAjustes,
             ("capturar-en", Some(r)) => Orden::CapturarEn(r.parse().ok().filter(|s| *s <= 60)?),
-            ("ocultar-pines", None) => Orden::OcultarPines,
-            ("cerrar-pines", None) => Orden::CerrarPines,
-            ("salir", None) => Orden::Salir,
+            (c, None) => palabra(c)?,
             _ => return None,
         })
     }
+}
+
+fn palabra(p: &str) -> Option<Orden> {
+    PALABRAS
+        .iter()
+        .find(|(x, _)| *x == p)
+        .map(|(_, o)| o.clone())
 }
 
 /// Lo que pide la linea de comandos.
@@ -122,24 +157,16 @@ pub fn de_argumentos(args: &[String], actual: &std::path::Path) -> Result<Pedido
             Err(format!("«{primero}» no lleva mas argumentos"))
         }
     };
+    if let Some(o) = palabra(primero.trim_start_matches("--")) {
+        return solo(o);
+    }
     match primero.as_str() {
-        "capturar" | "--capturar" => solo(Orden::Capturar),
-        "copiar-pantalla" | "--copiar-pantalla" => solo(Orden::CapturarYCopiar),
-        "pinear-portapapeles" | "--pinear-portapapeles" => solo(Orden::PinearPortapapeles),
-        "galeria" | "--galeria" => solo(Orden::AbrirGaleria),
-        "carpeta" | "--carpeta" => solo(Orden::AbrirCarpetaGaleria),
-        "abrir" | "--abrir" => solo(Orden::AbrirProyectos),
-        "panel" | "--panel" => solo(Orden::AbrirPanel),
-        "ajustes" | "--ajustes" => solo(Orden::AbrirAjustes),
-        "ocultar-pines" => solo(Orden::OcultarPines),
-        "cerrar-pines" => solo(Orden::CerrarPines),
         "capturar-en" | "--capturar-en" => match args.get(1).and_then(|s| s.parse::<u32>().ok()) {
             Some(s) if args.len() == 2 && s <= 60 => {
                 Ok(Pedido::Ordenes(vec![Orden::CapturarEn(s)]))
             }
             _ => Err("uso: pindesk capturar-en <segundos, hasta 60>".into()),
         },
-        "salir" | "--salir" => solo(Orden::Salir),
         "pinear" | "--pinear" if args.len() > 1 => Ok(pinear(&args[1..], actual)),
         "pinear" | "--pinear" => Err("uso: pindesk pinear <imagen>...".into()),
         "--bandeja" | "bandeja" if args.len() == 1 => Ok(Pedido::EnLaBandeja),
@@ -159,12 +186,16 @@ pub const AYUDA: &str = "\
 PinDesk para Linux: capturas, pines flotantes y galeria.
 
 Uso:
-  pindesk                       Abre la ventana de PinDesk (proyectos y chat),
+  pindesk                       Abre la ventana de PinDesk (los chats),
                                 arrancando la app si no corre
   pindesk --bandeja             Arranca solo en la bandeja (al entrar en la sesion)
-  pindesk abrir                 Abre la ventana de PinDesk: proyectos y chat
+  pindesk abrir                 Abre la ventana de PinDesk: los chats
   pindesk panel                 Abre el panel de la bandeja
-  pindesk capturar              Elegir una zona: Intro copia, Ctrl+P pinea, Ctrl+S guarda
+  pindesk capturar              Elegir una zona y anotarla: Intro copia, Ctrl+P
+                                pinea, Ctrl+M al chat, Ctrl+S guarda en Imagenes
+  pindesk anotar                La pantalla entera, para dibujar encima
+  pindesk ultima-zona           Captura con la zona de la vez anterior
+  pindesk color                 Cuentagotas: copia el color de un punto
   pindesk copiar-pantalla       Copia la pantalla entera sin preguntar
   pindesk pinear <imagen>       Deja una imagen flotando encima de todo
   pindesk pinear-portapapeles   Deja flotando la imagen del portapapeles
@@ -173,6 +204,8 @@ Uso:
   pindesk carpeta               Abre la carpeta de las capturas
   pindesk ocultar-pines         Oculta los pines (otra vez: los vuelve a ensenar)
   pindesk cerrar-pines          Cierra todos los pines
+  pindesk dejar-pasar           Los clics atraviesan los pines (otra vez: no)
+  pindesk silenciar-atajos      Calla el atajo de capturar (otra vez: lo devuelve)
   pindesk ajustes               Abre pindesk.toml
   pindesk salir                 Cierra PinDesk
 
@@ -199,12 +232,17 @@ mod pruebas {
             Orden::Pinear(PathBuf::from("/home/ana/foto con espacios.png")),
             Orden::AbrirGaleria,
             Orden::AbrirCarpetaGaleria,
-            Orden::AbrirProyectos,
+            Orden::AbrirPinDesk,
             Orden::AbrirPanel,
             Orden::AbrirAjustes,
             Orden::CapturarEn(3),
             Orden::OcultarPines,
             Orden::CerrarPines,
+            Orden::AnotarPantalla,
+            Orden::CapturarUltima,
+            Orden::Cuentagotas,
+            Orden::DejarPasarClics,
+            Orden::SilenciarAtajos,
             Orden::Salir,
         ] {
             assert_eq!(Orden::de_linea(&format!("{}\n", o.a_linea())), Some(o));

@@ -6,7 +6,7 @@ mkdir -p bin; printf '#!/bin/sh\necho "$@" > %s/xdg-open.txt\n' "$PWD" > bin/xdg
 export DISPLAY=:79 HOME=$PWD/home2 XDG_RUNTIME_DIR=$PWD/run XDG_DATA_HOME=$PWD/home2/.local/share
 rm -rf home2 xdg-open.txt; mkdir -p home2; mkdir -p -m 700 run
 Xvfb :79 -screen 0 1280x800x24 >/dev/null 2>&1 & XP=$!; sleep 1; openbox >/dev/null 2>&1 & WMP=$!
-V=$OBJ/release/examples/vigia_bandeja
+V=${V:-$OBJ/release/examples/vigia_bandeja}
 $V > vigia.log 2>&1 & VP=$!; sleep 0.5
 B=${B:-$OBJ/release/pindesk}; PATH=$PWD/bin:$PATH $B --bandeja >ban.log 2>&1 & AP=$!; sleep 1.5
 OK=0; MAL=0

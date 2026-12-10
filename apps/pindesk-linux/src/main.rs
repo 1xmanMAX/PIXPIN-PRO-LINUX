@@ -12,6 +12,8 @@
 //! Plan y decisiones: docs/investigacion/2026-12-10-linux.md.
 
 #[cfg(target_os = "linux")]
+mod anotar;
+#[cfg(target_os = "linux")]
 mod app;
 #[cfg(target_os = "linux")]
 mod atajo_x11;
@@ -23,6 +25,8 @@ mod captura;
 mod chat;
 #[cfg(target_os = "linux")]
 mod datos;
+#[cfg(target_os = "linux")]
+mod escritorio;
 #[cfg(target_os = "linux")]
 mod galeria;
 #[cfg(target_os = "linux")]

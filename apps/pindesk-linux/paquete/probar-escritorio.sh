@@ -14,6 +14,7 @@ comprobar() { if eval "$2"; then bien "$1"; else mal "$1"; fi; }
 pins() { xdotool search --name 'PinDesk.*pin$' 2>/dev/null | wc -l; }
 sels() { xdotool search --name 'PinDesk.*captura$' 2>/dev/null | wc -l; }
 galeria() { ls $XDG_DATA_HOME/PinDesk/capturas/*.png 2>/dev/null | wc -l; }
+imagenes() { ls $HOME/Pictures/PinDesk/*.png 2>/dev/null | wc -l; }
 portapapeles_tipo() { timeout 3 xclip -selection clipboard -t TARGETS -o 2>/dev/null | tr '\n' ' '; }
 esperar() { for i in $(seq 1 40); do eval "$1" && return 0; sleep 0.1; done; return 1; }
 
@@ -52,7 +53,7 @@ comprobar "la tecla 1 lo deja a tamano real" "esperar 'xdotool getwindowgeometry
 xdotool key ctrl+c; sleep 0.5
 comprobar "Ctrl+C copia la imagen" "portapapeles_tipo | grep -q image/png"
 xdotool key ctrl+s; sleep 0.8
-comprobar "Ctrl+S guarda en la galeria" "[ \$(galeria) = 1 ]"
+comprobar "Ctrl+S guarda en Imagenes (~/Pictures/PinDesk) y en la galeria" "esperar '[ \$(imagenes) = 1 ] && [ \$(galeria) = 1 ]'"
 import -window root $D/a-pin.png
 xdotool key Escape; sleep 0.5
 comprobar "Esc cierra el pin" "esperar '[ \$(pins) = 0 ]'"
@@ -102,8 +103,9 @@ xdotool mousemove 460 350 key Escape; esperar '[ $(pins) = 0 ]'
 
 $B capturar; esperar '[ $(sels) = 1 ]'; sleep 0.5
 xdotool mousemove 50 50; sleep 0.2; xdotool mousedown 1; sleep 0.2; xdotool mousemove 120 120; sleep 0.2; xdotool mousemove 150 150; sleep 0.2; xdotool mouseup 1; sleep 0.3
+G0=$(galeria); I0=$(imagenes)
 xdotool key ctrl+s; sleep 0.8
-comprobar "Ctrl+S guarda la zona en la galeria" "[ \$(sels) = 0 ] && [ \$(galeria) = 2 ]"
+comprobar "Ctrl+S guarda la zona en Imagenes y en la galeria" "[ \$(sels) = 0 ] && esperar '[ \$(galeria) = \$((G0+1)) ] && [ \$(imagenes) = \$((I0+1)) ]'"
 
 $B capturar; esperar '[ $(sels) = 1 ]'; sleep 0.5
 xdotool key Escape; sleep 0.5
@@ -162,7 +164,7 @@ comprobar "Copiar copia el pin y cierra el menu" "[ \$(menus) = 0 ] && timeout 3
 G0=$(galeria)
 xdotool mousemove $((PX+100)) $((PY+80)) click 3; esperar '[ $(menus) = 1 ]'; sleep 0.3
 xdotool mousemove $(fila 1); sleep 0.2; xdotool click 1; sleep 0.8
-comprobar "Guardar en la galeria" "[ \$(galeria) = \$((G0+1)) ]"
+comprobar "Guardar en Imagenes y en la galeria" "esperar '[ \$(galeria) = \$((G0+1)) ]'"
 xdotool mousemove $((PX+100)) $((PY+80)) click 3; esperar '[ $(menus) = 1 ]'; sleep 0.3
 xdotool mousemove $(fila 3); sleep 0.2; xdotool click 1; sleep 0.6
 comprobar "Acercar (330x220)" "esperar 'xdotool getwindowgeometry $W | grep -q \"Geometry: 330x220\"'"
@@ -190,7 +192,7 @@ xdotool key ctrl+alt+x; sleep 1
 comprobar "el atajo abre la captura" "esperar '[ \$(sels) = 1 ]'"
 xdotool key Escape; sleep 0.4
 
-echo "== Interfaz: galeria, panel y proyectos"
+echo "== Interfaz: galeria, panel y chats"
 ventanas() { xdotool search --name "$1" 2>/dev/null | wc -l; }
 fotos_en_chats() { cat $XDG_DATA_HOME/PinDesk/proyectos/*/guardados.jsonl 2>/dev/null | grep -c '"IMAGEN"'; }
 $B carpeta; sleep 0.8
@@ -237,7 +239,7 @@ comprobar "  Intro captura" "esperar '[ \$(sels) = 1 ]'"
 xdotool key Escape; sleep 0.4
 
 $B
-comprobar "pindesk a secas (el lanzador del menu) abre la ventana de proyectos" "esperar '[ \$(ventanas \"^PinDesk\$\") = 1 ]'"
+comprobar "pindesk a secas (el lanzador del menu) abre la ventana de chats" "esperar '[ \$(ventanas \"^PinDesk\$\") = 1 ]'"
 $B abrir; sleep 0.5
 comprobar "  y abrir la trae al frente sin abrir otra" "[ \$(ventanas '^PinDesk\$') = 1 ]"
 comprobar "  con «Mensajes guardados» creado" "grep -q 'Mensajes guardados' $XDG_DATA_HOME/PinDesk/proyectos/indice.json"
@@ -245,25 +247,27 @@ sleep 0.6
 xdotool type "hola desde linux"; xdotool key Return; sleep 0.6
 comprobar "  escribir e Intro guarda la nota en el chat" "grep -h 'hola desde linux' $XDG_DATA_HOME/PinDesk/proyectos/*/guardados.jsonl | grep -q '\"NOTA\"'"
 xdotool key ctrl+n; xdotool type "Obra nueva"; xdotool key Return; sleep 0.6
-comprobar "  Ctrl+N crea un proyecto" "grep -q 'Obra nueva' $XDG_DATA_HOME/PinDesk/proyectos/indice.json"
+comprobar "  Ctrl+N crea un chat" "grep -q 'Obra nueva' $XDG_DATA_HOME/PinDesk/proyectos/indice.json"
 xdotool type "primera nota"; xdotool key Return; sleep 0.6
 comprobar "  y su nota va a su propio chat" "[ \$(grep -l 'primera nota' $XDG_DATA_HOME/PinDesk/proyectos/*/guardados.jsonl | wc -l) = 1 ] && ! grep -l 'primera nota' \$(grep -l 'hola desde linux' $XDG_DATA_HOME/PinDesk/proyectos/*/guardados.jsonl)"
 xclip -selection clipboard -t image/png -i $D/rojo.png; sleep 0.3
 F0=$(fotos_en_chats)
 xdotool key ctrl+v; sleep 0.8
 comprobar "  Ctrl+V pega la imagen copiada en el chat" "[ \$(fotos_en_chats) = \$((F0+1)) ]"
-sleep 0.5; import -window root $D/h-proyectos.png
-# Alt+F4 de verdad (con --window, xdotool manda el soltar a una ventana que
-# ya no existe y deja teclas pulsadas en la sesion).
-xdotool key alt+F4; sleep 0.5
-comprobar "  se cierra y la app sigue" "[ \$(ventanas '^PinDesk\$') = 0 ] && kill -0 $AP"
+sleep 0.5; import -window root $D/h-chats.png
+# Ctrl+W, como en cualquier ventana de GNOME o KDE (sin --window: xdotool
+# mandaria el soltar a una ventana que ya no existe).
+xdotool key ctrl+w; sleep 0.5
+comprobar "  Ctrl+W la cierra y la app sigue" "[ \$(ventanas '^PinDesk\$') = 0 ] && kill -0 $AP"
 
 F0=$(fotos_en_chats)
 $B capturar
-comprobar "captura de nuevo tras cerrar la ventana de proyectos" "esperar '[ \$(sels) = 1 ]'"; sleep 0.5
+comprobar "captura de nuevo tras cerrar la ventana de chats" "esperar '[ \$(sels) = 1 ]'"; sleep 0.5
 xdotool mousemove 60 60; sleep 0.2; xdotool mousedown 1; sleep 0.2; xdotool mousemove 120 110; sleep 0.2; xdotool mousemove 160 140; sleep 0.2; xdotool mouseup 1; sleep 0.3
-xdotool key ctrl+m; sleep 0.8
-comprobar "  Ctrl+M la manda al chat" "[ \$(sels) = 0 ] && [ \$(fotos_en_chats) = \$((F0+1)) ]"
+xdotool key ctrl+m; sleep 0.6
+comprobar "  Ctrl+M abre la lista de chats" "[ \$(sels) = 1 ]"
+xdotool type "guard"; sleep 0.2; xdotool key Return; sleep 0.8
+comprobar "  buscar «guard» e Intro la manda a Mensajes guardados" "[ \$(sels) = 0 ] && [ \$(fotos_en_chats) = \$((F0+1)) ]"
 
 $B capturar-en 1; sleep 0.4
 comprobar "capturar-en 1 no captura enseguida" "[ \$(sels) = 0 ]"
