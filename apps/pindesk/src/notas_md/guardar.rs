@@ -62,14 +62,7 @@ fn leer_proyecto(carpeta: &Path) -> Option<pindesk_proyecto::Proyecto> {
 /// Escribe a un temporal y cambia el nombre: si se va la luz a media
 /// escritura queda la nota de antes entera.
 fn escribir_atomico(ruta: &Path, datos: &[u8]) -> std::io::Result<()> {
-    if let Some(padre) = ruta.parent() {
-        std::fs::create_dir_all(padre)?;
-    }
-    let mut temporal = ruta.as_os_str().to_owned();
-    temporal.push(".tmp");
-    let temporal = std::path::PathBuf::from(temporal);
-    std::fs::write(&temporal, datos)?;
-    std::fs::rename(&temporal, ruta)
+    pindesk_sistema::duradero::escribir(ruta, datos)
 }
 
 /// Guarda `texto` donde toca. Devuelve el destino de aqui en adelante: una

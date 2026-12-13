@@ -750,6 +750,7 @@ chat-editar-en = Изменить в { $app }
 chat-editar-fuera = Изменить в другом приложении
 chat-editado = Изменено · { $cuando }
 chat-editado-actualizado = Обновлено из { $app }
+visor-actualizado-fuera = Обновлено: изменения, сохранённые в другом приложении
 chat-editar-fuera-no-se-puede = Этот файл нельзя изменить в другом приложении: его больше нет на этом компьютере или его формат нельзя сохранить обратно.
 chat-editar-fuera-sin-app = В Windows нет приложения для изменения «{ $nombre }». Выберите его через «Открыть с помощью…».
 lector-pasando-a-texto = Преобразование PDF в текст…

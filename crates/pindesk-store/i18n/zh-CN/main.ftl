@@ -729,6 +729,7 @@ chat-editar-en = 在 { $app } 中编辑
 chat-editar-fuera = 在其他应用中编辑
 chat-editado = 已编辑 · { $cuando }
 chat-editado-actualizado = 已从 { $app } 更新
+visor-actualizado-fuera = 已更新为在其他应用中保存的内容
 chat-editar-fuera-no-se-puede = 此文件无法在外部编辑：它已不在这台电脑上，或其格式无法保存回来。
 chat-editar-fuera-sin-app = Windows 没有可编辑“{ $nombre }”的应用。你可以用“打开方式…”选择一个。
 lector-pasando-a-texto = 正在将 PDF 转为文字…

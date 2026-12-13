@@ -1579,7 +1579,10 @@ pub fn guardar(ubicacion: &Ubicacion, ajustes: &Ajustes) -> Result<(), ErrorAjus
         })?;
     }
     let texto = toml::to_string_pretty(ajustes)?;
-    fs::write(&ruta, texto).map_err(|fuente| ErrorAjustes::Escritura { ruta, fuente })
+    // Entero o nada y bajado al disco (`duradero`): antes se escribia
+    // encima y un corte dejaba los ajustes a medias.
+    pindesk_sistema::duradero::escribir(&ruta, texto.as_bytes())
+        .map_err(|fuente| ErrorAjustes::Escritura { ruta, fuente })
 }
 
 /// Guarda los ajustes SIN perder los comentarios ni el orden del
@@ -1615,7 +1618,7 @@ pub fn guardar_conservando(ubicacion: &Ubicacion, ajustes: &Ajustes) -> Result<(
         .unwrap_or_default();
     let nuevo = toml_edit::ser::to_document(ajustes)?;
     fusionar(documento.as_table_mut(), nuevo.as_table());
-    fs::write(&ruta, documento.to_string())
+    pindesk_sistema::duradero::escribir(&ruta, documento.to_string().as_bytes())
         .map_err(|fuente| ErrorAjustes::Escritura { ruta, fuente })
 }
 

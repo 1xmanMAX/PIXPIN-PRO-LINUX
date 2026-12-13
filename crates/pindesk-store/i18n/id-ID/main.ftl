@@ -729,6 +729,7 @@ chat-editar-en = Edit di { $app }
 chat-editar-fuera = Edit di aplikasi lain
 chat-editado = Diedit · { $cuando }
 chat-editado-actualizado = Diperbarui dari { $app }
+visor-actualizado-fuera = Diperbarui dengan perubahan yang disimpan di luar
 chat-editar-fuera-no-se-puede = File ini tidak bisa diedit di luar: file sudah tidak ada di komputer ini atau formatnya tidak bisa disimpan kembali.
 chat-editar-fuera-sin-app = Windows tidak punya aplikasi untuk mengedit “{ $nombre }”. Anda bisa memilihnya lewat “Buka dengan…”.
 lector-pasando-a-texto = Mengubah PDF menjadi teks…

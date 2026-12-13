@@ -64,10 +64,11 @@ impl Almacen {
 
     /// Escribe el historial (en un `.tmp` y cambiando el nombre).
     pub fn guardar(&self) -> io::Result<()> {
-        fs::create_dir_all(&self.carpeta)?;
-        let tmp = self.carpeta.join(format!("{JSON}.tmp"));
-        fs::write(&tmp, self.historial.a_json())?;
-        fs::rename(&tmp, self.carpeta.join(JSON))
+        // Temporal bajado y renombrado (`pindesk_sistema::duradero`).
+        pindesk_sistema::duradero::escribir(
+            &self.carpeta.join(JSON),
+            self.historial.a_json().as_bytes(),
+        )
     }
 
     fn carpeta_de(&self, id: u64) -> PathBuf {

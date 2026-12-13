@@ -729,6 +729,7 @@ chat-editar-en = { $app }에서 편집
 chat-editar-fuera = 다른 앱에서 편집
 chat-editado = 편집됨 · { $cuando }
 chat-editado-actualizado = { $app }에서 업데이트됨
+visor-actualizado-fuera = 다른 앱에서 저장한 내용으로 업데이트됨
 chat-editar-fuera-no-se-puede = 이 파일은 외부에서 편집할 수 없습니다. 이 컴퓨터에 더 이상 없거나 형식을 다시 저장할 수 없습니다.
 chat-editar-fuera-sin-app = Windows에 “{ $nombre }” 파일을 편집할 앱이 없습니다. “연결 프로그램…”에서 선택할 수 있습니다.
 lector-pasando-a-texto = PDF를 텍스트로 변환하는 중…

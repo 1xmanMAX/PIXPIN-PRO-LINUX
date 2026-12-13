@@ -205,9 +205,7 @@ fn escribir_archivo(archivo: &Path, l: &Leccion) -> std::io::Result<u64> {
         std::fs::create_dir_all(p)?;
     }
     let texto = l.escribir();
-    let tmp = archivo.with_extension("leccion.tmp");
-    std::fs::write(&tmp, &texto)?;
-    std::fs::rename(&tmp, archivo)?;
+    pindesk_sistema::duradero::escribir(archivo, texto.as_bytes())?;
     Ok(texto.len() as u64)
 }
 
@@ -510,9 +508,7 @@ pub fn borrar(raiz: &Path, e: &Entrada) -> std::io::Result<()> {
             }
         }
         if !quitados.is_empty() {
-            let temporal = fichero.with_extension("jsonl.tmp");
-            std::fs::write(&temporal, salida)?;
-            std::fs::rename(&temporal, &fichero)?;
+            pindesk_sistema::duradero::escribir(&fichero, salida.as_bytes())?;
         }
         quitados
     };

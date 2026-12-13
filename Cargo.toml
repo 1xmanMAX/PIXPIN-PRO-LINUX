@@ -11,7 +11,7 @@ members = ["crates/*", "apps/*"]
 exclude = ["apple", "librerias"]
 
 [workspace.package]
-version = "0.25.22"
+version = "0.25.23"
 edition = "2024"
 rust-version = "1.85"
 license = "LicenseRef-PinDesk-Propietaria"

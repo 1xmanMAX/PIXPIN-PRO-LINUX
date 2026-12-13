@@ -729,6 +729,7 @@ chat-editar-en = { $app } で編集
 chat-editar-fuera = 別のアプリで編集
 chat-editado = 編集済み · { $cuando }
 chat-editado-actualizado = { $app } から更新しました
+visor-actualizado-fuera = ほかのアプリで保存した内容に更新しました
 chat-editar-fuera-no-se-puede = このファイルは外部で編集できません。このパソコンにもうないか、その形式で保存し直せません。
 chat-editar-fuera-sin-app = 「{ $nombre }」を編集するアプリが Windows にありません。「プログラムから開く…」で選べます。
 lector-pasando-a-texto = PDF をテキストに変換しています…

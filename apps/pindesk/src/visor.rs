@@ -410,7 +410,8 @@ pub fn abrir(
 
     // A pantalla completa de verdad: el «visor limpio» del movil tapa
     // incluso la barra de estado, y aqui la ventana ocupa el monitor.
-    let (area_pin, _) = crate::lector_pin::area_inicial();
+    // Donde estaba, si se vuelve a abrir porque su archivo cambio fuera.
+    let (area_pin, reabierto) = crate::al_dia_del_visor::area_al_abrir(ruta);
     // La escala del monitor donde nace, no la del principal (8-dic-2026).
     let escala_por_cien = pindesk_shell::overlay::escala_por_cien_en(area_pin);
     let mut pin = crate::lector_pin::PinLector::nuevo(area_pin, escala_por_cien as f32 / 100.0)
@@ -558,6 +559,21 @@ pub fn abrir(
     // lector, el asistente, los comentarios que trae la sincronizacion) toca
     // el timbre; antes miraba veinte veces por segundo.
     let mut timbre = crate::timbre::Timbre::nuevo(ventana.handle().0 as isize, Some(ruta));
+    // **Lo guardado fuera, a la vista** (Android `40b700b0`): si Word o
+    // cualquier otra aplicacion guarda encima, se vuelve a abrir con lo
+    // nuevo por donde se iba (`al_dia_del_visor`).
+    let mut al_dia_del_archivo = crate::al_dia_del_visor::AlDiaDelVisor::nuevo(
+        ubicacion.raiz(),
+        ruta,
+        ventana.handle().0 as isize,
+    );
+    let mut recargar = false;
+    if reabierto {
+        e.aviso = Some((
+            textos.t(crate::al_dia_del_visor::CLAVE_DEL_AVISO),
+            ahora_ms() + crate::al_dia_del_visor::MS_DEL_AVISO,
+        ));
+    }
     while vivo {
         let _ = timbre.tomar();
         let ruta_de_la_vuelta = ruta_viva.clone();
@@ -1048,6 +1064,12 @@ pub fn abrir(
         if comentarios.al_dia() {
             hay_que_pintar = true;
         }
+        // El archivo cambio fuera: se cierra guardando lo de siempre y se
+        // vuelve a abrir con lo nuevo. No en mitad de un trazo.
+        if !e.tinta.trazando() && al_dia_del_archivo.cambio() {
+            recargar = true;
+            break;
+        }
         if hay_que_pintar {
             hay_que_pintar = false;
             if let Ok(destino) = superficie.empezar(&motor) {
@@ -1141,6 +1163,10 @@ pub fn abrir(
     // La voz sigue con el lector cerrado (es de la app): solo se suelta, ya
     // guardado lo de aqui, y desde ahora el verde lo apunta ella.
     e.voz = None;
+    if recargar {
+        crate::al_dia_del_visor::reabrir_en(ruta, area);
+        lanzar(textos.idioma(), ubicacion.clone(), ruta);
+    }
     Ok(())
 }
 

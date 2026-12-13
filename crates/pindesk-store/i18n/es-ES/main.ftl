@@ -738,6 +738,7 @@ chat-editar-en = Editar en { $app }
 chat-editar-fuera = Editar en otra aplicación
 chat-editado = Editado · { $cuando }
 chat-editado-actualizado = Actualizado desde { $app }
+visor-actualizado-fuera = Actualizado con lo guardado fuera
 chat-editar-fuera-no-se-puede = Este archivo no se puede editar fuera: ya no está en este equipo o su formato no se puede guardar de vuelta.
 chat-editar-fuera-sin-app = Windows no tiene ninguna aplicación para editar «{ $nombre }». Puedes elegir una con «Abrir con…».
 lector-pasando-a-texto = Pasando el PDF a texto…

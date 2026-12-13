@@ -70,6 +70,8 @@ mod agente_global;
 mod ajustes_cuenta;
 /// Ajustes › Voz › la llamada con IA (Android 0.209–0.216).
 mod ajustes_voz;
+/// Un visor cuyo archivo cambia en el disco se vuelve a abrir con lo nuevo.
+mod al_dia_del_visor;
 mod al_frente;
 mod aligerar;
 /// `Ctrl` + arrastrar el fichero original fuera de los visores.
@@ -1798,6 +1800,9 @@ fn arrancar(
                     textos: &textos,
                     pines: pines.as_mut(),
                 });
+                // Las lineas que aun esperaban su ventana para bajar al
+                // disco (`pindesk_sistema::duradero`), ya.
+                pindesk_sistema::duradero::bajar_lo_pendiente();
                 Continuar::No
             }
             // Los comandos de pines: los tres necesitan la disposicion de

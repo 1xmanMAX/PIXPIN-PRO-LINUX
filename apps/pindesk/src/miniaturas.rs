@@ -268,6 +268,11 @@ pub struct Miniaturas {
     aplazadas: bool,
     /// Los GIF animados que se tienen, como mucho [`ANIMADAS`].
     animadas: HashMap<PathBuf, Animada>,
+    /// **Lo que cambio fuera** (Android `40b700b0`: una foto que se edito
+    /// en Paint con «Editar en…», un archivo que un visor vio cambiar): se
+    /// olvida al empezar el fotograma y se vuelve a leer al pedirlo
+    /// (`pindesk_sistema::al_dia`).
+    olvidos: pindesk_sistema::al_dia::Olvidos,
 }
 
 impl Miniaturas {
@@ -297,6 +302,7 @@ impl Miniaturas {
             subidas: 0,
             aplazadas: false,
             animadas: HashMap::new(),
+            olvidos: pindesk_sistema::al_dia::Olvidos::desde_ahora(),
         }
     }
 
@@ -344,6 +350,20 @@ impl Miniaturas {
     pub fn nuevo_fotograma(&mut self) {
         self.cupo.nuevo_fotograma();
         self.subidas = 0;
+        match self.olvidos.nuevos() {
+            pindesk_sistema::al_dia::Nuevos::Nada => {}
+            pindesk_sistema::al_dia::Nuevos::Rutas(rutas) => {
+                for r in rutas {
+                    self.olvidar(&r);
+                }
+            }
+            pindesk_sistema::al_dia::Nuevos::Todo => {
+                let rutas: Vec<PathBuf> = self.por_ruta.keys().cloned().collect();
+                for r in rutas {
+                    self.olvidar(&r);
+                }
+            }
+        }
         let Some(h) = &self.hilo else { return };
         let urgentes = {
             let (m, _) = &*h.cola;

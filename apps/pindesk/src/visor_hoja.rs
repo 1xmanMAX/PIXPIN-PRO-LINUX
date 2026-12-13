@@ -162,6 +162,9 @@ pub(crate) struct Marco {
     pub area: pindesk_geom::Rect,
     pub e: f32,
     pub nombre: String,
+    /// Se vuelve a abrir porque su archivo cambio fuera (`al_dia_del_visor`):
+    /// con el aviso.
+    pub reabierto: bool,
 }
 
 /// **Una hoja del chat** (un Excel adjunto o una tabla) como pin, en modo
@@ -1961,7 +1964,13 @@ fn abrir(
     if libro.hojas.is_empty() {
         anyhow::bail!("el libro no tiene hojas");
     }
-    let (area_pin, _) = crate::lector_pin::area_inicial();
+    // Donde estaba, si se vuelve a abrir porque su archivo cambio fuera
+    // (solo viendo un libro suelto: una hoja del chat que se edita aqui la
+    // escribe este mismo visor).
+    let (area_pin, reabierto) = match ruta {
+        Some(r) if editable.is_none() => crate::al_dia_del_visor::area_al_abrir(r),
+        _ => (crate::lector_pin::area_inicial().0, false),
+    };
     let escala = escala_en(Punto {
         x: area_pin.x + area_pin.ancho as i32 / 2,
         y: area_pin.y + area_pin.alto as i32 / 2,
@@ -2009,6 +2018,7 @@ fn abrir(
         area,
         e,
         nombre: nombre.to_string(),
+        reabierto,
     };
     marco
         .pin
@@ -2043,6 +2053,7 @@ fn ver_en(
         mut area,
         e,
         nombre,
+        reabierto,
     } = marco;
     let al_abrir_editar = editable.as_ref().is_some_and(|e| e.al_abrir_editar);
     let n = libro.hojas.len();
@@ -2126,6 +2137,25 @@ fn ver_en(
     // luna/sol de otro lector tocan el timbre; antes miraba cinco veces por
     // segundo.
     let mut timbre = crate::timbre::Timbre::nuevo(ventana.handle().0 as isize, ruta);
+    // **Lo guardado fuera, a la vista** (Android `40b700b0`): un libro suelto
+    // que Excel u otra aplicacion guarda encima se vuelve a abrir con lo
+    // nuevo (`al_dia_del_visor`). No una hoja del chat que se edita aqui.
+    let mut al_dia_del_archivo = ruta.filter(|_| est.ed.is_none()).map(|r| {
+        crate::al_dia_del_visor::AlDiaDelVisor::nuevo(
+            &crate::oscuro::ubicacion()
+                .map(|u| u.raiz().to_path_buf())
+                .unwrap_or_default(),
+            r,
+            ventana.handle().0 as isize,
+        )
+    });
+    let mut recargar = false;
+    if reabierto {
+        est.aviso = Some((
+            textos.t(crate::al_dia_del_visor::CLAVE_DEL_AVISO),
+            Instant::now() + Duration::from_millis(crate::al_dia_del_visor::MS_DEL_AVISO),
+        ));
+    }
     while vivo {
         pindesk_shell::overlay::bombear_pendientes();
         al_quedarse_detras.vuelta(ventana.handle(), motor, d3d);
@@ -2590,6 +2620,16 @@ fn ver_en(
         if !vivo {
             break;
         }
+        // El libro cambio fuera: se cierra guardando lo de siempre y se
+        // vuelve a abrir con lo nuevo. No en mitad de un trazo.
+        if !est.trazando()
+            && al_dia_del_archivo
+                .as_mut()
+                .is_some_and(crate::al_dia_del_visor::AlDiaDelVisor::cambio)
+        {
+            recargar = true;
+            break;
+        }
         // Lo que anoto el asistente en esta hoja, a la vista.
         if est.anotado.mirar(ruta, est.activa) {
             hay_que_pintar = true;
@@ -2742,6 +2782,10 @@ fn ver_en(
     est.dejar_de_editar(motor);
     if let Some(n) = &est.en_linea {
         n.al_cerrar(textos);
+    }
+    if recargar && let Some(r) = ruta {
+        crate::al_dia_del_visor::reabrir_en(r, area);
+        lanzar(textos.idioma(), r);
     }
 }
 

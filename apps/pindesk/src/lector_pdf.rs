@@ -1068,7 +1068,9 @@ fn abrir_con(
     let _grupo = crate::grupos_ventanas::apuntar(crate::grupos_ventanas::Clase::Lector {
         ruta: ruta.to_path_buf(),
     });
-    let (area_pin, _) = crate::lector_pin::area_inicial();
+    // Donde estaba, si se vuelve a abrir porque su archivo cambio fuera
+    // (`al_dia_del_visor`); si no, el sitio de siempre.
+    let (area_pin, reabierto) = crate::al_dia_del_visor::area_al_abrir(ruta);
     // La escala del monitor donde nace (el del raton), no la del principal:
     // con un portatil al 200 % y un monitor al 100 %, cada uno la suya.
     let escala_por_cien = pindesk_shell::overlay::escala_por_cien_en(area_pin);
@@ -1304,6 +1306,19 @@ fn abrir_con(
     // **«Va lento»** (Android v0.200): lo que cuesta cada fotograma; si va a
     // saltos unos segundos, el aviso con el camino a Ajustes → Rendimiento.
     let mut vigia = crate::va_lento::Vigia::nuevo(pindesk_ui::rendimiento::Visor::Documentos);
+    // **Lo guardado fuera, a la vista** (Android `40b700b0`): si Word o
+    // cualquier otra aplicacion guarda encima del archivo, el lector se
+    // vuelve a abrir con lo nuevo en la misma pagina y con el mismo aumento.
+    let mut al_dia_del_archivo =
+        crate::al_dia_del_visor::AlDiaDelVisor::nuevo(ubicacion.raiz(), ruta, hwnd);
+    let mut recargar = false;
+    let mut exportaba = false;
+    if reabierto {
+        e.aviso = Some((
+            textos.t(crate::al_dia_del_visor::CLAVE_DEL_AVISO),
+            ahora_ms() + crate::al_dia_del_visor::MS_DEL_AVISO,
+        ));
+    }
     while vivo {
         vigia.vuelta(textos.idioma());
         let ruta_de_la_vuelta = ruta_viva.clone();
@@ -2037,6 +2052,18 @@ fn abrir_con(
         if al_dia::mirar(&mut e, ruta) {
             hay_que_pintar = true;
         }
+        // El archivo cambio fuera (lo guardo Word, otra aplicacion o la
+        // sincronizacion): se cierra guardando lo de siempre y se vuelve a
+        // abrir con lo nuevo. No en mitad de un trazo ni exportando.
+        if exportaba && !e.exportando {
+            // Lo que se acaba de exportar encima no es un cambio de fuera.
+            al_dia_del_archivo.ya_visto();
+        }
+        exportaba = e.exportando;
+        if !e.tinta.trazando() && !e.exportando && al_dia_del_archivo.cambio() {
+            recargar = true;
+            break;
+        }
         // El asistente puso sus notas fuera de la hoja: el espacio para
         // anotar de ese lado, abierto.
         if let Some(lado) = tomar_espacio_pedido(ruta)
@@ -2217,6 +2244,14 @@ fn abrir_con(
     {
         // Un PDF anotado a medio escribir no se deja tirado: se espera.
         let _ = hilo.join();
+    }
+    if recargar {
+        crate::al_dia_del_visor::reabrir_en(ruta, area);
+        if e.office.is_some() {
+            lanzar_office(textos.idioma(), ubicacion.clone(), ruta);
+        } else {
+            lanzar(textos.idioma(), ubicacion.clone(), ruta);
+        }
     }
     Ok(())
 }

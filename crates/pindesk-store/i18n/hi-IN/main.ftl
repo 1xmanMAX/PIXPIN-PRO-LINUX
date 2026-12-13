@@ -737,6 +737,7 @@ chat-editar-en = { $app } में संपादित करें
 chat-editar-fuera = किसी दूसरे ऐप में संपादित करें
 chat-editado = संपादित · { $cuando }
 chat-editado-actualizado = { $app } से अपडेट किया गया
+visor-actualizado-fuera = बाहर सहेजे गए बदलावों के साथ अपडेट किया गया
 chat-editar-fuera-no-se-puede = इस फ़ाइल को बाहर संपादित नहीं किया जा सकता: यह अब इस कंप्यूटर पर नहीं है या इसका फ़ॉर्मेट वापस सहेजा नहीं जा सकता।
 chat-editar-fuera-sin-app = Windows में “{ $nombre }” को संपादित करने के लिए कोई ऐप नहीं है। “इसके साथ खोलें…” से कोई ऐप चुनें।
 lector-pasando-a-texto = PDF को टेक्स्ट में बदला जा रहा है…

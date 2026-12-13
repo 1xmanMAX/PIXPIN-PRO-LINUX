@@ -737,6 +737,7 @@ chat-editar-en = { $app } ile düzenle
 chat-editar-fuera = Başka bir uygulamada düzenle
 chat-editado = Düzenlendi · { $cuando }
 chat-editado-actualizado = { $app } üzerinden güncellendi
+visor-actualizado-fuera = Başka yerde kaydedilen değişikliklerle güncellendi
 chat-editar-fuera-no-se-puede = Bu dosya dışarıda düzenlenemez: artık bu bilgisayarda değil ya da biçimi geri kaydedilemiyor.
 chat-editar-fuera-sin-app = Windows'ta “{ $nombre }” dosyasını düzenleyecek bir uygulama yok. “Birlikte aç…” ile bir tane seçebilirsiniz.
 lector-pasando-a-texto = PDF metne dönüştürülüyor…

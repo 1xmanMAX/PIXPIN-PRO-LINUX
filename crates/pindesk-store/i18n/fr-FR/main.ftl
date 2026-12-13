@@ -737,6 +737,7 @@ chat-editar-en = Modifier dans { $app }
 chat-editar-fuera = Modifier dans une autre application
 chat-editado = Modifié · { $cuando }
 chat-editado-actualizado = Mis à jour depuis { $app }
+visor-actualizado-fuera = Mis à jour avec les modifications enregistrées ailleurs
 chat-editar-fuera-no-se-puede = Ce fichier ne peut pas être modifié à l’extérieur : il n’est plus sur cet ordinateur ou son format ne peut pas être réenregistré.
 chat-editar-fuera-sin-app = Windows n’a aucune application pour modifier « { $nombre } ». Vous pouvez en choisir une avec « Ouvrir avec… ».
 lector-pasando-a-texto = Conversion du PDF en texte…
