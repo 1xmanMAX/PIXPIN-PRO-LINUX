@@ -38,7 +38,13 @@ use crate::ui::{self, Contexto, Pantalla, Respuesta, Tecla, Zonas, caja, rgb, rg
 mod archivados;
 #[path = "principal_barra.rs"]
 mod barra;
+#[path = "principal_marco.rs"]
+mod marco;
 use barra::Celda;
+use marco::{BARRA, Parte};
+pub(crate) use marco::{
+    acento as acento_de_funcion, icono as icono_de_funcion, textos as textos_de_funcion,
+};
 
 const FILA: f32 = 62.0;
 const ARRIBA_LISTA: f32 = 68.0;
@@ -47,6 +53,11 @@ const ABAJO: f32 = 70.0;
 const RADIO_BURBUJA: f32 = 17.0;
 const LADO_FOTO: f32 = 320.0;
 const TEXTO_TAM: f32 = 14.0;
+/// La miniatura de un lienzo en su burbuja.
+const ANCHO_LIENZO: f32 = 300.0;
+const ALTO_LIENZO: f32 = 190.0;
+/// Las tareas que se ven en la burbuja de una lista.
+const TAREAS_A_LA_VISTA: usize = 8;
 /// Lo que la lista deja libre debajo de su ultima fila: la barra flotante
 /// y el «+» encima de ella.
 const PIE_LISTA: f32 = barra::RESERVA + 70.0;
@@ -54,35 +65,39 @@ const PIE_LISTA: f32 = barra::RESERVA + 70.0;
 /// Los colores de un tema: los de `CLARO` y `OSCURO` de Windows.
 #[derive(Debug, Clone, Copy)]
 pub struct Colores {
-    lista: Color,
-    texto: Color,
-    apagado: Color,
-    fila_sobre: Color,
-    fila_elegida: Color,
-    texto_elegido: Color,
-    contador: Color,
-    buscador: Color,
-    enviar: Color,
-    papel: (Color, Color),
-    separador: Color,
-    burbuja_mia: Color,
-    tinta_mia: Color,
-    hora_mia: Color,
-    burbuja_otra: Color,
-    tinta_otra: Color,
-    hora_otra: Color,
-    dia: Color,
-    dia_texto: Color,
-    isla: Color,
-    isla_borde: Color,
-    campo: Color,
-    campo_apagado: Color,
-    pildora: Color,
-    pildora_texto: Color,
-    circulo: Color,
-    circulo_icono: Color,
-    redondo: Color,
-    redondo_icono: Color,
+    pub(crate) lista: Color,
+    pub(crate) texto: Color,
+    pub(crate) apagado: Color,
+    pub(crate) fila_sobre: Color,
+    pub(crate) fila_elegida: Color,
+    pub(crate) texto_elegido: Color,
+    pub(crate) contador: Color,
+    pub(crate) buscador: Color,
+    pub(crate) enviar: Color,
+    pub(crate) papel: (Color, Color),
+    pub(crate) separador: Color,
+    pub(crate) burbuja_mia: Color,
+    pub(crate) tinta_mia: Color,
+    pub(crate) hora_mia: Color,
+    pub(crate) burbuja_otra: Color,
+    pub(crate) tinta_otra: Color,
+    pub(crate) hora_otra: Color,
+    pub(crate) dia: Color,
+    pub(crate) dia_texto: Color,
+    pub(crate) isla: Color,
+    pub(crate) isla_borde: Color,
+    pub(crate) campo: Color,
+    pub(crate) campo_apagado: Color,
+    pub(crate) pildora: Color,
+    pub(crate) pildora_texto: Color,
+    pub(crate) circulo: Color,
+    pub(crate) circulo_icono: Color,
+    pub(crate) redondo: Color,
+    pub(crate) redondo_icono: Color,
+    /// La barra de titulo, y sus botones con el raton encima.
+    pub(crate) barra: Color,
+    pub(crate) boton_sobre: Color,
+    pub(crate) cerrar_sobre: Color,
 }
 
 pub const CLARO: Colores = Colores {
@@ -115,6 +130,9 @@ pub const CLARO: Colores = Colores {
     circulo_icono: rgb(0x3e2d00),
     redondo: rgb(0x4a3a12),
     redondo_icono: rgb(0xf5e6b8),
+    barra: rgb(0xf1f1f1),
+    boton_sobre: rgb(0xe5e5e5),
+    cerrar_sobre: rgb(0xe81123),
 };
 
 pub const OSCURO: Colores = Colores {
@@ -147,12 +165,19 @@ pub const OSCURO: Colores = Colores {
     circulo_icono: rgb(0xfee8b7),
     redondo: rgb(0x4a3a12),
     redondo_icono: rgb(0xf5e6b8),
+    barra: rgb(0x242f3d),
+    boton_sobre: rgb(0x2c3847),
+    cerrar_sobre: rgb(0xe92539),
 };
 
 #[derive(Debug, Clone, Copy, PartialEq)]
 enum Z {
     Buscar,
-    Capturar,
+    /// El «⋮» de la fila del buscador, y lo que hay en su menu.
+    Mas,
+    MasOpcion(usize),
+    /// Un mosaico de la pestana Funciones.
+    Funcion(usize),
     Nuevo,
     Chat(usize),
     BuscarEnChat,
@@ -182,6 +207,7 @@ enum Foco {
 
 pub struct Principal {
     raiz: PathBuf,
+    oscuro: bool,
     c: Colores,
     chats: Vec<Ficha>,
     elegido: Option<String>,
@@ -213,6 +239,27 @@ pub struct Principal {
     /// Lo que se dice al pie de la lista tras archivar o desarchivar.
     aviso: Option<String>,
     alto_ventana: f32,
+    /// La barra de titulo y la pestana Funciones.
+    marco: marco::Marco,
+    /// El menu del «⋮» esta abierto.
+    menu_mas: bool,
+    /// Las miniaturas de los lienzos ya leidas, por su referencia.
+    lienzos: std::cell::RefCell<
+        std::collections::HashMap<String, std::rc::Rc<Vec<pindesk_motor2d::Elemento>>>,
+    >,
+}
+
+/// **El color del tema** de `pindesk.toml` (`color_tema`, Funciones →
+/// Color del tema) sobre los colores de siempre: la fila elegida, el boton
+/// de enviar y los contadores, como el acento de Windows.
+fn con_color_del_tema(mut c: Colores, raiz: &std::path::Path) -> Colores {
+    if let Some(s) = crate::datos::color_del_tema(raiz) {
+        let k = rgb(s);
+        c.fila_elegida = k;
+        c.enviar = k;
+        c.contador = k;
+    }
+    c
 }
 
 /// El ancho de la lista para una ventana de `ancho`.
@@ -227,8 +274,9 @@ fn ancho_lista(ancho: f32) -> f32 {
 impl Principal {
     pub fn nueva(raiz: PathBuf, oscuro: bool) -> Principal {
         let mut p = Principal {
+            c: con_color_del_tema(if oscuro { OSCURO } else { CLARO }, &raiz),
             raiz,
-            c: if oscuro { OSCURO } else { CLARO },
+            oscuro,
             chats: Vec::new(),
             elegido: None,
             mensajes: Vec::new(),
@@ -252,6 +300,9 @@ impl Principal {
             cuantos_archivados: 0,
             aviso: None,
             alto_ventana: 0.0,
+            marco: marco::Marco::default(),
+            menu_mas: false,
+            lienzos: Default::default(),
         };
         p.refrescar();
         p
@@ -358,6 +409,81 @@ impl Principal {
         Respuesta::Repintar
     }
 
+    /// Todo lo de debajo de la barra de titulo, en `ancho` x `alto`.
+    fn pintar_debajo(&mut self, p: &Pintor, cx: &mut Contexto, ancho: f32, alto: f32) {
+        let lista = ancho_lista(ancho);
+        self.alto_ventana = alto;
+        if self.marco.parte == Parte::Funciones {
+            self.pintar_chat(p, cx, lista, ancho, alto);
+            self.pintar_funciones(p, lista, alto);
+            self.pintar_menu(p, ancho, alto);
+            return;
+        }
+        if self.archivo.is_some() {
+            self.pintar_archivado(p, lista, ancho, alto);
+            let c = self.c;
+            p.rellenar(caja(0.0, 0.0, lista, alto), c.lista);
+            p.rellenar(caja(lista - 1.0, 0.0, 1.0, alto), c.separador);
+            self.pintar_lista_archivados(p, lista, alto);
+            self.pintar_pie_de_lista(p, lista, alto, false);
+        } else {
+            self.pintar_chat(p, cx, lista, ancho, alto);
+            self.pintar_lista(p, lista, alto);
+        }
+        self.pintar_menu(p, ancho, alto);
+        self.pintar_menu_mas(p, lista);
+    }
+
+    /// Lo que lleva el menu del «⋮»: lo de Linux que en Windows esta en la
+    /// bandeja y en los botones de la cabecera.
+    const MAS: [(&'static Icono, &'static str); 5] = [
+        (&material::CROP_FREE, "Capturar una zona"),
+        (&material::DRAW, "Anotar la pantalla"),
+        (&material::INBOX, "Bandeja temporal"),
+        (&material::ADD, "Nuevo chat"),
+        (&material::SETTINGS, "Ajustes"),
+    ];
+
+    fn opcion_mas(&mut self, k: usize) -> Respuesta {
+        match k {
+            0 => Respuesta::Hacer(Orden::Capturar),
+            1 => Respuesta::Hacer(Orden::AnotarPantalla),
+            2 => Respuesta::Hacer(Orden::BandejaTemporal),
+            3 => {
+                self.marco.parte = Parte::Chat;
+                self.archivo = None;
+                self.foco = Foco::Nuevo;
+                self.desplazada_lista = 0.0;
+                Respuesta::Repintar
+            }
+            4 => Respuesta::Hacer(Orden::AbrirAjustes),
+            _ => Respuesta::Nada,
+        }
+    }
+
+    /// El menu del «⋮», colgado debajo de el.
+    fn pintar_menu_mas(&mut self, p: &Pintor, lista: f32) {
+        if !self.menu_mas {
+            return;
+        }
+        let c = self.c;
+        let w = 240.0;
+        let h = Self::MAS.len() as f32 * 40.0 + 12.0;
+        let r = caja((lista - 12.0 - w).max(6.0), 56.0, w, h);
+        sombra_pastilla(p, r, 12.0);
+        p.rellenar_redondeado(r, 12.0, c.isla);
+        p.trazar_redondeado(r, 12.0, 1.0, c.isla_borde);
+        for (k, (icono, rotulo)) in Self::MAS.iter().enumerate() {
+            let fr = caja(r.x + 6.0, r.y + 6.0 + k as f32 * 40.0, w - 12.0, 40.0);
+            if self.encima == Some(Z::MasOpcion(k)) {
+                p.rellenar_redondeado(fr, 8.0, c.fila_sobre);
+            }
+            ui::icono_en(p, icono, caja(fr.x + 6.0, fr.y, 28.0, 40.0), 20.0, c.texto);
+            p.texto(rotulo, fr.x + 42.0, fr.y + 11.0, 14.0, c.texto);
+            self.zonas.poner(fr, Z::MasOpcion(k));
+        }
+    }
+
     fn adjuntar(&self) -> Respuesta {
         match &self.elegido {
             Some(id) => Respuesta::ElegirArchivo(id.clone()),
@@ -372,8 +498,9 @@ impl Principal {
         p.rellenar(caja(0.0, 0.0, lista, alto), c.lista);
         p.rellenar(caja(lista - 1.0, 0.0, 1.0, alto), c.separador);
 
-        // El logo, el buscador y el boton redondo de capturar.
-        ui::logo(p, caja(10.0, 19.0, 30.0, 30.0));
+        // La fila del buscador de Windows con la barra inferior: el logo, el
+        // buscador y el «⋮» redondo, marron con el icono crema.
+        ui::logo(p, caja(12.0, 19.0, 30.0, 30.0));
         let buscar = caja(48.0, 17.0, lista - 48.0 - 56.0, 34.0);
         pastilla_campo(
             p,
@@ -386,18 +513,15 @@ impl Principal {
             c.apagado,
         );
         self.zonas.poner(buscar, Z::Buscar);
-        let cap = caja(lista - 46.0, 16.0, 36.0, 36.0);
-        p.circulo(
-            (cap.x + 18.0, cap.y + 18.0),
-            18.0,
-            if self.encima == Some(Z::Capturar) {
-                mezclar(c.redondo, Color::BLANCO, 0.12)
-            } else {
-                c.redondo
-            },
+        let mas = caja(lista - 46.0, 17.0, 34.0, 34.0);
+        boton_redondo(
+            p,
+            mas,
+            &material::MORE_VERT,
+            self.encima == Some(Z::Mas) || self.menu_mas,
+            &c,
         );
-        ui::icono_en(p, &material::CROP_FREE, cap, 20.0, c.redondo_icono);
-        self.zonas.poner(cap, Z::Capturar);
+        self.zonas.poner(mas, Z::Mas);
 
         let arriba = ARRIBA_LISTA;
         let mut y = arriba - self.desplazada_lista;
@@ -556,6 +680,15 @@ impl Principal {
     /// Lo que mide de alto un mensaje (sin el hueco).
     fn alto_de(&self, p: &Pintor, cx: &mut Contexto, m: &Mensaje, maximo: f32) -> f32 {
         let pie = 20.0;
+        if chat::es_lienzo(m) {
+            return 8.0 + ALTO_LIENZO + 30.0 + pie;
+        }
+        if chat::es_lista_de_tareas(m) {
+            let n = pindesk_proyecto::mini::leer_tareas(&m.texto).len();
+            let filas = n.min(TAREAS_A_LA_VISTA) as f32;
+            let mas = if n > TAREAS_A_LA_VISTA { 22.0 } else { 0.0 };
+            return 14.0 + 26.0 + filas * 26.0 + mas + 8.0 + pie;
+        }
         if let Some(f) = self.foto_de(m) {
             let (w, h) = tamano_foto(cx, p, &f);
             let texto = if m.texto.trim().is_empty() {
@@ -575,6 +708,27 @@ impl Principal {
             return 16.0 + 20.0 + h.max(16.0) + 6.0 + pie;
         }
         p.medir_parrafo(&cuerpo(m), TEXTO_TAM, maximo - 24.0, &[]).1 + 16.0 + pie
+    }
+
+    /// Los elementos del lienzo de `m`, leidos una vez y guardados hasta
+    /// que algo cambie (`refrescar`).
+    fn elementos_del_lienzo(&self, m: &Mensaje) -> std::rc::Rc<Vec<pindesk_motor2d::Elemento>> {
+        let (Some(id), Some(r)) = (self.elegido.as_deref(), m.referencia.as_deref()) else {
+            return Default::default();
+        };
+        if let Some(e) = self.lienzos.borrow().get(r) {
+            return e.clone();
+        }
+        let ruta = pindesk_proyecto::almacen::lienzo(&self.raiz, id, r);
+        let e = std::rc::Rc::new(
+            std::fs::read_to_string(ruta)
+                .ok()
+                .and_then(|t| pindesk_motor2d::excalidraw::leer(&t).ok())
+                .map(|l| l.elementos())
+                .unwrap_or_default(),
+        );
+        self.lienzos.borrow_mut().insert(r.to_string(), e.clone());
+        e
     }
 
     fn foto_de(&self, m: &Mensaje) -> Option<PathBuf> {
@@ -820,6 +974,10 @@ impl Principal {
         let ancho = if let Some(f) = &foto {
             let (w, _) = tamano_foto(cx, p, f);
             w + 8.0
+        } else if chat::es_lienzo(m) {
+            ANCHO_LIENZO.min(maximo)
+        } else if chat::es_lista_de_tareas(m) {
+            (maximo).min(360.0)
         } else if adjunto(m).is_some() {
             let (w1, _) = p.medir_texto(&titulo_adjunto(m), 14.0);
             let (w2, _) = p.medir_parrafo(&detalle(m), 12.5, maximo - 90.0, &[]);
@@ -888,6 +1046,99 @@ impl Principal {
             }
             return;
         }
+        if chat::es_lienzo(m) {
+            // La miniatura del dibujo sobre blanco; pulsarla lo abre.
+            let d = caja(x + 4.0, y + 4.0, r.ancho - 8.0, ALTO_LIENZO);
+            p.rellenar_redondeado(d, RADIO_BURBUJA - 4.0, Color::BLANCO);
+            let elementos = self.elementos_del_lienzo(m);
+            crate::funciones::lienzo::miniatura(p, &elementos, d);
+            if elementos.is_empty() {
+                ui::icono_en(p, &material::DRAW, d, 32.0, hora);
+            }
+            self.zonas.poner(d, Z::Foto(i));
+            let nombre = if m.nombre.is_empty() {
+                "Lienzo"
+            } else {
+                &m.nombre
+            };
+            p.icono(
+                &material::DRAW,
+                caja(x + 12.0, d.y + d.alto + 7.0, 16.0, 16.0),
+                hora,
+            );
+            p.texto_linea(
+                nombre,
+                x + 34.0,
+                d.y + d.alto + 6.0,
+                14.0,
+                r.ancho - 46.0,
+                tinta,
+            );
+            pintar_pie(p, &pie, x + 10.0, y + h - 19.0, tinta, hora);
+            return;
+        }
+        if chat::es_lista_de_tareas(m) {
+            // La lista con sus casillas, como la tarjeta de Windows.
+            let tareas = pindesk_proyecto::mini::leer_tareas(&m.texto);
+            let (hechas, todas) = pindesk_proyecto::mini::cuenta(&tareas);
+            let titulo = pindesk_proyecto::mini::titulo(&m.texto);
+            let titulo = if titulo.is_empty() {
+                "Tareas".to_string()
+            } else {
+                titulo
+            };
+            p.icono(
+                &material::CHECKLIST,
+                caja(x + 12.0, y + 12.0, 18.0, 18.0),
+                c.enviar,
+            );
+            ui::negrita(p, &titulo, x + 36.0, y + 12.0, 14.0, tinta);
+            let cuenta = format!("{hechas}/{todas}");
+            let (wc, _) = p.medir_texto(&cuenta, 12.0);
+            p.texto(&cuenta, x + r.ancho - 14.0 - wc, y + 14.0, 12.0, hora);
+            let mut ty = y + 40.0;
+            for t in tareas.iter().take(TAREAS_A_LA_VISTA) {
+                let sx = x + 14.0 + f32::from(t.nivel) * 16.0;
+                let cc = (sx + 8.0, ty + 9.0);
+                if t.hecha {
+                    p.circulo(cc, 8.0, c.enviar);
+                    p.icono(
+                        &material::CHECK,
+                        caja(cc.0 - 6.0, cc.1 - 6.0, 12.0, 12.0),
+                        Color::BLANCO,
+                    );
+                } else {
+                    p.trazar_redondeado(caja(cc.0 - 8.0, cc.1 - 8.0, 16.0, 16.0), 8.0, 1.5, hora);
+                }
+                let (visible, _) = pindesk_proyecto::mini::partir(&t.texto);
+                let (texto, _) = pindesk_proyecto::mini::imagenes_de(visible);
+                let tw = x + r.ancho - 12.0 - (sx + 24.0);
+                p.texto_linea(
+                    &texto,
+                    sx + 24.0,
+                    ty + 1.0,
+                    13.5,
+                    tw,
+                    if t.hecha { hora } else { tinta },
+                );
+                ty += 26.0;
+            }
+            if tareas.len() > TAREAS_A_LA_VISTA {
+                p.texto(
+                    &format!(
+                        "y {} más · ábrela en Tareas",
+                        tareas.len() - TAREAS_A_LA_VISTA
+                    ),
+                    x + 14.0,
+                    ty + 2.0,
+                    12.0,
+                    hora,
+                );
+            }
+            self.zonas.poner(r, Z::Foto(i));
+            pintar_pie(p, &pie, x + 10.0, y + h - 19.0, tinta, hora);
+            return;
+        }
         if let Some(ic) = adjunto(m) {
             let centro = (x + 12.0 + 22.0, y + 12.0 + 22.0);
             p.circulo(centro, 22.0, c.circulo);
@@ -931,21 +1182,94 @@ impl Principal {
     }
 }
 
-/// El avatar de un chat: «Mensajes guardados» con su marcador, como en
-/// Telegram; los demas, con sus iniciales y su color.
+/// **Un boton redondo de la fila del buscador**, como en Windows
+/// (`pintar_boton_de_la_cabecera`): marron oscuro con el icono crema, y un
+/// velo con el raton encima.
+fn boton_redondo(p: &Pintor, r: RectF, icono: &Icono, sobre: bool, c: &Colores) {
+    let radio = r.alto / 2.0;
+    p.rellenar_redondeado(r, radio, c.redondo);
+    if sobre {
+        p.rellenar_redondeado(r, radio, Color { a: 0.18, ..c.texto });
+    }
+    ui::icono_en(p, icono, r, r.ancho * 0.56, c.redondo_icono);
+}
+
+/// Un circulo en degradado de arriba (`arriba`) abajo (`abajo`), el fondo
+/// de las fotos de emoji y de los logos de fabrica (`logo::pintar_fondo`).
+fn circulo_degradado(p: &Pintor, centro: (f32, f32), radio: f32, (arriba, abajo): (u32, u32)) {
+    let r = caja(centro.0 - radio, centro.1 - radio, radio * 2.0, radio * 2.0);
+    if arriba == abajo || !p.empujar_recorte_redondeado(r, radio) {
+        p.circulo(centro, radio, rgb(arriba));
+        return;
+    }
+    p.rect_degradado(
+        r,
+        (centro.0, r.y),
+        (centro.0, r.y + r.alto),
+        rgb(arriba),
+        rgb(abajo),
+    );
+    p.soltar_recorte_redondeado();
+}
+
+/// El avatar de un chat, como en Windows: Asistente, Enviados y Mensajes
+/// guardados con su logo de fabrica (`logo_de_fabrica.rs`: el degradado y
+/// el dibujo blanco); la foto de emoji o de color que viaja con el chat; y
+/// si no, sus iniciales sobre su color.
 fn avatar_de_chat(p: &Pintor, f: &Ficha, centro: (f32, f32), radio: f32) {
-    if f.es_guardados() {
-        p.circulo(centro, radio, rgb(0x65aadd));
-        ui::icono_en(
-            p,
-            &material::BOOKMARK,
-            caja(centro.0 - radio, centro.1 - radio, radio * 2.0, radio * 2.0),
-            radio * 0.95,
+    use pindesk_proyecto::avatar::{self, DeFabrica};
+    let propio = avatar::de_ficha(f).filter(|a| !a.es_lo_de_siempre() && !a.es_imagen());
+    if propio.is_none()
+        && let Some(cual) = DeFabrica::de(f)
+    {
+        circulo_degradado(p, centro, radio, cual.fondo());
+        let dibujo = match cual {
+            DeFabrica::Asistente => &material::AUTO_AWESOME,
+            DeFabrica::Enviados => &material::SEND,
+            DeFabrica::Guardados => &material::BOOKMARK,
+        };
+        let lado = radio * 2.0 * 0.56;
+        // El avion de `send` pesa a la izquierda: un pelo a la derecha.
+        let dx = if cual == DeFabrica::Enviados {
+            0.06 * radio
+        } else {
+            0.0
+        };
+        p.icono(
+            dibujo,
+            caja(
+                centro.0 - lado / 2.0 + dx,
+                centro.1 - lado / 2.0,
+                lado,
+                lado,
+            ),
             Color::BLANCO,
         );
         return;
     }
-    p.circulo(centro, radio, color_de_avatar(&f.id));
+    if let Some(a) = &propio {
+        let fondo = a.fondo().unwrap_or_else(|| {
+            let c = color_de_avatar(&f.id);
+            let u = |v: f32| (v * 255.0).round() as u32;
+            let x = (u(c.r) << 16) | (u(c.g) << 8) | u(c.b);
+            (x, x)
+        });
+        circulo_degradado(p, centro, radio, fondo);
+        if let Some(e) = a.el_emoji() {
+            let tam = radio * 2.0 * 0.52;
+            let (w, h) = p.medir_texto(e, tam);
+            p.texto_color(
+                e,
+                centro.0 - w / 2.0,
+                centro.1 - h / 2.0,
+                tam,
+                Color::BLANCO,
+            );
+            return;
+        }
+    } else {
+        p.circulo(centro, radio, color_de_avatar(&f.id));
+    }
     let i = ui::iniciales(&f.nombre);
     let tam = radio * 0.75;
     let (ancho, alto) = p.medir_texto(&i, tam);
@@ -1152,6 +1476,8 @@ impl Pantalla for Principal {
     }
 
     fn refrescar(&mut self) {
+        self.c = con_color_del_tema(if self.oscuro { OSCURO } else { CLARO }, &self.raiz);
+        self.lienzos.borrow_mut().clear();
         self.chats = chat::proyectos(&self.raiz);
         self.cuantos_archivados = almacen_arc::cuantos(&self.raiz);
         if self.archivo.is_some() {
@@ -1179,28 +1505,32 @@ impl Pantalla for Principal {
         }
     }
 
+    fn marco_propio(&self) -> bool {
+        true
+    }
+
     fn pintar(&mut self, p: &Pintor, cx: &mut Contexto, ancho: f32, alto: f32) {
         self.zonas.limpiar();
-        let lista = ancho_lista(ancho);
-        self.alto_ventana = alto;
         p.limpiar(self.c.lista);
-        if self.archivo.is_some() {
-            self.pintar_archivado(p, lista, ancho, alto);
-            let c = self.c;
-            p.rellenar(caja(0.0, 0.0, lista, alto), c.lista);
-            p.rellenar(caja(lista - 1.0, 0.0, 1.0, alto), c.separador);
-            self.pintar_lista_archivados(p, lista, alto);
-            self.pintar_pie_de_lista(p, lista, alto, false);
-        } else {
-            self.pintar_chat(p, cx, lista, ancho, alto);
-            self.pintar_lista(p, lista, alto);
-        }
-        self.pintar_menu(p, ancho, alto);
+        self.pintar_titulo(p, ancho);
+        // Lo de debajo de la barra, con su origen arriba a la izquierda: las
+        // zonas se apuntan ahi y el raton se corre lo mismo.
+        let alto = (alto - BARRA).max(0.0);
+        p.con_vista_encima(1.0, (0.0, BARRA), |p| {
+            p.con_recorte(caja(0.0, 0.0, ancho, alto), |p| {
+                self.pintar_debajo(p, cx, ancho, alto);
+            });
+        });
     }
 
     fn raton(&mut self, x: f32, y: f32) -> Respuesta {
-        let z = self.zonas.en(x, y);
-        if z != self.encima {
+        let en_barra = self.raton_en_barra(x, y);
+        let z = if y < BARRA {
+            None
+        } else {
+            self.zonas.en(x, y - BARRA)
+        };
+        if z != self.encima || en_barra {
             self.encima = z;
             return Respuesta::Repintar;
         }
@@ -1209,12 +1539,27 @@ impl Pantalla for Principal {
 
     fn fuera(&mut self) -> Respuesta {
         self.encima = None;
+        self.marco.sobre = None;
         Respuesta::Repintar
     }
 
     fn pulsar(&mut self, x: f32, y: f32, derecho: bool) -> Respuesta {
-        let z = self.zonas.en(x, y);
         self.aviso = None;
+        if y < BARRA {
+            self.menu = None;
+            self.menu_mas = false;
+            return self.pulsar_barra(x, y, derecho);
+        }
+        let y = y - BARRA;
+        let z = self.zonas.en(x, y);
+        if self.menu_mas {
+            // Con el menu del «⋮» abierto, el clic es para el (o lo cierra).
+            self.menu_mas = false;
+            return match z {
+                Some(Z::MasOpcion(k)) if !derecho => self.opcion_mas(k),
+                _ => Respuesta::Repintar,
+            };
+        }
         if self.menu.is_some() {
             // Con el menu abierto, el clic es para el menu (o lo cierra).
             let i = self.menu.map(|m| m.0).unwrap_or_default();
@@ -1254,7 +1599,15 @@ impl Pantalla for Principal {
                 self.foco = Foco::Buscar;
                 Respuesta::Repintar
             }
-            Some(Z::Capturar) => Respuesta::Hacer(Orden::Capturar),
+            Some(Z::Mas) => {
+                self.menu_mas = true;
+                Respuesta::Repintar
+            }
+            Some(Z::MasOpcion(_)) => Respuesta::Nada,
+            Some(Z::Funcion(i)) => {
+                self.marco.elegida = Some(i);
+                marco::abrir(i)
+            }
             Some(Z::Archivados) => self.ver_archivados(),
             Some(Z::Volver) => self.salir_de_archivados(),
             Some(Z::Archivado(k)) => self.ver_archivado(k),
@@ -1262,6 +1615,7 @@ impl Pantalla for Principal {
             Some(Z::MenuArchivar | Z::MenuArchivados) => Respuesta::Nada,
             Some(Z::Barra(celda)) => match celda.orden() {
                 Some(o) => Respuesta::Hacer(o),
+                None if self.marco.parte == Parte::Funciones => self.cambiar_a(Parte::Chat),
                 None if self.archivo.is_some() => self.salir_de_archivados(),
                 None => {
                     self.desplazada_lista = 0.0;
@@ -1295,6 +1649,15 @@ impl Pantalla for Principal {
             }
             Some(Z::Enviar) => self.enviar(),
             Some(Z::Adjuntar) => self.adjuntar(),
+            Some(Z::Foto(i)) if self.mensajes.get(i).is_some_and(chat::es_lista_de_tareas) => {
+                Respuesta::Hacer(Orden::Funcion(pindesk_ui::funciones::Funcion::Tareas))
+            }
+            Some(Z::Foto(i)) if self.mensajes.get(i).is_some_and(chat::es_lienzo) => {
+                match (self.elegido.clone(), self.mensajes[i].referencia.clone()) {
+                    (Some(p), Some(r)) => Respuesta::Hacer(Orden::AbrirLienzo(p, r)),
+                    _ => Respuesta::Nada,
+                }
+            }
             Some(Z::Foto(i)) => match self.mensajes.get(i).and_then(|m| self.foto_de(m)) {
                 Some(f) => Respuesta::Hacer(Orden::Pinear(f)),
                 None => Respuesta::Nada,
@@ -1336,9 +1699,16 @@ impl Pantalla for Principal {
     fn tecla(&mut self, t: Tecla, ctrl: bool) -> Respuesta {
         let pagina = (self.alto_vista - 60.0).max(60.0);
         self.aviso = None;
-        if t == Tecla::Esc && self.menu.is_some() {
+        if t == Tecla::Esc && (self.menu.is_some() || self.menu_mas) {
             self.menu = None;
+            self.menu_mas = false;
             return Respuesta::Repintar;
+        }
+        if self.marco.parte == Parte::Funciones
+            && !ctrl
+            && let Some(r) = self.tecla_en_funciones(&t)
+        {
+            return r;
         }
         if self.archivo.is_some() {
             // En los archivados no se escribe: solo moverse y volver.

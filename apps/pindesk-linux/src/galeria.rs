@@ -485,7 +485,7 @@ impl Pantalla for Galeria {
             Tecla::RePag => self.desplazar(-pagina),
             Tecla::Inicio => self.desplazar(-self.alto_total),
             Tecla::Fin => self.desplazar(self.alto_total),
-            Tecla::Intro => Respuesta::Nada,
+            Tecla::Intro | Tecla::Izquierda | Tecla::Derecha => Respuesta::Nada,
         }
     }
 }

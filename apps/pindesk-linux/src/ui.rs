@@ -77,6 +77,13 @@ pub enum Respuesta {
     ElegirArchivo(String),
     /// Abrir un fichero con su programa (`xdg-open`).
     AbrirFuera(PathBuf),
+    /// Mover la ventana con el raton (la barra de titulo propia).
+    ArrastrarVentana,
+    Minimizar,
+    /// Maximizar, o devolverla a su tamano si ya lo esta.
+    Maximizar,
+    /// Que todas las ventanas vuelvan a leer (un ajuste o un mensaje nuevo).
+    RefrescarTodo,
 }
 
 /// Las teclas que entienden las pantallas.
@@ -86,6 +93,8 @@ pub enum Tecla {
     Intro,
     Arriba,
     Abajo,
+    Izquierda,
+    Derecha,
     Borrar,
     Supr,
     AvPag,
@@ -115,6 +124,10 @@ pub trait Pantalla {
     fn pulsar(&mut self, _x: f32, _y: f32, _derecho: bool) -> Respuesta {
         Respuesta::Nada
     }
+    /// El boton soltado (para lo que se arrastra: el lapiz del lienzo).
+    fn soltar(&mut self, _x: f32, _y: f32) -> Respuesta {
+        Respuesta::Nada
+    }
     fn rueda(&mut self, _pasos: f32) -> Respuesta {
         Respuesta::Nada
     }
@@ -131,6 +144,15 @@ pub trait Pantalla {
     }
     /// Algo cambio fuera (una captura nueva, un mensaje): volver a leer.
     fn refrescar(&mut self) {}
+    /// Pinta su propia barra de titulo (sin el marco del escritorio): la
+    /// app se encarga de los bordes para cambiar el tamano.
+    fn marco_propio(&self) -> bool {
+        false
+    }
+    /// Quiere repintarse solo cada poco (el reloj de una grabacion).
+    fn latido(&self) -> bool {
+        false
+    }
     /// Para las pruebas y el depurado: que pantalla es.
     fn nombre(&self) -> &'static str;
 }
@@ -316,23 +338,10 @@ pub fn imagen_cubriendo(p: &Pintor, m: &Mapa, r: RectF, radio: f32) {
 
 /// El logo de PinDesk: el cuadrado azul con la «P».
 pub fn logo(p: &Pintor, r: RectF) {
-    p.rellenar_redondeado(r, 8.0, rgb(0x2f6bff));
-    p.rect_degradado(
-        caja(r.x + 2.0, r.y + 2.0, r.ancho - 4.0, r.alto - 4.0),
-        (r.x, r.y),
-        (r.x + r.ancho, r.y + r.alto),
-        rgba(0x37c2ff, 0.0),
-        rgba(0x8b5cf6, 0.55),
-    );
-    let (w, h) = p.medir_texto("P", r.alto * 0.62);
-    negrita(
-        p,
-        "P",
-        r.x + (r.ancho - w) / 2.0 - 1.0,
-        r.y + (r.alto - h) / 2.0 - 1.0,
-        r.alto * 0.62,
-        Color::BLANCO,
-    );
+    // El logo de Windows y Android, el mismo dibujo (`icono::logo`): el
+    // degradado turquesa, azul y violeta con la «P» y su punto (o la ciudad
+    // si es grande).
+    p.logo_pindesk(r);
 }
 
 /// Las iniciales de un nombre: `Casa Lima` → `CL`.
@@ -369,6 +378,13 @@ pub fn sin_acentos(t: &str) -> String {
 /// El dia local (dias desde 1970) de un instante en ms UTC.
 pub fn dia_local(utc_ms: i64) -> i64 {
     (utc_ms + pindesk_sistema::entorno::desfase_local_ms()).div_euclid(86_400_000)
+}
+
+/// Los minutos desde la medianoche local de un instante en ms UTC.
+pub fn minutos_del_dia(utc_ms: i64) -> u32 {
+    (utc_ms + pindesk_sistema::entorno::desfase_local_ms())
+        .div_euclid(60_000)
+        .rem_euclid(1440) as u32
 }
 
 /// `HH:MM` local de un instante en ms UTC.

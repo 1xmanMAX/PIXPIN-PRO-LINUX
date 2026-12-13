@@ -70,8 +70,24 @@ pub fn fichero(raiz: &Path, id: &str, m: &Mensaje) -> Option<PathBuf> {
     candidatos.into_iter().find(|c| c.is_file())
 }
 
+/// Si el mensaje es un lienzo del formato unico (`.excalidraw`): se pinta
+/// su miniatura y se abre para dibujar, no es una foto.
+pub fn es_lienzo(m: &Mensaje) -> bool {
+    m.clase == Some(Clase::Dibujo)
+        && m.referencia.is_some()
+        && m.ruta.as_deref().is_none_or(|r| r.ends_with(".excalidraw"))
+}
+
+/// Si el mensaje es una lista de tareas (la mini-app `tareas`).
+pub fn es_lista_de_tareas(m: &Mensaje) -> bool {
+    m.miniapp.as_deref() == Some("tareas")
+}
+
 /// Si el mensaje es una foto que se puede ensenar.
 pub fn es_imagen(m: &Mensaje) -> bool {
+    if es_lienzo(m) {
+        return false;
+    }
     matches!(m.clase, Some(Clase::Imagen | Clase::Dibujo))
         || matches!(
             m.nombre
@@ -82,7 +98,7 @@ pub fn es_imagen(m: &Mensaje) -> bool {
         )
 }
 
-fn sello(raiz: &Path, id: &str) -> std::io::Result<Sello> {
+pub(crate) fn sello(raiz: &Path, id: &str) -> std::io::Result<Sello> {
     let numero = match Cuaderno::leer_de(&almacen::carpeta(raiz, id)) {
         Ok(c) => c.mensajes.iter().map(|m| m.numero).max().unwrap_or(0) + 1,
         Err(e) if e.kind() == std::io::ErrorKind::NotFound => 1,
@@ -97,7 +113,7 @@ fn sello(raiz: &Path, id: &str) -> std::io::Result<Sello> {
 }
 
 /// Sube el proyecto en la lista, con su ultima linea.
-fn subir(raiz: &Path, id: &str, cuando: i64, resumen: &str) -> std::io::Result<()> {
+pub(crate) fn subir(raiz: &Path, id: &str, cuando: i64, resumen: &str) -> std::io::Result<()> {
     let mut indice = Indice::leer_si_esta(raiz)?;
     if let Some(f) = indice.proyectos.iter_mut().find(|f| f.id == id) {
         f.tocado = cuando;

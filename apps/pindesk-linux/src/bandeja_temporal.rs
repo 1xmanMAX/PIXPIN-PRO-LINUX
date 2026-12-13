@@ -40,8 +40,21 @@ pub fn carpeta(raiz: &Path) -> PathBuf {
     raiz.join("bandeja")
 }
 
+/// La hora en ms, siempre mayor que la anterior: dos cosas soltadas en el
+/// mismo milisegundo tienen que quedar en el orden en que llegaron (lo
+/// ultimo, arriba).
 fn ahora() -> u64 {
-    pindesk_sistema::entorno::ahora_utc_ms().max(0) as u64
+    use std::sync::atomic::{AtomicU64, Ordering};
+    static ULTIMA: AtomicU64 = AtomicU64::new(0);
+    let reloj = pindesk_sistema::entorno::ahora_utc_ms().max(0) as u64;
+    let mut antes = ULTIMA.load(Ordering::Relaxed);
+    loop {
+        let t = reloj.max(antes + 1);
+        match ULTIMA.compare_exchange_weak(antes, t, Ordering::Relaxed, Ordering::Relaxed) {
+            Ok(_) => return t,
+            Err(otra) => antes = otra,
+        }
+    }
 }
 
 /// Abre la bandeja, hace `f` y la guarda, con el candado puesto.

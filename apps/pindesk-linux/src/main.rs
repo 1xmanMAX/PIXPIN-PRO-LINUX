@@ -30,6 +30,8 @@ mod datos;
 #[cfg(target_os = "linux")]
 mod escritorio;
 #[cfg(target_os = "linux")]
+mod funciones;
+#[cfg(target_os = "linux")]
 mod galeria;
 #[cfg(target_os = "linux")]
 mod instancia;

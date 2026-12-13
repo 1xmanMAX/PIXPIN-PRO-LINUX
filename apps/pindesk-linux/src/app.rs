@@ -23,7 +23,7 @@ use winit::dpi::{PhysicalPosition, PhysicalSize};
 use winit::event::{ElementState, MouseButton, MouseScrollDelta, WindowEvent};
 use winit::event_loop::{ActiveEventLoop, EventLoop, EventLoopProxy, OwnedDisplayHandle};
 use winit::keyboard::{Key, ModifiersState, NamedKey};
-use winit::window::{Fullscreen, Window, WindowId, WindowLevel};
+use winit::window::{CursorIcon, Fullscreen, ResizeDirection, Window, WindowId, WindowLevel};
 
 use crate::captura::{self, Pantalla, Sesion};
 use crate::galeria::Galeria;
@@ -230,6 +230,7 @@ fn arrancar(primera: Vec<Orden>) -> Result<(), String> {
         pines_ocultos: false,
         paso_clics: false,
         callados,
+        latido: None,
     };
     bucle.run_app(&mut app).map_err(|e| e.to_string())
 }
@@ -337,6 +338,8 @@ struct App {
     /// Los clics atraviesan los pines.
     paso_clics: bool,
     callados: std::sync::Arc<std::sync::atomic::AtomicBool>,
+    /// Cuando toca repintar las ventanas que laten (`Pantalla::latido`).
+    latido: Option<Instant>,
 }
 
 impl App {
@@ -485,8 +488,11 @@ impl App {
                 let raiz = self.raiz.clone();
                 let oscuro = crate::escritorio::oscuro(&raiz);
                 self.abrir_ui(el, "chats", || {
+                    // Sin el marco del escritorio: la barra de titulo es la
+                    // de Windows, con el interruptor «Chat · Funciones».
                     let atr = Window::default_attributes()
                         .with_title("PinDesk")
+                        .with_decorations(false)
                         .with_inner_size(winit::dpi::LogicalSize::new(1100.0, 720.0))
                         .with_min_inner_size(winit::dpi::LogicalSize::new(760.0, 480.0));
                     (
@@ -497,6 +503,30 @@ impl App {
             }
             Orden::AbrirPanel => self.abrir_panel(el),
             Orden::BandejaTemporal => self.abrir_bandeja_temporal(el),
+            Orden::Funcion(f) => self.abrir_funcion(el, f),
+            Orden::AbrirLienzo(proyecto, referencia) => {
+                let oscuro = crate::escritorio::oscuro(&self.raiz);
+                let l = crate::funciones::lienzo::Lienzo::abrir(
+                    self.raiz.clone(),
+                    &proyecto,
+                    &referencia,
+                    oscuro,
+                );
+                let atr = Window::default_attributes()
+                    .with_title("PinDesk — lienzo")
+                    .with_inner_size(winit::dpi::LogicalSize::new(1100.0, 800.0))
+                    .with_min_inner_size(winit::dpi::LogicalSize::new(480.0, 360.0));
+                self.crear_ventana(
+                    el,
+                    atr,
+                    Tipo::Ui {
+                        pantalla: Box::new(l),
+                        mapa: None,
+                        raton: (-1.0, -1.0),
+                        tuvo_foco: false,
+                    },
+                );
+            }
             Orden::AbrirAjustes => {
                 let f = pindesk_sistema::nombre::ajustes_en(&self.raiz);
                 if !f.exists() {
@@ -1023,6 +1053,21 @@ impl App {
 
     /// La bandeja temporal: una columna pegada al lado derecho del monitor
     /// del raton, siempre encima (como en Windows). Una sola.
+    /// **Una de las Funciones** (la rejilla, `pindesk funcion <nombre>`).
+    fn abrir_funcion(&mut self, el: &ActiveEventLoop, f: pindesk_ui::funciones::Funcion) {
+        use pindesk_ui::funciones::Funcion as F;
+        match f {
+            F::Galeria => self.orden(el, Orden::AbrirGaleria),
+            otra => {
+                let raiz = self.raiz.clone();
+                let oscuro = crate::escritorio::oscuro(&raiz);
+                self.abrir_ui(el, otra.nombre(), || {
+                    crate::funciones::ventana(otra, raiz, oscuro)
+                });
+            }
+        }
+    }
+
     fn abrir_bandeja_temporal(&mut self, el: &ActiveEventLoop) {
         let (mx, my, mw, mh, escala) = monitor_de(el, raton_x11());
         let raiz = self.raiz.clone();
@@ -1141,6 +1186,10 @@ impl App {
         let r = match ev {
             WindowEvent::CursorMoved { position, .. } => {
                 *raton = (position.x as f32 / escala, position.y as f32 / escala);
+                if pantalla.marco_propio() {
+                    let borde = borde_de(win, position.x, position.y);
+                    win.set_cursor(borde.map_or(CursorIcon::Default, cursor_de));
+                }
                 pantalla.raton(raton.0, raton.1)
             }
             WindowEvent::CursorLeft { .. } => pantalla.fuera(),
@@ -1152,10 +1201,26 @@ impl App {
                 MouseButton::Left | MouseButton::Right => {
                     win.focus_window();
                     let (x, y) = *raton;
-                    pantalla.pulsar(x, y, button == MouseButton::Right)
+                    // Con la barra propia, los bordes cambian el tamano
+                    // como los del marco del escritorio.
+                    let borde = (pantalla.marco_propio() && button == MouseButton::Left)
+                        .then(|| borde_de(win, (x * escala) as f64, (y * escala) as f64))
+                        .flatten();
+                    match borde {
+                        Some(b) => {
+                            let _ = win.drag_resize_window(b);
+                            RespuestaUi::Nada
+                        }
+                        None => pantalla.pulsar(x, y, button == MouseButton::Right),
+                    }
                 }
                 _ => RespuestaUi::Nada,
             },
+            WindowEvent::MouseInput {
+                state: ElementState::Released,
+                button: MouseButton::Left | MouseButton::Right,
+                ..
+            } => pantalla.soltar(raton.0, raton.1),
             WindowEvent::MouseWheel { delta, .. } => {
                 let pasos = match delta {
                     MouseScrollDelta::LineDelta(_, y) => y,
@@ -1219,6 +1284,22 @@ impl App {
                 self.refrescar_ui();
             }
             RespuestaUi::AbrirFuera(ruta) => abrir_con_el_escritorio(&ruta),
+            RespuestaUi::RefrescarTodo => self.refrescar_ui(),
+            RespuestaUi::ArrastrarVentana => {
+                if let Some(v) = self.ventanas.get(&id) {
+                    let _ = v.win.drag_window();
+                }
+            }
+            RespuestaUi::Minimizar => {
+                if let Some(v) = self.ventanas.get(&id) {
+                    v.win.set_minimized(true);
+                }
+            }
+            RespuestaUi::Maximizar => {
+                if let Some(v) = self.ventanas.get(&id) {
+                    v.win.set_maximized(!v.win.is_maximized());
+                }
+            }
             RespuestaUi::ElegirArchivo(chat) => {
                 let p = self.proxy.clone();
                 std::thread::spawn(move || {
@@ -1300,6 +1381,8 @@ fn tecla_ui(e: &winit::event::KeyEvent, ctrl: bool) -> Option<ui::Tecla> {
         Key::Named(NamedKey::Enter) => T::Intro,
         Key::Named(NamedKey::ArrowUp) => T::Arriba,
         Key::Named(NamedKey::ArrowDown) => T::Abajo,
+        Key::Named(NamedKey::ArrowLeft) => T::Izquierda,
+        Key::Named(NamedKey::ArrowRight) => T::Derecha,
         Key::Named(NamedKey::Backspace) => T::Borrar,
         Key::Named(NamedKey::Delete) => T::Supr,
         Key::Named(NamedKey::PageDown) => T::AvPag,
@@ -1381,6 +1464,35 @@ fn tecla_de(k: &Key) -> Option<seleccion::Tecla> {
 
 impl ApplicationHandler<Evento> for App {
     fn resumed(&mut self, _el: &ActiveEventLoop) {}
+
+    fn about_to_wait(&mut self, el: &ActiveEventLoop) {
+        // Las que laten (el reloj de Grabar) se repintan cada medio segundo;
+        // sin ninguna, se espera a los eventos sin gastar nada.
+        let laten: Vec<WindowId> = self
+            .ventanas
+            .iter()
+            .filter(|(_, v)| matches!(&v.tipo, Tipo::Ui { pantalla, .. } if pantalla.latido()))
+            .map(|(id, _)| *id)
+            .collect();
+        if laten.is_empty() {
+            self.latido = None;
+            el.set_control_flow(winit::event_loop::ControlFlow::Wait);
+            return;
+        }
+        let ahora = Instant::now();
+        let toca = self.latido.is_none_or(|t| ahora >= t);
+        if toca {
+            for id in &laten {
+                if let Some(v) = self.ventanas.get(id) {
+                    v.win.request_redraw();
+                }
+            }
+            self.latido = Some(ahora + Duration::from_millis(500));
+        }
+        if let Some(t) = self.latido {
+            el.set_control_flow(winit::event_loop::ControlFlow::WaitUntil(t));
+        }
+    }
 
     fn user_event(&mut self, el: &ActiveEventLoop, e: Evento) {
         match e {
@@ -1623,4 +1735,41 @@ fn monitor_de(el: &ActiveEventLoop, raton: Option<(i32, i32)>) -> (i32, i32, i32
             )
         })
         .unwrap_or((0, 0, 1920, 1080, 1.0))
+}
+
+/// La flecha de cambiar el tamano por ese borde.
+fn cursor_de(b: ResizeDirection) -> CursorIcon {
+    match b {
+        ResizeDirection::North => CursorIcon::NResize,
+        ResizeDirection::South => CursorIcon::SResize,
+        ResizeDirection::East => CursorIcon::EResize,
+        ResizeDirection::West => CursorIcon::WResize,
+        ResizeDirection::NorthEast => CursorIcon::NeResize,
+        ResizeDirection::NorthWest => CursorIcon::NwResize,
+        ResizeDirection::SouthEast => CursorIcon::SeResize,
+        ResizeDirection::SouthWest => CursorIcon::SwResize,
+    }
+}
+
+/// El borde de la ventana sin marco bajo el punto (en pixeles fisicos), si
+/// esta a menos de 6 px logicos de el. Maximizada no hay bordes.
+fn borde_de(win: &Window, x: f64, y: f64) -> Option<ResizeDirection> {
+    if win.is_maximized() {
+        return None;
+    }
+    let t = win.inner_size();
+    let m = 6.0 * win.scale_factor();
+    let (w, h) = (f64::from(t.width), f64::from(t.height));
+    let (iz, de, ar, ab) = (x < m, x > w - m, y < m, y > h - m);
+    Some(match (iz, de, ar, ab) {
+        (true, _, true, _) => ResizeDirection::NorthWest,
+        (_, true, true, _) => ResizeDirection::NorthEast,
+        (true, _, _, true) => ResizeDirection::SouthWest,
+        (_, true, _, true) => ResizeDirection::SouthEast,
+        (true, ..) => ResizeDirection::West,
+        (_, true, ..) => ResizeDirection::East,
+        (_, _, true, _) => ResizeDirection::North,
+        (_, _, _, true) => ResizeDirection::South,
+        _ => return None,
+    })
 }

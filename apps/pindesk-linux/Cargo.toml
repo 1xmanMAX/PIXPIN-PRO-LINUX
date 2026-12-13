@@ -35,6 +35,14 @@ pindesk-render = { path = "../../crates/pindesk-render" }
 pindesk-proyecto = { path = "../../crates/pindesk-proyecto" }
 # La bandeja temporal (lo puro, el mismo que en Windows).
 pindesk-bandeja = { path = "../../crates/pindesk-bandeja" }
+# Las cuentas de la interfaz de Windows (la rejilla de Funciones, el
+# interruptor de la barra de titulo, la barra inferior): las mismas.
+pindesk-ui = { path = "../../crates/pindesk-ui" }
+pindesk-geom = { path = "../../crates/pindesk-geom" }
+# Las funciones: el timeline, las figuras y los lienzos, y los ajustes.
+pindesk-timeline = { path = "../../crates/pindesk-timeline" }
+pindesk-motor2d = { path = "../../crates/pindesk-motor2d" }
+pindesk-store = { path = "../../crates/pindesk-store" }
 winit = { version = "0.30", default-features = false, features = ["x11", "wayland", "wayland-dlopen", "wayland-csd-adwaita-notitle", "rwh_06"] }
 softbuffer = { version = "0.4", default-features = false, features = ["x11", "x11-dlopen", "wayland", "wayland-dlopen"] }
 x11rb = { version = "0.13", features = ["randr"] }

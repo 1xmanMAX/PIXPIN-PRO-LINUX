@@ -5,8 +5,9 @@
 //! derecha. Las medidas son las de `pindesk_ui::barra_inferior`.
 //!
 //! En Windows lleva Chats, dos huecos (Asistente y Tareas), Sincronizar y
-//! Ajustes. En Linux, lo que hay aqui: Chats, Galeria, la bandeja temporal
-//! y Ajustes.
+//! Ajustes, con los iconos de `barra_inferior::icono`. En Linux, los mismos
+//! iconos y el mismo orden con lo que aqui funciona: Chats, Capturas,
+//! Tareas, la bandeja temporal (donde Windows pone Sincronizar) y Ajustes.
 
 use pindesk_render::icono::{Icono, material};
 use pindesk_render::{Color, Pintor};
@@ -32,18 +33,25 @@ pub(super) const RESERVA: f32 = ALTO + AIRE_ABAJO + AIRE_ARRIBA;
 pub(super) enum Celda {
     Chats,
     Galeria,
+    Tareas,
     Bandeja,
     Ajustes,
 }
 
 impl Celda {
-    pub(super) const TODAS: [Celda; 4] =
-        [Celda::Chats, Celda::Galeria, Celda::Bandeja, Celda::Ajustes];
+    pub(super) const TODAS: [Celda; 5] = [
+        Celda::Chats,
+        Celda::Galeria,
+        Celda::Tareas,
+        Celda::Bandeja,
+        Celda::Ajustes,
+    ];
 
     fn icono(self) -> &'static Icono {
         match self {
             Celda::Chats => &material::FORUM,
             Celda::Galeria => &material::PHOTO_LIBRARY,
+            Celda::Tareas => &material::CHECKLIST,
             Celda::Bandeja => &material::INBOX,
             Celda::Ajustes => &material::SETTINGS,
         }
@@ -52,7 +60,8 @@ impl Celda {
     fn etiqueta(self) -> &'static str {
         match self {
             Celda::Chats => "Chats",
-            Celda::Galeria => "Galería",
+            Celda::Galeria => "Capturas",
+            Celda::Tareas => "Tareas",
             Celda::Bandeja => "Bandeja",
             Celda::Ajustes => "Ajustes",
         }
@@ -63,6 +72,7 @@ impl Celda {
         match self {
             Celda::Chats => None,
             Celda::Galeria => Some(Orden::AbrirGaleria),
+            Celda::Tareas => Some(Orden::Funcion(pindesk_ui::funciones::Funcion::Tareas)),
             Celda::Bandeja => Some(Orden::BandejaTemporal),
             Celda::Ajustes => Some(Orden::AbrirAjustes),
         }
@@ -121,7 +131,7 @@ impl Principal {
                 celda,
                 h - 2.0 * RELLENO,
             );
-            let puesta = *celda_de == Celda::Chats;
+            let puesta = *celda_de == Celda::Chats && self.marco.parte == super::Parte::Chat;
             let radio_c = r.alto.min(r.ancho) / 2.0;
             if puesta {
                 p.rellenar_redondeado(
@@ -177,6 +187,8 @@ mod pruebas {
     fn el_reparto_de_android() {
         // Lista ancha: las celdas paran en 88 y la barra se centra.
         assert_eq!(reparto(392.0, 4), (360.0, 88.0, true));
+        // Las cinco de Windows caben con su etiqueta en la lista de siempre.
+        assert!(reparto(392.0, 5).2);
         // Estrecha: solo iconos.
         let (_, celda, etiqueta) = reparto(200.0, 4);
         assert!(celda < CELDA_MIN_CON_ETIQUETA && !etiqueta);

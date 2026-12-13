@@ -44,6 +44,10 @@ pub enum Orden {
     SilenciarAtajos,
     /// Abrir la bandeja temporal: lo capturado y lo soltado, a mano.
     BandejaTemporal,
+    /// Una de las funciones de la pestana Funciones (como en Windows).
+    Funcion(pindesk_ui::funciones::Funcion),
+    /// Abrir para dibujar el lienzo (chat, referencia).
+    AbrirLienzo(String, String),
     /// Cerrar PinDesk.
     Salir,
 }
@@ -89,6 +93,8 @@ impl Orden {
         match self {
             Orden::Pinear(ruta) => format!("pinear {}", ruta.display()),
             Orden::CapturarEn(s) => format!("capturar-en {s}"),
+            Orden::Funcion(f) => format!("funcion {}", f.nombre()),
+            Orden::AbrirLienzo(p, r) => format!("lienzo {p} {r}"),
             otra => PALABRAS
                 .iter()
                 .find(|(_, o)| o == otra)
@@ -107,10 +113,22 @@ impl Orden {
         Some(match (cabeza, resto) {
             ("pinear", Some(r)) if !r.is_empty() => Orden::Pinear(PathBuf::from(r)),
             ("capturar-en", Some(r)) => Orden::CapturarEn(r.parse().ok().filter(|s| *s <= 60)?),
+            ("funcion", Some(r)) => Orden::Funcion(funcion(r)?),
+            ("lienzo", Some(r)) => {
+                let (p, r) = r.split_once(' ')?;
+                Orden::AbrirLienzo(p.to_string(), r.to_string())
+            }
             (c, None) => palabra(c)?,
             _ => return None,
         })
     }
+}
+
+/// La funcion que se llama `nombre` (`Funcion::nombre`).
+pub fn funcion(nombre: &str) -> Option<pindesk_ui::funciones::Funcion> {
+    pindesk_ui::funciones::Funcion::TODAS
+        .into_iter()
+        .find(|f| f.nombre() == nombre)
 }
 
 fn palabra(p: &str) -> Option<Orden> {
@@ -172,6 +190,15 @@ pub fn de_argumentos(args: &[String], actual: &std::path::Path) -> Result<Pedido
         },
         "pinear" | "--pinear" if args.len() > 1 => Ok(pinear(&args[1..], actual)),
         "pinear" | "--pinear" => Err("uso: pindesk pinear <imagen>...".into()),
+        "funcion" | "--funcion" => match args.get(1).and_then(|n| funcion(n)) {
+            Some(f) if args.len() == 2 => Ok(Pedido::Ordenes(vec![Orden::Funcion(f)])),
+            _ => Err(format!(
+                "uso: pindesk funcion <{}>",
+                pindesk_ui::funciones::Funcion::TODAS
+                    .map(|f| f.nombre())
+                    .join("|")
+            )),
+        },
         "--bandeja" | "bandeja" if args.len() == 1 => Ok(Pedido::EnLaBandeja),
         "-h" | "--help" | "ayuda" => Ok(Pedido::Ayuda),
         "-V" | "--version" => Ok(Pedido::Version),
@@ -210,6 +237,9 @@ Uso:
   pindesk cerrar-pines          Cierra todos los pines
   pindesk dejar-pasar           Los clics atraviesan los pines (otra vez: no)
   pindesk silenciar-atajos      Calla el atajo de capturar (otra vez: lo devuelve)
+  pindesk funcion <nombre>      Abre una de las Funciones: grabar, lienzo,
+                                cuaderno-lienzo, tareas, timeline, horario,
+                                galeria, figuras, cuadernos, color
   pindesk ajustes               Abre pindesk.toml
   pindesk salir                 Cierra PinDesk
 
@@ -247,6 +277,9 @@ mod pruebas {
             Orden::Cuentagotas,
             Orden::DejarPasarClics,
             Orden::SilenciarAtajos,
+            Orden::Funcion(pindesk_ui::funciones::Funcion::Tareas),
+            Orden::Funcion(pindesk_ui::funciones::Funcion::CuadernoDelLienzo),
+            Orden::AbrirLienzo("p-1".into(), "abc".into()),
             Orden::Salir,
         ] {
             assert_eq!(Orden::de_linea(&format!("{}\n", o.a_linea())), Some(o));

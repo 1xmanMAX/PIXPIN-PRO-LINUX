@@ -219,6 +219,67 @@ pub fn atajo_de_la_bandeja(raiz: &Path) -> Option<Atajo> {
 
 /// El atajo del comando `comando` de `[comandos]` (o del nombre viejo de
 /// `[atajos]`), o `defecto`.
+/// **El color del tema** (`color_tema` de `pindesk.toml`, el mismo ajuste
+/// que en Windows): su semilla `0xRRGGBB`, o `None` con el de siempre.
+pub fn color_del_tema(raiz: &Path) -> Option<u32> {
+    let texto = std::fs::read_to_string(pindesk_sistema::nombre::ajustes_en(raiz)).ok()?;
+    let tabla = texto.parse::<toml::Table>().ok()?;
+    let nombre = tabla.get("color_tema")?.as_str()?;
+    pindesk_store::ajustes::ColorTema::TODOS
+        .into_iter()
+        .find(|c| c.nombre() == nombre)?
+        .semilla()
+}
+
+/// Lo que dice `color_tema` (`de-siempre` si nada).
+pub fn nombre_del_color_del_tema(raiz: &Path) -> String {
+    std::fs::read_to_string(pindesk_sistema::nombre::ajustes_en(raiz))
+        .ok()
+        .and_then(|t| t.parse::<toml::Table>().ok())
+        .and_then(|t| t.get("color_tema")?.as_str().map(str::to_string))
+        .unwrap_or_else(|| "de-siempre".into())
+}
+
+/// Pone `color_tema = "<nombre>"` en `pindesk.toml` sin tocar lo demas: la
+/// linea que habia o una nueva arriba, antes de la primera tabla.
+pub fn poner_color_del_tema(raiz: &Path, nombre: &str) -> std::io::Result<()> {
+    let ruta = pindesk_sistema::nombre::ajustes_en(raiz);
+    let texto = std::fs::read_to_string(&ruta).unwrap_or_default();
+    std::fs::create_dir_all(raiz)?;
+    std::fs::write(&ruta, con_color_del_tema(&texto, nombre))
+}
+
+fn con_color_del_tema(texto: &str, nombre: &str) -> String {
+    let linea = format!("color_tema = \"{nombre}\"");
+    let mut fuera = Vec::new();
+    let (mut puesta, mut en_tabla) = (false, false);
+    for l in texto.lines() {
+        let t = l.trim_start();
+        if t.starts_with('[') {
+            if !puesta {
+                fuera.push(linea.clone());
+                fuera.push(String::new());
+                puesta = true;
+            }
+            en_tabla = true;
+        }
+        if !en_tabla && t.starts_with("color_tema") && t[10..].trim_start().starts_with('=') {
+            if !puesta {
+                fuera.push(linea.clone());
+                puesta = true;
+            }
+            continue;
+        }
+        fuera.push(l.to_string());
+    }
+    if !puesta {
+        fuera.push(linea);
+    }
+    let mut s = fuera.join("\n");
+    s.push('\n');
+    s
+}
+
 fn atajo_en(toml_texto: &str, comando: &str, viejo: Option<&str>, defecto: &str) -> Option<Atajo> {
     let por_defecto = || defecto.parse().ok();
     let Ok(tabla) = toml_texto.parse::<toml::Table>() else {
@@ -254,6 +315,21 @@ mod pruebas {
             ruta_nueva_en(&dir, ms).file_name().unwrap(),
             "captura-20251210-141509-2.png"
         );
+    }
+
+    #[test]
+    fn el_color_del_tema_va_arriba_sin_tocar_lo_demas() {
+        let t = "# Ajustes\n\n[atajos]\nregion = \"Ctrl+Alt+X\"\n";
+        let a = con_color_del_tema(t, "verde");
+        assert!(
+            a.starts_with("# Ajustes\n\ncolor_tema = \"verde\"\n\n[atajos]"),
+            "{a}"
+        );
+        let b = con_color_del_tema(&a, "azul");
+        assert_eq!(b.matches("color_tema").count(), 1, "{b}");
+        assert!(b.contains("color_tema = \"azul\""));
+        assert!(b.contains("region = \"Ctrl+Alt+X\""));
+        assert_eq!(con_color_del_tema("", "rosa"), "color_tema = \"rosa\"\n");
     }
 
     #[test]
