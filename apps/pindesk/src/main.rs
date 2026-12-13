@@ -90,6 +90,9 @@ mod audio;
 /// (`p ia` de Flow), 13-oct.
 mod automatizaciones;
 mod avisos_de_tareas;
+// La bandeja temporal: el estante de lo que se suelta, se captura o se
+// exporta, para jalarlo a otro sitio (12-dic-2026).
+mod bandeja_temporal;
 /// La pastilla de arriba de lo abierto de paso (como `BarraDePaso` de Android).
 mod barra_de_paso;
 mod biblioteca_audio;
@@ -125,6 +128,8 @@ mod diapositivas;
 mod dibujo;
 mod dispositivo_perdido;
 mod editor;
+/// El selector del papel del cuaderno: pauta, tamano, orientacion y color.
+mod elegir_papel;
 /// Lo que se sabe de Claude, DeepSeek y Jev: los puntitos del chat.
 mod estado_ia;
 /// La figura vectorial de «Mías» (lo tomado de un PDF), pintada en vectores.
@@ -369,10 +374,16 @@ const ID_ABRIR_PINDESK: u32 = 920;
 const ID_CLASE_DELANTE: u32 = 921;
 const ID_CLASE_MARCAR: u32 = 922;
 const ID_CLASE_TERMINAR: u32 = 923;
+/// **«Marcar zona» del agente** (Android 0.280, asistente de estudio): no
+/// sale en ningun menu; la pide la pildora (`agente_global::zona`) y abre la
+/// captura de siempre en `ModoConfirmacion::ZonaGrabacion`, que devuelve el
+/// recorte a la pildora en vez de a la clase.
+const ID_ZONA_DEL_AGENTE: u32 = 924;
 
 const _: () = assert!(
     ID_ABRIR_PINDESK < ID_CLASE_DELANTE
-        && ID_CLASE_TERMINAR < pindesk_store::menu_del_icono::ID_PRIMER_GRUPO,
+        && ID_CLASE_TERMINAR < ID_ZONA_DEL_AGENTE
+        && ID_ZONA_DEL_AGENTE < pindesk_store::menu_del_icono::ID_PRIMER_GRUPO,
     "los de la bandeja pisan los grupos de trabajo del menu del icono"
 );
 
@@ -764,6 +775,13 @@ fn arrancar(
     let recien_instalada = !ubicacion.fichero_ajustes().exists()
         && !pindesk_proyecto::almacen::ruta(ubicacion.raiz()).exists();
     let mut config = ajustes::cargar(&ubicacion).context("no se pudieron leer los ajustes")?;
+    // **Al abrir, el chat** (Android 0.285): quien dejo Tareas u otra
+    // pantalla al probar «Funciones que uso» vuelve una vez a los chats.
+    if config.funciones_que_uso.volver_una_vez_a_los_chats()
+        && let Err(e) = ajustes::guardar_conservando(&ubicacion, &config)
+    {
+        tracing::warn!(error = %e, "no se pudo guardar la vuelta a los chats al abrir");
+    }
     funciones_que_uso::poner_de(&config);
     // «Abrir carpetas con rustyfiles» (7-dic): lo mira `pindesk_shell::abrir`.
     pindesk_shell::abrir::fijar_rustyfiles(config.integraciones.rustyfiles);
@@ -1707,7 +1725,12 @@ fn arrancar(
                 boton: BotonGesto::Central,
                 punto,
             } => Some((ModoConfirmacion::PinEnVivo, Some(punto))),
-            Evento::Menu(id) if id == ID_ZONA_DE_LA_CLASE => {
+            Evento::Menu(id) if id == ID_ZONA_DE_LA_CLASE || id == ID_ZONA_DEL_AGENTE => {
+                // La de la clase no es la del agente (una que se pidio y no
+                // llego a abrirse no se queda con la de la clase).
+                if id == ID_ZONA_DE_LA_CLASE {
+                    agente_global::zona::no_esperar();
+                }
                 Some((ModoConfirmacion::ZonaGrabacion, None))
             }
             _ => match comando {
@@ -1912,6 +1935,11 @@ fn arrancar(
                 );
                 Continuar::Si
             }
+            _ if comando == Some(comandos::Comando::BandejaTemporal) => {
+                // Su hilo, como la Salida; si ya esta abierta, delante.
+                bandeja_temporal::ventana::abrir();
+                Continuar::Si
+            }
             _ if comando == Some(comandos::Comando::BuscarCapturas) => {
                 // La galeria con el cursor en su buscador; si ya estaba
                 // abierta, delante y con el cursor alli igual.
@@ -2060,6 +2088,21 @@ fn arrancar(
                             if let Some(aviso) = hecho.aviso {
                                 let _ = bandeja.avisar(&textos.t("app-nombre"), &aviso);
                             }
+                        }
+                        Some(abrir_de_paso::Hacer::Tarea) => {
+                            let clave = match tareas::como_tarea(
+                                ubicacion.raiz(),
+                                &identidad_equipo,
+                                &c.texto,
+                                &c.ficheros(),
+                            ) {
+                                Ok(_) => "compartir-tarea-hecha",
+                                Err(e) => {
+                                    tracing::warn!(error = ?e, "lo compartido no paso a tarea");
+                                    "tareas-adjunto-no-se-pudo"
+                                }
+                            };
+                            let _ = bandeja.avisar(&textos.t("app-nombre"), &textos.t(clave));
                         }
                         None => {}
                     }
@@ -2794,19 +2837,25 @@ fn arrancar(
                     }
                     // La zona de las capturas de la clase: a su barra, con
                     // la foto de cuando se pulso.
+                    // O la zona que marca el agente («Marcar zona»): a la
+                    // pildora.
                     AccionFinal::ZonaGrabacion { imagen, region } => {
-                        ventana_chat::zona_de_la_clase(Some((region, imagen)));
+                        if agente_global::zona::esperando() {
+                            agente_global::zona::llego(Some(imagen));
+                        } else {
+                            ventana_chat::zona_de_la_clase(Some((region, imagen)));
+                        }
                         Ok(None)
                     }
                     otra => {
                         if modo == ModoConfirmacion::ZonaGrabacion {
-                            ventana_chat::zona_de_la_clase(None);
+                            zona_sin_elegir();
                         }
                         ejecutar_accion(otra, &ubicacion, hwnd)
                     }
                 });
                 if modo == ModoConfirmacion::ZonaGrabacion && resultado.is_err() {
-                    ventana_chat::zona_de_la_clase(None);
+                    zona_sin_elegir();
                 }
                 if let (Ok(_), Some((m, imagen))) = (&resultado, para_la_clase) {
                     let aviso =
@@ -4237,6 +4286,16 @@ fn copiar_texto_aparte(imagen: pindesk_codec::ImagenRgba) {
         });
     if let Err(e) = lanzado {
         tracing::warn!(?e, "no se pudo lanzar la lectura del texto");
+    }
+}
+
+/// **La zona de la captura se cancelo**: a quien la pidio (el agente o la
+/// clase), sin ella.
+fn zona_sin_elegir() {
+    if agente_global::zona::esperando() {
+        agente_global::zona::llego(None);
+    } else {
+        ventana_chat::zona_de_la_clase(None);
     }
 }
 

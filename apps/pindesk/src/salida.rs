@@ -18,6 +18,9 @@
 //!   Mostrar en la carpeta y Pinear. Hubo un Compartir con el panel de
 //!   Windows; el usuario (8-oct-2026) lo cambio por Copiar: lo que se hace
 //!   aqui es arrastrar o copiar.
+//! - **Lo mismo queda en la bandeja temporal** (12-dic-2026,
+//!   `crate::bandeja_temporal`): cerrada la Salida, lo exportado se sigue
+//!   jalando desde alli (`Ctrl+Alt+B` o la barra de los visores).
 //! - **Una sola a la vez**: lo que llega mientras esta abierta se suma
 //!   arriba. Soltar con exito NO la cierra: se puede querer soltar el mismo
 //!   fichero en otro sitio.
@@ -42,7 +45,6 @@ use windows::Win32::Graphics::Direct2D::ID2D1Bitmap1;
 
 use crate::overlay::Recursos;
 use crate::v2;
-use crate::v2::color::blanco;
 use crate::ventanita::Botones;
 use disposicion::{Boton, Disposicion, Zona};
 
@@ -112,6 +114,9 @@ pub(crate) fn mostrar(ficheros: Vec<PathBuf>, titulo: String) {
             .extend(ficheros);
         return;
     }
+    // Lo exportado entra tambien en la bandeja temporal: la Salida y la
+    // bandeja ensenan lo mismo (`crate::bandeja_temporal`).
+    crate::bandeja_temporal::guardar_ficheros(ficheros.clone(), pindesk_bandeja::Origen::Exportado);
     abrir_o_sumar(ficheros, titulo);
 }
 
@@ -381,7 +386,14 @@ fn flotar(recursos: &Recursos, textos: &Catalogo, e: &mut Estado) -> Result<()> 
     let mut pulsado: Option<(Punto, Rect, Zona)> = None;
     let mut hay_que_pintar = true;
     let mut vivo = true;
+    // El dia o la noche y el color del tema, los del chat: si cambian con la
+    // ventana abierta, se repinta entera (y Ajustes la despierta).
+    let mut tema_visto = crate::v2::tema::huella();
+    let _despertador = crate::v2::tema::Despertador::nuevo(ventana.handle().0 as isize);
     while vivo {
+        if crate::v2::tema::cambio(&mut tema_visto) {
+            hay_que_pintar = true;
+        }
         pindesk_shell::overlay::bombear_pendientes();
         // Donde esta la ventana AHORA: si otro la movio (AltSnap, Win+flecha),
         // los clics se reparten desde ahi y no desde donde se abrio
@@ -627,8 +639,12 @@ fn pintar(
         alto: d.alto,
     };
     let radio = v2::RADIO_FLOTANTE * s;
-    p.rellenar_redondeado(todo, radio, blanco(0.14));
-    p.rellenar_redondeado(v2::geom::encoger(todo, 1.0 * s), radio - 1.0 * s, v2::FONDO);
+    p.rellenar_redondeado(todo, radio, crate::v2::velo(0.14));
+    p.rellenar_redondeado(
+        v2::geom::encoger(todo, 1.0 * s),
+        radio - 1.0 * s,
+        v2::pal().fondo,
+    );
 
     // La cabecera: lo hecho y, debajo, como se usa (o el aviso).
     let x0 = disposicion::MARGEN * s + 4.0 * s;
@@ -645,12 +661,12 @@ fn pintar(
         12.0 * s,
         v2::LETRA_TITULO_TARJETA * s,
         ancho_titulo,
-        v2::TEXTO,
+        v2::pal().texto,
     );
     let (linea, color) = match &e.aviso {
-        Some((t, true, _)) => (t.clone(), v2::VERDE),
-        Some((t, false, _)) => (t.clone(), v2::ROJO_TEXTO),
-        None => (textos.t("salida-pista"), v2::GRIS),
+        Some((t, true, _)) => (t.clone(), v2::pal().verde),
+        Some((t, false, _)) => (t.clone(), v2::pal().rojo_texto),
+        None => (textos.t("salida-pista"), v2::pal().gris),
     };
     p.texto_linea(
         &linea,
@@ -677,12 +693,12 @@ fn pintar(
         p.rellenar_redondeado(
             r,
             v2::RADIO_BOTON * s,
-            blanco(if encima { 0.08 } else { 0.04 }),
+            crate::v2::velo(if encima { 0.08 } else { 0.04 }),
         );
         p.trazar_discontinuo(
             r,
             (1.2 * s).max(1.0),
-            blanco(if encima { 0.4 } else { 0.22 }),
+            crate::v2::velo(if encima { 0.4 } else { 0.22 }),
         );
         let mut a = fluent_bundle::FluentArgs::new();
         a.set("n", e.fichas.len());
@@ -691,7 +707,11 @@ fn pintar(
         let (tw, th) = p.medir_texto(&texto, tam);
         let total = 14.0 * s + tw;
         let x = r.x + (r.ancho - total) / 2.0;
-        let tinta = if encima { v2::TEXTO } else { v2::CUERPO };
+        let tinta = if encima {
+            v2::pal().texto
+        } else {
+            v2::pal().cuerpo
+        };
         agarre(p, x + 3.0 * s, r.y + r.alto / 2.0, tinta, s);
         p.texto(&texto, x + 14.0 * s, r.y + (r.alto - th) / 2.0, tam, tinta);
         botones.zona(r, Zona::Todos);
@@ -730,7 +750,7 @@ fn pintar(
             }
             // Sin miniatura: el logo de su tipo, el del chat.
             _ => {
-                p.rellenar_redondeado(mini, 8.0 * s, v2::CAJA);
+                p.rellenar_redondeado(mini, 8.0 * s, v2::pal().caja);
                 crate::ventana_chat::icono_de_tipo::pintar_en_el_centro(
                     p,
                     &f.ruta.to_string_lossy(),
@@ -748,7 +768,7 @@ fn pintar(
             r.y + 13.0 * s,
             v2::LETRA_CUERPO * s,
             tw,
-            v2::TEXTO,
+            v2::pal().texto,
         );
         p.texto_linea(
             &f.detalle,
@@ -756,13 +776,17 @@ fn pintar(
             r.y + 35.0 * s,
             v2::LETRA_SECUNDARIO * s,
             tw,
-            v2::GRIS,
+            v2::pal().gris,
         );
         agarre(
             p,
             grip_x,
             r.y + r.alto / 2.0,
-            if encima { v2::TEXTO } else { blanco(0.35) },
+            if encima {
+                v2::pal().texto
+            } else {
+                crate::v2::velo(0.35)
+            },
             s,
         );
         botones.zona(*r, Zona::Tarjeta(i));
@@ -780,7 +804,7 @@ fn pintar(
                 Some(icono_de(*b)),
                 &textos.t("salida-copiar"),
                 None,
-                Some(v2::AZUL_LLENO),
+                Some(v2::pal().relleno),
                 Color::BLANCO,
                 s,
             );

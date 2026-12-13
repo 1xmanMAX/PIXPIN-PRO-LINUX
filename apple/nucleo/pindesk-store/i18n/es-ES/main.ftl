@@ -2726,7 +2726,6 @@ marcos-menu-entero-powerpoint = Imprimir el PowerPoint entero
 marcos-menu-entero-hoja = Imprimir la hoja entera
 marcos-menu-entero-pagina = Imprimir la página entera
 marcos-menu-entero-documento = Imprimir el documento entero
-marcos-menu-entero-plano = Imprimir el plano entero
 marcos-menu-entero-modelo = Imprimir la vista del modelo
 marcos-menu-no-imprime = No se pudo imprimir el documento entero
 

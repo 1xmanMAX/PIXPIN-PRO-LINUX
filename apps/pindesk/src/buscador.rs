@@ -81,6 +81,9 @@ pub struct Buscador {
     /// Ctrl+Retroceso, Mayus+flechas, Ctrl+A/C/X/V/Z... Cada cambio se copia
     /// a `busqueda.consulta`, que es con lo que se busca.
     caja: CajaLinea,
+    /// Lo que baja la caja (logicos) para no taparla ni que la tape la
+    /// pastilla de paso del visor (`PinLector::bajar_la_busqueda`).
+    pub bajar: f32,
 }
 
 impl Default for Buscador {
@@ -90,6 +93,7 @@ impl Default for Buscador {
             busqueda: Busqueda::default(),
             // Quieta: los lectores no repintan solos para hacerla parpadear.
             caja: CajaLinea::nueva().sin_parpadeo().con_maximo(LARGO_MAXIMO),
+            bajar: 0.0,
         }
     }
 }
@@ -199,7 +203,7 @@ impl Buscador {
         let ancho_caja = (460.0 * e).min(ancho - 32.0 * e);
         let caja = RectF {
             x: (ancho - ancho_caja) / 2.0,
-            y: 14.0 * e,
+            y: (14.0 + self.bajar.max(0.0)) * e,
             ancho: ancho_caja,
             alto,
         };

@@ -37,7 +37,9 @@ const LETRA_SUB: f32 = 13.5;
 /// El alto de la chapa de como avisa.
 const ALTO_CHAPA_NIVEL: f32 = 22.0;
 /// El rojo de la hora que ya paso sin sonar (`0xFFFF6B6B` del movil).
-const ROJO_PASADA: Color = hex(0xFF6B6B);
+fn rojo_pasada() -> Color {
+    pal().rojo_texto
+}
 
 /// Lo que se ensena de una tarea, ya leido de su texto.
 struct Piezas {
@@ -292,8 +294,8 @@ pub(super) fn pintar(
     let foco = e.foco == Foco::Tarjeta(li, fi);
     let (color, _) = degradado_de_lista(e, li);
     let atenuar = if f.hecha { 0.55 } else { 1.0 };
-    let tinta = con_alfa(TEXTO, atenuar);
-    let suave = con_alfa(TEXTO, 0.62 * atenuar);
+    let tinta = con_alfa(pal().texto, atenuar);
+    let suave = con_alfa(pal().texto, 0.62 * atenuar);
     let radio = crate::v2::RADIO_TARJETA * s;
 
     // La tarjeta de cristal: la de todas las ventanas v2.
@@ -305,12 +307,12 @@ pub(super) fn pintar(
         .is_some_and(|d| d.padre().es(&l.clave(), f.indice, &f.crudo))
     {
         let t = en(d.tarea, r, s);
-        p.rellenar_redondeado(t, radio, con_alfa(ACENTO, 0.14));
+        p.rellenar_redondeado(t, radio, con_alfa(pal().acento, 0.14));
         p.trazar_redondeado(
             encoger(t, 1.0 * s),
             radio - 1.0 * s,
             2.0 * s,
-            con_alfa(ACENTO, 0.9),
+            con_alfa(pal().acento, 0.9),
         );
     }
     // **Resaltada** un momento, la tarea a la que se fue desde Programadas o
@@ -384,11 +386,11 @@ pub(super) fn pintar(
             tx,
             r.y + y * s,
             ancho_t,
-            crate::tareas::chapitas::Sobre::Oscuro,
+            crate::tareas::chapitas::Sobre::del_tema(),
             s,
             textos,
         );
-        let (_, arriba) = alturas(s);
+        let (_, arriba) = e.alturas(s);
         for (c, k) in cajas {
             e.botones.zona(c, Accion::BuscarChapa(li, fi, k));
             // La de Jev dice su porque al pasar el raton (no la tapa la
@@ -426,29 +428,46 @@ pub(super) fn pintar(
             let foto = e
                 .ruta_de(&l, &f, k)
                 .and_then(|ruta| e.minis.ya(&ruta).map(|(b, iw, ih)| (b.clone(), iw, ih)));
-            p.rellenar_redondeado(c, 6.0 * s, blanco(0.08));
+            p.rellenar_redondeado(c, 6.0 * s, velo(0.08));
+            // Una grabacion o un archivo (Android 0.280): su chapa con el
+            // icono; un clic la abre con su programa.
+            let tipo = pindesk_proyecto::adjuntos_de_tarea::tipo(&f.imagenes[k]);
+            let icono_adjunto = match tipo {
+                pindesk_proyecto::adjuntos_de_tarea::Tipo::Audio => Some(&mi::RECORD_VOICE_OVER),
+                pindesk_proyecto::adjuntos_de_tarea::Tipo::Archivo => Some(&mi::DESCRIPTION),
+                pindesk_proyecto::adjuntos_de_tarea::Tipo::Imagen => None,
+            };
+            if let Some(icono) = icono_adjunto {
+                p.rellenar_redondeado(c, 6.0 * s, con_alfa(pal().acento, 0.16));
+                p.icono(icono, encoger(c, 12.0 * s), pal().acento);
+                if e.botones.encima(c) {
+                    p.trazar_redondeado(c, 6.0 * s, 1.0 * s, velo(0.4));
+                }
+                e.botones.zona(c, Accion::Imagen(li, fi, k));
+                continue;
+            }
             match foto {
                 Some((b, iw, ih)) => {
                     if p.empujar_recorte_redondeado(c, 6.0 * s) {
                         crate::miniaturas::pintar_recortado(p, &b, c, iw, ih);
                         if f.hecha {
-                            p.rellenar(c, con_alfa(FONDO, 0.45));
+                            p.rellenar(c, con_alfa(pal().fondo, 0.45));
                         }
                         p.soltar_recorte_redondeado();
                     }
                 }
                 // Aun no llego a este equipo: su hueco con el icono.
-                None => p.icono(&mi::IMAGE, encoger(c, 12.0 * s), blanco(0.35)),
+                None => p.icono(&mi::IMAGE, encoger(c, 12.0 * s), velo(0.35)),
             }
             if e.botones.encima(c) {
-                p.trazar_redondeado(c, 6.0 * s, 1.0 * s, blanco(0.4));
+                p.trazar_redondeado(c, 6.0 * s, 1.0 * s, velo(0.4));
             }
             e.botones.zona(c, Accion::Imagen(li, fi, k));
         }
     }
     // La hora a la que suena; en rojo si ya paso sin sonar.
     if let (Some(y), Some((t, pasada))) = (d.hora, &pz.hora) {
-        let color = if *pasada { ROJO_PASADA } else { ACENTO };
+        let color = if *pasada { rojo_pasada() } else { pal().acento };
         p.texto_linea(t, tx, r.y + y * s, LETRA_HORA * s, ancho_t, color);
     }
     // Como avisa a esa hora; un clic deja elegir otro nivel.
@@ -462,12 +481,16 @@ pub(super) fn pintar(
             ancho: (tw + 16.0 * s).min(ancho_t),
             alto: alto_c,
         };
-        let tinta_c = if *llama { ACENTO } else { con_alfa(TEXTO, 0.7) };
+        let tinta_c = if *llama {
+            pal().acento
+        } else {
+            con_alfa(pal().texto, 0.7)
+        };
         if *llama {
-            p.rellenar_redondeado(chapa, alto_c / 2.0, con_alfa(ACENTO, 0.16));
+            p.rellenar_redondeado(chapa, alto_c / 2.0, con_alfa(pal().acento, 0.16));
         }
         if e.botones.encima(chapa) {
-            p.rellenar_redondeado(chapa, alto_c / 2.0, blanco(0.06));
+            p.rellenar_redondeado(chapa, alto_c / 2.0, velo(0.06));
         }
         p.trazar_redondeado(
             chapa,
@@ -517,12 +540,16 @@ pub(super) fn pintar(
 fn pintar_mas(e: &mut Estado, p: &Pintor, caja: RectF, a: Accion, icono: f32) {
     let sobre = e.botones.encima(caja);
     if sobre {
-        p.rellenar_redondeado(caja, caja.ancho / 2.0, blanco(0.1));
+        p.rellenar_redondeado(caja, caja.ancho / 2.0, velo(0.1));
     }
     p.icono(
         &mi::MORE_VERT,
         crate::v2::geom::centrado((caja.x + caja.ancho / 2.0, caja.y + caja.alto / 2.0), icono),
-        if sobre { TEXTO } else { con_alfa(TEXTO, 0.7) },
+        if sobre {
+            pal().texto
+        } else {
+            con_alfa(pal().texto, 0.7)
+        },
     );
     e.botones.zona(caja, a);
 }
@@ -542,7 +569,7 @@ fn pintar_progreso(
 ) {
     let desplegada = subs.is_some_and(|x| x.desplegada);
     if e.botones.encima(r) {
-        p.rellenar_redondeado(r, 8.0 * s, blanco(0.05));
+        p.rellenar_redondeado(r, 8.0 * s, velo(0.05));
     }
     let flecha = 18.0 * s;
     p.icono(
@@ -557,7 +584,7 @@ fn pintar_progreso(
             ancho: flecha,
             alto: flecha,
         },
-        con_alfa(TEXTO, 0.7 * atenuar),
+        con_alfa(pal().texto, 0.7 * atenuar),
     );
     let (hechas, total) = f.progreso();
     let t = mini::subtareas::texto_de_progreso((hechas, total)).unwrap_or_default();
@@ -568,7 +595,7 @@ fn pintar_progreso(
         r.x + r.ancho - tw - 4.0 * s,
         r.y + (r.alto - th) / 2.0,
         tam,
-        con_alfa(TEXTO, 0.8 * atenuar),
+        con_alfa(pal().texto, 0.8 * atenuar),
     );
     let bx = r.x + flecha + 4.0 * s;
     let barra = RectF {
@@ -577,7 +604,7 @@ fn pintar_progreso(
         ancho: (r.x + r.ancho - tw - 12.0 * s - bx).max(0.0),
         alto: tk::BARRA * s,
     };
-    p.rellenar_redondeado(barra, barra.alto / 2.0, con_alfa(TEXTO, 0.15));
+    p.rellenar_redondeado(barra, barra.alto / 2.0, con_alfa(pal().texto, 0.15));
     let lleno = tk::lleno(hechas, total);
     if lleno > 0.0 {
         p.rellenar_redondeado(
@@ -586,7 +613,7 @@ fn pintar_progreso(
                 ..barra
             },
             barra.alto / 2.0,
-            con_alfa(ACENTO, atenuar),
+            con_alfa(pal().acento, atenuar),
         );
     }
     e.botones.zona(r, Accion::PlegarSubs(li, fi));
@@ -618,14 +645,14 @@ fn pintar_subtarea(
             ancho: r.x + r.ancho - sx + 4.0 * s,
             ..r
         };
-        p.rellenar_redondeado(c, 8.0 * s, con_alfa(ACENTO, 0.18));
-        p.trazar_redondeado(c, 8.0 * s, 1.5 * s, con_alfa(ACENTO, 0.8));
+        p.rellenar_redondeado(c, 8.0 * s, con_alfa(pal().acento, 0.18));
+        p.trazar_redondeado(c, 8.0 * s, 1.5 * s, con_alfa(pal().acento, 0.8));
     } else if e.botones.encima(r) {
-        p.rellenar_redondeado(r, 8.0 * s, blanco(0.05));
+        p.rellenar_redondeado(r, 8.0 * s, velo(0.05));
     }
     e.botones.zona(r, Accion::Sub(li, fi, k));
     for gx in tareas_padre::guias(sub.nivel, r.x, tk::SANGRIA * s) {
-        p.linea((gx, r.y), (gx, r.y + r.alto), 1.5 * s, blanco(0.18));
+        p.linea((gx, r.y), (gx, r.y + r.alto), 1.5 * s, velo(0.18));
     }
     let casilla = RectF {
         x: sx,
@@ -640,7 +667,7 @@ fn pintar_subtarea(
                 casilla.y + casilla.alto / 2.0,
             ),
             14.0 * s,
-            blanco(0.1),
+            velo(0.1),
         );
     }
     p.icono(
@@ -650,7 +677,7 @@ fn pintar_subtarea(
             &mi::CHECK_BOX_OUTLINE_BLANK
         },
         encoger(casilla, 6.0 * s),
-        con_alfa(if sub.hecha { ACENTO } else { hex(0xAEAEB2) }, atenuar),
+        con_alfa(if sub.hecha { pal().acento } else { pal().gris }, atenuar),
     );
     e.botones.zona(casilla, Accion::MarcarSub(li, fi, k));
     let mas = RectF {
@@ -665,7 +692,7 @@ fn pintar_subtarea(
     let t = a_renglones(p, &sub.texto, tam, ancho, tk::RENGLONES_SUB);
     let (_, th) = p.medir_texto_ajustado(&t, tam, ancho);
     let ty = r.y + (r.alto - th) / 2.0;
-    let color = con_alfa(TEXTO, if sub.hecha { 0.55 } else { 1.0 } * atenuar);
+    let color = con_alfa(pal().texto, if sub.hecha { 0.55 } else { 1.0 } * atenuar);
     p.texto_ajustado(&t, tx, ty, tam, ancho, color);
     if sub.hecha {
         for b in p.cajas_de_trozo(&t, tam, ancho, &[], 0, t.encode_utf16().count() as u32) {

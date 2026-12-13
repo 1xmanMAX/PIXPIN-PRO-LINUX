@@ -18,6 +18,7 @@
 //!   `resto["temasLista"]`. Todo pasa tambien por el diario de la
 //!   grabacion: si PinDesk se cae, la clase recuperada los lleva.
 
+use crate::v2::pal;
 use std::time::{Duration, Instant};
 
 use pindesk_proyecto::temas::{self, Tema};
@@ -26,8 +27,8 @@ use pindesk_typesafe::temas::Pendiente;
 
 use super::escucha::{Aviso, Escucha, NoSeEscucha, Vuelta};
 use super::{
-    Accion, Botones, Estado, Fase, OSCURO, Pedido, ROJO_GRABAR, Rotulos, VERDE, boton, con,
-    con_alfa, dentro, mas_claro, mi, minuto,
+    Accion, Botones, Estado, Fase, Pedido, ROJO_GRABAR, Rotulos, boton, con, con_alfa, dentro,
+    mas_claro, mi, minuto,
 };
 use crate::jev::temas::{ListaDeTemas, SinJev};
 
@@ -395,7 +396,7 @@ pub(super) fn pintar_fila(
     r: &Rotulos,
     botones: &mut Botones<Accion>,
 ) {
-    let tema = &OSCURO;
+    let tema = super::tema_actual();
     let rotulo = if estado.temas.is_empty() {
         r.temas_ninguno.clone()
     } else {
@@ -436,7 +437,7 @@ pub(super) fn pintar_editor(
     llevado: Duration,
     botones: &mut Botones<Accion>,
 ) {
-    let tema = &OSCURO;
+    let tema = super::tema_actual();
     let m = 18.0 * e;
     p.texto_linea(
         &r.temas_titulo,
@@ -447,7 +448,7 @@ pub(super) fn pintar_editor(
         tema.texto,
     );
     let (sub, color) = match &estado.aviso {
-        Some((a, _)) => (a.as_str(), VERDE),
+        Some((a, _)) => (a.as_str(), pal().verde),
         None => (r.temas_sub.as_str(), tema.campo_apagado),
     };
     p.texto_linea(sub, m, 42.0 * e, 12.0 * e, w - 2.0 * m, color);
@@ -604,13 +605,13 @@ pub(super) fn pintar_boton(
     activo: bool,
     botones: &mut Botones<Accion>,
 ) {
-    let tema = &OSCURO;
+    let tema = super::tema_actual();
     let (hechos, total) = temas::cuenta(&estado.temas);
     let brilla = estado
         .destello_temas
         .is_some_and(|d| d.elapsed() < Duration::from_millis(900));
     let (fondo, tinta) = if brilla {
-        (VERDE, Color::BLANCO)
+        (pal().verde, Color::BLANCO)
     } else if estado.panel_temas {
         (mas_claro(tema.campo), tema.texto)
     } else {
@@ -643,7 +644,7 @@ pub(super) fn pintar_panel(
     if alto_del_panel(estado) == 0 {
         return;
     }
-    let tema = &OSCURO;
+    let tema = super::tema_actual();
     let x0 = 16.0 * e;
     let ancho = w - 32.0 * e;
     let mut y = 92.0 * e;
@@ -685,7 +686,7 @@ pub(super) fn pintar_panel(
             .find(|(id, _)| *id == t.id)
             .map(|(_, d)| 1.0 - d.elapsed().as_secs_f32() / BRILLO.as_secs_f32());
         if let Some(b) = brillo.filter(|b| *b > 0.0) {
-            p.rellenar_redondeado(fila, 6.0 * e, con_alfa(VERDE, 0.35 * b));
+            p.rellenar_redondeado(fila, 6.0 * e, con_alfa(pal().verde, 0.35 * b));
         } else if dentro(fila, botones.raton) {
             p.rellenar_redondeado(fila, 6.0 * e, tema.campo);
         }
@@ -702,7 +703,11 @@ pub(super) fn pintar_panel(
                 ancho: lado,
                 alto: lado,
             },
-            if t.hecho { VERDE } else { tema.campo_apagado },
+            if t.hecho {
+                pal().verde
+            } else {
+                tema.campo_apagado
+            },
         );
         // A la derecha, el minuto en que se trato (y «Jev» si lo marco el).
         let tam = 12.0 * e;
@@ -719,7 +724,11 @@ pub(super) fn pintar_panel(
                 fila.x + fila.ancho - dw - 6.0 * e,
                 fila.y + (fila.alto - th) / 2.0,
                 tam,
-                if t.por_jev { VERDE } else { tema.campo_apagado },
+                if t.por_jev {
+                    pal().verde
+                } else {
+                    tema.campo_apagado
+                },
             );
         }
         let texto = format!("{}. {}", i + 1, t.texto);

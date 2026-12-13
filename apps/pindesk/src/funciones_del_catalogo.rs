@@ -56,6 +56,8 @@ pub fn de_comando(c: Comando) -> Option<&'static str> {
         | Comando::Buscar
         // El menu rapido: cada entrada mira lo suyo (`menu_rapido`).
         | Comando::MenuRapido
+        // La bandeja temporal: lo de alli ya se hizo con otras funciones.
+        | Comando::BandejaTemporal
         | Comando::SilenciarAtajos => {
             return None;
         }

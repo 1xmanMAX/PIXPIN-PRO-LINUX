@@ -424,6 +424,12 @@ pub fn correr(cx: Contexto, repuesto: Option<Repuesto>) -> anyhow::Result<Salida
             (pin, ventana, None, false)
         }
     };
+    // **«Abrir con…»** (↗, 12-dic-2026, el dueño: en todos los visores): un
+    // `.md` suelto, con el; sin el lapiz «Editar en…», que la nota se
+    // escribe aqui mismo. Una nota del chat no es un fichero que dar.
+    if let Destino::Fichero { ruta } = &*cx.actual.borrow() {
+        pin = pin.con_paso(Some(ruta)).sin_editar();
+    }
     let hwnd_pin = ventana.handle().0 as isize;
     pin.al_nacer(&ventana);
     ventana.mostrar();
@@ -1092,9 +1098,10 @@ pub const MAS: u8 = 7;
 /// ojo para verla (deshacer y rehacer, con Ctrl+Z y Ctrl+Y: el usuario los
 /// quito de la barra el 20-oct-2026); viendola, el lapiz para seguir
 /// escribiendo (como el visor de Excel). Y siempre los comentarios
-/// (encendido con su panel abierto), compartir y el ⋯ (titulo, guardar una
-/// copia, Word, letra y tamano). Sin «Copiar» (Ctrl+C) ni lupa (Ctrl+F,
-/// desde el 20-oct-2026).
+/// (encendido con su panel abierto), compartir (la copia .md y el Word
+/// salen de ahi) y el ⋯ con la letra y el tamano (12-dic-2026: sin el
+/// titulo, que es pulsar el nombre, ni guardar, que va solo y con Ctrl+S).
+/// Sin «Copiar» (Ctrl+C) ni lupa (Ctrl+F, desde el 20-oct-2026).
 pub fn botones(leyendo: bool, comentarios: bool) -> Vec<BotonLector> {
     let b = |id, icono, encendido| BotonLector {
         id,

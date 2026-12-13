@@ -37,7 +37,7 @@ use pindesk_store::Catalogo;
 use pindesk_ui::visor_de_fotos::{self as vf, Tecla, Vista};
 use windows::Win32::Graphics::Direct2D::ID2D1Bitmap1;
 
-use super::{Accion, Estado, Mini, tiene_miniatura};
+use super::{Accion, Estado, tiene_miniatura};
 use crate::v2::color::{blanco, negro};
 use crate::v2::{self as d};
 use crate::ventanita::dentro;
@@ -133,10 +133,12 @@ impl Estado {
     /// Las medidas de la captura que se ve: las de la leida entera o, de
     /// mientras, las de su miniatura (misma forma).
     fn medidas_de(&self, ruta: &PathBuf) -> Option<(f32, f32)> {
-        match (self.grandes.get(ruta), self.minis.get(ruta)) {
-            (Some(Grande::Lista { imagen, .. }), _) | (_, Some(Mini::Lista { imagen, .. })) => {
+        match (self.grandes.get(ruta), self.minis.ya(ruta)) {
+            (Some(Grande::Lista { imagen, .. }), _) => {
                 Some((imagen.ancho as f32, imagen.alto as f32))
             }
+            // La miniatura (o su borroso) tiene la misma forma.
+            (_, Some((_, ancho, alto))) => Some((ancho as f32, alto as f32)),
             _ => None,
         }
     }
@@ -228,6 +230,15 @@ pub(super) fn pedir_y_subir(
         .filter(|r| tiene_miniatura(r))
         .collect();
     e.grandes.retain(|r, _| quiero.contains(r));
+    // La que se ve, si es un GIF: sus fotogramas (solo los anima si se
+    // mueve; uno quieto se queda con la entera).
+    if let Some(r) = quiero
+        .first()
+        .filter(|r| r.extension().is_some_and(|x| x.eq_ignore_ascii_case("gif")))
+    {
+        e.gif_del_visor.nuevo_fotograma();
+        e.gif_del_visor.asegurar(std::slice::from_ref(r), motor);
+    }
     // Las vecinas antes: el hilo atiende primero lo ultimo, la que se ve.
     for r in quiero.iter().rev() {
         match e.grandes.get_mut(r) {
@@ -302,14 +313,18 @@ pub(super) fn pintar(e: &mut Estado, p: &Pintor, w: f32, h: f32, s: f32, textos:
         }) => Some((b.clone(), imagen.ancho, imagen.alto, true)),
         _ => None,
     };
-    let mini = match e.minis.get(&entrada.ruta) {
-        Some(Mini::Lista {
-            imagen,
-            bitmap: Some(b),
-            ..
-        }) => Some((b.clone(), imagen.ancho, imagen.alto, false)),
-        _ => None,
-    };
+    let mini = e
+        .minis
+        .ya(&entrada.ruta)
+        .map(|(b, ancho, alto)| (b.clone(), ancho, alto, false));
+    // Un GIF que se mueve: su fotograma, antes que la entera (quieta).
+    let grande = e
+        .gif_del_visor
+        .animada(&entrada.ruta)
+        .then(|| e.gif_del_visor.ya(&entrada.ruta))
+        .flatten()
+        .map(|(b, ancho, alto)| (b.clone(), ancho, alto, true))
+        .or(grande);
     let imposible = matches!(e.grandes.get(&entrada.ruta), Some(Grande::Imposible));
     let es_video = !tiene_miniatura(&entrada.ruta);
     if let Some((b, iw, ih, entera)) = grande.or(mini) {
@@ -359,7 +374,13 @@ pub(super) fn pintar(e: &mut Estado, p: &Pintor, w: f32, h: f32, s: f32, textos:
         let t = textos.t("galeria-visor-video");
         let tam = d::LETRA_CUERPO * s;
         let (tw, _) = p.medir_texto(&t, tam);
-        p.texto(&t, (w - tw) / 2.0, c.y + c.alto + 12.0 * s, tam, d::CUERPO);
+        p.texto(
+            &t,
+            (w - tw) / 2.0,
+            c.y + c.alto + 12.0 * s,
+            tam,
+            d::pal().cuerpo,
+        );
     } else if imposible {
         d::vacio(
             p,
@@ -495,7 +516,7 @@ pub(super) fn pintar(e: &mut Estado, p: &Pintor, w: f32, h: f32, s: f32, textos:
     let tam = d::LETRA_CUERPO * s;
     let (cw, ch) = p.medir_texto(&cuenta, tam);
     let xc = x - 12.0 * s - cw;
-    p.texto(&cuenta, xc, (alto - ch) / 2.0, tam, d::CUERPO);
+    p.texto(&cuenta, xc, (alto - ch) / 2.0, tam, d::pal().cuerpo);
     let nombre = entrada
         .ruta
         .file_name()
@@ -520,7 +541,7 @@ pub(super) fn pintar(e: &mut Estado, p: &Pintor, w: f32, h: f32, s: f32, textos:
                     (alto - nh) / 2.0,
                     tam,
                     hueco,
-                    d::TEXTO,
+                    d::pal().texto,
                 );
             },
         );

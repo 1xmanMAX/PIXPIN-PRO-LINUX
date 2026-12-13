@@ -235,17 +235,11 @@ pub(crate) fn guardar_de_paso(
     }))
 }
 
-/// **«Abrir con otra aplicación»** un plano o un modelo abierto de paso (de
-/// fuera de los chats): el cuadro «Abrir con» de Windows, como la pastilla
-/// de los lectores (`barra_de_paso`). `None` si ya es de un chat.
-pub(crate) fn abrir_con_de_paso(
-    idioma: Idioma,
-    raiz: &Path,
-    ruta: &Path,
-) -> Option<Box<dyn Fn(isize)>> {
-    if !crate::guardar_de_paso::es_de_paso(raiz, ruta) {
-        return None;
-    }
+/// **«Abrir con otra aplicación»** un plano o un modelo: el cuadro «Abrir
+/// con» de Windows, como el boton de la barra de los lectores
+/// (`lector_pin`). Siempre, sea de paso o de un chat (12-dic-2026, el dueño:
+/// en todos los visores).
+pub(crate) fn abrir_con(idioma: Idioma, ruta: &Path) -> Option<Box<dyn Fn(isize)>> {
     let ruta = ruta.to_path_buf();
     Some(Box::new(move |v: isize| {
         crate::abrir_con::abrir_con_o_avisar(
@@ -609,14 +603,6 @@ fn civil_de(pxcad: &Path) -> Option<pindesk_cad::civil::LoCivil> {
 }
 
 fn textos(idioma: Idioma) -> pindesk_cad::ventana::TextosUi {
-    let mut t = textos_sin_menu(idioma);
-    // El clic derecho en el boton del marco, como en los demas visores.
-    t.imprimir_menu =
-        crate::marcos_doc::textos_de_imprimir(idioma, crate::marcos_doc::Entero::Plano);
-    t
-}
-
-fn textos_sin_menu(idioma: Idioma) -> pindesk_cad::ventana::TextosUi {
     let t = pindesk_store::Catalogo::nuevo(idioma);
     let tecla = |clave: &str, atajo: &str| con_tecla(&t, clave, atajo);
     let supr = t.t("v2menus-tecla-supr");
@@ -636,9 +622,8 @@ fn textos_sin_menu(idioma: Idioma) -> pindesk_cad::ventana::TextosUi {
         cerrar: tecla("cad-cerrar", "Esc"),
         tres: tecla("cad-tres", "3"),
         marcos: tecla("cad-marcos", "I"),
-        imprimir: tecla("cad-imprimir", "Ctrl+P"),
+        imprimir_sin_marcos: t.t("cad-plano-imprimir-sin-marcos"),
         exportar: tecla("cad-exportar", "Ctrl+E"),
-        borrar_marcos: t.t("cad-borrar-marcos"),
         pista_marcos: t.t("cad-plano-pista-marcos"),
         marcador: tecla("cad-plano-marcador", "Ctrl+M"),
         botones: nombres_de_botones(&t),
@@ -656,7 +641,6 @@ fn textos_sin_menu(idioma: Idioma) -> pindesk_cad::ventana::TextosUi {
         solo_3d: t.t("cad-plano-solo-3d"),
         hay_algo_lejos: t.t("cad-plano-hay-algo-lejos"),
         viendo_lo_lejano: t.t("cad-plano-viendo-lo-lejano"),
-        imprimir_menu: pindesk_cad::ventana::TextosImprimir::plano(),
         lista_marcos: pindesk_cad::ventana::TextosListaMarcos {
             fila: t.t_args("marcos-lista-fila", &n),
             quitado: t.t("marcos-lista-quitado"),
@@ -704,6 +688,8 @@ pub(crate) fn textos_paseo(t: &pindesk_store::Catalogo) -> pindesk_cad::ventana3
         campo: t.t("cad-paseo-campo"),
         balanceo: t.t("cad-paseo-balanceo"),
         curvo: con_tecla(t, "cad-paseo-curvo", "O"),
+        soltar_raton: t.t("cad-paseo-soltar-raton"),
+        capturar_raton: t.t("cad-paseo-capturar-raton"),
     }
 }
 
@@ -726,12 +712,12 @@ pub(crate) fn nombres_de_botones(
         fijar: t.t("cad-encima"),
         cerrar: t.t("cad-cerrar"),
         guardar: t.t("cad-boton-guardar"),
-        abrir_con: t.t("paso-abrir-con-otra"),
+        // El mismo globo que el ↗ de los demas visores (`lector_pin`).
+        abrir_con: t.t("abrir-con"),
         nube: format!("{} / {}", t.t("nube-en-linea"), t.t("nube-sin-conexion")),
         // Lo de la barra a la vista como en Android y el ⋮ (21-nov-2026).
         mas: t.t("cad-boton-mas"),
         exportar: t.t("cad-boton-exportar"),
-        preguntar: t.t("cad-plano-preguntar-asistente"),
         aristas: t.t("cad-aristas"),
         planta: t.t("cad-planta"),
         satelite: t.t("satelite-boton"),
@@ -1036,19 +1022,6 @@ fn ver_una_vez(
                 crate::compartir::Cosa::Visor(exportar::exportable(p, idioma)),
             );
         });
-    // **«Preguntar al asistente sobre esta zona»** (12-nov-2026, Android
-    // v0.206): la zona (el ultimo marco o lo que se ve) queda como «la zona
-    // elegida» para el asistente, y el chat «Asistente» se abre con la
-    // pregunta empezada. Solo si el asistente se puede usar, y en el modelo
-    // (la zona va en sus coordenadas).
-    let preguntar = (pindesk_cuenta::puede(pindesk_cuenta::ids::ASISTENTE) && vista.is_none())
-        .then(|| {
-            let (r7, u7) = (ruta.clone(), ubicacion.clone());
-            let rotulo = catalogo.t("cad-plano-preguntar-asistente");
-            let hacer: Box<dyn Fn(&pindesk_cad::modelo::Modelo, [f64; 4])> =
-                Box::new(move |_m, zona| preguntar_sobre_la_zona(idioma, &u7, &r7, zona));
-            (rotulo, hacer)
-        });
     // «En línea / Sin conexión» si el plano es de un chat de la nube.
     let (en_linea, boton) = crate::en_linea::para_cad(&ruta);
     // Lo de Civil 3D (donde buscar su ortofoto y los textos): es del modelo.
@@ -1093,9 +1066,8 @@ fn ver_una_vez(
         marcadores: Some(marcadores),
         globo: Some(globo_de_la_barra()),
         guardar: guardar_de_paso(idioma, &raiz, &ruta),
-        abrir_con: abrir_con_de_paso(idioma, &raiz, &ruta),
+        abrir_con: abrir_con(idioma, &ruta),
         en_linea: boton,
-        preguntar,
         presentaciones: Some(presentaciones),
         otras_vistas: vecinas.map(|(v, otra)| {
             let otra = otra.clone();
@@ -1218,50 +1190,6 @@ pub(crate) fn textos_civil(idioma: Idioma) -> pindesk_cad::ventana_civil::Textos
         pista: t.t("civil-pista"),
         coma: t.t("civil-separador-decimal").trim() == ",",
     }
-}
-
-/// **La zona, al asistente**: queda como la zona elegida
-/// (`asistente::planos::elegir_zona`) y el chat «Asistente» se abre con la
-/// pregunta empezada, para que el usuario la complete y la envie.
-fn preguntar_sobre_la_zona(idioma: Idioma, u: &Ubicacion, ruta: &Path, zona: [f64; 4]) {
-    crate::asistente::planos::elegir_zona(ruta, zona);
-    let raiz = u.raiz();
-    let ahora = pindesk_shell::entorno::ahora_utc_ms();
-    let aparato = crate::letras_que_viajan::aparato(raiz);
-    let ficha = match pindesk_proyecto::almacen::asegurar_asistente(raiz, ahora, &aparato) {
-        Ok(f) => f,
-        Err(e) => {
-            tracing::warn!(%e, "plano: no se pudo abrir el chat del asistente");
-            return;
-        }
-    };
-    let n = pindesk_ia::artefactos::al_plano::n;
-    let mut args = fluent_bundle::FluentArgs::new();
-    args.set(
-        "archivo",
-        ruta.file_name()
-            .map(|f| f.to_string_lossy().into_owned())
-            .unwrap_or_default(),
-    );
-    args.set(
-        "zona",
-        format!(
-            "({}, {}) – ({}, {})",
-            n(zona[0]),
-            n(zona[1]),
-            n(zona[2]),
-            n(zona[3])
-        ),
-    );
-    let borrador =
-        pindesk_store::Catalogo::nuevo(idioma).t_args("cad-plano-preguntar-borrador", &args);
-    crate::ventana_chat::ir_a_con_borrador(
-        idioma,
-        u.clone(),
-        crate::notas_md::paginas_vivas::opciones_del_lienzo(),
-        ficha.id,
-        borrador,
-    );
 }
 
 #[cfg(test)]

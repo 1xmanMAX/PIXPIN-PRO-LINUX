@@ -65,6 +65,42 @@ fn con_alfa(c: Color, a: f32) -> Color {
 }
 
 impl Paleta {
+    /// **La de ahora**: los colores de las ventanas de las funciones
+    /// (`crate::v2::tema`), con el dia o la noche y el color del tema del
+    /// chat. [`Paleta::NOCHE`] y [`Paleta::DIA`] quedan para las muestras.
+    pub fn de_tema(t: &crate::v2::tema::Tema) -> Paleta {
+        let velo = |a: f32| t.velo(a);
+        let base = if t.noche { Paleta::NOCHE } else { Paleta::DIA };
+        Paleta {
+            fondo: t.dialogo,
+            panel: t.fondo,
+            borde: velo(if t.noche { 0.10 } else { 0.12 }),
+            texto: t.texto,
+            texto2: t.cuerpo,
+            suave: t.suave,
+            apagado: t.gris,
+            raya: velo(0.08),
+            azul: t.acento,
+            azul_boton: t.relleno,
+            azul_fondo: con_alfa(t.acento, if t.noche { 0.14 } else { 0.10 }),
+            azul_borde: con_alfa(t.acento, 0.5),
+            ficha: t.caja,
+            ficha_encima: t.caja_encima,
+            tecla: velo(if t.noche { 0.09 } else { 0.05 }),
+            tecla_borde: velo(if t.noche { 0.08 } else { 0.10 }),
+            encima: velo(if t.noche { 0.05 } else { 0.04 }),
+            enlace: t.enlace,
+            boton: velo(if t.noche { 0.10 } else { 0.06 }),
+            boton_encima: velo(if t.noche { 0.16 } else { 0.10 }),
+            verde: t.verde_texto,
+            amarillo: t.amarillo,
+            naranja: t.naranja,
+            naranja_texto: t.naranja_texto,
+            sobre_azul: t.sobre_relleno,
+            ..base
+        }
+    }
+
     pub const NOCHE: Paleta = Paleta {
         fondo: rgb(0x1C1C1E),
         panel: rgb(0x232326),

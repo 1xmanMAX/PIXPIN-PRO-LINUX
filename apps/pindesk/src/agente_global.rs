@@ -98,6 +98,7 @@ mod pildora;
 mod pista;
 mod traducir;
 mod ver;
+pub(crate) mod zona;
 
 use std::sync::atomic::{AtomicBool, AtomicIsize, Ordering};
 use std::sync::mpsc::{Receiver, Sender, channel};
@@ -1098,6 +1099,12 @@ impl Barra<'_> {
             self.hoja = true;
             return;
         }
+        // **«Marca una zona»** (Android 0.280): el recorte de la captura,
+        // como el boton de la hoja.
+        if pindesk_agente::estudio::pide_marcar_zona(&t) {
+            self.marcar_zona();
+            return;
+        }
         // **Lo largo, al chat** (Android `d4e17f85`, `DelegacionAlChat`): un
         // informe, comparar varios documentos, investigar. Va al chat
         // «Asistente» en segundo plano; su aviso dice cuando acaba.
@@ -1158,6 +1165,8 @@ impl Barra<'_> {
         let despertar = self.despertar.clone();
         let memoria = self.memoria.clone();
         let la_pildora = ABIERTA.load(Ordering::SeqCst);
+        // **La zona marcada** va con este pedido (y ya no queda marcada).
+        let zona_marcada = zona::tomar();
         let hecho = std::thread::Builder::new()
             .name("agente-pedido".into())
             .spawn(move || {
@@ -1228,7 +1237,29 @@ impl Barra<'_> {
                 // la medida del modelo, apuntada para acercar y marcar sobre
                 // ella (Android `f581008e`); si no se pudo, la ligera; sin
                 // vision, lo que se lee.
-                let pide = motor.is_some() && ver::pide_ver(&t);
+                // **La zona marcada** (Android `ZonaDeEstudio`): solo ese
+                // recorte; al modelo que no ve, lo que se lee en ella. Se
+                // recuerda para guardarla con lo que se guarde.
+                let con_zona = zona_marcada.is_some();
+                let mut zona_sin_ver = None;
+                let de_la_zona = zona_marcada.and_then(|img| {
+                    let leido = (!ve).then(|| crate::texto_de_imagen(&img).unwrap_or_default());
+                    let (jpeg, ancho, alto) = ver::ligera(img)
+                        .map_err(|x| tracing::info!(?x, "agente: la zona no se pudo preparar"))
+                        .ok()?;
+                    match leido {
+                        Some(texto) => {
+                            zona_sin_ver = Some((jpeg, "image/jpeg".to_string()));
+                            Some((None, Some(pindesk_agente::estudio::nota_de_la_zona_leida(&texto)), None))
+                        }
+                        None => Some((
+                            Some((jpeg, "image/jpeg".to_string())),
+                            Some(pindesk_agente::estudio::nota_de_la_zona(ancho, alto)),
+                            None,
+                        )),
+                    }
+                });
+                let pide = motor.is_some() && !con_zona && ver::pide_ver(&t);
                 let precisa = (pide && ve)
                     .then(|| {
                         pindesk_agente::vista_precisa::preparar(&mut la_app, presupuesto, false)
@@ -1237,7 +1268,9 @@ impl Barra<'_> {
                         r.map_err(|x| tracing::info!(%x, "agente: sin la captura precisa"))
                             .ok()
                     });
-                let (mut adjunto, vista, captura) = match precisa {
+                let (mut adjunto, vista, captura) = match de_la_zona {
+                    Some(z) => z,
+                    None => match precisa {
                     // El sistema de coordenadas se lo dice el nucleo al apuntarla.
                     Some((bytes, mime, nueva)) => (Some((bytes, mime)), None, Some(nueva)),
                     None => match pide.then(|| ver::mirar(ve)) {
@@ -1257,6 +1290,7 @@ impl Barra<'_> {
                             (None, None, None)
                         }
                         None => (None, None, None),
+                    },
                     },
                 };
                 // **Un PDF entero de una vez**, si lo pide y cabe (solo con
@@ -1306,13 +1340,19 @@ impl Barra<'_> {
                     &mut pildora,
                     &memoria,
                     &t,
-                    &nucleo::opciones(
-                        (!nota.is_empty()).then_some(nota),
-                        adjunto,
-                        ve,
-                        presupuesto,
-                        captura,
-                    ),
+                    &pindesk_agente::planificador::Opciones {
+                        // En modo Estudio, hablado se contesta para oirlo.
+                        de_voz: hablado,
+                        zona: con_zona,
+                        imagen_sin_ver: zona_sin_ver,
+                        ..nucleo::opciones(
+                            (!nota.is_empty()).then_some(nota),
+                            adjunto,
+                            ve,
+                            presupuesto,
+                            captura,
+                        )
+                    },
                 );
                 tracing::info!(
                     motivo = ?f.motivo,
@@ -1346,6 +1386,26 @@ impl Barra<'_> {
         if siguiente == Fase::Escuchando {
             self.maquina.ir(siguiente, reloj_de_la_maquina());
             self.poner_seguida();
+        }
+    }
+
+    /// **El boton «Marcar zona»** de la hoja: sin zona, la pide; con ella,
+    /// la quita.
+    fn tocar_zona(&mut self) {
+        if zona::hay() {
+            zona::quitar();
+        } else {
+            self.marcar_zona();
+        }
+    }
+
+    /// **Pide la zona** con el recorte de la captura (la pildora vuelve con
+    /// la hoja abierta al elegirla).
+    fn marcar_zona(&mut self) {
+        self.aviso = None;
+        if !zona::pedir() {
+            self.aviso = Some(format!("⚠ {}", self.textos.t("agente-zona-no-se-pudo")));
+            self.hoja = true;
         }
     }
 
@@ -1858,6 +1918,8 @@ fn pintar(
         },
         Animo::Hablando => t.t("agente-hablando"),
         Animo::Reposo if b.micro() == Micro::Silenciado => t.t("agente-estado-micro-silenciado"),
+        // La zona marcada espera la pregunta.
+        Animo::Reposo if zona::hay() => t.t("agente-zona-marcada"),
         Animo::Reposo => t.t("agente-titulo"),
     };
     p.texto(
@@ -1878,6 +1940,26 @@ fn pintar(
             alto: l,
         },
         tinta().tenue,
+    );
+    // «Marcar zona»: marcada, en el color de la app (tocarla la quita).
+    let zz = r(&h.zona);
+    let marcada = zona::hay();
+    if marcada {
+        p.rellenar_redondeado(zz, 7.0 * e, tinta().azul);
+    }
+    p.icono(
+        &mi::CROP_FREE,
+        RectF {
+            x: zz.x + (zz.ancho - l) / 2.0,
+            y: zz.y + (zz.alto - l) / 2.0,
+            ancho: l,
+            alto: l,
+        },
+        if marcada {
+            tinta().texto
+        } else {
+            tinta().tenue
+        },
     );
     // Lo que dice.
     let (cuerpo, color) = if let Some(o) = b
@@ -2199,6 +2281,8 @@ fn bucle(recursos: &Recursos, textos: &Catalogo, app: &DeLaApp, con_voz: bool) -
                     } else if let Some(o) = &z.hoja {
                         if o.cerrar.dentro(l) {
                             b.hoja = false;
+                        } else if o.zona.dentro(l) {
+                            b.tocar_zona();
                         } else if b.pregunta.is_some() && o.si.dentro(l) {
                             b.contestar(true);
                         } else if b.pregunta.is_some() && o.no.dentro(l) {

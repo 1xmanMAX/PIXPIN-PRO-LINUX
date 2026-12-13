@@ -219,6 +219,9 @@ pub enum Hacer {
     Importar(PathBuf),
     /// El pedido `chat` que lo guarda.
     Chat(String),
+    /// «Como tarea»: una tarea del Inbox con lo compartido de adjuntos
+    /// ([`crate::tareas::como_tarea`]).
+    Tarea,
 }
 
 /// **La hoja de lo compartido a PinDesk**: el menu de opciones; lo que se
@@ -251,6 +254,7 @@ pub fn hoja_de_compartir(
         // En el PC el pin de un archivo ya es «Abrir en PinDesk» (una foto,
         // un video): no hay otro que ofrecer.
         con_pines: false,
+        con_tareas: pindesk_cuenta::ve(pindesk_cuenta::ids::TAREAS),
     };
     let opciones: Vec<(AlCompartir, String)> = modo::opciones_al_compartir(datos)
         .into_iter()
@@ -263,6 +267,7 @@ pub fn hoja_de_compartir(
                 AlCompartir::Wifi => textos.t("compartir-wifi"),
                 AlCompartir::OtraApp => textos.t("paso-abrir-con-otra"),
                 AlCompartir::Pin => return None,
+                AlCompartir::Tarea => textos.t("compartir-como-tarea"),
             };
             Some((o, t))
         })
@@ -300,6 +305,7 @@ pub fn hoja_de_compartir(
             None
         }
         AlCompartir::Pin => None,
+        AlCompartir::Tarea => Some(Hacer::Tarea),
     }
 }
 

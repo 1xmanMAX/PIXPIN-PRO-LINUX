@@ -27,13 +27,14 @@
 //!   texto de la nota sale al terminar, entero. Sin escucha (sin la clave
 //!   de Jev o sin reconocedor) se dice por que.
 
+use crate::v2::pal;
 use std::time::Duration;
 
 use pindesk_render::{Color, Pintor, RectF};
 
 use super::{
-    Accion, Botones, Estado, Fase, OSCURO, ROJO_GRABAR, Rotulos, VERDE, boton_si, con, con_alfa,
-    dentro, mas_claro, mi, minuto,
+    Accion, Botones, Estado, Fase, ROJO_GRABAR, Rotulos, boton_si, con, con_alfa, dentro,
+    mas_claro, mi, minuto,
 };
 
 /// Lo que pide la pantalla completa, en logicos: mas que cualquier
@@ -107,7 +108,7 @@ pub(super) fn pintar(
     llevado: Duration,
     botones: &mut Botones<Accion>,
 ) {
-    let tema = &OSCURO;
+    let tema = super::tema_actual();
     // Sin las esquinas redondeadas de la barra: ocupa toda la pantalla.
     p.rellenar(
         RectF {
@@ -357,7 +358,7 @@ fn pintar_temas(
     r: &Rotulos,
     botones: &mut Botones<Accion>,
 ) {
-    let tema = &OSCURO;
+    let tema = super::tema_actual();
     let titulo = match (&estado.estado_escucha, estado.temas.is_empty()) {
         (Some(s), false) => format!("{} · {s}", r.completa_temas),
         _ => r.completa_temas.clone(),
@@ -409,7 +410,7 @@ fn pintar_temas(
             .find(|(id, _)| *id == t.id)
             .map(|(_, d)| 1.0 - d.elapsed().as_secs_f32() / super::temas::BRILLO.as_secs_f32());
         if let Some(b) = brillo.filter(|b| *b > 0.0) {
-            p.rellenar_redondeado(fila, 8.0 * e, con_alfa(VERDE, 0.35 * b));
+            p.rellenar_redondeado(fila, 8.0 * e, con_alfa(pal().verde, 0.35 * b));
         } else if dentro(fila, botones.raton) {
             p.rellenar_redondeado(fila, 8.0 * e, tema.campo);
         }
@@ -426,7 +427,11 @@ fn pintar_temas(
                 ancho: lado,
                 alto: lado,
             },
-            if t.hecho { VERDE } else { tema.campo_apagado },
+            if t.hecho {
+                pal().verde
+            } else {
+                tema.campo_apagado
+            },
         );
         let derecha = match (t.hecho, t.ms) {
             (true, Some(ms)) if t.por_jev => format!("Jev · {}", minuto(ms)),
@@ -442,7 +447,11 @@ fn pintar_temas(
                 fila.x + fila.ancho - dw - 10.0 * e,
                 fila.y + (fila.alto - dh) / 2.0,
                 tam_d,
-                if t.por_jev { VERDE } else { tema.campo_apagado },
+                if t.por_jev {
+                    pal().verde
+                } else {
+                    tema.campo_apagado
+                },
             );
         }
         let texto = format!("{}. {}", i + 1, t.texto);
@@ -467,7 +476,7 @@ fn pintar_temas(
 /// **Lo que se dice**: las frases de la escucha en vivo, la ultima abajo y
 /// las de antes hacia arriba hasta donde quepan.
 fn pintar_frases(p: &Pintor, caja: RectF, e: f32, letra: f32, estado: &Estado, r: &Rotulos) {
-    let tema = &OSCURO;
+    let tema = super::tema_actual();
     p.texto_linea(
         &r.completa_dice,
         caja.x,

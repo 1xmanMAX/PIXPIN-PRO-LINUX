@@ -179,8 +179,11 @@ pub(crate) fn abrir_figuras(idioma: pindesk_store::Idioma) {
 /// Los ajustes dentro de la ventana, como Telegram, y los botones de
 /// Sincronizar y Ajustes de la barra (8-dic-2026).
 mod ajustes_en_el_chat;
-/// «Iniciar sesión» (o la cuenta) en la barra de titulo, junto a minimizar.
-mod cuenta_en_la_barra;
+/// «Archivar» y «Chats archivados» (Android 0.286).
+mod archivados;
+/// La barra inferior de la lista de chats: Chats, dos huecos a elegir,
+/// Sincronizar y Ajustes (Android 0.284; la cuenta, en los ajustes).
+mod barra_inferior;
 /// Dictar al chat (29-oct-2026, Jev): «anota en el chat de la obra que…»
 /// al dictar en la caja propone anotarlo en ese chat.
 mod dictado_a_chat;
@@ -799,8 +802,14 @@ const ESQUEMA_DIA_TINTA: u32 = pindesk_ui::aurora::ESQUEMA_DIA.on_surface;
 /// **El tema del chat de ahora**: el de Windows (claro u oscuro), con Cosmos
 /// siempre el de noche y, con el estilo «Aurora», el suyo de dia o de noche.
 fn tema_actual() -> &'static Tema {
-    let claro = pindesk_shell::entorno::tema_claro() && !crate::tema_cosmos::activo();
-    match pindesk_ui::aurora::actual() {
+    tema_de(!(pindesk_shell::entorno::tema_claro() && !crate::tema_cosmos::activo()))
+}
+
+/// **El tema del chat de dia o de noche** con el estilo y el color del tema
+/// puestos: para quien decide el dia o la noche por su cuenta (Estudiar la
+/// clase, con la luna/sol de los visores).
+fn tema_de(noche: bool) -> &'static Tema {
+    match pindesk_ui::aurora::con_noche(noche) {
         // Con el color del tema (Android 0.242), el de su juego, hecho una vez.
         Some(a) if pindesk_ui::aurora::semilla().is_some() => {
             pindesk_ui::aurora::derivado(a, |a| {
@@ -813,8 +822,8 @@ fn tema_actual() -> &'static Tema {
         }
         Some(a) if a.noche => &AURORA_NOCHE,
         Some(_) => &AURORA_DIA,
-        None if claro => &CLARO,
-        None => &OSCURO,
+        None if noche => &OSCURO,
+        None => &CLARO,
     }
 }
 
@@ -1100,6 +1109,23 @@ pub(crate) fn pedir_ir_a(proyecto: String, codigo: String) -> bool {
 fn tomar_ir_a() -> Option<(String, Option<String>)> {
     IR_A.lock().ok().and_then(|mut g| g.take())
 }
+
+/// Pide abrir el chat `proyecto` (desde la barra inferior: el asistente,
+/// donde se ensenan las canciones o el de la cancion que se va a cantar).
+fn pedir_ir_al_chat(proyecto: String) {
+    if let Ok(mut g) = IR_A.lock() {
+        *g = Some((proyecto, None));
+    }
+}
+
+/// **«Canciones» de la barra inferior** sin chat abierto: al abrir el pedido
+/// se ensena en el la biblioteca solo con la musica.
+static BIBLIOTECA_DE_CANCIONES: std::sync::atomic::AtomicBool =
+    std::sync::atomic::AtomicBool::new(false);
+
+/// **«Cantar»** una cancion de otro chat: al abrirlo, su karaoke (el id del
+/// mensaje).
+static LETRA_PEDIDA: std::sync::Mutex<Option<String>> = std::sync::Mutex::new(None);
 
 /// **Lo que se abre dentro del chat** en vez de en otra ventana (9-dic-2026,
 /// el dueno: «que todo aparezca dentro de la misma ventana, como en
@@ -1642,6 +1668,16 @@ pub fn abrir(
     ) {
         tracing::warn!(?e, "no se pudo crear el chat «Asistente»");
     }
+    // Lo archivado o desarchivado a medias (se cerro PinDesk, se fue la
+    // luz) se termina antes de leer la lista (Android 0.286,
+    // `archivados.repasar`).
+    if let Err(e) =
+        pindesk_proyecto::chats_archivados::Archivador::nuevo(ubicacion.raiz()).repasar()
+    {
+        tracing::warn!(?e, "no se pudo terminar lo archivado a medias");
+    }
+    // Cuantos chats hay archivados: la fila «Archivados · N» del pie.
+    let mut archivados_n = pindesk_proyecto::chats_archivados::cuantos(ubicacion.raiz());
     let indice = pindesk_proyecto::almacen::Indice::leer(ubicacion.raiz());
     let mut fichas: Vec<pindesk_proyecto::almacen::Ficha> =
         indice.ordenadas().into_iter().cloned().collect();
@@ -1723,13 +1759,13 @@ pub fn abrir(
     // pestana de Funciones (`funciones.rs`).
     let interruptor = interruptor::Interruptor::default();
     let mut funciones = funciones::Funciones::default();
-    // «Iniciar sesión» o la cuenta, en la barra (`cuenta_en_la_barra.rs`):
-    // donde quedo, si el raton esta encima y lo de la cuenta ya pintado.
-    let cuenta_barra = cuenta_en_la_barra::CuentaEnLaBarra::default();
     // Los ajustes dentro del chat y los botones de Sincronizar y Ajustes de
     // la barra (`ajustes_en_el_chat.rs`).
     let mut ajustes_chat = ajustes_en_el_chat::AjustesEnElChat::default();
-    let mut sobre_cuenta = false;
+    // La barra inferior de la lista (`barra_inferior.rs`): los huecos
+    // guardados en este equipo y donde quedo pintada.
+    let mut barra = barra_inferior::BarraInferior::cargar(ubicacion);
+    // Lo de la cuenta ya pintado (la cabecera de los ajustes).
     let mut cuenta_pintada = (pindesk_cuenta::novedades(), pindesk_cuenta::con_cuenta());
     // El boton de sincronizar gira mientras haya una vuelta en marcha, y
     // dice si la ultima fallo (`pindesk_ui::giro`). `reloj` solo avanza.
@@ -1756,6 +1792,8 @@ pub fn abrir(
         ventana.handle().0 as isize,
         textos,
     );
+    // Con el asistente en un hueco de la barra, su chat no sale en la lista
+    // (lo mira cada vuelta del bucle, tambien la primera).
 
     // Al quedarse detras o minimizada devuelve la reserva de memoria de
     // video, como el editor (`pindesk_render::memoria::AlQuedarseDetras`).
@@ -2057,6 +2095,24 @@ pub fn abrir(
                         }
                     }
                     Some(Accion::ComprobarIa) => crate::estado_ia::comprobar_ahora(),
+                    // La barra inferior (`barra_inferior`).
+                    Some(Accion::BarraPoner(i, que)) => {
+                        let h = barra.huecos().con(i, que);
+                        barra.poner(ubicacion, h);
+                    }
+                    Some(Accion::BarraDeFabrica) => barra.poner(ubicacion, Default::default()),
+                    Some(Accion::BarraElegirHueco(i)) => {
+                        menu = Some(MenuAbierto::nuevo(
+                            ancla_del_menu,
+                            barra_inferior::menu_del_hueco(barra.huecos(), i, textos),
+                        ));
+                    }
+                    Some(Accion::BarraPersonalizar) => {
+                        menu = Some(MenuAbierto::nuevo(
+                            ancla_del_menu,
+                            barra_inferior::menu_personalizar(barra.huecos(), textos),
+                        ));
+                    }
                     // Proyecto nuevo: se crea, se pone el primero y se abre
                     // con el nombre ya listo para escribirlo. Nace sin
                     // nombre a proposito: teclear es mas rapido que borrar
@@ -2284,6 +2340,10 @@ pub fn abrir(
                     if funciones.mover_raton(local(p)) {
                         hay_que_pintar = true;
                     }
+                    // Y el de la barra inferior.
+                    if barra.mover_raton(menu.is_none().then_some(local(p))) {
+                        hay_que_pintar = true;
+                    }
                 }
                 EventoOverlay::BotonPulsado(p) => {
                     funciones.pulsado_en(local(p));
@@ -2457,6 +2517,137 @@ pub fn abrir(
                     hay_que_pintar = true;
                 }
                 EventoOverlay::Caracter(_) if funciones.tiene_el_teclado() => {}
+                // **La barra inferior** (`barra_inferior`): cada celda abre
+                // lo que ya hay (sin duplicar nada) y el clic derecho en un
+                // hueco lo cambia (en las demas, «Personalizar la barra»).
+                EventoOverlay::BotonPulsado(p)
+                    if menu.is_none()
+                        && pendientes.is_none()
+                        && barra.contiene(local(p))
+                        && chat::borde_en(local(p), marco.ancho, marco.alto, escala).is_none()
+                        && !disposicion.asa.contiene(local(p)) =>
+                {
+                    use barra_inferior::Celda;
+                    match barra.en(local(p)) {
+                        // Chats: de vuelta a la lista (de Funciones, de los
+                        // ajustes o de buscar); ya en ella, arriba del todo,
+                        // como Telegram. Sin los chats, «Inicio» es Funciones.
+                        Some(Celda::Chats) => {
+                            ajustes_chat.cerrar();
+                            cajon.cerrar();
+                            let con_chats = crate::funciones_que_uso::usa(
+                                pindesk_store::funciones_que_uso::Funcion::Chats,
+                            );
+                            if !con_chats {
+                                funciones.elegir(interruptor::Parte::Funciones);
+                            } else if funciones.parte() != interruptor::Parte::Chat {
+                                funciones.elegir(interruptor::Parte::Chat);
+                            } else if !busqueda.trim().is_empty() {
+                                busqueda.vaciar();
+                                en_chats.cerrar();
+                                orden = en_chats.filtrar(&fichas, &busqueda);
+                            } else {
+                                scroll = 0;
+                            }
+                        }
+                        Some(Celda::Hueco(_, a)) => {
+                            use pindesk_store::barra_inferior::Acceso;
+                            match (barra_inferior::mosaico(a), a) {
+                                // Lo mismo que su mosaico de Funciones.
+                                (Some(f), _) => funciones::hacer(
+                                    f,
+                                    &funciones::Para {
+                                        idioma,
+                                        ubicacion,
+                                        aparato: &identidad,
+                                        textos,
+                                        lienzo,
+                                    },
+                                    abierto.as_mut(),
+                                ),
+                                // El chat «Asistente» (creado si aun no esta).
+                                (None, Acceso::Asistente) => {
+                                    let ahora = pindesk_shell::entorno::ahora_utc_ms();
+                                    match pindesk_proyecto::almacen::asegurar_asistente(
+                                        ubicacion.raiz(),
+                                        ahora,
+                                        &identidad,
+                                    ) {
+                                        Ok(f) => {
+                                            if !fichas.iter().any(|x| x.id == f.id) {
+                                                REFRESCAR.store(
+                                                    true,
+                                                    std::sync::atomic::Ordering::SeqCst,
+                                                );
+                                            }
+                                            pedir_ir_al_chat(f.id);
+                                        }
+                                        Err(e) => {
+                                            tracing::warn!(?e, "no se pudo abrir el asistente")
+                                        }
+                                    }
+                                }
+                                // El navegador de PinDesk, en su hilo: abrirlo
+                                // espera a que nazca su ventana.
+                                (None, Acceso::Navegador) => {
+                                    let _ = std::thread::Builder::new()
+                                        .name("navegador-de-la-barra".into())
+                                        .spawn(|| {
+                                            if let Err(e) = crate::navegar::abrir_navegador() {
+                                                tracing::warn!(%e, "no se pudo abrir el navegador");
+                                            }
+                                        });
+                                }
+                                // «Canciones»: la biblioteca solo con la
+                                // musica, en el chat abierto o, sin ninguno,
+                                // en «Mensajes guardados».
+                                (None, _) => {
+                                    if let Some(a) = abierto.as_mut() {
+                                        cerrar_panel(ubicacion, a);
+                                        a.biblioteca =
+                                            Some(abrir_biblioteca(ubicacion, &fichas, true));
+                                    } else if let Some(f) = fichas
+                                        .iter()
+                                        .find(|f| f.es_guardados())
+                                        .or_else(|| fichas.first())
+                                    {
+                                        BIBLIOTECA_DE_CANCIONES
+                                            .store(true, std::sync::atomic::Ordering::SeqCst);
+                                        pedir_ir_al_chat(f.id.clone());
+                                    }
+                                }
+                            }
+                        }
+                        // Sincronizar y Ajustes, dentro del chat: atras
+                        // vuelve al chat (`ajustes_en_el_chat`).
+                        Some(Celda::Sincro) => {
+                            crate::sincronizar::lanzar(idioma, ubicacion.clone());
+                            crate::sincronizar::olvidar_fallo();
+                        }
+                        Some(Celda::Ajustes) => {
+                            if !ajustes_chat.abierto() {
+                                ajustes_chat.alternar();
+                            }
+                            cajon.cerrar();
+                        }
+                        None => {}
+                    }
+                    buscando = false;
+                    hay_que_pintar = true;
+                }
+                EventoOverlay::BotonDerechoPulsado(p)
+                    if menu.is_none() && pendientes.is_none() && barra.contiene(local(p)) =>
+                {
+                    let l = local(p);
+                    let v = match barra.en(l) {
+                        Some(barra_inferior::Celda::Hueco(i, _)) => {
+                            barra_inferior::menu_del_hueco(barra.huecos(), i, textos)
+                        }
+                        _ => barra_inferior::menu_personalizar(barra.huecos(), textos),
+                    };
+                    menu = Some(MenuAbierto::nuevo(l, v));
+                    hay_que_pintar = true;
+                }
                 // Un clic en la rejilla hace su funcion; en el resto de la
                 // pestana, nada (la lista de debajo esta tapada). Los bordes
                 // y el asa de la lista siguen siendo suyos.
@@ -2860,11 +3051,6 @@ pub fn abrir(
                     } else if let Some(b) = chat::borde_en(l, marco.ancho, marco.alto, escala) {
                         ventana.capturar_raton();
                         arrastre = Some(Arrastre::Borde(b));
-                    } else if let Some(b) = cuenta_barra.en(l).filter(|_| !funciones.contiene(l)) {
-                        // La cuenta, en la fila del buscador
-                        // (`cuenta_en_la_barra`).
-                        cuenta_en_la_barra::pulsar(b);
-                        hay_que_pintar = true;
                     } else if ajustes_chat.en_el_engranaje(l, &disposicion, escala)
                         && !funciones.contiene(l)
                     {
@@ -3005,19 +3191,24 @@ pub fn abrir(
                                     volver = true;
                                     Efecto::Nada
                                 }
+                                // En el chat «Asistente», el titulo abre sus
+                                // ajustes, solos y aqui mismo (como en
+                                // Android); «←» vuelve a este chat. Sus fotos,
+                                // archivos y enlaces, en los tres puntos.
+                                Zona::Titulo
+                                    if a.ficha.es_asistente()
+                                        && pindesk_cuenta::ve(pindesk_cuenta::ids::ASISTENTE) =>
+                                {
+                                    ajustes_chat.abrir_solo_asistente();
+                                    cajon.cerrar();
+                                    buscando = false;
+                                    Efecto::Nada
+                                }
                                 // El titulo abre lo que guarda el proyecto por
                                 // secciones: en el movil son las fichas que
                                 // se despliegan al tocarlo.
                                 Zona::Titulo => {
-                                    // Sin la lupa de la vez anterior: si la
-                                    // isla se cerro por otro camino, seguiria
-                                    // filtrando sin que nadie la pidiera.
-                                    a.buscando_info = false;
-                                    a.busqueda_info.vaciar();
-                                    a.info = Some(ficha_del_chat::primera(a));
-                                    a.info_abierta = None;
-                                    a.scroll_info = 0;
-                                    a.nav_info.foco.set(None);
+                                    abrir_la_ficha(a);
                                     Efecto::Nada
                                 }
                                 // La lupa busca DENTRO de la conversacion y
@@ -3541,8 +3732,24 @@ pub fn abrir(
                         if let Some(a) = abierto.as_mut() {
                             if disposicion.cabecera_chat.contiene(l) {
                                 a.biblioteca = None;
-                            } else if let Some(b) = a.biblioteca.as_ref() {
-                                pulsar_biblioteca(b, l, &disposicion, escala);
+                            } else if let Some((chat, id)) = a
+                                .biblioteca
+                                .as_ref()
+                                .and_then(|b| pulsar_biblioteca(b, l, &disposicion, escala))
+                            {
+                                // «Cantar»: el karaoke de esa cancion, en su
+                                // chat (abierto si es otro).
+                                if a.ficha.id == chat {
+                                    if let Some(j) = a.indice_de_id(&id) {
+                                        a.biblioteca = None;
+                                        abrir_la_letra(a, j);
+                                    }
+                                } else {
+                                    if let Ok(mut g) = LETRA_PEDIDA.lock() {
+                                        *g = Some(id);
+                                    }
+                                    pedir_ir_al_chat(chat);
+                                }
                             }
                             hay_que_pintar = true;
                         }
@@ -3650,10 +3857,13 @@ pub fn abrir(
                     } else if disposicion.luces_ia(escala).contiene(l) {
                         // Los puntitos del estado de las IA: cada servicio,
                         // «Comprobar ahora» y las claves en Ajustes.
-                        menu = Some(MenuAbierto::nuevo(
-                            l,
-                            estado_ia::menu(textos, &estado_ia::Luces::de_ahora()),
-                        ));
+                        // Con la barra inferior son el «⋮» de la pantalla:
+                        // tambien «Personalizar la barra» (Android 0.284).
+                        let mut v = estado_ia::menu(textos, &estado_ia::Luces::de_ahora());
+                        if disposicion.pie_lista > 0 {
+                            v.push(barra_inferior::entrada_personalizar(textos));
+                        }
+                        menu = Some(MenuAbierto::nuevo(l, v));
                         buscando = false;
                         hay_que_pintar = true;
                     } else if disposicion.boton_sincro(escala).contiene(l) {
@@ -3815,6 +4025,14 @@ pub fn abrir(
                                 ventana.capturar_raton();
                             }
                         }
+                        buscando = false;
+                        hay_que_pintar = true;
+                    } else if pie_archivados(&busqueda, archivados_n) > 0
+                        && disposicion.fila_en(l, scroll, orden.len() + 1, escala)
+                            == Some(orden.len())
+                    {
+                        // «Archivados · N»: la hoja de los archivados.
+                        archivados::abrir(ubicacion.raiz(), textos);
                         buscando = false;
                         hay_que_pintar = true;
                     } else if let Some(fila) = disposicion.fila_en(l, scroll, orden.len(), escala) {
@@ -4053,17 +4271,18 @@ pub fn abrir(
                             // nada de lo pintado (lo unico es la forma del
                             // cursor, que no necesita pintar).
                             let antes = (sobre, sobre_ia, fila_sobre, mensaje_sobre);
-                            let antes_cuenta = sobre_cuenta;
                             sobre = disposicion.boton_barra_en(l, escala);
                             sobre_ia =
                                 disposicion.luces_ia(escala).contiene(l) && !funciones.contiene(l);
-                            sobre_cuenta = cuenta_barra.en(l).is_some() && !funciones.contiene(l);
-                            if antes_cuenta != sobre_cuenta
-                                || ajustes_chat.mover_por_la_cabecera(l, &disposicion, escala)
-                            {
+                            if ajustes_chat.mover_por_la_cabecera(l, &disposicion, escala) {
                                 hay_que_pintar = true;
                             }
-                            fila_sobre = disposicion.fila_en(l, scroll, orden.len(), escala);
+                            fila_sobre = disposicion.fila_en(
+                                l,
+                                scroll,
+                                orden.len() + pie_archivados(&busqueda, archivados_n),
+                                escala,
+                            );
                             mensaje_sobre =
                                 en_chats.elemento_en(&disposicion, l, scroll, orden.len(), escala);
                             if (antes.0, antes.1) != (sobre, sobre_ia) {
@@ -4141,7 +4360,37 @@ pub fn abrir(
                     // Clic derecho sobre una banderita de la letra: quitarla
                     // (mantener pulsado en el movil).
                     let banderita = abierto.as_ref().and_then(|a| marca_bajo(a, l));
-                    if let Some((i, ms)) = banderita {
+                    // Clic derecho sobre una tarea de la hoja de Tareas: su
+                    // menu (corregir, la hora, subir, bajar, quitar).
+                    let en_la_hoja = abierto.as_ref().is_some_and(|a| a.mini.is_some())
+                        && !disposicion.cabecera_chat.contiene(l)
+                        && hueco_hoja(&disposicion).contiene(l);
+                    if en_la_hoja {
+                        if let Some(a) = abierto.as_mut() {
+                            let e = menu_de_fila_mini(
+                                ventana.handle(),
+                                ubicacion,
+                                a,
+                                l,
+                                &disposicion,
+                                escala,
+                                textos,
+                            );
+                            // La hora nueva (o quitada) va por `Cambiar`:
+                            // despues de guardarla, al vigia.
+                            let con_hora = matches!(
+                                e,
+                                crate::mini_panel::Efecto::Hacer(
+                                    crate::mini_panel::Orden::Cambiar(..)
+                                )
+                            );
+                            cumplir_mini(ubicacion, a, e, &disposicion, escala, textos);
+                            if con_hora {
+                                crate::recordatorios::releer(ubicacion.raiz());
+                            }
+                        }
+                        hay_que_pintar = true;
+                    } else if let Some((i, ms)) = banderita {
                         if let Some(a) = abierto.as_mut()
                             && let Efecto::Aviso(t) = quitar_la_marca(ubicacion, a, i, ms, textos)
                         {
@@ -4187,6 +4436,8 @@ pub fn abrir(
                             // Un chat que otra persona comparte contigo, con
                             // su codigo (Android 13-oct-2026).
                             (4, textos.t("cc-menu-entrar")),
+                            // Los chats archivados (Android 0.286).
+                            (5, textos.t("arc-titulo")),
                         ];
                         let creado = match pindesk_shell::menu_llano(ventana.handle(), &entradas) {
                             Some(4) => {
@@ -4198,6 +4449,10 @@ pub fn abrir(
                             }
                             Some(3) => {
                                 crate::sincronizar::abrir_papelera(idioma, ubicacion.clone());
+                                None
+                            }
+                            Some(5) => {
+                                archivados::abrir(ubicacion.raiz(), textos);
                                 None
                             }
                             Some(1) => {
@@ -4246,13 +4501,48 @@ pub fn abrir(
                             vec![id]
                         };
                         let con_carpeta_propia = fichas[orden[fila]].ubicacion.is_some();
+                        // «Archivar» si alguno de los elegidos se puede (los
+                        // demas se saltan y el aviso lo dice).
+                        let archivable = !archivados::archivando()
+                            && ids.iter().any(|id| {
+                                fichas
+                                    .iter()
+                                    .find(|f| f.id == *id)
+                                    .is_some_and(|f| archivados::archivable(ubicacion.raiz(), f))
+                            });
                         let elegido = menu_de_proyecto(
                             &ventana,
                             textos,
                             ids.len(),
                             con_carpeta_propia,
                             !fichas[orden[fila]].es_guardados(),
+                            archivable,
                         );
+                        if elegido == Some(DelMenuProyecto::Archivados) {
+                            archivados::abrir(ubicacion.raiz(), textos);
+                            continue;
+                        }
+                        // **Archivar** (Android 0.286): lo abierto se guarda
+                        // y se cierra antes, y lo demas va en su hilo.
+                        if elegido == Some(DelMenuProyecto::Archivar) {
+                            if let Some(a) = abierto.as_mut().filter(|a| ids.contains(&a.ficha.id))
+                            {
+                                cerrar_panel(ubicacion, a);
+                                apagar_lienzo(ubicacion, a);
+                            }
+                            if abierto.as_ref().is_some_and(|a| ids.contains(&a.ficha.id)) {
+                                abierto = None;
+                                elegida = None;
+                            }
+                            for id in &ids {
+                                borradores.remove(id);
+                            }
+                            marcados.clear();
+                            archivados::archivar_en_fondo(ubicacion.raiz(), ids.clone());
+                            aviso = Some((textos.t("arc-archivando"), std::time::Instant::now()));
+                            hay_que_pintar = true;
+                            continue;
+                        }
                         // La foto del chat: su hoja, aparte. Al guardar, la
                         // lista se relee y la foto se ve.
                         if elegido == Some(DelMenuProyecto::CambiarFoto) {
@@ -4804,8 +5094,12 @@ pub fn abrir(
                             reparto_de_biblioteca(),
                         );
                         let paso = 2 * (pindesk_ui::mini::FILA_ALTO * escala / 100) as i32;
-                        b.scroll = (b.scroll - giro_de_rueda(delta, paso))
-                            .clamp(0, t.tope_scroll(b.filas.len(), escala));
+                        let tope = if b.solo_canciones {
+                            lista_de_canciones(&disposicion, escala).tope_scroll(b.filas.len())
+                        } else {
+                            t.tope_scroll(b.filas.len(), escala)
+                        };
+                        b.scroll = (b.scroll - giro_de_rueda(delta, paso)).clamp(0, tope);
                     }
                     hay_que_pintar = true;
                 }
@@ -4936,7 +5230,9 @@ pub fn abrir(
                     let paso = (chat::FILA * 3 / 2 * escala / 100) as i32;
                     // Con la seccion «Mensajes» del buscador debajo de los
                     // chats, se baja tambien por ella.
-                    let cuantas = orden.len() + en_chats.seccion().filas(escala);
+                    let cuantas = orden.len()
+                        + en_chats.seccion().filas(escala)
+                        + pie_archivados(&busqueda, archivados_n);
                     let giro = paso_rueda.girar(delta, paso, disposicion.filas.alto as i32, rapido);
                     // Las muescas, animadas como en el historial (el paso
                     // lo da la vuelta del bucle, mas abajo).
@@ -4959,7 +5255,12 @@ pub fn abrir(
                         // Lo que hay bajo el raton cambia aunque el raton no
                         // se mueva.
                         let p = local(pindesk_shell::entorno::posicion_del_cursor());
-                        fila_sobre = disposicion.fila_en(p, scroll, orden.len(), escala);
+                        fila_sobre = disposicion.fila_en(
+                            p,
+                            scroll,
+                            orden.len() + pie_archivados(&busqueda, archivados_n),
+                            escala,
+                        );
                         mensaje_sobre =
                             en_chats.elemento_en(&disposicion, p, scroll, orden.len(), escala);
                         hay_que_pintar = true;
@@ -5773,6 +6074,13 @@ pub fn abrir(
                 _ => {}
             }
         }
+        // **El chat del asistente sigue a la barra** (12-dic-2026): al ponerlo
+        // o quitarlo de un hueco (o al ocultar o mostrar su funcion) sale o
+        // deja de salir en la lista, al momento.
+        if en_chats.poner_asistente_en_la_barra(barra.lleva_el_asistente()) {
+            orden = en_chats.filtrar(&fichas, &busqueda);
+            hay_que_pintar = true;
+        }
         // Si la lista de proyectos cambio por fuera —algo que llego del
         // movil, por ejemplo— se relee. Se mira la fecha del indice, que es
         // una consulta al sistema de ficheros y solo al despertar.
@@ -5794,6 +6102,7 @@ pub fn abrir(
                 hay_que_pintar = true;
             }
             sello_indice = Some(ahora_sello);
+            archivados_n = pindesk_proyecto::chats_archivados::cuantos(ubicacion.raiz());
             en_chats.releer();
             // Si el indice cambio, el cuaderno del proyecto abierto pudo
             // cambiar con el: lo que llega del movil entra por los dos sitios.
@@ -5807,6 +6116,7 @@ pub fn abrir(
             hay_que_pintar = true;
         }
         if tomar_refrescar() {
+            archivados_n = pindesk_proyecto::chats_archivados::cuantos(ubicacion.raiz());
             // Al volver de un editor (un lienzo, el lector), lo cambiado sobre
             // lo de otra persona pasa a ser mi version (27-oct-2026).
             versiones::cerrar(ubicacion.raiz(), textos);
@@ -5893,6 +6203,18 @@ pub fn abrir(
                             let j = buscar_en_chats::adonde_saltar(&a.mensajes, j);
                             a.ir_a = Some(j);
                             a.resaltado = Some((j, std::time::Instant::now()));
+                        }
+                        // Lo de la barra inferior: las canciones, o el
+                        // karaoke de la que se pidio cantar.
+                        if BIBLIOTECA_DE_CANCIONES.swap(false, std::sync::atomic::Ordering::SeqCst)
+                        {
+                            a.biblioteca = Some(abrir_biblioteca(ubicacion, &fichas, true));
+                        }
+                        if let Some(id) = LETRA_PEDIDA.lock().ok().and_then(|mut g| g.take())
+                            && let Some(j) = a.indice_de_id(&id)
+                        {
+                            a.biblioteca = None;
+                            abrir_la_letra(a, j);
                         }
                     }
                     menu = None;
@@ -5997,7 +6319,9 @@ pub fn abrir(
                 let d = disponer(marco, escala, ancho_lista, abierto.as_ref());
                 scroll = d.scroll_ajustado(
                     scroll,
-                    orden.len() + en_chats.seccion().filas(escala),
+                    orden.len()
+                        + en_chats.seccion().filas(escala)
+                        + pie_archivados(&busqueda, archivados_n),
                     escala,
                 );
                 hay_que_pintar = true;
@@ -6226,7 +6550,9 @@ pub fn abrir(
             let d = disponer(marco, escala, ancho_lista, abierto.as_ref());
             scroll = d.scroll_ajustado(
                 scroll,
-                orden.len() + en_chats.seccion().filas(escala),
+                orden.len()
+                    + en_chats.seccion().filas(escala)
+                    + pie_archivados(&busqueda, archivados_n),
                 escala,
             );
             hay_que_pintar = true;
@@ -6324,7 +6650,9 @@ pub fn abrir(
         if desliz_lista.activo()
             && let Some(s) = desliz_lista.avanzar(scroll, reloj.elapsed().as_millis() as u64)
         {
-            let cuantas = orden.len() + en_chats.seccion().filas(escala);
+            let cuantas = orden.len()
+                + en_chats.seccion().filas(escala)
+                + pie_archivados(&busqueda, archivados_n);
             scroll = disposicion.scroll_ajustado(s, cuantas, escala);
             // Lo que hay bajo el raton cambia aunque el raton no se mueva.
             let p = pindesk_shell::entorno::posicion_del_cursor();
@@ -6332,7 +6660,12 @@ pub fn abrir(
                 x: p.x - marco.x,
                 y: p.y - marco.y,
             };
-            fila_sobre = disposicion.fila_en(p, scroll, orden.len(), escala);
+            fila_sobre = disposicion.fila_en(
+                p,
+                scroll,
+                orden.len() + pie_archivados(&busqueda, archivados_n),
+                escala,
+            );
             mensaje_sobre = en_chats.elemento_en(&disposicion, p, scroll, orden.len(), escala);
             hay_que_pintar = true;
         }
@@ -6468,6 +6801,13 @@ pub fn abrir(
             if let Some(ruta) = abierto.as_ref().and_then(musica::portada_de_la_letra) {
                 faltan_fondos |= previas.asegurar(&[ruta], &motor);
             }
+            // Y las de «Canciones» que se ven.
+            if let Some(b) = abierto.as_ref().and_then(|a| a.biblioteca.as_ref()) {
+                let rutas = portadas_de_las_canciones(b, &disposicion, escala);
+                if !rutas.is_empty() {
+                    faltan_fondos |= previas.asegurar(&rutas, &motor);
+                }
+            }
             // Los logos de las filas que se ven y el del abierto (su
             // cabecera): leidos una vez, luego solo se pintan.
             {
@@ -6521,6 +6861,11 @@ pub fn abrir(
                     sincro_fallo: fallo_pintado,
                     en_chats: Some(&en_chats),
                     sobre_mensaje: mensaje_sobre,
+                    archivados: if pie_archivados(&busqueda, archivados_n) > 0 {
+                        archivados_n
+                    } else {
+                        0
+                    },
                 };
                 let abierto_ref = abierto.as_ref();
                 let pendientes_ref = pendientes.as_ref();
@@ -6528,6 +6873,7 @@ pub fn abrir(
                 let cajon_ref = &cajon;
                 let ajustes_ref = &ajustes_chat;
                 let funciones_ref = &funciones;
+                let barra_ref = &barra;
                 let aviso_ref = aviso.as_ref().map(|(t, _)| t.as_str());
                 // Los colores de este fotograma: los del tema o, mientras se
                 // funde, los de en medio (el papel tambien).
@@ -6566,10 +6912,9 @@ pub fn abrir(
                     pintar(p, &disposicion, tema, papel, escala, textos, sobre, &lista);
                     estado_ia::pintar(p, &disposicion, tema, escala, &luces);
                     // La fila del buscador, como la de Android: el
-                    // engranaje y la cuenta junto a las luces de la IA y
-                    // sincronizar.
+                    // engranaje junto a las luces de la IA y sincronizar
+                    // (la cuenta, arriba de los ajustes).
                     ajustes_ref.pintar_engranaje(p, &disposicion, tema, escala);
-                    cuenta_barra.pintar(p, &disposicion, tema, escala, sobre_cuenta);
                     // Sin los chats no hay a donde cambiar: sin interruptor.
                     if crate::funciones_que_uso::usa(
                         pindesk_store::funciones_que_uso::Funcion::Chats,
@@ -6697,6 +7042,18 @@ pub fn abrir(
                     // La pestana de Funciones, encima de la lista (estrecha,
                     // de la columna entera) y debajo de menus y avisos.
                     funciones_ref.pintar(p, &disposicion, tema, escala, textos);
+                    // La barra inferior, encima de la lista y de Funciones
+                    // (tapada por los ajustes dentro del chat).
+                    barra_ref.pintar(
+                        p,
+                        &disposicion,
+                        tema,
+                        escala,
+                        textos,
+                        (lista.giro_sincro, lista.sincro_fallo),
+                        funciones_ref.parte() == interruptor::Parte::Chat,
+                        ajustes_ref.abierto(),
+                    );
                     // El circulo de volver de los dos dedos, encima de lo
                     // que se deja atras.
                     if let Some((zona, v)) = disco_dos_dedos.as_ref() {
@@ -6901,6 +7258,12 @@ pub fn abrir(
             aviso = Some((t, std::time::Instant::now()));
             hay_que_pintar = true;
         }
+        // Lo archivado al acabar (o lo que fallo), con cuantos.
+        if let Some(t) = archivados::tomar_aviso(textos) {
+            aviso = Some((t, std::time::Instant::now()));
+            archivados_n = pindesk_proyecto::chats_archivados::cuantos(ubicacion.raiz());
+            hay_que_pintar = true;
+        }
         // Lo borrado (o recogido al abrir un chat), con su «Deshacer».
         if let Some(d) = deshacer_borrado::tomar(textos) {
             deshacer = Some((d, std::time::Instant::now()));
@@ -7060,6 +7423,8 @@ pub fn abrir(
         let dormir = [
             a(hasta_el_cajon),
             a(hasta_los_ajustes),
+            // El siguiente fotograma de un GIF que se ve (Android 0.282).
+            a(previas.ms_hasta_el_fotograma()),
             a(hasta_la_rayita),
             a(hasta_el_aviso),
             a(hasta_el_resalte),
@@ -8013,6 +8378,15 @@ struct Lista<'a> {
     en_chats: Option<&'a buscar_en_chats::BuscarEnChats>,
     /// Lo de esa seccion que hay bajo el raton.
     sobre_mensaje: Option<pindesk_ui::buscar_en_chats::Elemento>,
+    /// Cuantos chats archivados dice la fila del pie (cero: no sale).
+    archivados: usize,
+}
+
+/// **Si sale la fila «Archivados · N»** al pie de la lista (Android 0.286):
+/// solo si hay archivados y sin buscar. Es una fila mas para el
+/// desplazamiento y el raton.
+fn pie_archivados(busqueda: &redaccion::CajaLinea, n: usize) -> usize {
+    usize::from(n > 0 && busqueda.texto().trim().is_empty())
 }
 
 /// Los colores de los avatares, los mismos siete de Telegram. Cual toca sale
@@ -8357,6 +8731,27 @@ fn pintar(
         );
     } else {
         pintar_filas(p, d, tema, escala, lista);
+    }
+    // La fila «Archivados · N», al pie de los chats.
+    if lista.archivados > 0 {
+        let i = lista.orden.len();
+        let r = d.fila(i, lista.scroll, escala);
+        if d.filas.ancho > 0
+            && r.y < d.filas.y + d.filas.alto as i32
+            && r.y + r.alto as i32 > d.filas.y
+        {
+            p.empujar_recorte(rf(d.filas));
+            archivados::pintar_pie(
+                p,
+                rf(r),
+                tema,
+                textos,
+                lista.archivados,
+                lista.sobre == Some(i),
+                escala as f32 / 100.0,
+            );
+            p.soltar_recorte();
+        }
     }
     if let Some(b) = lista.en_chats {
         buscar_en_chats::pintar(p, d, tema, escala, lista, b);
@@ -9773,6 +10168,7 @@ fn pintar_las_burbujas(p: &Pintor, d: &Disposicion, c: &Pinta, a: &Abierto) {
             };
             let recortada = p.empujar_recorte_redondeado(foto, (radio - grosor).max(0.0));
             pintar_foto(p, a, i, foto, previas, tema, e);
+            pintar_si_llega(p, a, i, foto, previas, textos, e);
             if recortada {
                 p.soltar_recorte_redondeado();
             }
@@ -9930,6 +10326,7 @@ fn pintar_las_burbujas(p: &Pintor, d: &Disposicion, c: &Pinta, a: &Abierto) {
                 Ojeada::Foto { .. } => {
                     let recortada = p.empujar_recorte_redondeado(hoja, 4.0 * e);
                     pintar_foto(p, a, i, hoja, previas, tema, e);
+                    pintar_si_llega(p, a, i, hoja, previas, textos, e);
                     if recortada {
                         p.soltar_recorte_redondeado();
                     }
@@ -13068,6 +13465,54 @@ fn pintar_cita(
     );
 }
 
+/// **«Llegando (40 %)»** sobre la foto `i` si aun llega de otro aparato
+/// por trozos (Android 0.282): mientras, se ve la previa de su manifiesto
+/// (`pintar_foto`, de las miniaturas), y esto dice que no es la foto aun.
+fn pintar_si_llega(
+    p: &Pintor,
+    a: &Abierto,
+    i: usize,
+    foto: RectF,
+    previas: &crate::miniaturas::Miniaturas,
+    textos: &Catalogo,
+    e: f32,
+) {
+    let Some(llega) = a
+        .mensajes
+        .get(i)
+        .and_then(|m| ruta_a_la_vista(&a.raiz, &a.ficha.id, m))
+        .and_then(|r| previas.llegando(&r))
+    else {
+        return;
+    };
+    let texto = match llega {
+        Some(f) => {
+            let mut x = fluent_bundle::FluentArgs::new();
+            x.set("pct", (f * 100.0).floor() as i64);
+            textos.t_args("chat-llegando-pct", &x)
+        }
+        None => textos.t("chat-llegando"),
+    };
+    let tam = HORA_TAM * e;
+    let (w, alto) = p.medir_texto(&texto, tam);
+    let ancho = (w + 12.0 * e).min((foto.ancho - 12.0 * e).max(0.0));
+    let caja = RectF {
+        x: foto.x + 6.0 * e,
+        y: foto.y + 6.0 * e,
+        ancho,
+        alto: alto + 4.0 * e,
+    };
+    p.rellenar_redondeado(caja, 8.0 * e, con_alfa(hex(0x000000), 0.6));
+    p.texto_linea(
+        &texto,
+        caja.x + 6.0 * e,
+        caja.y + 2.0 * e,
+        tam,
+        (caja.ancho - 12.0 * e).max(0.0),
+        hex(0xffffff),
+    );
+}
+
 /// Pinta una foto del proyecto en `hoja`: la quieta, con lo dibujado
 /// encima, o la del lienzo vivo.
 fn pintar_foto(
@@ -13812,10 +14257,24 @@ fn fecha_larga(cuando_ms: i64, ahora_ms: i64, textos: &Catalogo) -> String {
 /// del nombre o de la ultima linea: escribir «playa» tiene que encontrar
 /// «Casa de playa», no solo lo que empieza por ahi, y «cimentacion» la
 /// «Cimentación».
-fn filtrar(fichas: &[pindesk_proyecto::almacen::Ficha], busqueda: &str) -> Vec<usize> {
+///
+/// `asistente_en_la_barra`: el asistente va en un hueco de la barra
+/// inferior, y entonces su chat no sale en la lista **salvo buscando**
+/// (`pindesk_store::barra_inferior::chat_del_asistente_en_la_lista`).
+fn filtrar(
+    fichas: &[pindesk_proyecto::almacen::Ficha],
+    busqueda: &str,
+    asistente_en_la_barra: bool,
+) -> Vec<usize> {
     let aguja = busqueda.trim();
     if aguja.is_empty() {
-        return (0..fichas.len()).collect();
+        let con_asistente = pindesk_store::barra_inferior::chat_del_asistente_en_la_lista(
+            asistente_en_la_barra,
+            false,
+        );
+        return (0..fichas.len())
+            .filter(|i| con_asistente || !fichas[*i].es_asistente())
+            .collect();
     }
     fichas
         .iter()
@@ -13881,6 +14340,37 @@ fn negritas(texto: &str, aguja: &str) -> Vec<pindesk_render::Tramo> {
 /// `ruta` es relativa a la carpeta del proyecto. Una que venga del movil
 /// puede ser absoluta y de otro aparato: esa no se resuelve aqui, porque
 /// apuntaria a un disco que no es este.
+/// **«Editar» desde un visor** (Android 326, «Universal Editor»; aqui la
+/// aplicacion de Windows): si el archivo es de un mensaje de un chat, como
+/// «Editar en…» del chat (vuelve con la marca «Editado»); si no, se abre a
+/// editar tal cual. Lo que falle, en un aviso.
+pub(crate) fn editar_desde_visor(ruta: &std::path::Path) {
+    let textos = crate::ventana_editor::exportar::textos();
+    let raiz = crate::oscuro::ubicacion().map(|u| u.raiz().to_path_buf());
+    let del_chat = raiz.as_deref().and_then(|r| {
+        pindesk_proyecto::editado_fuera::mensaje_del_archivo(r, ruta).map(|x| (r, x))
+    });
+    let aviso = match del_chat {
+        Some((raiz, (ficha, m))) => {
+            editar_fuera::editar(raiz, &ficha, &m, Some(ruta.to_path_buf()), textos)
+        }
+        None => pindesk_shell::abrir::editar(ruta).err().map(|e| {
+            tracing::warn!(%e, "editar desde el visor: Windows no lo abrio");
+            let mut args = fluent_bundle::FluentArgs::new();
+            args.set("nombre", pindesk_docs::nombre(ruta));
+            textos.t_args("chat-editar-fuera-sin-app", &args)
+        }),
+    };
+    if let Some(a) = aviso {
+        pindesk_shell::dialogo::avisar_al_frente(&textos.t("chat-editar-fuera"), &a);
+    }
+}
+
+/// El rotulo de «Editar» de un visor: «Editar en Microsoft Word»...
+pub(crate) fn rotulo_de_editar(textos: &Catalogo, ruta: &std::path::Path) -> String {
+    editar_fuera::rotulo(textos, Some(ruta))
+}
+
 fn ruta_del_mensaje(
     raiz: &std::path::Path,
     proyecto: &str,
@@ -14577,6 +15067,39 @@ fn papel_del_lienzo(lienzo: &pindesk_motor2d::excalidraw::Lienzo) -> Option<Colo
 /// Devuelve `None` si el mensaje no apunta a ninguno, si su fichero no esta
 /// o si el dibujo esta vacio: una burbuja con un recuadro en blanco es peor
 /// que una que diga «Dibujo» y su nombre.
+/// **Una foto que aun llega de otro aparato por trozos** (Android 0.282):
+/// con su previa (o algo ya a medias) sale en su burbuja, con la previa
+/// estirada y «Llegando (40 %)» encima, en vez de quedarse en texto hasta
+/// que llegue. Del tamano de su previa (la misma proporcion que la foto).
+/// Sin nada de la sincro por trozos aqui, ni se mira.
+fn foto_que_llega(
+    raiz: &std::path::Path,
+    m: &pindesk_proyecto::cuaderno::Mensaje,
+) -> Option<Ojeada> {
+    use pindesk_sincro::trozos::en_pantalla;
+    let rel = en_pantalla::rel_de_portatil(m.ruta.as_deref()?)?;
+    if !en_pantalla::hay_algo(raiz) {
+        return None;
+    }
+    let l = en_pantalla::mirar(raiz, rel);
+    // Lo que mide la previa, a una escala de foto: lo que cuenta es la
+    // proporcion (la burbuja se ajusta a su ancho).
+    const ESCALA: f32 = 10.0;
+    let doc = match l.previa.as_deref() {
+        Some(b) => {
+            let i = pindesk_codec::imagen::cargar_bytes(b).ok()?;
+            (i.ancho as f32 * ESCALA, i.alto as f32 * ESCALA)
+        }
+        None if l.hueco.is_some() => (1600.0, 1200.0),
+        None => return None,
+    };
+    Some(Ojeada::Foto {
+        doc,
+        dibujo: Vec::new(),
+        trazos: None,
+    })
+}
+
 fn leer_vista(
     ubicacion: &Ubicacion,
     proyecto: &str,
@@ -14586,7 +15109,10 @@ fn leer_vista(
     // Una foto ensena su vista previa si su fichero esta en este equipo;
     // una que llego del movil sin el fichero se queda en texto.
     if m.clase == Some(Clase::Imagen) {
-        let ruta = ruta_del_mensaje(ubicacion.raiz(), proyecto, m).filter(|r| r.is_file())?;
+        let Some(ruta) = ruta_del_mensaje(ubicacion.raiz(), proyecto, m).filter(|r| r.is_file())
+        else {
+            return foto_que_llega(ubicacion.raiz(), m);
+        };
         // Solo la cabecera: descomprimir cada foto del proyecto al abrirlo
         // seria medio segundo por cada una.
         let (w, h) = pindesk_codec::imagen::medidas(&ruta)
@@ -18147,6 +18673,12 @@ struct BibliotecaAbierta {
     /// Lo que se pinta, con las cabeceras de grupo ya intercaladas.
     lineas: Vec<LineaDeBiblioteca>,
     scroll: i32,
+    /// El chat de cada fila (donde se canta).
+    chats: Vec<String>,
+    /// **«Canciones»** (la barra inferior, Android `e809a2d6`): solo la
+    /// musica, cada una con su portada y su «Cantar»
+    /// (`pindesk_ui::lista_de_canciones`).
+    solo_canciones: bool,
 }
 
 /// Una linea de la biblioteca: o el rotulo de un grupo, o un audio.
@@ -18175,6 +18707,7 @@ fn reparto_de_biblioteca() -> pindesk_ui::mini::Reparto {
 fn abrir_biblioteca(
     ubicacion: &Ubicacion,
     fichas: &[pindesk_proyecto::almacen::Ficha],
+    solo_canciones: bool,
 ) -> BibliotecaAbierta {
     use crate::biblioteca_audio::{Grupo, del_grupo};
     let mut sueltas = Vec::new();
@@ -18183,19 +18716,24 @@ fn abrir_biblioteca(
         let Ok(cuaderno) = pindesk_proyecto::cuaderno::Cuaderno::leer_de(&carpeta) else {
             continue;
         };
-        for fila in crate::biblioteca_audio::biblioteca(&cuaderno.mensajes) {
+        let mut filas = crate::biblioteca_audio::biblioteca(&cuaderno.mensajes);
+        if solo_canciones {
+            filas = crate::biblioteca_audio::solo_musica(filas);
+        }
+        for fila in filas {
             let ruta = pindesk_proyecto::vista::ruta_real(ubicacion.raiz(), &ficha.id, &fila.ruta)
                 .filter(|r| r.is_file());
-            sueltas.push((fila, ruta));
+            sueltas.push(((fila, ficha.id.clone()), ruta));
         }
     }
     // `biblioteca` ya ordena dentro de cada conversacion; aqui hay varias, y
     // el orden de las dos manda: la musica primero y lo mas nuevo arriba.
-    sueltas.sort_by(|(a, _), (b, _)| {
+    sueltas.sort_by(|((a, _), _), ((b, _), _)| {
         let grupo = (a.grupo == Grupo::Notas).cmp(&(b.grupo == Grupo::Notas));
         grupo.then(b.cuando.cmp(&a.cuando))
     });
-    let (filas, rutas): (Vec<_>, Vec<_>) = sueltas.into_iter().unzip();
+    let (filas_y_chats, rutas): (Vec<_>, Vec<_>) = sueltas.into_iter().unzip();
+    let (filas, chats): (Vec<_>, Vec<_>) = filas_y_chats.into_iter().unzip();
 
     // Los dos rotulos solo salen cuando hay de las dos cosas: con un solo
     // grupo, la cabecera no diria nada que la lista no diga ya.
@@ -18218,7 +18756,141 @@ fn abrir_biblioteca(
         rutas,
         lineas,
         scroll: 0,
+        chats,
+        solo_canciones,
     }
+}
+
+/// **Donde van las canciones** («Canciones» de la barra inferior): la
+/// lista de la biblioteca con filas altas, portada y «Cantar».
+fn lista_de_canciones(d: &Disposicion, escala: u32) -> pindesk_ui::lista_de_canciones::Lista {
+    let t = pindesk_ui::mini::Disposicion::calcular(hueco_hoja(d), escala, reparto_de_biblioteca());
+    pindesk_ui::lista_de_canciones::Lista {
+        zona: t.lista,
+        escala,
+    }
+}
+
+/// **Las portadas de las canciones que se ven**, para cargarlas antes del
+/// fotograma.
+fn portadas_de_las_canciones(
+    b: &BibliotecaAbierta,
+    d: &Disposicion,
+    escala: u32,
+) -> Vec<std::path::PathBuf> {
+    if !b.solo_canciones {
+        return Vec::new();
+    }
+    let l = lista_de_canciones(d, escala);
+    (0..b.filas.len())
+        .filter(|&n| {
+            let f = l.fila(n, b.scroll);
+            f.abajo() >= l.zona.y && f.y <= l.zona.abajo()
+        })
+        .filter_map(|n| {
+            musica::tarjeta_de_audio(b.rutas[n].as_deref()?)
+                .portada
+                .clone()
+        })
+        .collect()
+}
+
+/// **«Canciones»**: cada cancion con su portada, su titulo y su artista, y
+/// un «Cantar» que entra al karaoke en un toque (Android `e809a2d6`).
+fn pintar_canciones(p: &Pintor, d: &Disposicion, c: &Pinta, b: &BibliotecaAbierta) {
+    use pindesk_ui::lista_de_canciones as ui;
+    let (tema, escala) = (c.tema, c.escala);
+    let e = escala as f32 / 100.0;
+    let l = lista_de_canciones(d, escala);
+    let tam = pindesk_ui::mini::FILA_TAM * e;
+    let cantar = c.textos.t("biblioteca-cantar");
+    p.empujar_recorte(rf(l.zona));
+    for (n, f) in b.filas.iter().enumerate() {
+        let fila = l.fila(n, b.scroll);
+        if fila.abajo() < l.zona.y || fila.y > l.zona.abajo() {
+            continue;
+        }
+        let aqui = b.rutas[n].as_deref();
+        let suena = aqui.is_some_and(crate::audio::suena);
+        let tarjeta = aqui.map(musica::tarjeta_de_audio).unwrap_or_default();
+        // La portada (o su degradado con la nota) y, sonando, la pausa
+        // encima.
+        let portada = rf(l.portada(fila));
+        musica::pintar_portada(
+            p,
+            portada,
+            ui::RADIO_PORTADA * e,
+            &tarjeta,
+            &f.id,
+            c.previas,
+        );
+        if suena {
+            p.rellenar_redondeado(portada, ui::RADIO_PORTADA * e, con_alfa(Color::NEGRO, 0.35));
+            icono_centrado(p, &mi::PAUSE, l.portada(fila), 24.0 * e, Color::BLANCO);
+        }
+        // El titulo (el de sus etiquetas) y debajo el artista y lo que dura.
+        let texto = rf(l.texto(fila));
+        let titulo = tarjeta.titulo.clone().unwrap_or_else(|| f.titulo.clone());
+        let detalle = musica::detalle(&tarjeta, &pindesk_audio::duracion_legible(f.duracion_ms));
+        let (_, h) = p.medir_texto("Ag", tam);
+        let tam_d = tam * 0.86;
+        let (_, hd) = p.medir_texto("Ag", tam_d);
+        let y = texto.y + (texto.alto - h - hd - 2.0 * e) / 2.0;
+        let color = match (aqui.is_some(), suena) {
+            (false, _) => tema.apagado,
+            (true, true) => tema.enviar,
+            (true, false) => tema.texto_papel,
+        };
+        p.texto_linea(&titulo, texto.x, y, tam, texto.ancho, color);
+        p.texto_linea(
+            &detalle,
+            texto.x,
+            y + h + 2.0 * e,
+            tam_d,
+            texto.ancho,
+            tema.apagado,
+        );
+        // «Cantar»: una pastilla con el microfono, como el boton tonal de
+        // Android.
+        let boton = l.cantar(fila);
+        if boton.ancho > 0 {
+            let r = rf(boton);
+            p.rellenar_redondeado(r, r.alto / 2.0, tema.circulo);
+            let lado = 18.0 * e;
+            let (w, hc) = p.medir_texto(&cantar, tam);
+            let hueco = 6.0 * e;
+            let ancho = (lado + hueco + w).min(r.ancho - 8.0 * e);
+            let x = r.x + (r.ancho - ancho) / 2.0;
+            p.icono(
+                &mi::MIC,
+                RectF {
+                    x,
+                    y: r.y + (r.alto - lado) / 2.0,
+                    ancho: lado,
+                    alto: lado,
+                },
+                tema.circulo_icono,
+            );
+            p.texto_linea(
+                &cantar,
+                x + lado + hueco,
+                r.y + (r.alto - hc) / 2.0,
+                tam,
+                (ancho - lado - hueco).max(0.0),
+                tema.circulo_icono,
+            );
+        }
+        p.rellenar(
+            RectF {
+                x: texto.x,
+                y: (fila.abajo() - 1) as f32,
+                ancho: (fila.derecha() as f32 - texto.x).max(0.0),
+                alto: 1.0,
+            },
+            tema.separador,
+        );
+    }
+    p.soltar_recorte();
 }
 
 /// La biblioteca en el sitio del historial.
@@ -18236,7 +18908,11 @@ fn pintar_biblioteca(p: &Pintor, d: &Disposicion, c: &Pinta, b: &BibliotecaAbier
     let volver = c.textos.t("hoja-volver");
     let (ancho_volver, _) = p.medir_texto(&volver, tam_titulo);
     p.texto(
-        &c.textos.t("chat-biblioteca-audio"),
+        &c.textos.t(if b.solo_canciones {
+            "barra-canciones"
+        } else {
+            "chat-biblioteca-audio"
+        }),
         t.cabecera.x as f32 + margen,
         y_titulo,
         tam_titulo,
@@ -18251,6 +18927,10 @@ fn pintar_biblioteca(p: &Pintor, d: &Disposicion, c: &Pinta, b: &BibliotecaAbier
     );
 
     let tam = ui::FILA_TAM * e;
+    if b.solo_canciones && !b.lineas.is_empty() {
+        pintar_canciones(p, d, c, b);
+        return;
+    }
     if b.lineas.is_empty() {
         let vacio = c.textos.t("chat-biblioteca-vacia");
         let (ancho, _) = p.medir_texto(&vacio, tam);
@@ -18345,23 +19025,36 @@ fn barra_de_la_biblioteca(d: &Disposicion, escala: u32) -> Rect {
     }
 }
 
-/// Atiende un clic en la biblioteca: pulsar una fila la reproduce.
-fn pulsar_biblioteca(b: &BibliotecaAbierta, l: Punto, d: &Disposicion, escala: u32) {
+/// Atiende un clic en la biblioteca: pulsar una fila la reproduce. En
+/// «Canciones», su «Cantar» devuelve el chat y el mensaje que hay que abrir
+/// en el karaoke.
+fn pulsar_biblioteca(
+    b: &BibliotecaAbierta,
+    l: Punto,
+    d: &Disposicion,
+    escala: u32,
+) -> Option<(String, String)> {
     // Lo de debajo de la barra de lo que suena es de la barra.
     if crate::audio::hay_algo() && barra_de_la_biblioteca(d, escala).contiene(l) {
-        return;
+        return None;
     }
-    let t = pindesk_ui::mini::Disposicion::calcular(hueco_hoja(d), escala, reparto_de_biblioteca());
-    let Some(n) = t.cual_fila(l, b.lineas.len(), b.scroll, escala) else {
-        return;
+    let i = if b.solo_canciones {
+        use pindesk_ui::lista_de_canciones::Parte;
+        match lista_de_canciones(d, escala).en(l, b.filas.len(), b.scroll)? {
+            Parte::Cantar(i) => return Some((b.chats[i].clone(), b.filas[i].id.clone())),
+            Parte::Fila(i) => i,
+        }
+    } else {
+        let t =
+            pindesk_ui::mini::Disposicion::calcular(hueco_hoja(d), escala, reparto_de_biblioteca());
+        let n = t.cual_fila(l, b.lineas.len(), b.scroll, escala)?;
+        // Un rotulo de grupo no es un audio: pulsarlo no hace nada.
+        let LineaDeBiblioteca::Audio(i) = b.lineas[n] else {
+            return None;
+        };
+        i
     };
-    // Un rotulo de grupo no es un audio: pulsarlo no hace nada.
-    let LineaDeBiblioteca::Audio(i) = b.lineas[n] else {
-        return;
-    };
-    let Some(ruta) = b.rutas[i].as_deref() else {
-        return;
-    };
+    let ruta = b.rutas[i].as_deref()?;
     // **La musica, en cola** (Android 0.248): una cancion suena con las
     // demas canciones detras, y la barra lleva anterior y siguiente (y el
     // aleatorio en su «⋮»); al acabar pasa sola. Una nota de voz, suelta.
@@ -18385,6 +19078,7 @@ fn pulsar_biblioteca(b: &BibliotecaAbierta, l: Punto, d: &Disposicion, escala: u
     if let Err(e) = hecho {
         tracing::warn!(?e, ruta = %ruta.display(), "no se pudo reproducir");
     }
+    None
 }
 
 /// La moneda con la que nace una hoja de gastos.
@@ -18490,7 +19184,12 @@ fn abrir_mini(a: &mut Abierto, indice: usize, textos: &Catalogo) -> bool {
         indice,
         cual: cual.to_string(),
         documento: m.texto.clone(),
-        teclado: Default::default(),
+        // La hoja de Tareas del chat, sin iconos en las filas: sus acciones
+        // van en el menu del boton derecho (Android 0.286).
+        teclado: crate::mini_panel::Teclado {
+            acciones_en_menu: true,
+            ..Default::default()
+        },
         scroll: 0,
         tocada: false,
         elegido: None,
@@ -18578,6 +19277,84 @@ fn boton_mini(
         }
     }
     None
+}
+
+/// **El menu del boton derecho sobre una tarea** de la hoja de Tareas
+/// (Android 0.286, `AccionesDeLaTarea`): la fila ya no lleva iconos que le
+/// quiten sitio al texto. Fuera de una fila con menu no hace nada.
+fn menu_de_fila_mini(
+    hwnd: windows::Win32::Foundation::HWND,
+    ubicacion: &Ubicacion,
+    a: &mut Abierto,
+    l: Punto,
+    d: &Disposicion,
+    escala: u32,
+    textos: &Catalogo,
+) -> crate::mini_panel::Efecto {
+    use crate::mini_panel::Efecto;
+    use pindesk_ui::mini::AccionDeTarea;
+    let mensaje = a
+        .mini
+        .as_ref()
+        .and_then(|m| a.mensajes.get(m.indice))
+        .map(|x| x.id.clone());
+    let Some(m) = a.mini.as_mut() else {
+        return Efecto::Nada;
+    };
+    let Some(v) = m.vista(textos) else {
+        return Efecto::Nada;
+    };
+    let t = pindesk_ui::mini::Disposicion::calcular(hueco_hoja(d), escala, v.reparto);
+    let Some(n) = t.cual_fila(l, v.lista.len(), m.scroll, escala) else {
+        return Efecto::Nada;
+    };
+    let acciones = crate::mini_panel::acciones_de_fila(&m.documento, &v, n);
+    let entradas: Vec<(u32, String)> = acciones
+        .iter()
+        .enumerate()
+        .map(|(k, a)| (k as u32 + 1, textos.t(a.clave())))
+        .collect();
+    let Some(accion) = pindesk_shell::menu_llano(hwnd, &entradas)
+        .and_then(|id| acciones.get(id as usize - 1).copied())
+    else {
+        return Efecto::Nada;
+    };
+    let moneda = moneda_del_catalogo(textos);
+    if accion != AccionDeTarea::Recordar {
+        return crate::mini_panel::cumplir_accion(
+            &m.cual,
+            &m.documento,
+            &moneda,
+            &v,
+            &mut m.teclado,
+            n,
+            accion,
+        );
+    }
+    // «Recordar…»: la hoja unificada de Tareas (la hora y como avisar).
+    let i = v.lista[n].indice;
+    let Some(crudo) = pindesk_proyecto::mini::leer_tareas(&m.documento)
+        .into_iter()
+        .nth(i)
+        .map(|x| x.texto)
+    else {
+        return Efecto::Nada;
+    };
+    let raiz = ubicacion.raiz();
+    let mensaje = mensaje.unwrap_or_default();
+    let antes = crate::avisos_de_tareas::nivel_de(raiz, &mensaje, &crudo);
+    let grabada = pindesk_proyecto::adjuntos_de_tarea::tiene_grabacion(&crudo);
+    let Some((ms, nivel)) =
+        crate::tareas::hora_y_aviso(textos, crate::tareas::hora_de_tarea(&crudo), antes, grabada)
+    else {
+        return Efecto::Nada;
+    };
+    if nivel != antes
+        && let Err(err) = crate::avisos_de_tareas::poner_nivel(raiz, &mensaje, &crudo, nivel)
+    {
+        tracing::warn!(?err, "hoja de tareas: no se pudo poner el nivel de aviso");
+    }
+    crate::mini_panel::con_hora_en(&m.documento, i, Some(ms)).map_or(Efecto::Nada, Efecto::Hacer)
 }
 
 /// Atiende un clic dentro del panel: dice que hacer, y lo hace
@@ -19028,11 +19805,26 @@ fn pintar_mini(p: &Pintor, d: &Disposicion, c: &Pinta, m: &MiniAbierta) {
         p.rellenar(caja, tema.cabecera);
         let (_, alto) = p.medir_texto("Ag", tam);
         let y = caja.y + (caja.alto - alto) / 2.0;
+        let madre = crate::mini_panel::madre_de_lo_escrito(
+            &m.cual,
+            &m.documento,
+            &moneda_del_catalogo(c.textos),
+            &m.teclado,
+        );
         let (texto, color) = if m.teclado.borrador.is_empty() {
-            (
-                v.guia.map(|g| c.textos.t(g)).unwrap_or_default(),
-                tema.apagado,
-            )
+            // Con una tarea elegida, lo escrito sera subtarea suya, y la
+            // guia lo dice (el chip de la madre del movil).
+            let guia = match &madre {
+                Some(tarea) => {
+                    let mut args = fluent_bundle::FluentArgs::new();
+                    args.set("tarea", tarea.clone());
+                    c.textos.t_args("tareas-sub-pista", &args)
+                }
+                None => v.guia.map(|g| c.textos.t(g)).unwrap_or_default(),
+            };
+            (guia, tema.apagado)
+        } else if madre.is_some() {
+            (format!("↳ {}|", m.teclado.borrador), tema.texto)
         } else {
             // El cursor va pegado a lo escrito: no hay seleccion ni flechas
             // en esta caja, asi que una barra fija basta y no parpadea.
@@ -19070,6 +19862,11 @@ enum DelMenuProyecto {
     Personas,
     /// Cambiar la foto del chat: imagen, emoji o color (`foto_del_chat`).
     CambiarFoto,
+    /// Archivarlo (o los marcados): comprimido y fuera de todo
+    /// (`archivados`, Android 0.286).
+    Archivar,
+    /// La hoja «Chats archivados».
+    Archivados,
 }
 
 /// El menu del clic derecho sobre un proyecto de la lista.
@@ -19091,7 +19888,10 @@ fn menu_de_proyecto(
     cuantos: usize,
     con_carpeta_propia: bool,
     compartible: bool,
+    archivable: bool,
 ) -> Option<DelMenuProyecto> {
+    const ARCHIVAR: u32 = 11;
+    const ARCHIVADOS: u32 = 12;
     const PERSONAS: u32 = 10;
     const BORRAR: u32 = 1;
     const RENOMBRAR: u32 = 2;
@@ -19124,9 +19924,23 @@ fn menu_de_proyecto(
         }
         entradas.push((ABRIR_CARPETA, textos.t("ubicacion-abrir")));
     }
+    // **Archivar** (Android 0.286): antes de «Borrar», que es lo otro que se
+    // hace con un chat que ya no se quiere ver; y la pantalla de los
+    // archivados, junto a la papelera.
+    if archivable {
+        entradas.push((
+            ARCHIVAR,
+            if cuantos > 1 {
+                format!("{} ({cuantos})", textos.t("arc-archivar"))
+            } else {
+                textos.t("arc-archivar")
+            },
+        ));
+    }
     entradas.push((BORRAR, rotulo.clone()));
     // Junto a «Borrar», que es donde se busca como deshacerlo.
     entradas.push((PAPELERA, textos.t("proyecto-papelera")));
+    entradas.push((ARCHIVADOS, textos.t("arc-titulo")));
     match pindesk_shell::menu_llano(ventana.handle(), &entradas) {
         Some(RENOMBRAR) => Some(DelMenuProyecto::Renombrar),
         Some(CAMBIAR_FOTO) => Some(DelMenuProyecto::CambiarFoto),
@@ -19136,6 +19950,8 @@ fn menu_de_proyecto(
         Some(ABRIR_CARPETA) => Some(DelMenuProyecto::AbrirCarpeta),
         Some(COMPARTIR) => Some(DelMenuProyecto::Compartir),
         Some(PERSONAS) => Some(DelMenuProyecto::Personas),
+        Some(ARCHIVAR) => Some(DelMenuProyecto::Archivar),
+        Some(ARCHIVADOS) => Some(DelMenuProyecto::Archivados),
         Some(BORRAR) => pindesk_shell::confirmar_destructivo(
             ventana.handle(),
             &rotulo,
@@ -19677,7 +20493,8 @@ pub(crate) fn abrir_hojas(
 /// Lo que hace falta para abrir una hoja en el lienzo, ya leido.
 struct HojaPreparada {
     ruta: std::path::PathBuf,
-    lienzo: pindesk_motor2d::excalidraw::Lienzo,
+    /// Compartido con lo ya leido (`pindesk_motor2d::leidos`): no se toca.
+    lienzo: std::sync::Arc<pindesk_motor2d::excalidraw::Lienzo>,
     escena: pindesk_motor2d::Escena,
     fotos: Vec<(u64, std::path::PathBuf)>,
     fondo: Option<crate::fondo_lienzo::Fuente>,
@@ -19706,12 +20523,24 @@ fn preparar_hoja(
         None => return None,
     };
     let ruta = pindesk_proyecto::almacen::lienzo(raiz, proyecto, &id);
-    let texto = std::fs::read_to_string(&ruta)
-        .inspect_err(|e| tracing::warn!(?e, ruta = %ruta.display(), "no se pudo leer el dibujo"))
-        .ok()?;
-    let lienzo = pindesk_motor2d::excalidraw::leer(&texto)
-        .inspect_err(|e| tracing::warn!(?e, "dibujo que no se entiende"))
-        .ok()?;
+    // **Lo ya leido, si el fichero no cambio** (Android 0.283,
+    // `pindesk_motor2d::leidos`): reabrir el cuaderno de 20 hojas sin
+    // tocarlo pasa de 145 ms a nada. Cualquier escritura cambia su sello.
+    let desde = std::time::Instant::now();
+    let aciertos = pindesk_motor2d::leidos::aciertos();
+    let lienzo = match pindesk_motor2d::leidos::leer(&ruta) {
+        Ok(l) => l,
+        Err(pindesk_motor2d::leidos::Fallo::Io(e)) => {
+            tracing::warn!(?e, ruta = %ruta.display(), "no se pudo leer el dibujo");
+            return None;
+        }
+        Err(pindesk_motor2d::leidos::Fallo::Formato(e)) => {
+            tracing::warn!(?e, "dibujo que no se entiende");
+            return None;
+        }
+    };
+    let leer_ms = desde.elapsed().as_millis() as u64;
+    let ya_leido = pindesk_motor2d::leidos::aciertos() > aciertos;
     // `a_escena` y no un bucle a mano: es la que fija el orden con el que
     // `con_escena` sabe luego que elemento es cual.
     let escena = pindesk_motor2d::excalidraw::a_escena(&lienzo);
@@ -19739,6 +20568,9 @@ fn preparar_hoja(
         ajenos = lienzo.cuantos_ajenos(),
         fotos = fotos.len(),
         pagina = ?m.pagina,
+        leer_ms,
+        ya_leido,
+        preparar_ms = desde.elapsed().as_millis() as u64,
         ruta = %ruta.display(),
         "dibujo abierto"
     );
@@ -19783,6 +20615,11 @@ fn abrir_una_hoja(
     };
     // F5: las marcas de esta hoja viven junto a su `.excalidraw`.
     let _marcas = crate::ventana_editor::marcas::junto_a(&ruta);
+    // Un cuaderno (`disposicion: "cuaderno"`) abre en su modo de solo hojas
+    // (`ventana_editor::cuaderno`), como en el movil.
+    let _cuaderno = crate::ventana_editor::cuaderno::en_cuaderno(
+        pindesk_motor2d::cuaderno::es_cuaderno(&lienzo),
+    );
     // F8: el editor sabe de que hoja del proyecto es, para mandar la Zona al chat.
     let _zona = crate::zona_al_chat::en_hoja(crate::zona_al_chat::HojaAbierta::de(
         raiz, proyecto, &ruta, m,
@@ -19821,17 +20658,23 @@ fn abrir_una_hoja(
     // Las imagenes pegadas, a `imagenes/` del proyecto y apuntadas en
     // `files`, como las del movil: sin esto la figura no se escribia y al
     // reabrir la hoja la imagen habia desaparecido.
-    let lienzo = match crate::imagenes_lienzo::guardar_pegadas_en_hoja(
-        &pindesk_proyecto::almacen::carpeta(raiz, proyecto),
-        &lienzo,
-        &escena,
-        &pegadas,
-        pindesk_shell::entorno::ahora_utc_ms(),
-    ) {
-        Ok(l) => l,
-        Err(e) => {
-            tracing::error!(?e, "no se pudieron guardar las imagenes pegadas en la hoja");
-            lienzo
+    // Sin pegadas no hay nada que apuntar: el lienzo leido sirve tal cual,
+    // sin copiarlo (el grande, 74 ms al cerrar).
+    let lienzo = if pegadas.is_empty() {
+        lienzo
+    } else {
+        match crate::imagenes_lienzo::guardar_pegadas_en_hoja(
+            &pindesk_proyecto::almacen::carpeta(raiz, proyecto),
+            &lienzo,
+            &escena,
+            &pegadas,
+            pindesk_shell::entorno::ahora_utc_ms(),
+        ) {
+            Ok(l) => std::sync::Arc::new(l),
+            Err(e) => {
+                tracing::error!(?e, "no se pudieron guardar las imagenes pegadas en la hoja");
+                lienzo
+            }
         }
     };
     let guardada = guardar_hoja_dibujada(&ruta, &lienzo, &escena);
@@ -22109,6 +22952,13 @@ enum Accion {
     /// Ajustes → Asistente, o comprobarlas ya.
     ClavesIa,
     ComprobarIa,
+    /// La barra inferior (Android 0.284, `barra_inferior`): poner algo (o
+    /// nada) en un hueco, volver a la de fabrica, el menu de un hueco y
+    /// «Personalizar la barra».
+    BarraPoner(usize, Option<pindesk_store::barra_inferior::Acceso>),
+    BarraDeFabrica,
+    BarraElegirHueco(usize),
+    BarraPersonalizar,
     AdjArchivo,
     AdjImagen,
     /// «Musica» de la hoja del «+» (27-oct-2026): elegir canciones, que
@@ -22162,6 +23012,9 @@ enum Accion {
     /// **La barra lateral del asistente** (Android `900e7d60`): encenderla
     /// o apagarla, solo desde aqui (`agente_global::alternar_barra_lateral`).
     BarraLateral,
+    /// La ficha del chat (fotos, archivos y enlaces), en el del asistente,
+    /// cuyo titulo abre sus ajustes.
+    FichaDelChat,
     /// Una de las siete del movil, por su palabra de `Mensaje.miniapp`. La
     /// palabra es el dato guardado y no se renombra (`MiniApps.kt:94-99`).
     AdjMini(&'static str),
@@ -23150,9 +24003,22 @@ fn menu_de_cabecera(
     v
 }
 
+/// **La ficha del chat** (fotos, archivos, enlaces...), desde el principio.
+fn abrir_la_ficha(a: &mut Abierto) {
+    // Sin la lupa de la vez anterior: si la isla se cerro por otro camino,
+    // seguiria filtrando sin que nadie la pidiera.
+    a.buscando_info = false;
+    a.busqueda_info.vaciar();
+    a.info = Some(ficha_del_chat::primera(a));
+    a.info_abierta = None;
+    a.scroll_info = 0;
+    a.nav_info.foco.set(None);
+}
+
 /// **Lo del chat «Asistente»** en los tres puntos: el modelo (submenu, con
 /// el elegido en el rotulo), «Conversación nueva», su memoria (abre la
-/// carpeta; antes estaba en la franja de sistema) y «Borrar chat» en rojo.
+/// carpeta; antes estaba en la franja de sistema), sus fotos, archivos y
+/// enlaces (su titulo abre sus ajustes) y «Borrar chat» en rojo.
 /// Lo de siempre va debajo, apartado por una raya.
 fn menu_de_asistente(textos: &Catalogo, actual: pindesk_ia::nube::Proveedor) -> Vec<EntradaMenu> {
     let modelo = entrada(
@@ -23193,6 +24059,12 @@ fn menu_de_asistente(textos: &Catalogo, actual: pindesk_ia::nube::Proveedor) -> 
             }),
             textos.t("asistente-barra-lateral"),
             Accion::BarraLateral,
+        ),
+        // La ficha del chat: el titulo del chat «Asistente» abre sus ajustes.
+        entrada(
+            Some(&mi::PHOTO_LIBRARY),
+            textos.t("asistente-fotos-archivos-enlaces"),
+            Accion::FichaDelChat,
         ),
         borrar,
     ]
@@ -24682,6 +25554,10 @@ fn ejecutar(accion: Accion, a: &mut Abierto, cx: &Contexto) -> Efecto {
             Ok(_) => Efecto::Nada,
             Err(e) => fallo(&e),
         },
+        Accion::FichaDelChat => {
+            abrir_la_ficha(a);
+            Efecto::Nada
+        }
         // El editor de notas vive en su hilo, como el lector: el chat sigue
         // usable detras, y lo guardado le llega por `refrescar` (H12).
         Accion::AdjNotaMd => {
@@ -24959,7 +25835,7 @@ fn ejecutar(accion: Accion, a: &mut Abierto, cx: &Contexto) -> Efecto {
             None => Efecto::Aviso(cx.textos.t("chat-telepronter-sin-texto")),
         },
         Accion::Biblioteca => {
-            a.biblioteca = Some(abrir_biblioteca(cx.ubicacion, cx.fichas));
+            a.biblioteca = Some(abrir_biblioteca(cx.ubicacion, cx.fichas, false));
             Efecto::Cambio
         }
         Accion::AdjMini(cual) => {
@@ -24985,7 +25861,11 @@ fn ejecutar(accion: Accion, a: &mut Abierto, cx: &Contexto) -> Efecto {
         | Accion::NuevoChat(_)
         | Accion::NuevoChatEnLaNube
         | Accion::ClavesIa
-        | Accion::ComprobarIa => Efecto::Nada,
+        | Accion::ComprobarIa
+        | Accion::BarraPoner(..)
+        | Accion::BarraDeFabrica
+        | Accion::BarraElegirHueco(_)
+        | Accion::BarraPersonalizar => Efecto::Nada,
     }
 }
 
@@ -25593,8 +26473,9 @@ fn disponer(marco: Rect, escala: u32, ancho_lista: u32, abierto: Option<&Abierto
         Vista::SoloLista
     };
     let mut d = Disposicion::calcular(marco.ancho, marco.alto, escala, ancho_lista, vista);
-    // La cuenta va en la fila del buscador solo si hay a donde entrar.
-    d.con_cuenta = pindesk_cuenta::configurado();
+    // **La barra inferior** abajo de la lista (Android 0.284): se queda con
+    // sincronizar y los ajustes de la fila del buscador.
+    d.poner_barra_inferior(escala);
     let hay_barra = abierto.is_some_and(|a| {
         // Y la del reproductor, que sale con solo haber algo cargado aunque
         // no se este ni buscando ni contestando.
@@ -26506,6 +27387,13 @@ mod pruebas_menu_sin_repetir {
         assert!(c[0].texto.contains("Claude Haiku") && c[0].accion == Accion::MenuModeloIa);
         // La barra lateral del asistente, solo en su chat.
         assert!(c.iter().any(|e| e.accion == Accion::BarraLateral));
+        // Su ficha, en los tres puntos: su titulo abre sus ajustes.
+        assert!(c.iter().any(|e| e.accion == Accion::FichaDelChat));
+        assert!(
+            !menu_de_cabecera(&textos, false, None)
+                .iter()
+                .any(|e| e.accion == Accion::FichaDelChat)
+        );
         assert!(
             !menu_de_cabecera(&textos, false, None)
                 .iter()
@@ -27427,10 +28315,28 @@ mod pruebas_caja_de_buscar {
             .map(|n| pindesk_proyecto::almacen::Ficha::nueva(n, 0, "PC"))
             .collect();
         let mut q = redaccion::CajaLinea::con_texto("puente sur");
-        assert_eq!(filtrar(&fichas, &q), vec![1]);
+        assert_eq!(filtrar(&fichas, &q, false), vec![1]);
         tecla_en_caja(&mut q, VK_RETROCESO_, false, true);
         tecla_en_caja(&mut q, VK_RETROCESO_, false, true);
         assert!(q.is_empty());
-        assert_eq!(filtrar(&fichas, &q).len(), 2);
+        assert_eq!(filtrar(&fichas, &q, false).len(), 2);
+    }
+
+    /// **El chat del asistente y la barra inferior** (12-dic-2026): con el
+    /// asistente en un hueco no sale en la lista; sin el, si; buscando,
+    /// siempre.
+    #[test]
+    fn el_chat_del_asistente_no_sale_si_esta_en_la_barra_pero_se_encuentra() {
+        let mut fichas: Vec<pindesk_proyecto::almacen::Ficha> = ["Asistente", "Obra"]
+            .iter()
+            .map(|n| pindesk_proyecto::almacen::Ficha::nueva(n, 0, "PC"))
+            .collect();
+        fichas[0]
+            .resto
+            .insert("asistente".into(), serde_json::Value::Bool(true));
+        assert!(fichas[0].es_asistente());
+        assert_eq!(filtrar(&fichas, "", true), vec![1]);
+        assert_eq!(filtrar(&fichas, "", false), vec![0, 1]);
+        assert_eq!(filtrar(&fichas, "asis", true), vec![0]);
     }
 }

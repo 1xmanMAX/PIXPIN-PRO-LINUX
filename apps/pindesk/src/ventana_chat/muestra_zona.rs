@@ -150,6 +150,7 @@ fn muestra_del_chat_con_la_zona() {
             sincro_fallo: false,
             en_chats: None,
             sobre_mensaje: None,
+            archivados: 0,
         };
         motor
             .dibujar(&destino.destino, |p| {

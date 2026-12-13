@@ -142,6 +142,14 @@ enum Pieza {
     Boton(AccionPin),
     /// Luna/sol: lo resuelve la barra (`crate::oscuro::alternar`).
     Oscuro,
+    /// «Editar» el archivo en su aplicacion: lo resuelve la barra
+    /// ([`PinLector::con_paso`]).
+    Editar,
+    /// **«Abrir con…»** (12-dic-2026, el dueño: en todos los visores):
+    /// el cuadro de Windows con las apps del formato, para el archivo del
+    /// visor ([`PinLector::con_paso`]). Lo resuelve la barra; es el unico
+    /// sitio de los visores con esta barra.
+    AbrirCon,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq)]
@@ -211,6 +219,17 @@ pub struct PinLector {
     sin_barra: bool,
     /// Con el boton «Guardar» (lo que se lee es de paso, de fuera del chat).
     con_guardar: bool,
+    /// **«Editar» desde el propio visor** (Android 326): el archivo que se
+    /// edita en su aplicacion de Windows (y, si es de un chat, vuelve con la
+    /// marca «Editado», `ventana_chat::editar_desde_visor`).
+    editar: Option<std::path::PathBuf>,
+    /// El boton propio sobre el que se hizo clic derecho, hasta que el
+    /// lector lo recoja ([`PinLector::tomar_derecho`]): su menu (las voces
+    /// en el de escuchar del lector de PDF).
+    derecho: Option<u8>,
+    /// Se abrio con otra aplicacion desde «Abrir con…» y aun no se dijo
+    /// ([`PinLector::tomar_abierto_fuera`]): hay visores que se cierran.
+    abierto_fuera: bool,
     piezas: Vec<(f32, f32, Pieza)>,
     /// Al abrir, la barra se ve un rato aunque el raton no este encima: asi
     /// se sabe que esta (como la pastilla de antes).
@@ -388,6 +407,9 @@ impl PinLector {
             barra_en_pantalla_completa: false,
             sin_barra: false,
             con_guardar: false,
+            editar: None,
+            derecho: None,
+            abierto_fuera: false,
             ruta_de_paso: None,
             temporal: None,
             paso: None,
@@ -492,7 +514,30 @@ impl PinLector {
         // Abierto con el espacio: lo suyo, en una carpeta temporal que se
         // borra al cerrar la ventana (`guardar_de_paso::Temporal`).
         self.temporal = ruta.and_then(crate::guardar_de_paso::Temporal::de);
+        // «Editar»: el archivo de verdad, no una copia temporal.
+        self.editar = ruta
+            .filter(|r| self.temporal.is_none() && se_edita_desde_el_visor(r))
+            .map(std::path::Path::to_path_buf);
         self
+    }
+
+    /// **Sin el lapiz «Editar en…»** aunque el archivo se pueda editar fuera
+    /// (el lector de PDF: no pertenece a su barra, 12-dic-2026).
+    pub fn sin_editar(mut self) -> PinLector {
+        self.editar = None;
+        self
+    }
+
+    /// Si se acaba de abrir el archivo con otra aplicacion («Abrir con…»):
+    /// el visor de Office o de una pagina se cierra entonces.
+    pub fn tomar_abierto_fuera(&mut self) -> bool {
+        std::mem::take(&mut self.abierto_fuera)
+    }
+
+    /// El boton propio (su `id`) que recibio un clic derecho desde la
+    /// ultima vez, si alguno: el lector saca su menu.
+    pub fn tomar_derecho(&mut self) -> Option<u8> {
+        self.derecho.take()
     }
 
     /// Quita o pone el boton «Guardar» (ya guardado, no se ofrece otra vez).
@@ -863,7 +908,48 @@ impl PinLector {
                         );
                     }
                     Some(Pieza::Boton(a)) => return (Some(a), Respuesta::default()),
+                    Some(Pieza::AbrirCon) => {
+                        if let Some(r) = self.ruta_de_paso.clone() {
+                            self.abierto_fuera = crate::abrir_con::abrir_con_o_avisar(
+                                self.dueno.unwrap_or_default(),
+                                &r,
+                                crate::ventana_editor::exportar::textos(),
+                            );
+                        }
+                        return (
+                            None,
+                            Respuesta {
+                                consumido: true,
+                                cambio: false,
+                            },
+                        );
+                    }
+                    Some(Pieza::Editar) => {
+                        if let Some(r) = self.editar.clone() {
+                            crate::ventana_chat::editar_desde_visor(&r);
+                        }
+                        return (
+                            None,
+                            Respuesta {
+                                consumido: true,
+                                cambio: false,
+                            },
+                        );
+                    }
                     _ => {}
+                }
+            }
+            EventoOverlay::BotonDerechoPulsado(p) => {
+                let (x, _) = local(p);
+                if let Some(Pieza::Boton(AccionPin::Propio(id))) = self.pieza_en(x) {
+                    self.derecho = Some(id);
+                    return (
+                        None,
+                        Respuesta {
+                            consumido: true,
+                            cambio: false,
+                        },
+                    );
                 }
             }
             EventoOverlay::BotonSoltado(_) => {
@@ -894,14 +980,6 @@ impl PinLector {
                 );
                 None
             }
-            crate::barra_de_paso::Pulsado::AbrirCon => {
-                crate::abrir_con::abrir_con_o_avisar(
-                    padre,
-                    paso.ruta(),
-                    crate::ventana_editor::exportar::textos(),
-                );
-                None
-            }
         }
     }
 
@@ -918,6 +996,11 @@ impl PinLector {
             Some(Pieza::Asa) => Some(t.t("barra-mover")),
             Some(Pieza::Oscuro) => Some(t.t("barra-oscuro")),
             Some(Pieza::Boton(AccionPin::Guardar)) => Some(t.t("guardar-de-paso")),
+            Some(Pieza::AbrirCon) => Some(t.t("abrir-con")),
+            Some(Pieza::Editar) => self
+                .editar
+                .as_deref()
+                .map(|r| crate::ventana_chat::rotulo_de_editar(t, r)),
             Some(Pieza::Boton(AccionPin::PantallaCompleta)) => Some(t.t("barra-pantalla")),
             Some(Pieza::Boton(AccionPin::Fijar)) => Some(t.t("barra-fijar")),
             Some(Pieza::Boton(AccionPin::Cerrar)) => Some(t.t("barra-cerrar")),
@@ -1021,6 +1104,22 @@ impl PinLector {
 
     /// **Si la barra se ve**: el riel del visor se va y vuelve con ella
     /// (`pindesk_ui::riel_a_la_vista`).
+    /// **Cuanto baja la caja de buscar del visor** (logicos) para no quedar
+    /// debajo de la pastilla de paso («Abrir con otra aplicación»): 0 sin
+    /// ella.
+    pub fn bajar_la_busqueda(&self) -> f32 {
+        let ocupa = self
+            .paso
+            .as_ref()
+            .map_or(0.0, |p| p.ocupa_arriba(self.pantalla_completa));
+        if ocupa <= 0.0 {
+            0.0
+        } else {
+            // La caja va a 14 de arriba; debajo de la pastilla, con 8 de aire.
+            (ocupa + 8.0 - 14.0).max(0.0)
+        }
+    }
+
     pub fn barra_a_la_vista(&self) -> bool {
         self.visible
     }
@@ -1120,7 +1219,11 @@ impl PinLector {
             &self.ext,
             propios,
             self.con_oscuro,
-            self.con_guardar,
+            (
+                self.con_guardar,
+                self.editar.is_some(),
+                self.ruta_de_paso.is_some(),
+            ),
             e,
         );
         let alto = (ALTO * e).ceil() as u32;
@@ -1276,7 +1379,7 @@ fn piezas_de(
     ext: &str,
     propios: &[BotonLector],
     con_oscuro: bool,
-    con_guardar: bool,
+    (con_guardar, con_editar, con_abrir): (bool, bool, bool),
     e: f32,
 ) -> (Vec<(f32, f32, Pieza)>, u32) {
     let mut piezas = Vec::new();
@@ -1293,6 +1396,14 @@ fn piezas_de(
         x += BOTON * e + 2.0 * e;
     }
     x += 6.0 * e;
+    if con_abrir {
+        piezas.push((x, x + BOTON * e, Pieza::AbrirCon));
+        x += BOTON * e + 2.0 * e;
+    }
+    if con_editar {
+        piezas.push((x, x + BOTON * e, Pieza::Editar));
+        x += BOTON * e + 2.0 * e;
+    }
     if con_guardar {
         piezas.push((x, x + BOTON * e, Pieza::Boton(AccionPin::Guardar)));
         x += BOTON * e + 2.0 * e;
@@ -1468,9 +1579,20 @@ fn pintar_barra(
             ),
             Pieza::Boton(AccionPin::Cerrar) => p.icono(&material::CLOSE, centrado, TINTA),
             Pieza::Boton(AccionPin::Guardar) => p.icono(&material::SAVE, centrado, TINTA),
+            Pieza::Editar => p.icono(&material::EDIT, centrado, TINTA),
+            Pieza::AbrirCon => p.icono(&material::OPEN_IN_NEW, centrado, TINTA),
             Pieza::Boton(AccionPin::Nombre) => {}
         }
     }
+}
+
+/// Si el archivo de un visor se ofrece a editar fuera: de un formato que se
+/// guarda de vuelta igual y no la copia que se abre de un `.bin`
+/// (`recibir::ruta_para_abrir`).
+fn se_edita_desde_el_visor(ruta: &std::path::Path) -> bool {
+    pindesk_proyecto::editado_fuera::se_edita(ruta)
+        && ruta.is_file()
+        && !ruta.starts_with(std::env::temp_dir().join("pixpin-abrir"))
 }
 
 /// **La barra pintada en otro sitio**, para las muestras de quien la usa
@@ -1486,7 +1608,7 @@ pub(crate) fn pintar_barra_de_muestra(
     con_oscuro: bool,
     pantalla_completa: bool,
 ) -> (u32, u32) {
-    let (piezas, ancho) = piezas_de(nombre, ext, &[], con_oscuro, false, e);
+    let (piezas, ancho) = piezas_de(nombre, ext, &[], con_oscuro, (false, false, false), e);
     let alto = (ALTO * e).ceil() as u32;
     p.desplazar(origen.0, origen.1);
     pintar_barra(
@@ -1516,13 +1638,15 @@ pub(crate) fn disposicion(
     propios: &[BotonLector],
     con_oscuro: bool,
 ) -> Vec<String> {
-    piezas_de(nombre, ext, propios, con_oscuro, false, 1.0)
+    piezas_de(nombre, ext, propios, con_oscuro, (false, false, false), 1.0)
         .0
         .into_iter()
         .map(|(_, _, p)| match p {
             Pieza::Asa => "asa".to_string(),
             Pieza::Nombre => "nombre".to_string(),
             Pieza::Oscuro => "oscuro".to_string(),
+            Pieza::Editar => "editar".to_string(),
+            Pieza::AbrirCon => "abrir-con".to_string(),
             Pieza::Boton(AccionPin::Propio(id)) => format!("propio:{id}"),
             Pieza::Boton(AccionPin::PantallaCompleta) => "pantalla".to_string(),
             Pieza::Boton(AccionPin::Fijar) => "fijar".to_string(),
@@ -1537,7 +1661,7 @@ pub(crate) fn disposicion(
 #[cfg(test)]
 pub(crate) fn medida_de_la_barra(e: f32, nombre: &str, ext: &str, con_oscuro: bool) -> (u32, u32) {
     (
-        piezas_de(nombre, ext, &[], con_oscuro, false, e).1,
+        piezas_de(nombre, ext, &[], con_oscuro, (false, false, false), e).1,
         (ALTO * e).ceil() as u32,
     )
 }
@@ -1932,7 +2056,7 @@ mod pruebas {
     #[test]
     fn guardar_sale_solo_de_paso_antes_de_la_luna() {
         let nombres = |con: bool| -> Vec<Pieza> {
-            piezas_de("Informe", "pdf", &[], true, con, 1.0)
+            piezas_de("Informe", "pdf", &[], true, (con, con, con), 1.0)
                 .0
                 .into_iter()
                 .map(|(_, _, p)| p)
@@ -1944,8 +2068,13 @@ mod pruebas {
             .position(|p| *p == Pieza::Boton(AccionPin::Guardar))
             .expect("con guardar");
         assert_eq!(con[i + 1], Pieza::Oscuro);
+        // «Editar» va justo antes de «Guardar», y «Abrir con…» antes.
+        assert_eq!(con[i - 1], Pieza::Editar);
+        assert_eq!(con[i - 2], Pieza::AbrirCon);
         // Caso negativo: lo que ya es de un chat no lo lleva.
         assert!(!nombres(false).contains(&Pieza::Boton(AccionPin::Guardar)));
+        assert!(!nombres(false).contains(&Pieza::Editar));
+        assert!(!nombres(false).contains(&Pieza::AbrirCon));
     }
 
     #[test]
@@ -1956,7 +2085,7 @@ mod pruebas {
             ancho: 1920,
             alto: 1080,
         };
-        let (piezas, ancho) = piezas_de("Plano", "pixpin", &[], false, false, 1.0);
+        let (piezas, ancho) = piezas_de("Plano", "pixpin", &[], false, (false, false, false), 1.0);
         // Sin luna/sol: asa, nombre y los tres de siempre.
         assert_eq!(piezas.len(), 5);
         assert!(!piezas.iter().any(|(_, _, p)| *p == Pieza::Oscuro));

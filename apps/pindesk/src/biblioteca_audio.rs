@@ -122,6 +122,15 @@ pub fn biblioteca(mensajes: &[Mensaje]) -> Vec<Fila> {
     filas
 }
 
+/// **Solo la musica** («Canciones» de la barra inferior, Android
+/// `BibliotecaDeAudioActivity.abrir(soloCanciones = true)`), en su orden.
+pub fn solo_musica(filas: Vec<Fila>) -> Vec<Fila> {
+    filas
+        .into_iter()
+        .filter(|f| f.grupo == Grupo::Musica)
+        .collect()
+}
+
 /// Las filas de un grupo, para pintar sus dos rotulos.
 pub fn del_grupo(filas: &[Fila], grupo: Grupo) -> Vec<&Fila> {
     filas.iter().filter(|f| f.grupo == grupo).collect()
@@ -185,6 +194,21 @@ mod pruebas {
         );
         assert_eq!(filas[0].grupo, Grupo::Musica);
         assert_eq!(del_grupo(&filas, Grupo::Notas).len(), 2);
+    }
+
+    #[test]
+    fn solo_musica_deja_las_canciones_en_su_orden_y_quita_las_notas() {
+        let nota = voz("n1", 500);
+        let mut vieja = voz("m1", 50);
+        let mut nueva = voz("m2", 90);
+        for m in [&mut vieja, &mut nueva] {
+            m.resto.insert("estadoDelTexto".into(), json!(TEXTO_LETRA));
+        }
+        let filas = solo_musica(biblioteca(&[nota, vieja, nueva]));
+        assert_eq!(
+            filas.iter().map(|f| f.id.as_str()).collect::<Vec<_>>(),
+            ["m2", "m1"]
+        );
     }
 
     #[test]

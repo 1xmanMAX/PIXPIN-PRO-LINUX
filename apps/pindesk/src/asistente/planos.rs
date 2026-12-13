@@ -18,9 +18,10 @@
 //! - **La imagen de una zona** ([`foto_del_plano`]): el plano pintado en la
 //!   CPU (`pindesk_cad::pruebas_png`, el rasterizador de las pruebas), sin
 //!   tocar el visor; la de un PDF, su hoja con `pindesk_pdf`, recortada.
-//! - **Lo que se ve** ([`abrio`], [`cerro`], [`elegir_zona`]): el plano
-//!   abierto en el visor y la zona de «Preguntar al asistente sobre esta
-//!   zona» (`pindesk_cad::ventana::Acciones::preguntar`).
+//! - **Lo que se ve** ([`abrio`], [`cerro`]): el plano abierto en el
+//!   visor. La zona elegida en el visor ya no existe (12-dic-2026, el dueño
+//!   quito «Preguntar al asistente» de la barra del plano): la zona la da el
+//!   asistente («zona» o «centrar_en»).
 
 use std::path::{Path, PathBuf};
 use std::sync::Mutex;
@@ -33,21 +34,8 @@ use pindesk_ia::artefactos::al_plano::{
 // ---------------------------------------------------------------------------
 // Lo que se ve
 
-/// La zona elegida en el visor: el plano, `[x0, y0, x1, y1]` (absolutas) y
-/// cuando.
-#[derive(Debug, Clone, PartialEq)]
-pub struct ZonaElegida {
-    pub ruta: PathBuf,
-    pub zona: [f64; 4],
-    pub cuando: i64,
-}
-
 /// Los planos abiertos en el visor (el ultimo, el de ahora).
 static ABIERTOS: Mutex<Vec<PathBuf>> = Mutex::new(Vec::new());
-static ZONA: Mutex<Option<ZonaElegida>> = Mutex::new(None);
-
-/// Lo que dura una zona elegida: pasado esto ya no es «la de ahora».
-const ZONA_VALE_MS: i64 = 60 * 60 * 1000;
 
 /// El visor abrio `ruta`.
 pub fn abrio(ruta: &Path) {
@@ -66,21 +54,6 @@ pub fn cerro(ruta: &Path) {
 
 fn abierto() -> Option<PathBuf> {
     ABIERTOS.lock().ok()?.last().cloned()
-}
-
-/// **El usuario eligio una zona** en el visor («Preguntar al asistente
-/// sobre esta zona»).
-pub fn elegir_zona(ruta: &Path, zona: [f64; 4]) {
-    *ZONA.lock().unwrap_or_else(|e| e.into_inner()) = Some(ZonaElegida {
-        ruta: ruta.to_path_buf(),
-        zona,
-        cuando: pindesk_shell::entorno::ahora_utc_ms(),
-    });
-}
-
-fn zona_elegida() -> Option<ZonaElegida> {
-    let z = ZONA.lock().ok()?.clone()?;
-    (pindesk_shell::entorno::ahora_utc_ms() - z.cuando < ZONA_VALE_MS).then_some(z)
 }
 
 // ---------------------------------------------------------------------------
@@ -117,16 +90,14 @@ fn nombre_de(r: &Path) -> String {
         .unwrap_or_default()
 }
 
-/// **Que archivo**: `archivo` (del chat o el abierto), si no la zona
-/// elegida (con `donde`), el abierto en el visor o el ultimo del chat de una
-/// de `clases`. `chat`: los archivos del chat, del mas reciente al mas viejo,
+/// **Que archivo**: `archivo` (del chat o el abierto), si no el abierto en
+/// el visor o el ultimo del chat de una de `clases`. `chat`: los archivos del chat, del mas reciente al mas viejo,
 /// con las `del_turno` primeras adjuntadas por el usuario en este turno (Android 4a2e2b0d, «le mando un plano y me
 /// contesta sobre el que hizo el antes»): **lo que acaba de adjuntar va
 /// antes que lo abierto en el visor** y que lo demas del chat.
 pub fn resolver_en_turno(
     archivo: Option<&str>,
     clases: &[Clase],
-    donde: Donde,
     chat: &[(String, PathBuf)],
     del_turno: usize,
 ) -> Result<(String, PathBuf, Clase), String> {
@@ -165,12 +136,6 @@ pub fn resolver_en_turno(
                 lista(chat)
             )),
         };
-    }
-    if donde != Donde::Todo
-        && let Some(z) = zona_elegida()
-        && let Some(c) = vale(&nombre_de(&z.ruta))
-    {
-        return Ok((nombre_de(&z.ruta), z.ruta, c));
     }
     candidatos
         .into_iter()
@@ -222,19 +187,15 @@ pub fn por_turno(
 }
 
 /// **La zona de `donde`**, en coordenadas del dibujo.
-fn zona_de_donde(donde: Donde, ruta: &Path) -> Result<Option<[f64; 4]>, String> {
+fn zona_de_donde(donde: Donde) -> Result<Option<[f64; 4]>, String> {
     match donde {
         Donde::Todo => Ok(None),
-        // El visor no cuenta lo que se ve mientras se mueve: lo que vio el
-        // usuario al pedir es la zona elegida (sin marco, lo que se veia).
-        Donde::LoQueSeVe | Donde::ZonaElegida => match zona_elegida() {
-            Some(z) if z.ruta == ruta => Ok(Some(z.zona)),
-            _ => Err(
-                "el usuario no eligio ninguna zona de este plano: que use «Preguntar al asistente sobre esta zona» \
-en el menu del visor, o da tu una «zona» o «centrar_en»"
-                    .into(),
-            ),
-        },
+        // El visor no cuenta lo que se ve ni deja elegir una zona para el
+        // asistente: la zona la da el.
+        Donde::LoQueSeVe | Donde::ZonaElegida => Err(
+            "el visor no comparte ninguna zona de este plano: da tu una «zona» o «centrar_en»"
+                .into(),
+        ),
     }
 }
 
@@ -554,8 +515,8 @@ pub fn hacer_en_turno(
     del_turno: usize,
     captura: &mut Option<Vec<u8>>,
 ) -> Result<String, String> {
-    let resolver = |a: Option<&str>, c: &[Clase], d: Donde, chat: &[(String, PathBuf)]| {
-        resolver_en_turno(a, c, d, chat, del_turno)
+    let resolver = |a: Option<&str>, c: &[Clase], chat: &[(String, PathBuf)]| {
+        resolver_en_turno(a, c, chat, del_turno)
     };
     match p {
         Pedido::Preguntar {
@@ -572,18 +533,13 @@ pub fn hacer_en_turno(
             // Lo que solo tiene un modelo BIM, sin nombrar archivo: antes un
             // IFC/Revit que el plano 2D abierto.
             let (nombre, ruta, clase) = match (del_modelo, archivo) {
-                (true, None) => resolver(None, &[Clase::Modelo], *donde, chat)
-                    .or_else(|_| resolver(None, &[Clase::Plano, Clase::Modelo], *donde, chat))?,
-                _ => resolver(
-                    archivo.as_deref(),
-                    &[Clase::Plano, Clase::Modelo],
-                    *donde,
-                    chat,
-                )?,
+                (true, None) => resolver(None, &[Clase::Modelo], chat)
+                    .or_else(|_| resolver(None, &[Clase::Plano, Clase::Modelo], chat))?,
+                _ => resolver(archivo.as_deref(), &[Clase::Plano, Clase::Modelo], chat)?,
             };
             let zona = match zona {
                 Some(z) => Some(*z),
-                None => zona_de_donde(*donde, &ruta)?,
+                None => zona_de_donde(*donde)?,
             };
             let o = Opciones {
                 buscar: buscar.clone(),
@@ -629,7 +585,6 @@ pub fn hacer_en_turno(
             let (nombre, ruta, clase) = resolver(
                 archivo.as_deref(),
                 &[Clase::Plano, Clase::Pdf, Clase::Modelo],
-                *donde,
                 chat,
             )?;
             match clase {
@@ -649,7 +604,7 @@ pub fn hacer_en_turno(
                         (None, Some(t)) => al_plano::zona_de_texto(&info, t).ok_or_else(|| {
                             format!("no hay ningun texto «{t}» en «{nombre}»: buscalo antes con preguntar_al_plano (que = textos)")
                         })?,
-                        (None, None) => match zona_de_donde(*donde, &ruta)? {
+                        (None, None) => match zona_de_donde(*donde)? {
                             Some(z) => z,
                             None => info.extension().ok_or("el plano esta vacio")?,
                         },
@@ -733,7 +688,7 @@ mod pruebas {
         assert_eq!(img.ancho.max(img.alto), al_plano::LADO_LEER);
         let oscuros = img.pixeles.chunks_exact(4).filter(|p| p[0] < 128).count();
         assert!(oscuros > 50, "lo pintado tiene tinta: {oscuros}");
-        // Sin zona elegida en el visor, donde=zona_elegida lo dice.
+        // El visor ya no elige zonas: donde=zona_elegida lo dice.
         let p = al_plano::validar(
             al_plano::MIRAR,
             &serde_json::from_str(r#"{"donde":"zona_elegida","archivo":"casa.dxf"}"#).unwrap(),
@@ -742,13 +697,8 @@ mod pruebas {
         assert!(
             hacer(&p, &raiz, &chat, &mut foto)
                 .unwrap_err()
-                .contains("no eligio ninguna zona")
+                .contains("no comparte ninguna zona")
         );
-        // Con ella, la de esa zona.
-        elegir_zona(&ruta, [0.0, 0.0, 5.0, 8.0]);
-        let r = hacer(&p, &raiz, &chat, &mut foto).unwrap();
-        assert!(r.contains("de (0, 0) a (5, 8)"), "{r}");
-        assert!(foto.is_some());
         // Un archivo que no esta.
         let p = al_plano::validar(
             al_plano::PREGUNTAR,
@@ -783,8 +733,7 @@ mod pruebas_del_turno {
         let nombres: Vec<&str> = lista.iter().map(|(n, _)| n.as_str()).collect();
         assert_eq!(nombres, ["mio.dwg", "viejo.dwg", "hecho.dxf", "antes.dxf"]);
         assert_eq!(n, 1);
-        let (_, _, clase) =
-            resolver_en_turno(None, &[Clase::Plano], Donde::Todo, &lista, n).unwrap();
+        let (_, _, clase) = resolver_en_turno(None, &[Clase::Plano], &lista, n).unwrap();
         assert_eq!(clase, Clase::Plano);
         // Caso negativo: sin nada del turno, lo del usuario igual va antes
         // que lo del asistente.

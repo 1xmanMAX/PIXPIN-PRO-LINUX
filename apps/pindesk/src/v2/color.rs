@@ -67,7 +67,7 @@ pub fn oscurecer(c: Color, d: f32) -> Color {
 #[allow(dead_code)] // lo adoptan tareas y timeline en la siguiente tanda
 pub fn de_clave(texto: &str, paleta: &[Color]) -> Color {
     if paleta.is_empty() {
-        return super::GRIS;
+        return super::pal().gris;
     }
     let mut h: u64 = 0xcbf2_9ce4_8422_2325;
     for b in texto.as_bytes() {
@@ -110,11 +110,8 @@ mod pruebas {
 
     #[test]
     fn el_mismo_texto_da_siempre_el_mismo_color() {
-        let paleta = [
-            super::super::ACENTO,
-            super::super::VERDE,
-            super::super::ROJO,
-        ];
+        let t = super::super::pal();
+        let paleta = [t.acento, t.verde, t.rojo];
         let a = de_clave("Trabajo", &paleta);
         assert_eq!(a, de_clave("Trabajo", &paleta));
         // Textos distintos reparten por toda la paleta.
@@ -123,6 +120,6 @@ mod pruebas {
             .collect();
         assert_eq!(usados.len(), 3);
         // Caso negativo: sin paleta, gris y sin panico.
-        assert_eq!(de_clave("x", &[]), super::super::GRIS);
+        assert_eq!(de_clave("x", &[]), super::super::pal().gris);
     }
 }

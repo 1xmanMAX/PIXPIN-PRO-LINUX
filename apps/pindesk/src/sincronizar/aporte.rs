@@ -33,7 +33,8 @@ use pindesk_store::Catalogo;
 use serde::{Deserialize, Serialize};
 
 use crate::overlay::Recursos;
-use crate::ventanita::{APAGADO, Botones, FONDO, ROJO, TEXTO, VERDE};
+use crate::v2::pal;
+use crate::ventanita::Botones;
 
 static ABIERTO: AtomicBool = AtomicBool::new(false);
 /// La × de esta grabacion: no vuelve a salir hasta la siguiente.
@@ -224,11 +225,18 @@ fn pintar(
             ancho: w,
             alto: h,
         };
-        p.rellenar_redondeado(todo, 14.0 * e, Color { a: 0.94, ..FONDO });
+        p.rellenar_redondeado(
+            todo,
+            14.0 * e,
+            Color {
+                a: 0.94,
+                ..pal().fondo
+            },
+        );
         // El punto rojo de «grabando» del movil.
-        p.circulo((18.0 * e, h / 2.0), 6.0 * e, ROJO);
+        p.circulo((18.0 * e, h / 2.0), 6.0 * e, pal().rojo);
         let titulo = textos.t("aporte-captura-al-movil");
-        p.texto(&titulo, 32.0 * e, 9.0 * e, 14.0 * e, TEXTO);
+        p.texto(&titulo, 32.0 * e, 9.0 * e, 14.0 * e, pal().texto);
         let mut args = fluent_bundle::FluentArgs::new();
         args.set("movil", a.de_nombre.clone());
         args.set(
@@ -239,11 +247,11 @@ fn pintar(
             Some(Dicho::Enviada(m)) => {
                 let mut x = fluent_bundle::FluentArgs::new();
                 x.set("minuto", m.clone());
-                (textos.t_args("aporte-enviada", &x), VERDE)
+                (textos.t_args("aporte-enviada", &x), pal().verde)
             }
-            Some(Dicho::Pendiente) => (textos.t("aporte-pendiente"), APAGADO),
-            Some(Dicho::Fallo) => (textos.t("aporte-fallo"), ROJO),
-            None => (textos.t_args("aporte-de-la-grabacion", &args), APAGADO),
+            Some(Dicho::Pendiente) => (textos.t("aporte-pendiente"), pal().gris),
+            Some(Dicho::Fallo) => (textos.t("aporte-fallo"), pal().rojo),
+            None => (textos.t_args("aporte-de-la-grabacion", &args), pal().gris),
         };
         p.texto(&pie, 32.0 * e, 30.0 * e, 12.0 * e, color);
         // La ×, a la derecha.
@@ -253,7 +261,7 @@ fn pintar(
             ancho: 26.0 * e,
             alto: 26.0 * e,
         };
-        p.texto("×", x.x + 8.0 * e, x.y + 3.0 * e, 16.0 * e, APAGADO);
+        p.texto("×", x.x + 8.0 * e, x.y + 3.0 * e, 16.0 * e, pal().gris);
         botones.zona(x, Accion::Cerrar);
     });
     let _ = superficie.presentar();

@@ -209,10 +209,11 @@ use pindesk_render::{Color, Pintor, RectF, Superficie};
 use pindesk_shell::overlay::{EventoOverlay, VentanaOverlay};
 use pindesk_store::{Catalogo, Idioma, Ubicacion};
 
-use super::{OSCURO, mi};
+use super::{mi, tema_actual};
 use crate::caja_dibujo::hex;
 use crate::overlay::Recursos;
-use crate::ventanita::{Botones, VERDE, centrado_en, dentro};
+use crate::v2::pal;
+use crate::ventanita::{Botones, centrado_en, dentro};
 
 /// El paso del latido mientras graba (el del reloj comun de lo decorativo).
 const LATIDO_DECORATIVO: u32 = 33;
@@ -3366,7 +3367,7 @@ fn pintar(
     llevado: Duration,
     botones: &mut Botones<Accion>,
 ) {
-    let tema = &OSCURO;
+    let tema = tema_actual();
     let (w, h) = (marco.ancho as f32, marco.alto as f32);
     p.limpiar_transparente();
     p.rellenar_redondeado(
@@ -3489,7 +3490,7 @@ fn pintar(
             w,
             e,
             &mi::CHECK_CIRCLE,
-            VERDE,
+            pal().verde,
             texto,
             Some(sub),
             r,
@@ -3524,7 +3525,7 @@ fn pintar_final(
     estudiar: bool,
     botones: &mut Botones<Accion>,
 ) {
-    let tema = &OSCURO;
+    let tema = tema_actual();
     let lado = 30.0 * e;
     p.icono(
         icono,
@@ -3578,7 +3579,7 @@ fn pintar_final(
             Accion::Estudiar,
             &mi::MENU_BOOK,
             &r.estudiar,
-            OSCURO.enviar,
+            tema_actual().enviar,
             Color::BLANCO,
             e,
         );
@@ -3665,7 +3666,7 @@ fn interruptor(
     reservado: f32,
     e: f32,
 ) {
-    let tema = &OSCURO;
+    let tema = tema_actual();
     let fondo = if dentro(caja, botones.raton) {
         mas_claro(tema.campo)
     } else {
@@ -3709,7 +3710,11 @@ fn interruptor(
     p.rellenar_redondeado(
         pild,
         ph / 2.0,
-        if encendido { VERDE } else { tema.campo_apagado },
+        if encendido {
+            pal().verde
+        } else {
+            tema.campo_apagado
+        },
     );
     let radio = ph / 2.0 - 3.0 * e;
     let cx = if encendido {
@@ -3734,7 +3739,7 @@ fn fila_sin_pildora(
     reservado: f32,
     e: f32,
 ) {
-    let tema = &OSCURO;
+    let tema = tema_actual();
     let fondo = if que.is_some() && dentro(caja, botones.raton) {
         mas_claro(tema.campo)
     } else {
@@ -3776,7 +3781,7 @@ fn pintar_preparar(
     r: &Rotulos,
     botones: &mut Botones<Accion>,
 ) {
-    let tema = &OSCURO;
+    let tema = tema_actual();
     let m = 18.0 * e;
     p.texto_linea(
         &r.titulo,
@@ -4032,7 +4037,7 @@ fn pintar_reloj(
     tam: f32,
     e: f32,
 ) {
-    let tema = &OSCURO;
+    let tema = tema_actual();
     let pausa = g.is_some_and(|g| g.en_pausa());
     let fondo = if g.is_some() && dentro(caja, botones.raton) {
         mas_claro(tema.campo)
@@ -4093,7 +4098,7 @@ fn acciones(
     Color,
     Color,
 ); 4] {
-    let tema = &OSCURO;
+    let tema = tema_actual();
     let destello = |de_camara: bool| {
         estado
             .destello
@@ -4119,14 +4124,22 @@ fn acciones(
             Accion::Foto,
             &mi::PHOTO_CAMERA,
             foto,
-            if destello(true) { VERDE } else { tema.enviar },
+            if destello(true) {
+                pal().verde
+            } else {
+                tema.enviar
+            },
             Color::BLANCO,
         ),
         (
             Accion::Captura,
             &mi::IMAGE,
             r.captura.clone(),
-            if destello(false) { VERDE } else { tema.enviar },
+            if destello(false) {
+                pal().verde
+            } else {
+                tema.enviar
+            },
             Color::BLANCO,
         ),
         (
@@ -4166,7 +4179,7 @@ fn marcar_y_silenciar(
     Color,
     Color,
 ); 2] {
-    let tema = &OSCURO;
+    let tema = tema_actual();
     let ambar = hex(vistazo::AMBAR);
     let marcar = match estado.marcas.len() {
         0 => r.marcar.clone(),
@@ -4248,7 +4261,7 @@ fn pintar_barra(
     llevado: Duration,
     botones: &mut Botones<Accion>,
 ) {
-    let tema = &OSCURO;
+    let tema = tema_actual();
     let g = match &estado.fase {
         Fase::Grabando(g) => Some(g),
         _ => None,

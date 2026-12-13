@@ -18,16 +18,14 @@
 //! pantalla se cierra sin contestar, soltarla contesta «cancelar»: un hilo
 //! esperando para siempre dejaria el aparato ocupado.
 
+use crate::v2::pal;
 use std::sync::mpsc;
 
 use pindesk_render::icono::material;
 use pindesk_sincro::vuelta::{self, Eleccion, Fila, Pregunta};
 use pindesk_store::Catalogo;
 
-use super::{
-    Accion, BORDE, CONTORNO, FONDO, Lienzo, PRIMARIO, ROJO, SOBRE_PRIMARIO, SUAVE, TEXTO, VERDE,
-    circulo, rect,
-};
+use super::{Accion, Lienzo, circulo, rect};
 
 /// `Checkbox` del movil: `CheckBox` y `CheckBoxOutlineBlank` de Material.
 const MARCADA: &pindesk_render::icono::Icono = &material::CHECK_BOX;
@@ -167,15 +165,15 @@ fn estado_de_fila(
     if fila.se_borra_aqui {
         let o = [("otro", otro.to_string())];
         return if lo_mio_manda {
-            (con(textos, "sincro-borrado-alli-vuelve", &o), VERDE)
+            (con(textos, "sincro-borrado-alli-vuelve", &o), pal().verde)
         } else if marcada {
-            (con(textos, "sincro-borrado-alli-se-borra", &o), ROJO)
+            (con(textos, "sincro-borrado-alli-se-borra", &o), pal().rojo)
         } else {
-            (con(textos, "sincro-borrado-alli-se-queda", &o), SUAVE)
+            (con(textos, "sincro-borrado-alli-se-queda", &o), pal().suave)
         };
     }
     let (texto, reciente) = fila.estado(es_mio, otro_de_la_pestana);
-    (texto, if reciente { VERDE } else { SUAVE })
+    (texto, if reciente { pal().verde } else { pal().suave })
 }
 
 /// El aviso en rojo de lo que se va a borrar, si hay algo. Con «Lo mio
@@ -239,21 +237,21 @@ pub(super) fn pintar(
         y,
         w,
         12.0 * e,
-        SUAVE,
+        pal().suave,
     ) + 10.0 * e;
     // La leyenda: verde en los dos, rojo solo en uno.
-    circulo(p, x0 + 4.0 * e, y + 8.0 * e, 8.0 * e, VERDE);
+    circulo(p, x0 + 4.0 * e, y + 8.0 * e, 8.0 * e, pal().verde);
     let en_los_dos = textos.t("sinc-en-los-dos");
-    p.texto(&en_los_dos, x0 + 14.0 * e, y, 12.0 * e, TEXTO);
+    p.texto(&en_los_dos, x0 + 14.0 * e, y, 12.0 * e, pal().texto);
     let (wd, _) = p.medir_texto(&en_los_dos, 12.0 * e);
     let xr = x0 + 32.0 * e + wd;
-    circulo(p, xr + 4.0 * e, y + 8.0 * e, 8.0 * e, ROJO);
+    circulo(p, xr + 4.0 * e, y + 8.0 * e, 8.0 * e, pal().rojo);
     p.texto(
         &textos.t("sinc-solo-en-uno"),
         xr + 14.0 * e,
         y,
         12.0 * e,
-        TEXTO,
+        pal().texto,
     );
     y += 28.0 * e;
 
@@ -273,7 +271,11 @@ pub(super) fn pintar(
             })
             .count();
         let r = rect(i as f32 * wp, y, wp, 52.0 * e);
-        let color = if el.pestana == i { PRIMARIO } else { SUAVE };
+        let color = if el.pestana == i {
+            pal().acento
+        } else {
+            pal().suave
+        };
         l.centrado(
             nombre,
             r.x + 8.0 * e,
@@ -299,13 +301,13 @@ pub(super) fn pintar(
             p.rellenar_redondeado(
                 rect(r.x + wp * 0.2, y + 49.0 * e, wp * 0.6, 3.0 * e),
                 1.5 * e,
-                PRIMARIO,
+                pal().acento,
             );
         }
         l.zonas.push((r, t(Toque::Pestana(i))));
     }
     y += 52.0 * e;
-    p.rellenar(rect(0.0, y, ancho, e.max(1.0)), BORDE);
+    p.rellenar(rect(0.0, y, ancho, e.max(1.0)), pal().borde);
     y += 6.0 * e;
 
     let es_mio = el.pestana == 0;
@@ -327,18 +329,22 @@ pub(super) fn pintar(
         p.icono(
             if marcada { MARCADA } else { SIN_MARCAR },
             rect(x0, cy - lado / 2.0, lado, lado),
-            if marcada { PRIMARIO } else { SUAVE },
+            if marcada { pal().acento } else { pal().suave },
         );
         circulo(
             p,
             x0 + lado + 18.0 * e,
             cy,
             10.0 * e,
-            if del_otro.is_some() { VERDE } else { ROJO },
+            if del_otro.is_some() {
+                pal().verde
+            } else {
+                pal().rojo
+            },
         );
         let xt = x0 + lado + 34.0 * e;
         let wt = ancho - xt - 16.0 * e;
-        p.texto_linea(&fila.nombre, xt, cy - 19.0 * e, 15.0 * e, wt, TEXTO);
+        p.texto_linea(&fila.nombre, xt, cy - 19.0 * e, 15.0 * e, wt, pal().texto);
         let (estado, color) = estado_de_fila(
             textos,
             fila,
@@ -353,7 +359,7 @@ pub(super) fn pintar(
         y += alto;
     }
     y += 6.0 * e;
-    p.rellenar(rect(0.0, y, ancho, e.max(1.0)), BORDE);
+    p.rellenar(rect(0.0, y, ancho, e.max(1.0)), pal().borde);
     y += 10.0 * e;
 
     // «Juntar | Lo mio manda» (`DosModos` del movil): dos botones, el
@@ -375,7 +381,7 @@ pub(super) fn pintar(
     y += 40.0 * e + 10.0 * e;
 
     if let Some(aviso) = aviso_de_borrados(textos, el) {
-        y += l.parrafo(&aviso, x0 - 4.0 * e, y, w + 8.0 * e, 12.0 * e, ROJO) + 8.0 * e;
+        y += l.parrafo(&aviso, x0 - 4.0 * e, y, w + 8.0 * e, 12.0 * e, pal().rojo) + 8.0 * e;
     }
     let como = if el.lo_mio_manda {
         con(
@@ -386,7 +392,7 @@ pub(super) fn pintar(
     } else {
         textos.t("sinc-elegir-como")
     };
-    y += l.parrafo(&como, x0 - 4.0 * e, y, w + 8.0 * e, 12.0 * e, SUAVE);
+    y += l.parrafo(&como, x0 - 4.0 * e, y, w + 8.0 * e, 12.0 * e, pal().suave);
     y + 10.0 * e
 }
 
@@ -401,22 +407,22 @@ pub(super) fn pintar_pie(
     alto: f32,
 ) {
     let (p, e) = (l.p, l.e);
-    p.rellenar(rect(0.0, y, ancho, alto), FONDO);
-    p.rellenar(rect(0.0, y, ancho, e.max(1.0)), BORDE);
+    p.rellenar(rect(0.0, y, ancho, alto), pal().fondo);
+    p.rellenar(rect(0.0, y, ancho, e.max(1.0)), pal().borde);
     let yb = y + (alto - 40.0 * e) / 2.0;
     let x = 12.0 * e;
     let w1 = l.boton_texto(
         x,
         yb,
         &textos.t("sinc-todo"),
-        PRIMARIO,
+        pal().acento,
         Accion::Elegir(Toque::Todo),
     );
     l.boton_texto(
         x + w1,
         yb,
         &textos.t("sinc-nada"),
-        PRIMARIO,
+        pal().acento,
         Accion::Elegir(Toque::Nada),
     );
     let n = el.cuantos();
@@ -444,14 +450,14 @@ pub(super) fn pintar_pie(
         );
     } else {
         // `enabled = false`: el boton esta pero no hace nada.
-        p.rellenar_redondeado(r, r.alto / 2.0, CONTORNO);
+        p.rellenar_redondeado(r, r.alto / 2.0, pal().contorno);
         let (w, h) = p.medir_texto(&texto, 14.0 * e);
         p.texto(
             &texto,
             r.x + (r.ancho - w) / 2.0,
             r.y + (r.alto - h) / 2.0,
             14.0 * e,
-            SOBRE_PRIMARIO,
+            pal().fondo,
         );
     }
 }

@@ -21,7 +21,10 @@ use pindesk_timeline::archivo as arch;
 use pindesk_timeline::emoticonos::{self as emo, pila_de_estados};
 use pindesk_timeline::resumen::{LoMas, lo_mas_con_cuenta};
 
-const TARJETA_MES: Color = hex(0x262628);
+/// La tarjeta de un mes: la del tema.
+fn tarjeta_mes() -> Color {
+    pal().tarjeta
+}
 /// Lo que reserva abajo la barra flotante de dias elegidos.
 const BARRA_ELEGIDOS: f32 = 76.0;
 
@@ -138,13 +141,13 @@ fn columna_del_mes(
     let mut y = caja.y + 12.0 * s;
     let num = mes.mes.to_string();
     let (_, nh) = ui::medir_negrita(p, &num, 44.0 * s, 100.0 * s);
-    ui::negrita(p, &num, x, y - 4.0 * s, 44.0 * s, 100.0 * s, TEXTO_V);
+    ui::negrita(p, &num, x, y - 4.0 * s, 44.0 * s, 100.0 * s, pal().texto);
     y += nh - 4.0 * s;
     let mut nombre = pindesk_timeline::estilo::mes_corto(mes.mes, e.lengua).to_string();
     if mes.anio != e.hoy().anio {
         nombre.push_str(&format!(" {}", mes.anio));
     }
-    p.texto(&nombre, x + 2.0 * s, y, 13.5 * s, GRIS);
+    p.texto(&nombre, x + 2.0 * s, y, 13.5 * s, pal().gris);
     y += 26.0 * s;
     let del_mes: Vec<&Momento> = pd
         .iter()
@@ -167,7 +170,7 @@ fn columna_del_mes(
         ancho: tw + 20.0 * s,
         alto: 28.0 * s,
     };
-    p.rellenar_redondeado(chapa, chapa.alto / 2.0, hex(0x323235));
+    p.rellenar_redondeado(chapa, chapa.alto / 2.0, pal().caja);
     p.con_recorte(chapa, |p| {
         super::historia::pintar_trozos(
             p,
@@ -176,7 +179,7 @@ fn columna_del_mes(
             chapa.y + (chapa.alto - tam * 1.33) / 2.0,
             tam,
             false,
-            CUERPO,
+            pal().cuerpo,
             false,
         );
     });
@@ -206,12 +209,18 @@ fn circulos_del_dia(
             let (circulos, mas) = pila_de_estados(centro.0 - ancho / 2.0, d, emos.len());
             for (k, (cx, sombra)) in circulos.iter().enumerate().rev() {
                 let tono = oscurecer(hex(emo::tono_de(&emos[k])), *sombra);
-                p.circulo((*cx, centro.1), r + 1.5 * s, TARJETA_MES);
+                p.circulo((*cx, centro.1), r + 1.5 * s, tarjeta_mes());
                 p.circulo((*cx, centro.1), r, tono);
                 if k == 0 {
                     let tam = r * 0.95;
                     let (tw, th) = p.medir_texto(&emos[0], tam);
-                    p.texto_color(&emos[0], cx - tw / 2.0, centro.1 - th / 2.0, tam, TEXTO_V);
+                    p.texto_color(
+                        &emos[0],
+                        cx - tw / 2.0,
+                        centro.1 - th / 2.0,
+                        tam,
+                        pal().texto,
+                    );
                 }
             }
             if mas > 0 {
@@ -226,9 +235,9 @@ fn circulos_del_dia(
                         alto: th + 2.0 * s,
                     },
                     (th + 2.0 * s) / 2.0,
-                    hex(0x48484A),
+                    pal().caja_encima,
                 );
-                p.texto(&t, b.0, b.1, 11.0 * s, TEXTO_V);
+                p.texto(&t, b.0, b.1, 11.0 * s, pal().texto);
             }
         }
         Circulo::Foto(ruta) => {
@@ -238,7 +247,7 @@ fn circulos_del_dia(
                 ancho: d,
                 alto: d,
             };
-            p.circulo(centro, r, hex(0x3A3A3D));
+            p.circulo(centro, r, pal().caja_encima);
             if let Some((b, w, h)) = e.minis.ya(&ruta)
                 && p.empujar_recorte_redondeado(caja, r)
             {
@@ -257,7 +266,7 @@ fn circulos_del_dia(
                 centro.1 - th / 2.0,
                 tam,
                 tw + 2.0,
-                hex(0x1C1C1E),
+                pal().fondo,
             );
         }
     }
@@ -283,7 +292,7 @@ pub(super) fn pintar(e: &mut Estado, p: &Pintor, area: RectF, s: f32, textos: &C
             if caja.y > area.y + area.alto || caja.y + caja.alto < area.y {
                 continue;
             }
-            p.rellenar_redondeado(caja, 16.0 * s, TARJETA_MES);
+            p.rellenar_redondeado(caja, 16.0 * s, tarjeta_mes());
             columna_del_mes(p, e, &pd, t.mes, caja, s);
             // Las iniciales de la semana, encima de sus columnas.
             let letras = dias::iniciales(e.lengua);
@@ -294,7 +303,7 @@ pub(super) fn pintar(e: &mut Estado, p: &Pintor, area: RectF, s: f32, textos: &C
                     r.x + (r.ancho - lw) / 2.0,
                     y0 + r.y + (r.alto - lh) / 2.0,
                     12.0 * s,
-                    GRIS,
+                    pal().gris,
                 );
             }
             for c in &t.celdas {
@@ -318,7 +327,7 @@ pub(super) fn pintar(e: &mut Estado, p: &Pintor, area: RectF, s: f32, textos: &C
                             celda.y + (celda.alto - nh) / 2.0
                         },
                         13.0 * s,
-                        blanco(0.28),
+                        velo(0.28),
                     );
                     continue;
                 }
@@ -334,21 +343,21 @@ pub(super) fn pintar(e: &mut Estado, p: &Pintor, area: RectF, s: f32, textos: &C
                         ancho: nw + 16.0 * s,
                         alto: nh + 2.0 * s,
                     };
-                    p.rellenar_redondeado(r, r.alto / 2.0, ACENTO);
+                    p.rellenar_redondeado(r, r.alto / 2.0, pal().acento);
                 }
                 p.texto(
                     &num,
                     celda.x + (celda.ancho - nw) / 2.0,
                     ny,
                     14.0 * s,
-                    TEXTO_V,
+                    pal().texto,
                 );
                 circulos_del_dia(p, e, idx, centro, c.radio, celda.ancho, s);
                 let r = c.radio;
                 if e.elegidos.contains(&c.dia) {
-                    p.anillo(centro, r + 3.5 * s, 2.5 * s, ACENTO);
+                    p.anillo(centro, r + 3.5 * s, 2.5 * s, pal().acento);
                     let k = (centro.0 + r * 0.72, centro.1 - r * 0.72);
-                    p.circulo(k, 9.0 * s, ACENTO);
+                    p.circulo(k, 9.0 * s, pal().acento);
                     p.icono(
                         &mi::CHECK_CIRCLE,
                         RectF {
@@ -360,7 +369,7 @@ pub(super) fn pintar(e: &mut Estado, p: &Pintor, area: RectF, s: f32, textos: &C
                         ui::v2::BLANCO,
                     );
                 } else if dentro(celda, raton) && dentro(area, raton) {
-                    p.anillo(centro, r + 3.0 * s, 2.0 * s, blanco(0.4));
+                    p.anillo(centro, r + 3.0 * s, 2.0 * s, velo(0.4));
                 }
                 zonas.push((celda, Accion::DiaDelEstado(c.dia.numero())));
             }
@@ -389,8 +398,8 @@ fn barra_de_elegidos(e: &mut Estado, p: &Pintor, area: RectF, s: f32, textos: &C
         ancho,
         alto: 52.0 * s,
     };
-    p.rellenar_redondeado(caja, 14.0 * s, blanco(0.14));
-    p.rellenar_redondeado(encoger(caja, 1.0 * s), 13.0 * s, hex(0x2C2C2E));
+    p.rellenar_redondeado(caja, 14.0 * s, velo(0.14));
+    p.rellenar_redondeado(encoger(caja, 1.0 * s), 13.0 * s, pal().caja);
     e.botones.zona(caja, Accion::Fondo);
     let (_, th) = p.medir_texto(&rot, 14.0 * s);
     p.texto(
@@ -398,7 +407,7 @@ fn barra_de_elegidos(e: &mut Estado, p: &Pintor, area: RectF, s: f32, textos: &C
         caja.x + 18.0 * s,
         caja.y + (caja.alto - th) / 2.0,
         14.0 * s,
-        TEXTO_V,
+        pal().texto,
     );
     let b2 = RectF {
         x: caja.x + caja.ancho - 6.0 * s - w2,
@@ -419,7 +428,7 @@ fn barra_de_elegidos(e: &mut Estado, p: &Pintor, area: RectF, s: f32, textos: &C
         &r1,
         None,
         None,
-        CUERPO,
+        pal().cuerpo,
         s,
     );
     ui::boton_v2(
@@ -430,7 +439,7 @@ fn barra_de_elegidos(e: &mut Estado, p: &Pintor, area: RectF, s: f32, textos: &C
         Some(&mi::IOS_SHARE),
         &r2,
         None,
-        Some(ui::v2::AZUL),
+        Some(ui::v2::azul()),
         ui::v2::BLANCO,
         s,
     );

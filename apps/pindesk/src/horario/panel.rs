@@ -51,9 +51,9 @@ use crate::caja_dibujo::hex;
 use crate::lecciones::ui;
 use crate::tareas::{Fila, Lista};
 use crate::v2::aviso::Aviso;
-use crate::v2::color::{blanco, con_alfa, negro};
+use crate::v2::color::{con_alfa, negro};
 use crate::v2::geom::{centrado as cuadrado, encoger};
-use crate::v2::{self as d, ACENTO, GRIS, TEXTO};
+use crate::v2::{self as d, pal, velo};
 use crate::ventanita::{Botones, dentro};
 
 const VK_TAB: u32 = 0x09;
@@ -77,7 +77,9 @@ const ALTO_CHIP: f32 = 18.0;
 const PASO_CHIP: u32 = 30;
 
 /// La rayita roja de la hora de ahora (la del calendario de siempre).
-const AHORA: Color = hex(0xFF453A);
+fn ahora() -> Color {
+    pal().rojo
+}
 
 /// Las medidas del horario (las de la ventana de antes).
 fn medidas() -> MedidasHorario {
@@ -1137,7 +1139,7 @@ fn pintar_lateral(e: &mut Panel, p: &Pintor, lateral: vt::Caja, s: f32, textos: 
             y + 8.0 * s,
             d::LETRA_SECUNDARIO * s,
             ancho - 8.0 * s,
-            GRIS,
+            pal().gris,
         );
         y += 60.0 * s;
     }
@@ -1159,7 +1161,7 @@ fn pintar_lateral(e: &mut Panel, p: &Pintor, lateral: vt::Caja, s: f32, textos: 
             y,
             12.0 * s,
             80.0 * s,
-            GRIS,
+            pal().gris,
         );
         y += 20.0 * s;
     }
@@ -1173,9 +1175,9 @@ fn pintar_lateral(e: &mut Panel, p: &Pintor, lateral: vt::Caja, s: f32, textos: 
         };
         let encima = dentro(fila, e.botones.raton) && e.agarre.is_none();
         let fondo = if e.elegida == Some(i) || arrastrada == Some(i) {
-            Some(con_alfa(ACENTO, 0.18))
+            Some(con_alfa(pal().acento, 0.18))
         } else if encima {
-            Some(blanco(0.06))
+            Some(velo(0.06))
         } else {
             None
         };
@@ -1198,13 +1200,27 @@ fn pintar_lateral(e: &mut Panel, p: &Pintor, lateral: vt::Caja, s: f32, textos: 
                 y + (fila.alto - th) / 2.0,
                 tam,
                 ancho - (tx - x) - derecha,
-                TEXTO,
+                pal().texto,
             );
         } else {
             let (_, th2) = p.medir_texto("Ag", tam2);
             let y0 = y + (fila.alto - th - th2) / 2.0;
-            p.texto_linea(&a.nombre, tx, y0, tam, ancho - (tx - x) - derecha, TEXTO);
-            p.texto_linea(&sub, tx, y0 + th, tam2, ancho - (tx - x) - derecha, GRIS);
+            p.texto_linea(
+                &a.nombre,
+                tx,
+                y0,
+                tam,
+                ancho - (tx - x) - derecha,
+                pal().texto,
+            );
+            p.texto_linea(
+                &sub,
+                tx,
+                y0 + th,
+                tam2,
+                ancho - (tx - x) - derecha,
+                pal().gris,
+            );
         }
         if encima {
             let b = RectF {
@@ -1233,7 +1249,7 @@ fn pintar_lateral(e: &mut Panel, p: &Pintor, lateral: vt::Caja, s: f32, textos: 
                 y,
                 12.0 * s,
                 80.0 * s,
-                GRIS,
+                pal().gris,
             );
             y += 24.0 * s;
             break;
@@ -1253,7 +1269,7 @@ fn pintar_lateral(e: &mut Panel, p: &Pintor, lateral: vt::Caja, s: f32, textos: 
             ancho,
             alto: 1.0 * s.max(1.0),
         },
-        blanco(0.07),
+        velo(0.07),
     );
     y += d::HUECO_GRANDE * s;
     let mut args = fluent_bundle::FluentArgs::new();
@@ -1269,7 +1285,7 @@ fn pintar_lateral(e: &mut Panel, p: &Pintor, lateral: vt::Caja, s: f32, textos: 
         y,
         d::LETRA_SECUNDARIO * s,
         ancho,
-        GRIS,
+        pal().gris,
     );
     y += 24.0 * s;
     if e.pendientes.is_empty() {
@@ -1279,7 +1295,7 @@ fn pintar_lateral(e: &mut Panel, p: &Pintor, lateral: vt::Caja, s: f32, textos: 
             y,
             d::LETRA_SECUNDARIO * s,
             ancho - 8.0 * s,
-            GRIS,
+            pal().gris,
         );
         y += 48.0 * s;
     }
@@ -1303,7 +1319,7 @@ fn pintar_lateral(e: &mut Panel, p: &Pintor, lateral: vt::Caja, s: f32, textos: 
                 &mi::CHECK_BOX_OUTLINE_BLANK
             },
             encoger(casilla, 7.0 * s),
-            if sobre { ACENTO } else { GRIS },
+            if sobre { pal().acento } else { pal().gris },
         );
         e.botones.zona(casilla, Accion::Tarea(k));
         let (_, th) = p.medir_texto("Ag", tam);
@@ -1313,7 +1329,7 @@ fn pintar_lateral(e: &mut Panel, p: &Pintor, lateral: vt::Caja, s: f32, textos: 
             y + (fila - th) / 2.0,
             tam,
             ancho - 40.0 * s,
-            d::CUERPO,
+            d::pal().cuerpo,
         );
         y += fila;
     }
@@ -1334,8 +1350,8 @@ fn pintar_lateral(e: &mut Panel, p: &Pintor, lateral: vt::Caja, s: f32, textos: 
         Some(&mi::CHECKLIST),
         &rotulo,
         None,
-        Some(d::CAJA),
-        TEXTO,
+        Some(d::pal().caja),
+        pal().texto,
         s,
     );
 }
@@ -1370,15 +1386,12 @@ fn pintar_rejilla(
     p.rellenar_redondeado(
         encoger(zona, -2.0 * s),
         d::RADIO_BOTON * s,
-        con_alfa(d::TARJETA, 0.6),
+        con_alfa(d::pal().tarjeta, 0.6),
     );
     e.botones.zona(zona, Accion::Rejilla);
     // Hoy, un poco mas claro.
     if semana_hoy < r.dias {
-        p.rellenar(
-            r.caja(semana_hoy, semana::DESDE, semana::HASTA),
-            blanco(0.03),
-        );
+        p.rellenar(r.caja(semana_hoy, semana::DESDE, semana::HASTA), velo(0.03));
     }
     // Las horas: raya entera en punto, tenue a la media.
     let tam_hora = 11.5 * s;
@@ -1390,13 +1403,13 @@ fn pintar_rejilla(
             (r.x, y),
             (r.x + ancho, y),
             1.0,
-            blanco(if en_punto { 0.08 } else { 0.035 }),
+            velo(if en_punto { 0.08 } else { 0.035 }),
         );
         if en_punto {
             let t = format!("{}:00", m / 60);
             let (tw, th) = p.medir_texto(&t, tam_hora);
             let ty = (y - th / 2.0).max(r.y - th / 2.0);
-            p.texto(&t, r.x - 8.0 * s - tw, ty, tam_hora, GRIS);
+            p.texto(&t, r.x - 8.0 * s - tw, ty, tam_hora, pal().gris);
         }
         m += 30;
     }
@@ -1404,7 +1417,7 @@ fn pintar_rejilla(
     for dia in 0..r.dias {
         let x = r.x + f32::from(dia) * r.ancho_dia;
         if dia > 0 {
-            p.linea((x, r.y), (x, r.y + r.alto()), 1.0, blanco(0.06));
+            p.linea((x, r.y), (x, r.y + r.alto()), 1.0, velo(0.06));
         }
         let (_, _, dd) = fechas::fecha_de(lunes + i64::from(dia));
         let t = format!("{} {dd}", textos.t(&format!("horario-dia-{dia}")));
@@ -1419,10 +1432,10 @@ fn pintar_rejilla(
                 ancho: tw + 20.0 * s,
                 alto: th + 8.0 * s,
             };
-            p.rellenar_redondeado(pastilla, pastilla.alto / 2.0, d::AZUL_LLENO);
+            p.rellenar_redondeado(pastilla, pastilla.alto / 2.0, d::pal().relleno);
             p.texto(&t, cx - tw / 2.0, cy - th / 2.0, tam, Color::BLANCO);
         } else {
-            p.texto(&t, cx - tw / 2.0, cy - th / 2.0, tam, d::CUERPO);
+            p.texto(&t, cx - tw / 2.0, cy - th / 2.0, tam, d::pal().cuerpo);
         }
     }
     // **Los eventos de Google Calendar** de esta semana (18-oct), debajo de
@@ -1448,7 +1461,7 @@ fn pintar_rejilla(
         }
         let tinte = u32::from_str_radix(ev.color.trim_start_matches('#'), 16)
             .map(crate::caja_dibujo::hex)
-            .unwrap_or(ACENTO);
+            .unwrap_or(pal().acento);
         let caja = if ev.todo_el_dia {
             // Arriba del todo de su dia, una tira.
             let c = r.caja(dia as u8, semana::DESDE, semana::HASTA);
@@ -1493,7 +1506,7 @@ fn pintar_rejilla(
                     }),
                 tam,
                 caja.ancho - 12.0 * s,
-                TEXTO,
+                pal().texto,
             );
             if !ev.todo_el_dia && caja.alto > th * 2.2 {
                 let mut d = crate::calendario_google::tramo_legible(ev);
@@ -1507,7 +1520,7 @@ fn pintar_rejilla(
                     caja.y + 3.0 * s + th,
                     11.0 * s,
                     caja.ancho - 12.0 * s,
-                    GRIS,
+                    pal().gris,
                 );
             }
         });
@@ -1535,7 +1548,7 @@ fn pintar_rejilla(
         let alfa = if movida == Some(i) { 0.75 } else { 0.92 };
         p.rellenar_redondeado(caja, 6.0 * s, con_alfa(base, alfa));
         if e.bloque == Some(i) || movida == Some(i) {
-            p.trazar(encoger(caja, -s), 2.0 * s, TEXTO);
+            p.trazar(encoger(caja, -s), 2.0 * s, pal().texto);
         }
         p.con_recorte(caja, |p| {
             let tam = 13.0 * s;
@@ -1598,8 +1611,8 @@ fn pintar_rejilla(
     if semana_hoy < r.dias && (semana::DESDE..semana::HASTA).contains(&minuto) {
         let c = r.caja(semana_hoy, semana::DESDE, semana::HASTA);
         let y = r.y_de(minuto);
-        p.linea((c.x, y), (c.x + c.ancho, y), 2.0 * s, AHORA);
-        p.circulo((c.x, y), 4.5 * s, AHORA);
+        p.linea((c.x, y), (c.x + c.ancho, y), 2.0 * s, ahora());
+        p.circulo((c.x, y), 4.5 * s, ahora());
     }
 }
 
@@ -1645,7 +1658,7 @@ fn pintar_chips(
             alto: k.alto,
         };
         let encima = dentro(caja, e.botones.raton) && e.agarre.is_none();
-        p.rellenar_redondeado(caja, caja.alto / 2.0, negro(0.55));
+        p.rellenar_redondeado(caja, caja.alto / 2.0, con_alfa(pal().fondo, 0.85));
         p.rellenar_redondeado(
             caja,
             caja.alto / 2.0,
@@ -1685,7 +1698,7 @@ fn pintar_chips(
             caja.y + (caja.alto - th) / 2.0,
             tam,
             (caja.ancho - caja.alto - 6.0 * s - insignia).max(0.0),
-            TEXTO,
+            pal().texto,
         );
         e.botones.zona(caja, Accion::Chip(c.indice));
     }
@@ -1734,12 +1747,8 @@ fn pintar_ficha(e: &mut Panel, p: &Pintor, w: f32, h: f32, s: f32, textos: &Cata
         ancho,
         alto,
     };
-    p.rellenar_redondeado(
-        encoger(caja, -s),
-        (d::RADIO_FLOTANTE + 1.0) * s,
-        blanco(0.10),
-    );
-    p.rellenar_redondeado(caja, d::RADIO_FLOTANTE * s, d::TARJETA);
+    p.rellenar_redondeado(encoger(caja, -s), (d::RADIO_FLOTANTE + 1.0) * s, velo(0.10));
+    p.rellenar_redondeado(caja, d::RADIO_FLOTANTE * s, d::pal().tarjeta);
     e.botones.zona(caja, Accion::Fondo);
     let x = caja.x + 20.0 * s;
     let dentro_ancho = ancho - 40.0 * s;
@@ -1750,11 +1759,18 @@ fn pintar_ficha(e: &mut Panel, p: &Pintor, w: f32, h: f32, s: f32, textos: &Cata
         y,
         d::LETRA_TITULO_TARJETA * s + 2.0 * s,
         dentro_ancho,
-        TEXTO,
+        pal().texto,
     );
     y += 26.0 * s;
     if !sub.is_empty() {
-        p.texto_linea(&sub, x, y, d::LETRA_SECUNDARIO * s, dentro_ancho, GRIS);
+        p.texto_linea(
+            &sub,
+            x,
+            y,
+            d::LETRA_SECUNDARIO * s,
+            dentro_ancho,
+            pal().gris,
+        );
         y += 22.0 * s;
     }
     y += 6.0 * s;
@@ -1772,7 +1788,7 @@ fn pintar_ficha(e: &mut Panel, p: &Pintor, w: f32, h: f32, s: f32, textos: &Cata
     };
     let tam = d::LETRA_CUERPO * s;
     for &(c, rotulo, lineas) in campos {
-        p.texto_linea(&textos.t(rotulo), x, y, 12.0 * s, dentro_ancho, GRIS);
+        p.texto_linea(&textos.t(rotulo), x, y, 12.0 * s, dentro_ancho, pal().gris);
         y += 18.0 * s;
         let foco = e.foco == Some(c);
         let pista = if c == CampoId::Avisar {
@@ -1821,7 +1837,7 @@ fn pintar_ficha(e: &mut Panel, p: &Pintor, w: f32, h: f32, s: f32, textos: &Cata
         None,
         &guardar,
         Some(&intro),
-        Some(d::AZUL_LLENO),
+        Some(d::pal().relleno),
         Color::BLANCO,
         s,
     );
@@ -1838,8 +1854,8 @@ fn pintar_ficha(e: &mut Panel, p: &Pintor, w: f32, h: f32, s: f32, textos: &Cata
         None,
         &cancelar,
         Some("Esc"),
-        Some(d::CAJA),
-        TEXTO,
+        Some(d::pal().caja),
+        pal().texto,
         s,
     );
     if !solo_aula {
@@ -1855,7 +1871,7 @@ fn pintar_ficha(e: &mut Panel, p: &Pintor, w: f32, h: f32, s: f32, textos: &Cata
             &borrar,
             None,
             None,
-            d::ROJO_TEXTO,
+            d::pal().rojo_texto,
             s,
         );
     }
@@ -1888,7 +1904,7 @@ mod pruebas {
     /// Lo que pinta la ventana de Tareas con el horario, sin su barra.
     fn pintar_todo(e: &mut Panel, p: &Pintor, marco: Rect, s: f32, textos: &Catalogo) {
         let (w, h) = (marco.ancho as f32, marco.alto as f32);
-        p.limpiar(d::FONDO);
+        p.limpiar(d::pal().fondo);
         e.pintar(p, area_de(w, h, s), s, textos, &[]);
         e.pintar_encima(p, w, h, s, textos);
     }

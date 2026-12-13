@@ -179,6 +179,20 @@ pub fn con_el_boton_de<R>(t: &'static str, f: impl FnOnce() -> R) -> R {
     f()
 }
 
+/// **`f` con el punto del estilo en `punto`** (un rect del escritorio) y
+/// no encima del panel: el pin lo pega a su borde
+/// (`pindesk_ui::panel_del_pin`). Al salir vuelve lo de antes.
+pub fn con_el_punto_en<R>(punto: Rect, f: impl FnOnce() -> R) -> R {
+    struct Vuelve(Option<Rect>);
+    impl Drop for Vuelve {
+        fn drop(&mut self) {
+            PUNTO_EN.with(|c| c.set(self.0));
+        }
+    }
+    let _vuelve = Vuelve(PUNTO_EN.with(|c| c.replace(Some(punto))));
+    f()
+}
+
 /// Quita o saca el panel (y cierra su desplegable) del visor de este hilo,
 /// y lo recuerda.
 pub fn poner_plegado(si: bool) {
@@ -211,6 +225,9 @@ thread_local! {
     /// quitarlo: el lienzo ([`con_boton_plegar`]) y cada visor
     /// ([`con_el_boton_de`]); la hojita y la lupa van sin el.
     static CON_PLEGAR: Cell<Option<&'static str>> = const { Cell::new(None) };
+    /// Donde va el punto del estilo si no es encima del panel
+    /// ([`con_el_punto_en`]).
+    static PUNTO_EN: Cell<Option<Rect>> = const { Cell::new(None) };
     /// El desplegable abierto (la paleta o las puntas).
     ///
     /// Es el unico estado del panel y vive aqui, por hilo, porque cada
@@ -904,10 +921,15 @@ pub fn panel_para(
     // Quitado, solo su boton; el papel pedido desde el menu sale siempre.
     Some(if CON_PLEGAR.with(Cell::get).is_none() {
         panel
-    } else if plegado() && !papel {
-        PanelLateral::plegado(area, escala_por_cien)
     } else {
-        panel.con_plegar(area, escala_por_cien)
+        let boton = PUNTO_EN
+            .with(Cell::get)
+            .unwrap_or_else(|| pl::boton_plegar(area, escala_por_cien));
+        if plegado() && !papel {
+            PanelLateral::plegado_en(boton)
+        } else {
+            panel.con_plegar_en(boton)
+        }
     })
 }
 

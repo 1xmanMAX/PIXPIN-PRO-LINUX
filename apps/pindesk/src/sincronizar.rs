@@ -21,6 +21,7 @@
 //! aqui mismo (`recibir_wifi`, `enviar_wifi`), con la flecha de volver
 //! arriba: en el movil todo eso cuelga de Sincronizar, y aqui tambien.
 
+use crate::v2::pal;
 use std::io::{Read, Write};
 use std::net::{TcpListener, TcpStream, ToSocketAddrs};
 use std::path::{Path, PathBuf};
@@ -39,14 +40,15 @@ use pindesk_sincro::canal::{Canal, Tipo};
 use pindesk_sincro::disco::Disco;
 use pindesk_sincro::mensajes::{self as m, Peticion, Respuesta};
 use pindesk_sincro::protocolo::{ErrorSincro, Hecho, Respondedor, Sesion};
+use pindesk_sincro::quitar_aparatos as qa;
 use pindesk_sincro::vuelta;
 use pindesk_store::{Catalogo, Ubicacion};
 
-use crate::caja_dibujo::hex;
 use crate::caja_texto::CajaLinea;
 
 mod al_dia;
 pub(crate) mod al_movil;
+mod aparatos_ui;
 pub(crate) mod aporte;
 pub(crate) mod automatica;
 mod baliza;
@@ -69,23 +71,10 @@ use permiso_red::permiso_de_red;
 /// La barra de arriba: por donde se arrastra la ventana, como la del chat.
 const BARRA: f32 = 56.0;
 
-// El tema de noche del movil (`ui/theme/Theme.kt`, `DarkColors`), valor por
-// valor. Los fondos no son grises sino del tono de la marca, y el texto no es
-// blanco puro: alli se explica por que, y aqui se copia sin rehacerlo.
-const FONDO: Color = hex(0x0e1416);
-const CAJA: Color = hex(0x141b1d);
-const BORDE: Color = hex(0x344145);
-const TEXTO: Color = hex(0xe2e9eb);
-const SUAVE: Color = hex(0xb7c3c7);
-const PRIMARIO: Color = hex(0x5cd3f0);
-const SOBRE_PRIMARIO: Color = hex(0x00363f);
-const CONTENEDOR: Color = hex(0x0c4e5c);
-const SOBRE_CONTENEDOR: Color = hex(0xc6f1fb);
-const VARIANTE: Color = hex(0x212b2e);
-const CONTORNO: Color = hex(0x7f8e93);
-const ERROR: Color = hex(0xffb4ab);
-/// `surfaceContainer`: el fondo de los dialogos.
-const DIALOGO: Color = hex(0x192123);
+// Los colores: los de las ventanas de las funciones (`crate::v2::pal`), con
+// el dia o la noche y el color del tema del chat (antes, el tema de noche del
+// movil fijo). Los papeles de Material del movil van a los mismos de alli:
+// el primario es el acento y, lleno, lleva el papel encima.
 /// Lo que se pone sobre la pantalla cuando hay un dialogo: se sigue viendo lo
 /// de debajo, pero deja de tocarse.
 const VELO: Color = Color {
@@ -94,10 +83,6 @@ const VELO: Color = Color {
     b: 0.0,
     a: 0.55,
 };
-/// `VERDE` de `SincronizarActivity.kt`.
-const VERDE: Color = hex(0x2e9e4f);
-/// `ROJO` de `SincronizarActivity.kt`: lo que solo esta en un aparato.
-const ROJO: Color = hex(0xe0453a);
 
 /// Lo que se le pide a la ventana de Sincronizar desde fuera (hoy, mandar
 /// unos ficheros por Wi-Fi desde el menu de un mensaje del chat).
@@ -404,6 +389,9 @@ enum Sub {
     Compartidos(Box<compartidos_ui::Personas>),
     /// «Nube»: la direccion y la llave de la nube de los chats compartidos.
     Nube(Box<nube_ui::Ajustes>),
+    /// «Aparatos del grupo»: quitar los que ya no se usan (Android 0.284,
+    /// `sincro/AparatosDelGrupoUi.kt`).
+    Aparatos(Box<aparatos_ui::Aparatos>),
 }
 
 /// Que se esta escribiendo.
@@ -482,6 +470,15 @@ enum Accion {
     /// «Copias de seguridad», desde la portada.
     AbrirCopias,
     Copias(copias_ui::Toque),
+    /// «Aparatos del grupo», desde la portada, y lo que se pulsa dentro.
+    AbrirAparatos,
+    Aparatos(aparatos_ui::Toque),
+    /// La ✕ de un aparato en «Tus aparatos» (por su id): quitarlo del grupo,
+    /// tras confirmar, sin tener que entrar en «Aparatos del grupo».
+    QuitarAparato(String),
+    /// «Quitar duplicados» de la portada: los viejos de los duplicados, tras
+    /// confirmar.
+    QuitarDuplicados,
     /// Las personas de un chat compartido, o entrar en uno.
     Compartidos(compartidos_ui::Toque),
     /// «Entrar en un chat compartido», desde la portada.
@@ -569,7 +566,7 @@ impl Pantalla {
             return true;
         }
         match &self.sub {
-            Sub::Portada | Sub::Elegir(_) | Sub::Copias(_) => false,
+            Sub::Portada | Sub::Elegir(_) | Sub::Copias(_) | Sub::Aparatos(_) => false,
             Sub::Nube(n) => n.animando(),
             Sub::Compartidos(c) => c.animando(),
             Sub::Recibir(r) => r.animando(),
@@ -610,7 +607,7 @@ impl Pantalla {
             Sub::Enviar(e) => enviar_wifi::caja_visible(e),
             Sub::Compartidos(c) => compartidos_ui::caja_visible(c),
             Sub::Nube(n) => nube_ui::caja_visible(n),
-            Sub::Portada | Sub::Elegir(_) | Sub::Copias(_) => None,
+            Sub::Portada | Sub::Elegir(_) | Sub::Copias(_) | Sub::Aparatos(_) => None,
         };
         caja.into_iter().collect()
     }
@@ -650,7 +647,7 @@ impl Pantalla {
     fn tecla(&mut self, t: Tecla) -> bool {
         let cx = self.contexto();
         match &mut self.sub {
-            Sub::Portada | Sub::Elegir(_) | Sub::Copias(_) => false,
+            Sub::Portada | Sub::Elegir(_) | Sub::Copias(_) | Sub::Aparatos(_) => false,
             Sub::Recibir(r) => recibir_wifi::tecla(r, t, &cx),
             Sub::Enviar(e) => enviar_wifi::tecla(e, t, &cx),
             Sub::Compartidos(c) => compartidos_ui::tecla(c, t, &cx),
@@ -847,6 +844,13 @@ impl EnElChat {
                     pantalla.saliendo = false;
                 } else if pantalla.fase != Fase::Nada {
                     pantalla.fase = Fase::Nada;
+                } else if let Sub::Aparatos(a) = &mut pantalla.sub {
+                    // De la confirmacion o de las casillas, a la lista.
+                    if aparatos_ui::tocar(a, aparatos_ui::Toque::Atras)
+                        == aparatos_ui::Salida::Fuera
+                    {
+                        pantalla.volver();
+                    }
                 } else if !matches!(pantalla.sub, Sub::Portada) {
                     pantalla.volver();
                 } else {
@@ -973,10 +977,6 @@ impl EnElChat {
     }
 }
 
-/// El color del fondo de la pantalla: quien la hospeda tapa con el lo de
-/// los lados de su columna.
-pub(crate) const FONDO_DE_LA_PANTALLA: Color = FONDO;
-
 /// Lo que cuenta un hilo, en la pantalla.
 fn atender_aviso(pantalla: &mut Pantalla, aviso: Aviso, textos: &Catalogo) {
     match aviso {
@@ -1002,6 +1002,10 @@ fn atender_aviso(pantalla: &mut Pantalla, aviso: Aviso, textos: &Catalogo) {
             let cx = pantalla.contexto();
             if let Sub::Compartidos(c) = &mut pantalla.sub {
                 c.releer(&cx);
+            }
+            // Y la de los aparatos del grupo (llego un saludo, una baja).
+            if let Sub::Aparatos(a) = &mut pantalla.sub {
+                a.releer();
             }
         }
         Aviso::Registro(linea) => {
@@ -1184,6 +1188,47 @@ fn atender(
                 s.volver();
             }
         }
+        Accion::AbrirAparatos => {
+            let raiz = s.raiz.clone();
+            s.entrar(|_| Sub::Aparatos(Box::new(aparatos_ui::Aparatos::nuevo(raiz))));
+        }
+        // Desde la portada, directo a la confirmacion (y de vuelta al decidir).
+        Accion::QuitarAparato(id) => {
+            let raiz = s.raiz.clone();
+            s.entrar(|_| Sub::Aparatos(Box::new(aparatos_ui::Aparatos::preguntar(raiz, &id))));
+        }
+        Accion::QuitarDuplicados => {
+            let raiz = s.raiz.clone();
+            s.entrar(|_| {
+                Sub::Aparatos(Box::new(aparatos_ui::Aparatos::preguntar_duplicados(raiz)))
+            });
+        }
+        Accion::Aparatos(toque) => {
+            let Sub::Aparatos(a) = &mut s.sub else {
+                return;
+            };
+            let salida = aparatos_ui::tocar(a, toque);
+            let acabado = a.acabado();
+            match salida {
+                aparatos_ui::Salida::Sigue => {}
+                aparatos_ui::Salida::Fuera => s.volver(),
+                aparatos_ui::Salida::Quitados(ids) => {
+                    // Fuera de la lista y de lo que se busca; la baja viaja
+                    // al resto en el proximo saludo.
+                    if let Ok(i) = leer_identidad(&s.raiz) {
+                        s.identidad = i;
+                    }
+                    s.direcciones = leer_direcciones(&s.raiz);
+                    for id in &ids {
+                        s.responden.remove(id);
+                    }
+                    presencia::difundir(presencia::Novedad::Identidad);
+                }
+            }
+            if acabado && matches!(s.sub, Sub::Aparatos(_)) {
+                s.volver();
+            }
+        }
         Accion::Enviar(toque) => {
             let cx = s.contexto();
             if let Sub::Enviar(e) = &mut s.sub
@@ -1339,6 +1384,7 @@ fn crear_grupo(raiz: &Path) -> Result<Identidad> {
         yo: yo.clone(),
         codigo: Some(codigo),
         miembros: vec![yo],
+        bajas: Vec::new(),
         resto: actual.resto,
     };
     nueva.guardar(raiz)?;
@@ -1356,6 +1402,7 @@ fn salir_del_grupo(raiz: &Path) -> Result<Identidad> {
         yo,
         codigo: None,
         miembros: Vec::new(),
+        bajas: Vec::new(),
         resto: actual.resto,
     };
     nueva.guardar(raiz)?;
@@ -1375,12 +1422,16 @@ fn renombrar(raiz: &Path, nombre: &str) -> Result<Identidad> {
     Ok(actual)
 }
 
+/// La ficha guardada al cable y de vuelta, sin perder nada: su tipo y lo que
+/// no se conoce (el `resto`) viajan tal cual.
 fn al_cable(a: &Aparato) -> m::Aparato {
     m::Aparato {
         id: a.id.clone(),
         nombre: a.nombre.clone(),
         letra: a.letra.clone(),
         desde: a.desde,
+        tipo: a.tipo.clone(),
+        resto: a.resto.clone(),
     }
 }
 
@@ -1390,10 +1441,12 @@ fn del_cable(a: &m::Aparato) -> Aparato {
         nombre: a.nombre.clone(),
         letra: a.letra.clone(),
         desde: a.desde,
-        resto: Default::default(),
+        tipo: a.tipo.clone(),
+        resto: a.resto.clone(),
     }
 }
 
+#[cfg(test)]
 /// `Grupo.juntar`: por id; de uno repetido gana el que habla por si mismo.
 fn juntar(
     mios: &[Aparato],
@@ -1424,6 +1477,7 @@ fn con_letra_propia(mut i: Identidad) -> Identidad {
         yo: al_cable(&i.yo),
         codigo: i.codigo.clone(),
         miembros: i.miembros.iter().map(al_cable).collect(),
+        bajas: i.bajas.clone(),
     };
     let Some(nueva) = pindesk_sincro::grupo::sin_letra_repetida(&cable) else {
         return i;
@@ -1527,6 +1581,12 @@ fn apuntar_direccion(raiz: &Path, id: &str, host: &str, puerto: u16) {
 fn ultima_vez(raiz: &Path, otro: &str) -> i64 {
     // La misma que apunta la sincronizacion al acabar cada chat.
     DiscoPc::nuevo(raiz).ultima_vez(otro)
+}
+
+/// `Disco.apuntarVisto`: `sincro/elegidos/<id>.visto`, para «Aparatos del
+/// grupo» (cuando se vio por ultima vez).
+fn apuntar_visto(raiz: &Path, otro: &str) {
+    let _ = DiscoPc::nuevo(raiz).apuntar_visto(otro, ahora_ms());
 }
 
 fn ip_local() -> Option<String> {
@@ -1679,8 +1739,18 @@ fn sondear(raiz: PathBuf, vivo: Arc<AtomicBool>) {
                             .iter()
                             .filter(|v| es_del_grupo(v, &etiqueta.1, &id.yo.id))
                         {
-                            if let Some(otro) = v.datos.get("id") {
-                                apuntar_direccion(&raiz, otro, &v.host.to_string(), v.puerto);
+                            let Some(otro) = v.datos.get("id") else {
+                                continue;
+                            };
+                            // Un quitado del grupo (`quitar_aparatos`) se
+                            // sigue anunciando con la etiqueta: ni se apunta.
+                            let es_miembro = id.miembros.iter().any(|x| x.id == *otro);
+                            if !es_miembro && id.bajas.iter().any(|b| b.id == *otro) {
+                                continue;
+                            }
+                            apuntar_direccion(&raiz, otro, &v.host.to_string(), v.puerto);
+                            if es_miembro {
+                                apuntar_visto(&raiz, otro);
                             }
                         }
                         presencia::difundir(presencia::Novedad::Identidad);
@@ -1690,6 +1760,10 @@ fn sondear(raiz: PathBuf, vivo: Arc<AtomicBool>) {
                     for miembro in id.miembros.iter().filter(|x| x.id != id.yo.id) {
                         if let Some((_, h, p)) = dirs.iter().find(|(i, _, _)| *i == miembro.id) {
                             let si = sondear_uno(h, *p);
+                            // Visto por ultima vez: contestar tambien cuenta.
+                            if si {
+                                apuntar_visto(&raiz, &miembro.id);
+                            }
                             responden.insert(miembro.id.clone(), si);
                             presencia::difundir(presencia::Novedad::Responde(
                                 miembro.id.clone(),
@@ -1833,6 +1907,7 @@ fn responder(mut flujo: TcpStream, raiz: &Path, mi_puerto: u16) -> Result<()> {
             }
         }
     });
+    previas_de_la_sincro();
     let r = Respondedor {
         disco: &disco,
         estado: &|t: &str| {
@@ -1935,6 +2010,7 @@ fn saludar_como_cliente(
                 reloj: antes,
                 unirme,
                 puerto: mi_puerto.unwrap_or(0) as u32,
+                bajas: id.bajas.clone(),
                 ..Default::default()
             }),
             ..Default::default()
@@ -1954,19 +2030,49 @@ fn saludar_como_cliente(
             .iter()
             .find(|x| x.id == id.yo.id)
             .with_context(|| textos().t("sinc-err-sin-letra"))?;
+        // Las bajas del grupo al que se entra (`quitar_aparatos`): no se
+        // trae de vuelta a nadie.
+        let yo = Aparato {
+            tipo: yo.tipo.clone().or(id.yo.tipo.clone()),
+            resto: id.yo.resto.clone(),
+            ..del_cable(yo)
+        };
+        let miembros = qa::sin_los_quitados(&hola.miembros, &hola.bajas, Some(&yo.id))
+            .iter()
+            .map(|x| {
+                if x.id == yo.id {
+                    yo.clone()
+                } else {
+                    del_cable(x)
+                }
+            })
+            .collect();
         con_letra_propia(Identidad {
-            yo: Aparato {
-                resto: id.yo.resto.clone(),
-                ..del_cable(yo)
-            },
+            yo,
             codigo: Some(codigo.to_string()),
-            miembros: hola.miembros.iter().map(del_cable).collect(),
+            miembros,
+            bajas: hola.bajas.clone(),
             resto: id.resto.clone(),
         })
         .guardar(raiz)?;
     } else {
+        let bajas = qa::juntar_bajas(&id.bajas, &hola.bajas);
+        let mios: Vec<m::Aparato> = id.miembros.iter().map(al_cable).collect();
+        anyhow::ensure!(
+            !qa::saluda_un_quitado(&hola.yo, &mios, &bajas),
+            ErrorSincro::Protocolo(m::QUITADO_ALLI.into())
+        );
+        let base: Vec<m::Aparato> = miembros_o_yo(&id).iter().map(al_cable).collect();
+        let juntos = qa::juntar_miembros(
+            &base,
+            &hola.miembros,
+            Some(&hola.yo),
+            &bajas,
+            Some(&id.yo.id),
+        );
         con_letra_propia(Identidad {
-            miembros: juntar(&miembros_o_yo(&id), &hola.miembros, Some(&hola.yo)),
+            miembros: juntos.iter().map(del_cable).collect(),
+            bajas,
             ..id
         })
         .guardar(raiz)?;
@@ -1996,6 +2102,14 @@ fn explicar(e: &anyhow::Error, nombre: &str) -> String {
     let io = match e.downcast_ref::<ErrorSincro>() {
         Some(ErrorSincro::Remoto(t)) if t == m::OCUPADO => {
             return texto("sinc-err-ocupado", &[("nombre", nombre)]);
+        }
+        // Quitado del grupo (`quitar_aparatos`): este equipo alli, o el otro
+        // aqui. Con sus palabras, como el movil.
+        Some(ErrorSincro::Remoto(t)) if t == m::QUITADO => {
+            return texto("qa-error-quitado", &[("nombre", nombre)]);
+        }
+        Some(ErrorSincro::Protocolo(t)) | Some(ErrorSincro::Remoto(t)) if t == m::QUITADO_ALLI => {
+            return texto("qa-error-quitado-alli", &[("nombre", nombre)]);
         }
         Some(ErrorSincro::Remoto(t)) => {
             return texto("sinc-err-cortada", &[("nombre", nombre), ("motivo", t)]);
@@ -2453,6 +2567,7 @@ fn hacer_una_vuelta(
     let capturas = galeria::CapturasDelPc::nuevas(raiz);
     let nonce = nonce().context("sin azar")?;
     let mi_puerto = u32::from(mi_puerto.unwrap_or(0));
+    previas_de_la_sincro();
     let abierta = if manual {
         // La pulsada a mano espera a que la automatica de aqui suelte el
         // cerrojo en su punto seguro, diciendolo.
@@ -2745,6 +2860,10 @@ const EDITAR: Icono = material!(
 const SINCRO: Icono = material!(
     "M12 4V1L8 5l4 4V6c3.31 0 6 2.69 6 6 0 1.01-.25 1.97-.7 2.8l1.46 1.46C19.54 15.03 20 13.57 20 12c0-4.42-3.58-8-8-8zm0 14c-3.31 0-6-2.69-6-6 0-1.01.25-1.97.7-2.8L5.24 7.74C4.46 8.97 4 10.43 4 12c0 4.42 3.58 8 8 8v3l4-4-4-4v3z"
 );
+/// `PersonRemove`: quitar un aparato del grupo (el de `AparatosDelGrupoUi.kt`).
+const QUITAR_APARATO: Icono = material!(
+    "M14 8c0-2.21-1.79-4-4-4S6 5.79 6 8s1.79 4 4 4 4-1.79 4-4zm3 2v2h6v-2h-6zM2 18v2h16v-2c0-2.66-5.33-4-8-4s-8 1.34-8 4z"
+);
 /// `Download`.
 const BAJAR: Icono = material!("M5,20h14v-2H5V20z M19,9h-4V3H9v6H5l7,7L19,9z");
 /// `Send` (el `AutoMirrored`, que en izquierda a derecha es el mismo).
@@ -2767,6 +2886,9 @@ struct Miembro {
     letra: Option<String>,
     host: Option<(String, u16)>,
     cerca: bool,
+    /// Es la conexion vieja de un aparato que se volvio a emparejar
+    /// (`qa::duplicados`): con su ficha, para decir cuando se vio.
+    duplicado: Option<qa::Ficha>,
 }
 
 /// **El rotulo de cada aparato del grupo** (`Grupo.rotulos`): su letra y, si
@@ -2786,6 +2908,26 @@ fn rotulos_del_grupo(id: &Identidad) -> Vec<(String, String)> {
 
 fn miembros(s: &Pantalla) -> Vec<Miembro> {
     let rotulos = rotulos_del_grupo(&s.identidad);
+    // Los duplicados, con cuando se vio cada uno (lo de «Aparatos del grupo»).
+    let disco = DiscoPc::nuevo(&s.raiz);
+    let fichas: Vec<qa::Ficha> = s
+        .identidad
+        .miembros
+        .iter()
+        .filter(|x| x.id != s.identidad.yo.id)
+        .map(|x| qa::Ficha {
+            aparato: al_cable(x),
+            visto: disco.visto_por_ultima_vez(&x.id),
+        })
+        .collect();
+    let viejos = qa::duplicados(&fichas, Some(&al_cable(&s.identidad.yo)));
+    let duplicado = |id: &str| {
+        viejos
+            .iter()
+            .any(|v| v == id)
+            .then(|| fichas.iter().find(|f| f.aparato.id == id).cloned())
+            .flatten()
+    };
     let mut v: Vec<Miembro> = s
         .identidad
         .miembros
@@ -2801,6 +2943,7 @@ fn miembros(s: &Pantalla) -> Vec<Miembro> {
                 .find(|(i, _, _)| *i == x.id)
                 .map(|(_, h, pu)| (h.clone(), *pu)),
             cerca: s.responden.get(&x.id).copied().unwrap_or(false),
+            duplicado: duplicado(&x.id),
         })
         .collect();
     // Los disponibles primero, como en el movil.
@@ -2818,8 +2961,8 @@ fn menos(r: RectF, d: f32) -> RectF {
 
 /// La `Caja` del movil: borde, fondo propio y esquinas de 18.
 fn caja(p: &Pintor, r: RectF, e: f32) {
-    p.rellenar_redondeado(r, 18.0 * e, BORDE);
-    p.rellenar_redondeado(menos(r, e), 17.0 * e, CAJA);
+    p.rellenar_redondeado(r, 18.0 * e, pal().borde);
+    p.rellenar_redondeado(menos(r, e), 17.0 * e, pal().tarjeta);
 }
 
 fn circulo(p: &Pintor, cx: f32, cy: f32, lado: f32, color: Color) {
@@ -2832,7 +2975,7 @@ fn circulo(p: &Pintor, cx: f32, cy: f32, lado: f32, color: Color) {
 
 /// `Letra` del movil: la letra del aparato en un circulo.
 fn letra(p: &Pintor, letra: Option<&str>, cx: f32, cy: f32, lado: f32) {
-    circulo(p, cx, cy, lado, CONTENEDOR);
+    circulo(p, cx, cy, lado, pal().contenedor);
     let t = letra
         .map(|l| l.to_uppercase())
         .unwrap_or_else(|| "·".into());
@@ -2844,7 +2987,7 @@ fn letra(p: &Pintor, letra: Option<&str>, cx: f32, cy: f32, lado: f32) {
         _ => lado * 0.25,
     };
     let (w, h) = p.medir_texto(&t, tam);
-    p.texto(&t, cx - w / 2.0, cy - h / 2.0, tam, SOBRE_CONTENEDOR);
+    p.texto(&t, cx - w / 2.0, cy - h / 2.0, tam, pal().sobre_contenedor);
 }
 
 /// Lo que se pinta y se puede pulsar: se apunta junto con su accion.
@@ -2860,12 +3003,12 @@ impl Lienzo<'_> {
         let (p, e) = (self.p, self.e);
         let radio = r.alto / 2.0;
         if lleno {
-            p.rellenar_redondeado(r, radio, PRIMARIO);
+            p.rellenar_redondeado(r, radio, pal().acento);
         } else {
-            p.rellenar_redondeado(r, radio, CONTORNO);
-            p.rellenar_redondeado(menos(r, e), radio - e, CAJA);
+            p.rellenar_redondeado(r, radio, pal().contorno);
+            p.rellenar_redondeado(menos(r, e), radio - e, pal().tarjeta);
         }
-        let color = if lleno { SOBRE_PRIMARIO } else { PRIMARIO };
+        let color = if lleno { pal().fondo } else { pal().acento };
         let tam = 14.0 * e;
         let (w, h) = p.medir_texto(texto, tam);
         let lado = 18.0 * e;
@@ -2976,15 +3119,16 @@ impl Lienzo<'_> {
                 (cx + radio * a.cos(), cy + radio * a.sin())
             })
             .collect();
-        self.p.polilinea(&puntos, grosor, PRIMARIO);
+        self.p.polilinea(&puntos, grosor, pal().acento);
     }
 
     /// `LinearProgressIndicator`: la pista y lo hecho encima.
     fn barra(&self, r: RectF, parte: f32) {
-        self.p.rellenar_redondeado(r, r.alto / 2.0, VARIANTE);
+        self.p.rellenar_redondeado(r, r.alto / 2.0, pal().caja);
         let lleno = rect(r.x, r.y, r.ancho * parte.clamp(0.0, 1.0), r.alto);
         if lleno.ancho > 0.0 {
-            self.p.rellenar_redondeado(lleno, r.alto / 2.0, PRIMARIO);
+            self.p
+                .rellenar_redondeado(lleno, r.alto / 2.0, pal().acento);
         }
     }
 
@@ -2992,7 +3136,7 @@ impl Lienzo<'_> {
     fn titulo(&self, texto: &str, x: f32, y: &mut f32) {
         let e = self.e;
         *y += 22.0 * e;
-        self.p.texto(texto, x + 4.0 * e, *y, 14.0 * e, PRIMARIO);
+        self.p.texto(texto, x + 4.0 * e, *y, 14.0 * e, pal().acento);
         *y += 28.0 * e;
     }
 }
@@ -3008,7 +3152,7 @@ fn pintar(
     let e = escala as f32 / 100.0;
     let ancho = marco.ancho as f32;
     let alto = marco.alto as f32;
-    p.rellenar(rect(0.0, 0.0, ancho, alto), FONDO);
+    p.rellenar(rect(0.0, 0.0, ancho, alto), pal().fondo);
 
     let barra = BARRA * e;
     let mut l = Lienzo {
@@ -3052,6 +3196,9 @@ fn pintar(
         Sub::Copias(c) => {
             y = copias_ui::pintar(&mut l, textos, c, 20.0 * e, ancho - 40.0 * e, y);
         }
+        Sub::Aparatos(a) => {
+            y = aparatos_ui::pintar(&mut l, textos, a, 16.0 * e, ancho - 32.0 * e, y);
+        }
         Sub::Nube(n) => {
             y = nube_ui::pintar(&mut l, textos, n, 20.0 * e, ancho - 40.0 * e, y);
         }
@@ -3072,7 +3219,7 @@ fn pintar(
     }
 
     // ---- la barra: volver, el titulo y cerrar
-    p.rellenar(rect(0.0, 0.0, ancho, barra), FONDO);
+    p.rellenar(rect(0.0, 0.0, ancho, barra), pal().fondo);
     let (titulo, vuelta) = match &s.sub {
         Sub::Portada => (textos.t("sinc-titulo"), Accion::Cerrar),
         Sub::Recibir(_) => (textos.t("rw-titulo"), Accion::Volver),
@@ -3082,10 +3229,14 @@ fn pintar(
             Accion::Elegir(elegir::Toque::Cancelar),
         ),
         Sub::Copias(_) => (textos.t("cop-titulo"), Accion::Volver),
+        Sub::Aparatos(a) => (
+            a.titulo(textos),
+            Accion::Aparatos(aparatos_ui::Toque::Atras),
+        ),
         Sub::Nube(_) => (textos.t("nube-titulo"), Accion::Volver),
         Sub::Compartidos(c) => (c.titulo(textos), Accion::Volver),
     };
-    l.icono(&VOLVER, 28.0 * e, barra / 2.0, TEXTO, vuelta);
+    l.icono(&VOLVER, 28.0 * e, barra / 2.0, pal().texto, vuelta);
     let tam = 24.0 * e;
     let (_, h) = p.medir_texto(&titulo, tam);
     p.texto_linea(
@@ -3094,13 +3245,13 @@ fn pintar(
         (barra - h) / 2.0,
         tam,
         ancho - 112.0 * e,
-        TEXTO,
+        pal().texto,
     );
     l.icono(
         &CERRAR,
         ancho - 28.0 * e,
         barra / 2.0,
-        SUAVE,
+        pal().suave,
         Accion::Cerrar,
     );
 
@@ -3114,6 +3265,20 @@ fn pintar(
             zonas: Vec::new(),
         };
         if copias_ui::dialogo(&mut suyo, textos, c, ancho, alto) {
+            l.zonas.clear();
+            zonas.clear();
+            zonas.append(&mut suyo.zonas);
+            return;
+        }
+    }
+    if let Sub::Aparatos(a) = &s.sub {
+        // La confirmacion de «Quitar del grupo» es suya, como la de copias.
+        let mut suyo = Lienzo {
+            p,
+            e,
+            zonas: Vec::new(),
+        };
+        if aparatos_ui::dialogo(&mut suyo, textos, a, ancho, alto) {
             l.zonas.clear();
             zonas.clear();
             zonas.append(&mut suyo.zonas);
@@ -3145,7 +3310,14 @@ fn pintar_portada(
     let xi = x0 + 16.0 * e;
     let wi = w - 32.0 * e;
     // Partida a lo ancho: en un panel estrecho no cabe en un renglon.
-    y += l.parrafo(&textos.t("sinc-subtitulo"), xi, y, wi, 14.0 * e, SUAVE) + 17.0 * e;
+    y += l.parrafo(
+        &textos.t("sinc-subtitulo"),
+        xi,
+        y,
+        wi,
+        14.0 * e,
+        pal().suave,
+    ) + 17.0 * e;
 
     // Este aparato
     let r = rect(x0, y, w, 80.0 * e);
@@ -3165,7 +3337,7 @@ fn pintar_portada(
         xi + 62.0 * e,
         r.y + 16.0 * e,
         12.0 * e,
-        SUAVE,
+        pal().suave,
     );
     p.texto_linea(
         &s.identidad.yo.nombre,
@@ -3173,13 +3345,13 @@ fn pintar_portada(
         r.y + 34.0 * e,
         22.0 * e,
         r.ancho - 140.0 * e,
-        TEXTO,
+        pal().texto,
     );
     l.icono(
         &EDITAR,
         r.x + r.ancho - 36.0 * e,
         r.y + r.alto / 2.0,
-        SUAVE,
+        pal().suave,
         Accion::Renombrar,
     );
     y += r.alto;
@@ -3194,8 +3366,8 @@ fn pintar_portada(
         let alto_caja = 16.0 * e + 22.0 * e + h + 12.0 * e + 44.0 * e + 16.0 * e;
         let r = rect(x0, y, w, alto_caja);
         caja(p, r, e);
-        p.texto(&titulo, xi, y + 16.0 * e, 15.0 * e, ERROR);
-        l.parrafo(&txt, xi, y + 40.0 * e, wi, 13.0 * e, TEXTO);
+        p.texto(&titulo, xi, y + 16.0 * e, 15.0 * e, pal().rojo_texto);
+        l.parrafo(&txt, xi, y + 40.0 * e, wi, 13.0 * e, pal().texto);
         let rotulo = if s.pidiendo_permiso {
             textos.t("sinc-red-pidiendo")
         } else {
@@ -3212,13 +3384,27 @@ fn pintar_portada(
     }
 
     // Tus aparatos
+    let y_titulo = y;
     l.titulo(&textos.t("sinc-tus-aparatos"), x0, &mut y);
+    if s.identidad.codigo.is_some() {
+        // **«Aparatos del grupo ›» a la vista** (12-dic-2026): en la linea del
+        // titulo, a la derecha, ademas de su fila debajo de la lista.
+        let enlace = format!("{} ›", textos.t("qa-gestionar"));
+        let (wt, _) = p.medir_texto(&enlace, 14.0 * e);
+        l.boton_texto(
+            x0 + w - wt - 24.0 * e,
+            y_titulo + 11.0 * e,
+            &enlace,
+            pal().acento,
+            Accion::AbrirAparatos,
+        );
+    }
     if s.identidad.codigo.is_none() {
         let txt = textos.t("sinc-sin-grupo");
         let h = l.alto_de(&txt, 14.0 * e, wi);
         let alto_caja = 16.0 * e + h + 14.0 * e + 56.0 * e + 48.0 * e + 16.0 * e;
         caja(p, rect(x0, y, w, alto_caja), e);
-        l.parrafo(&txt, xi, y + 16.0 * e, wi, 14.0 * e, TEXTO);
+        l.parrafo(&txt, xi, y + 16.0 * e, wi, 14.0 * e, pal().texto);
         let yb = y + 30.0 * e + h;
         l.boton(
             rect(xi, yb, wi, 48.0 * e),
@@ -3247,7 +3433,7 @@ fn pintar_portada(
     let h2 = l.alto_de(&tambien, 12.0 * e, wi);
     let hp = 16.0 * e + h1 + 12.0 * e + 48.0 * e + 8.0 * e + h2 + 16.0 * e;
     caja(p, rect(x0, y, w, hp), e);
-    l.parrafo(&txt, xi, y + 16.0 * e, wi, 14.0 * e, TEXTO);
+    l.parrafo(&txt, xi, y + 16.0 * e, wi, 14.0 * e, pal().texto);
     let yb = y + 28.0 * e + h1;
     let medio = (wi - 10.0 * e) / 2.0;
     l.boton(
@@ -3264,7 +3450,7 @@ fn pintar_portada(
         false,
         Accion::AbrirEnviar,
     );
-    l.parrafo(&tambien, xi, yb + 56.0 * e, wi, 12.0 * e, SUAVE);
+    l.parrafo(&tambien, xi, yb + 56.0 * e, wi, 12.0 * e, pal().suave);
     y += hp;
 
     // **Chats compartidos** (Android 13-oct-2026): entrar en uno con el
@@ -3274,7 +3460,7 @@ fn pintar_portada(
     let hccc = l.alto_de(&ccc, 14.0 * e, wi);
     let hbc = 16.0 * e + hccc + 12.0 * e + 48.0 * e + 16.0 * e;
     caja(p, rect(x0, y, w, hbc), e);
-    l.parrafo(&ccc, xi, y + 16.0 * e, wi, 14.0 * e, TEXTO);
+    l.parrafo(&ccc, xi, y + 16.0 * e, wi, 14.0 * e, pal().texto);
     l.boton(
         rect(xi, y + 28.0 * e + hccc, wi, 48.0 * e),
         &textos.t("cc-portada-entrar"),
@@ -3290,7 +3476,7 @@ fn pintar_portada(
     let hnc = l.alto_de(&nc, 14.0 * e, wi);
     let hbn = 16.0 * e + hnc + 12.0 * e + 48.0 * e + 16.0 * e;
     caja(p, rect(x0, y, w, hbn), e);
-    l.parrafo(&nc, xi, y + 16.0 * e, wi, 14.0 * e, TEXTO);
+    l.parrafo(&nc, xi, y + 16.0 * e, wi, 14.0 * e, pal().texto);
     l.boton(
         rect(xi, y + 28.0 * e + hnc, wi, 48.0 * e),
         &textos.t("nube-ajustes"),
@@ -3307,7 +3493,7 @@ fn pintar_portada(
     let hcc = l.alto_de(&cc, 14.0 * e, wi);
     let hb = 16.0 * e + hcc + 12.0 * e + 48.0 * e + 16.0 * e;
     caja(p, rect(x0, y, w, hb), e);
-    l.parrafo(&cc, xi, y + 16.0 * e, wi, 14.0 * e, TEXTO);
+    l.parrafo(&cc, xi, y + 16.0 * e, wi, 14.0 * e, pal().texto);
     l.boton(
         rect(xi, y + 28.0 * e + hcc, wi, 48.0 * e),
         &textos.t("cop-ver"),
@@ -3334,7 +3520,7 @@ fn pintar_portada(
         caja(p, rect(x0, y, w, ha), e);
         let mut yl = y + 16.0 * e;
         if let Some(t) = &aviso {
-            yl += l.parrafo(t, xi, yl, wi, 12.0 * e, ERROR) + 4.0 * e;
+            yl += l.parrafo(t, xi, yl, wi, 12.0 * e, pal().rojo_texto) + 4.0 * e;
         }
         if !s.mi_direccion.is_empty() {
             let mut args = fluent_bundle::FluentArgs::new();
@@ -3345,12 +3531,12 @@ fn pintar_portada(
                 yl,
                 12.0 * e,
                 wi,
-                SUAVE,
+                pal().suave,
             );
             yl += 20.0 * e;
         }
         for linea in &s.registro {
-            p.texto_linea(linea, xi, yl, 12.0 * e, wi, SUAVE);
+            p.texto_linea(linea, xi, yl, 12.0 * e, wi, pal().suave);
             yl += 20.0 * e;
         }
         y += ha;
@@ -3393,38 +3579,53 @@ fn pintar_grupo(
     let y0 = y;
     y += 6.0 * e;
     if lista.is_empty() {
-        y += l.parrafo(&vacio, xi, y + 12.0 * e, wi, 14.0 * e, TEXTO) + 24.0 * e;
+        y += l.parrafo(&vacio, xi, y + 12.0 * e, wi, 14.0 * e, pal().texto) + 24.0 * e;
     }
     for (n, mi) in lista.iter().enumerate() {
         if n > 0 {
-            p.rellenar(rect(xi, y, wi, e.max(1.0)), BORDE);
+            p.rellenar(rect(xi, y, wi, e.max(1.0)), pal().borde);
         }
         let cy = y + fila / 2.0;
         letra(p, mi.letra.as_deref(), xi + 18.0 * e, cy, 36.0 * e);
         let xt = xi + 48.0 * e;
-        let ancho_boton = if mi.host.is_some() { 150.0 * e } else { 0.0 };
+        // A la derecha del todo, quitarlo del grupo (tras confirmar).
+        let quitar = 40.0 * e;
+        let ancho_boton = if mi.host.is_some() { 150.0 * e } else { 0.0 } + quitar;
         p.texto_linea(
             &mi.nombre,
             xt,
             cy - 18.0 * e,
             15.0 * e,
             wi - 48.0 * e - ancho_boton,
-            TEXTO,
+            pal().texto,
+        );
+        l.icono(
+            &QUITAR_APARATO,
+            xi + wi - quitar / 2.0,
+            cy,
+            pal().suave,
+            Accion::QuitarAparato(mi.id.clone()),
         );
         circulo(
             p,
             xt + 4.0 * e,
             cy + 11.0 * e,
             8.0 * e,
-            if mi.cerca { VERDE } else { CONTORNO },
+            if mi.cerca {
+                pal().verde
+            } else {
+                pal().contorno
+            },
         );
         let cuando = ultima_vez(&s.raiz, &mi.id);
-        let mut estado = if mi.cerca {
+        let mut estado = if let Some(f) = &mi.duplicado {
+            aparatos_ui::detalle_de_duplicado(textos, f, ahora)
+        } else if mi.cerca {
             textos.t("sinc-disponible")
         } else {
             textos.t("sinc-no-encontrado")
         };
-        if cuando > 0 {
+        if cuando > 0 && mi.duplicado.is_none() {
             let hace = hace_cuanto(textos, cuando, ahora);
             let mut args = fluent_bundle::FluentArgs::new();
             args.set("cuando", hace);
@@ -3437,14 +3638,18 @@ fn pintar_grupo(
             cy + 3.0 * e,
             12.0 * e,
             wi - 62.0 * e - ancho_boton,
-            SUAVE,
+            if mi.duplicado.is_some() {
+                pal().naranja_texto
+            } else {
+                pal().suave
+            },
         );
         if let Some((h, pu)) = &mi.host {
             let a = Accion::SincronizarCon(mi.nombre.clone(), h.clone(), *pu);
             let r = rect(
                 xi + wi - ancho_boton + 10.0 * e,
                 cy - 20.0 * e,
-                ancho_boton - 10.0 * e,
+                ancho_boton - quitar - 10.0 * e,
                 40.0 * e,
             );
             if mi.cerca {
@@ -3481,7 +3686,7 @@ fn pintar_grupo(
         } else {
             textos.t("sinc-con-todos-como")
         };
-        p.texto_linea(&como, xi, y, 12.0 * e, wi, SUAVE);
+        p.texto_linea(&como, xi, y, 12.0 * e, wi, pal().suave);
         y += 24.0 * e;
     }
     if lista.iter().any(|m| !m.cerca) {
@@ -3491,7 +3696,7 @@ fn pintar_grupo(
             y + 6.0 * e,
             12.0 * e,
             wi,
-            SUAVE,
+            pal().suave,
         );
         y += 28.0 * e;
     }
@@ -3499,10 +3704,80 @@ fn pintar_grupo(
         x0 + 6.0 * e,
         y,
         &textos.t("sinc-con-direccion"),
-        PRIMARIO,
+        pal().acento,
         Accion::ConectarDireccion,
     );
     y = y0 + alto_caja + 12.0 * e;
+
+    // **Los duplicados, a la vista** (12-dic-2026): las conexiones viejas de
+    // los aparatos que se volvieron a emparejar, y quitarlas de una vez.
+    let n_dup = lista.iter().filter(|m| m.duplicado.is_some()).count();
+    if n_dup > 0 {
+        let mut args = fluent_bundle::FluentArgs::new();
+        args.set("n", n_dup as i64);
+        let txt = textos.t_args("qa-duplicados-texto", &args);
+        let boton = textos.t_args("qa-quitar-duplicados", &args);
+        let h = l.alto_de(&txt, 13.0 * e, wi);
+        let hc = 16.0 * e + h + 12.0 * e + 48.0 * e + 16.0 * e;
+        caja(p, rect(x0, y, w, hc), e);
+        l.parrafo(&txt, xi, y + 16.0 * e, wi, 13.0 * e, pal().naranja_texto);
+        l.boton(
+            rect(xi, y + 28.0 * e + h, wi, 48.0 * e),
+            &boton,
+            None,
+            true,
+            Accion::QuitarDuplicados,
+        );
+        y += hc + 12.0 * e;
+    }
+
+    // **Aparatos del grupo** (Android 0.284): cuando se vio cada uno, y
+    // quitar los que ya no se usan. Una fila que se toca, con su detalle.
+    let titulo = textos.t("qa-gestionar");
+    let det = textos.t("qa-gestionar-detalle");
+    let wt = wi - 40.0 * e - 32.0 * e;
+    let hd = l.alto_de(&det, 12.0 * e, wt);
+    let r = rect(
+        x0,
+        y,
+        w,
+        (14.0 * e + 20.0 * e + hd + 14.0 * e).max(64.0 * e),
+    );
+    caja(p, r, e);
+    let lado = 24.0 * e;
+    p.icono(
+        &pindesk_render::icono::material::GROUP,
+        rect(xi, r.y + (r.alto - lado) / 2.0, lado, lado),
+        pal().suave,
+    );
+    p.texto_linea(
+        &titulo,
+        xi + 40.0 * e,
+        r.y + 14.0 * e,
+        15.0 * e,
+        wt,
+        pal().texto,
+    );
+    l.parrafo(
+        &det,
+        xi + 40.0 * e,
+        r.y + 36.0 * e,
+        wt,
+        12.0 * e,
+        pal().suave,
+    );
+    p.icono(
+        &pindesk_render::icono::material::CHEVRON_RIGHT,
+        rect(
+            r.x + r.ancho - 16.0 * e - lado,
+            r.y + (r.alto - lado) / 2.0,
+            lado,
+            lado,
+        ),
+        pal().suave,
+    );
+    l.zonas.push((r, Accion::AbrirAparatos));
+    y += r.alto + 12.0 * e;
 
     // Anadir otro aparato
     let como = textos.t("sinc-anadir-como");
@@ -3524,10 +3799,16 @@ fn pintar_grupo(
         + 40.0 * e
         + 12.0 * e;
     caja(p, rect(x0, y, w, hc), e);
-    p.texto(&textos.t("sinc-anadir"), xi, y + 16.0 * e, 16.0 * e, TEXTO);
-    l.parrafo(&como, xi, y + 42.0 * e, wi, 14.0 * e, TEXTO);
+    p.texto(
+        &textos.t("sinc-anadir"),
+        xi,
+        y + 16.0 * e,
+        16.0 * e,
+        pal().texto,
+    );
+    l.parrafo(&como, xi, y + 42.0 * e, wi, 14.0 * e, pal().texto);
     let rc = rect(xi, y + 52.0 * e + hc_como, wi, 60.0 * e);
-    p.rellenar_redondeado(rc, 12.0 * e, VARIANTE);
+    p.rellenar_redondeado(rc, 12.0 * e, pal().caja);
     let (t, tam) = if s.ver_codigo {
         (
             legible(s.identidad.codigo.as_deref().unwrap_or_default()),
@@ -3542,7 +3823,7 @@ fn pintar_grupo(
         rc.x + (rc.ancho - wt) / 2.0,
         rc.y + (rc.alto - ht) / 2.0,
         tam,
-        TEXTO,
+        pal().texto,
     );
     l.zonas.push((rc, Accion::VerCodigo));
     if let Some(qr) = &s.qr_emparejar {
@@ -3553,13 +3834,20 @@ fn pintar_grupo(
             lado_qr,
         );
         crate::recibir::pintar_qr(p, rq, qr);
-        l.parrafo_centrado(&qr_como, xi, rq.y + lado_qr + 8.0 * e, wi, 12.0 * e, SUAVE);
+        l.parrafo_centrado(
+            &qr_como,
+            xi,
+            rq.y + lado_qr + 8.0 * e,
+            wi,
+            12.0 * e,
+            pal().suave,
+        );
     }
     l.boton_texto(
         xi - 12.0 * e,
         rc.y + rc.alto + alto_qr + 4.0 * e,
         &textos.t("sinc-salir"),
-        ERROR,
+        pal().rojo_texto,
         Accion::SalirDelGrupo,
     );
     y + hc
@@ -3579,20 +3867,24 @@ fn campo(
 ) {
     let (p, e) = (l.p, l.e);
     let borde = if activo { 2.0 * e } else { e };
-    p.rellenar_redondeado(r, 6.0 * e, if activo { PRIMARIO } else { CONTORNO });
-    p.rellenar_redondeado(menos(r, borde), 5.0 * e, DIALOGO);
+    p.rellenar_redondeado(
+        r,
+        6.0 * e,
+        if activo { pal().acento } else { pal().contorno },
+    );
+    p.rellenar_redondeado(menos(r, borde), 5.0 * e, pal().dialogo);
     if !rotulo.is_empty() {
         let (wr, _) = p.medir_texto(rotulo, 11.0 * e);
         p.rellenar(
             rect(r.x + 10.0 * e, r.y - 7.0 * e, wr + 8.0 * e, 14.0 * e),
-            DIALOGO,
+            pal().dialogo,
         );
         p.texto(
             rotulo,
             r.x + 14.0 * e,
             r.y - 8.0 * e,
             11.0 * e,
-            if activo { PRIMARIO } else { SUAVE },
+            if activo { pal().acento } else { pal().suave },
         );
     }
     // Lo escrito, con la caja comun: la rayita donde se escribe, lo elegido
@@ -3609,13 +3901,13 @@ fn campo(
         16.0 * e,
         pista,
         &crate::caja_texto::Colores {
-            texto: TEXTO,
-            invitacion: SUAVE,
+            texto: pal().texto,
+            invitacion: pal().suave,
             seleccion: Color {
                 a: 0.35,
-                ..PRIMARIO
+                ..pal().acento
             },
-            rayita: PRIMARIO,
+            rayita: pal().acento,
         },
         activo,
         std::time::Instant::now(),
@@ -3643,13 +3935,13 @@ fn barra_de_progreso(l: &Lienzo<'_>, t: &vuelta::Trabajo, r: RectF) {
             vuelta::tamano_legible(t.total as i64),
             t.velocidad
         );
-        p.texto_linea(&texto, r.x, r.y + 12.0 * e, 12.0 * e, r.ancho, SUAVE);
+        p.texto_linea(&texto, r.x, r.y + 12.0 * e, 12.0 * e, r.ancho, pal().suave);
     } else if pindesk_ui::giro::quieto() {
         // Sin animaciones, la barra sin total se queda a medias, quieta
         // (`LinearProgressIndicator(progress = 0.5)` del movil).
         l.barra(r, 0.5);
     } else {
-        p.rellenar_redondeado(r, r.alto / 2.0, VARIANTE);
+        p.rellenar_redondeado(r, r.alto / 2.0, pal().caja);
         let fase = pindesk_ui::giro::fase(
             std::time::SystemTime::now()
                 .duration_since(std::time::UNIX_EPOCH)
@@ -3666,7 +3958,7 @@ fn barra_de_progreso(l: &Lienzo<'_>, t: &vuelta::Trabajo, r: RectF) {
             p.rellenar_redondeado(
                 rect(desde, r.y, hasta - desde, r.alto),
                 r.alto / 2.0,
-                PRIMARIO,
+                pal().acento,
             );
         }
     }
@@ -3729,14 +4021,14 @@ fn dialogo(l: &mut Lienzo<'_>, ancho: f32, alto: f32, textos: &Catalogo, s: &Pan
         + if con_la_mia { 48.0 * e } else { 0.0 }
         + 56.0 * e;
     let y = ((alto - h) / 2.0).max(8.0 * e);
-    p.rellenar_redondeado(rect(x, y, w, h), 28.0 * e, DIALOGO);
+    p.rellenar_redondeado(rect(x, y, w, h), 28.0 * e, pal().dialogo);
     let xi = x + 24.0 * e;
     let mut yy = y + 24.0 * e;
-    p.texto_linea(&titulo, xi, yy, 22.0 * e, dentro, TEXTO);
+    p.texto_linea(&titulo, xi, yy, 22.0 * e, dentro, pal().texto);
     yy += 36.0 * e;
-    yy += l.parrafo(&cuerpo, xi, yy, dentro, 14.0 * e, TEXTO) + 12.0 * e;
+    yy += l.parrafo(&cuerpo, xi, yy, dentro, 14.0 * e, pal().texto) + 12.0 * e;
     if let Some(a) = aviso {
-        yy += l.parrafo(a, xi, yy, dentro, 14.0 * e, ERROR) + 10.0 * e;
+        yy += l.parrafo(a, xi, yy, dentro, 14.0 * e, pal().rojo_texto) + 10.0 * e;
     }
     if let Some(t) = progreso {
         barra_de_progreso(l, t, rect(xi, yy, dentro, 4.0 * e));
@@ -3784,8 +4076,8 @@ fn dialogo(l: &mut Lienzo<'_>, ancho: f32, alto: f32, textos: &Catalogo, s: &Pan
                 );
                 yy += 70.0 * e;
                 if con_la_mia {
-                    p.texto(&textos.t("sinc-la-de-este"), xi, yy, 12.0 * e, SUAVE);
-                    p.texto(&s.mi_direccion, xi, yy + 18.0 * e, 18.0 * e, TEXTO);
+                    p.texto(&textos.t("sinc-la-de-este"), xi, yy, 12.0 * e, pal().suave);
+                    p.texto(&s.mi_direccion, xi, yy + 18.0 * e, 18.0 * e, pal().texto);
                     yy += 48.0 * e;
                 }
             }
@@ -3827,7 +4119,7 @@ fn dialogo(l: &mut Lienzo<'_>, ancho: f32, alto: f32, textos: &Catalogo, s: &Pan
         xp,
         yb,
         &principal,
-        if listo { PRIMARIO } else { CONTORNO },
+        if listo { pal().acento } else { pal().contorno },
         accion,
     );
     if cancelar {
@@ -3840,8 +4132,44 @@ fn dialogo(l: &mut Lienzo<'_>, ancho: f32, alto: f32, textos: &Catalogo, s: &Pan
             (textos.t("sinc-cancelar"), Accion::Cancelar)
         };
         let (ws, _) = p.medir_texto(&t, 14.0 * e);
-        l.boton_texto(xp - ws - 32.0 * e, yb, &t, PRIMARIO, a);
+        l.boton_texto(xp - ws - 32.0 * e, yb, &t, pal().acento, a);
     }
+}
+
+/// El lado largo de la previa que viaja en el manifiesto de una foto.
+const LADO_DE_LA_PREVIA: u32 = 160;
+
+/// **Las previas de las fotos en la sincronizacion por trozos** (`trozos1`,
+/// Android 0.282, `ImagenesEnLaSincro`): el manifiesto de cada foto que sale
+/// de aqui lleva una miniatura JPEG de [LADO_DE_LA_PREVIA] px, que el otro
+/// pinta mientras llega el original. Una vez por proceso.
+fn previas_de_la_sincro() {
+    static UNA: std::sync::Once = std::sync::Once::new();
+    UNA.call_once(|| {
+        pindesk_sincro::trozos::previas::poner_hacedor(Some(Box::new(|f, _| previa_de_foto(f))));
+    });
+}
+
+/// La previa de `f` si es una foto; nada si no lo es o no cabe.
+fn previa_de_foto(f: &Path) -> Option<Vec<u8>> {
+    let ext = f.extension()?.to_str()?.to_ascii_lowercase();
+    if !matches!(ext.as_str(), "jpg" | "jpeg" | "png" | "webp" | "bmp") {
+        return None;
+    }
+    let img = pindesk_codec::cargar(f)
+        .ok()
+        .filter(|i| i.ancho > 0 && i.alto > 0)?;
+    let lado = img.ancho.max(img.alto);
+    let img = if lado > LADO_DE_LA_PREVIA {
+        let k = LADO_DE_LA_PREVIA as f32 / lado as f32;
+        let w = ((img.ancho as f32 * k).round() as u32).max(1);
+        let h = ((img.alto as f32 * k).round() as u32).max(1);
+        pindesk_codec::redimensionar(img, w, h).ok()?
+    } else {
+        img
+    };
+    let b = pindesk_codec::imagen::codificar_jpg(&img, 60).ok()?;
+    (b.len() <= pindesk_sincro::trozos::PREVIA_MAXIMA).then_some(b)
 }
 
 #[cfg(test)]

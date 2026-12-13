@@ -47,7 +47,8 @@ use pindesk_shell::overlay::{EventoOverlay, VentanaOverlay};
 
 use crate::caja_dibujo::hex;
 use crate::overlay::Recursos;
-use crate::ventanita::{Botones, ROJO, TEXTO, VERDE, centrado_en};
+use crate::v2::pal;
+use crate::ventanita::{Botones, centrado_en};
 
 /// Cuanto suena antes de darla por perdida (`SEGUNDOS_SONANDO = 45`).
 pub const SEGUNDOS_SONANDO: u64 = 45;
@@ -1147,8 +1148,8 @@ fn pintar_entrante(
         },
         Some(&mi::CALL_END),
         &r.colgar,
-        ROJO,
-        TEXTO,
+        pal().rojo,
+        Color::BLANCO,
         Accion::Colgar,
         s,
     );
@@ -1163,8 +1164,8 @@ fn pintar_entrante(
         },
         Some(&mi::CALL),
         &r.contestar,
-        VERDE,
-        TEXTO,
+        pal().verde,
+        Color::BLANCO,
         Accion::Contestar,
         s,
     );
@@ -1254,7 +1255,7 @@ fn pintar_en_curso(
             acciones.push((
                 Accion::Silenciar,
                 &mi::MIC_OFF,
-                Some(ROJO),
+                Some(pal().rojo),
                 true,
                 &r.barra.activar,
             ));
@@ -1272,7 +1273,7 @@ fn pintar_en_curso(
     acciones.push((
         Accion::Colgar,
         &mi::CALL_END,
-        Some(ROJO),
+        Some(pal().rojo),
         false,
         &r.barra.colgar,
     ));
@@ -1294,7 +1295,7 @@ fn pintar_en_curso(
         let tinta = match (lleno, puesto) {
             (Some(f), _) => {
                 p.circulo(centro, lado / 2.0, if encima { aclarar(f) } else { f });
-                TEXTO
+                Color::BLANCO
             }
             (None, true) => {
                 p.circulo(centro, lado / 2.0, con_alfa(c.acento, 0.2));
@@ -1324,9 +1325,9 @@ fn pintar_en_curso(
     // habla o piensa; sin IA, el verde de una llamada.
     let escuchando = v.ia.is_some_and(|(e, _)| e == r.ia.escucho);
     let punto = if v.silenciado {
-        ROJO
+        pal().rojo
     } else if v.ia.is_none() || escuchando {
-        VERDE
+        pal().verde
     } else {
         c.acento
     };
@@ -1342,7 +1343,7 @@ fn pintar_en_curso(
     let (linea, color) = if let Some(t) = pista {
         (t.to_string(), c.tenue)
     } else if v.silenciado {
-        (r.barra.silenciado.clone(), ROJO)
+        (r.barra.silenciado.clone(), pal().rojo)
     } else if let Some((estado, dicho)) = v.ia {
         let dicho = dicho.trim();
         if dicho.is_empty() {

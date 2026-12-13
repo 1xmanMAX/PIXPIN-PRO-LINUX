@@ -44,11 +44,11 @@ use pindesk_ui::tarea_rapida::{RuedaDeTarea, TareaRapida};
 use pindesk_pin::magia::{self, MiniApp};
 use pindesk_proyecto::mini::tiempos;
 
-use crate::caja_dibujo::hex;
 use crate::lecciones::dictar::{Dictado, Salida};
 use crate::lecciones::ui::{self, Campo, VK_ENTRAR, VK_ESCAPE, VK_TAB};
 use crate::overlay::Recursos;
-use crate::ventanita::{APAGADO, Botones, FONDO, ROJO, TEXTO};
+use crate::v2::pal;
+use crate::ventanita::Botones;
 
 /// Que ventanita.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -420,7 +420,8 @@ fn bucle(
         }
         match e.dictado.avanzar(ubicacion, idioma, &e.textos) {
             Salida::Nada => {}
-            Salida::Texto(dicho) => {
+            // Aqui se dicta sin conservar la grabacion: `Grabada` no llega.
+            Salida::Texto(dicho) | Salida::Grabada(dicho, _) => {
                 let antes = e.campo.texto().trim_end().to_string();
                 if antes.is_empty() {
                     e.campo.poner(&dicho);
@@ -492,7 +493,7 @@ fn t(e: &Estado, clave: &str) -> String {
 fn pintar(e: &mut Estado, p: &Pintor, marco: Rect, s: f32, ahora: i64) {
     e.botones.vaciar();
     let w = marco.ancho as f32;
-    p.limpiar(FONDO);
+    p.limpiar(pal().fondo);
     p.trazar(
         RectF {
             x: 0.5 * s,
@@ -501,7 +502,7 @@ fn pintar(e: &mut Estado, p: &Pintor, marco: Rect, s: f32, ahora: i64) {
             alto: marco.alto as f32 - s,
         },
         1.0 * s,
-        ui::con_alfa(TEXTO, 0.12),
+        ui::con_alfa(pal().texto, 0.12),
     );
     // Todo es para arrastrar menos lo que se pulsa (se apunta despues).
     e.botones.zona(
@@ -550,14 +551,14 @@ fn pintar(e: &mut Estado, p: &Pintor, marco: Rect, s: f32, ahora: i64) {
         (mic.x + lado / 2.0, mic.y + lado / 2.0),
         lado / 2.0,
         if grabando {
-            ROJO
+            pal().rojo
         } else if e.botones.encima(mic) {
-            hex(0x4a4a54)
+            pal().caja_encima
         } else {
-            hex(0x3a3a44)
+            pal().caja
         },
     );
-    p.icono(&mi::MIC, ui::encoger(mic, 8.0 * s), TEXTO);
+    p.icono(&mi::MIC, ui::encoger(mic, 8.0 * s), pal().texto);
     e.botones.zona(mic, Accion::Dictar);
     y += alto_caja + 6.0 * s;
     if let Some(estado) = e.dictado.estado(&e.textos) {
@@ -566,7 +567,7 @@ fn pintar(e: &mut Estado, p: &Pintor, marco: Rect, s: f32, ahora: i64) {
             m,
             y,
             12.5 * s,
-            if grabando { ROJO } else { APAGADO },
+            if grabando { pal().rojo } else { pal().gris },
         );
         y += 20.0 * s;
     }
@@ -605,8 +606,12 @@ fn pintar(e: &mut Estado, p: &Pintor, marco: Rect, s: f32, ahora: i64) {
         caja_p,
         Accion::Aceptar,
         &principal,
-        if listo { ui::v2::AZUL } else { hex(0x2a3550) },
-        if listo { ui::v2::BLANCO } else { APAGADO },
+        if listo {
+            ui::v2::azul()
+        } else {
+            crate::v2::color::con_alfa(ui::v2::azul(), 0.25)
+        },
+        if listo { ui::v2::BLANCO } else { pal().gris },
         14.0 * s,
         s,
     );
@@ -621,8 +626,8 @@ fn pintar(e: &mut Estado, p: &Pintor, marco: Rect, s: f32, ahora: i64) {
         },
         Accion::Cancelar,
         &cancelar,
-        hex(0x2c2c34),
-        TEXTO,
+        pal().caja,
+        pal().texto,
         14.0 * s,
         s,
     );
@@ -662,10 +667,10 @@ fn que_saldra(e: &Estado) -> Option<String> {
 fn pintar_palabras(e: &mut Estado, p: &Pintor, m: f32, mut y: f32, ancho: f32, s: f32) -> f32 {
     y += 4.0 * s;
     if let Some(sera) = que_saldra(e) {
-        p.texto_color(&sera, m, y, 13.5 * s, ui::PUESTO);
+        p.texto_color(&sera, m, y, 13.5 * s, ui::puesto());
         y += 24.0 * s;
     }
-    p.texto_color(&t(e, "mr-pin-magicas"), m, y, 13.0 * s, APAGADO);
+    p.texto_color(&t(e, "mr-pin-magicas"), m, y, 13.0 * s, pal().gris);
     y += 22.0 * s;
     let fichas: Vec<(String, Accion, bool, bool)> = MiniApp::TODAS
         .into_iter()
@@ -683,12 +688,12 @@ fn pintar_palabras(e: &mut Estado, p: &Pintor, m: f32, mut y: f32, ancho: f32, s
         })
         .collect();
     if fichas.is_empty() {
-        p.texto_color(&t(e, "mr-pin-sin-magicas"), m, y, 13.0 * s, APAGADO);
+        p.texto_color(&t(e, "mr-pin-sin-magicas"), m, y, 13.0 * s, pal().gris);
         y += 20.0 * s;
     } else {
         y = ui::fila_de_fichas(p, &mut e.botones, m, y, ancho, &fichas, 13.0 * s, s);
         y += 8.0 * s;
-        p.texto_color(&t(e, "mr-pin-ejemplo"), m, y, 12.5 * s, APAGADO);
+        p.texto_color(&t(e, "mr-pin-ejemplo"), m, y, 12.5 * s, pal().gris);
         y += 20.0 * s;
     }
     y
@@ -707,7 +712,7 @@ fn pintar_tarea(
     ahora: i64,
 ) -> f32 {
     y += 6.0 * s;
-    p.texto_color(&t(e, "mr-tarea-como-avisa"), m, y, 13.0 * s, APAGADO);
+    p.texto_color(&t(e, "mr-tarea-como-avisa"), m, y, 13.0 * s, pal().gris);
     y += 22.0 * s;
     for n in 1..=3u8 {
         let fila = RectF {
@@ -717,7 +722,7 @@ fn pintar_tarea(
             alto: 30.0 * s,
         };
         if e.botones.encima(fila) {
-            p.rellenar_redondeado(fila, 8.0 * s, hex(0x24242a));
+            p.rellenar_redondeado(fila, 8.0 * s, crate::v2::velo(0.06));
         }
         let c = (m + 14.0 * s, y + 15.0 * s);
         let puesto = e.tarea.nivel == n;
@@ -725,10 +730,10 @@ fn pintar_tarea(
             c,
             8.0 * s,
             1.6 * s,
-            if puesto { ui::PUESTO } else { APAGADO },
+            if puesto { ui::puesto() } else { pal().gris },
         );
         if puesto {
-            p.circulo(c, 4.5 * s, ui::PUESTO);
+            p.circulo(c, 4.5 * s, ui::puesto());
         }
         let rotulo = t(e, &format!("mr-tarea-nivel-{n}"));
         let (_, th) = p.medir_texto(&rotulo, 14.0 * s);
@@ -737,7 +742,7 @@ fn pintar_tarea(
             m + 32.0 * s,
             y + (30.0 * s - th) / 2.0,
             14.0 * s,
-            TEXTO,
+            pal().texto,
         );
         e.botones.zona(fila, Accion::Nivel(n));
         y += 30.0 * s;
@@ -747,7 +752,7 @@ fn pintar_tarea(
         return y;
     }
     y += 8.0 * s;
-    p.texto_color(&t(e, "mr-tarea-cuando"), m, y, 13.0 * s, APAGADO);
+    p.texto_color(&t(e, "mr-tarea-cuando"), m, y, 13.0 * s, pal().gris);
     y += 22.0 * s;
     let dias = e.tarea.dias_desde_hoy(ahora);
     let hoy = fy::dia_del(ahora);
@@ -770,7 +775,7 @@ fn pintar_tarea(
     }
     if e.tarea.hora_pasada(ahora) {
         y += 6.0 * s;
-        p.texto_color(&t(e, "mr-tarea-hora-pasada"), m, y, 13.0 * s, ROJO);
+        p.texto_color(&t(e, "mr-tarea-hora-pasada"), m, y, 13.0 * s, pal().rojo);
         y += 20.0 * s;
     }
     y
@@ -804,7 +809,7 @@ fn pintar_ruedas(
         e.cajas[2].x - hueco / 2.0 - 3.0 * s,
         y + (alto - hc) / 2.0,
         20.0 * s,
-        TEXTO,
+        pal().texto,
     );
     let hoy = fy::dia_del(ahora);
     for r in RuedaDeTarea::TODAS {
@@ -816,9 +821,9 @@ fn pintar_ruedas(
             ancho: caja.ancho,
             alto: fila,
         };
-        p.rellenar_redondeado(banda, 10.0 * s, ui::PUESTO_FONDO);
+        p.rellenar_redondeado(banda, 10.0 * s, ui::puesto_fondo());
         if e.tarea.teclado_en_ruedas && e.tarea.rueda == r {
-            p.trazar(banda, 1.5 * s, ui::PUESTO);
+            p.trazar(banda, 1.5 * s, ui::puesto());
         }
         let tarea = e.tarea.clone();
         let fy_textos = e.fy.clone();
@@ -837,7 +842,10 @@ fn pintar_ruedas(
                 RuedaDeTarea::Minuto => format!("{:02}", fy::minuto_del_dia(ms) % 60),
             },
         };
-        let tinta = Color { a: 1.0, ..TEXTO };
+        let tinta = Color {
+            a: 1.0,
+            ..pal().texto
+        };
         let filas = crate::dialogo_pintado::tambor(
             p,
             caja,
@@ -854,7 +862,7 @@ fn pintar_ruedas(
             }
             let rc = crate::dialogo_pintado::rect(c);
             if e.botones.encima(rc) {
-                p.rellenar_redondeado(rc, 8.0 * s, ui::con_alfa(TEXTO, 0.06));
+                p.rellenar_redondeado(rc, 8.0 * s, ui::con_alfa(pal().texto, 0.06));
             }
             e.botones.zona(rc, Accion::Fila(r, k));
         }

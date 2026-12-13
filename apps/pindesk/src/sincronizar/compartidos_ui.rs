@@ -13,6 +13,7 @@
 //! Lo de dentro —las firmas, la valla de archivos, el protocolo— esta en
 //! `pindesk_sincro::compartidos` e `invitacion`, sin ventanas y probado alli.
 
+use crate::v2::pal;
 use std::collections::HashSet;
 use std::net::TcpStream;
 use std::path::Path;
@@ -31,10 +32,7 @@ use pindesk_sincro::protocolo::ErrorSincro;
 use pindesk_store::Catalogo;
 
 use super::recibir_wifi::{boton_apagado, hex_blanco};
-use super::{
-    Accion, Aviso, BORDE, CONTENEDOR, Contexto, ERROR, FONDO, Lienzo, PRIMARIO, SOBRE_CONTENEDOR,
-    SUAVE, TEXTO, Tecla, VARIANTE, caja, menos, rect,
-};
+use super::{Accion, Aviso, Contexto, Lienzo, Tecla, caja, menos, rect};
 
 /// Un texto del catalogo con sus argumentos: los hilos no tienen el
 /// catalogo, asi que dicen que clave y la ventana la traduce.
@@ -1018,8 +1016,20 @@ pub(super) fn campo_linea(
     a: Accion,
 ) {
     let (p, e) = (l.p, l.e);
-    p.rellenar_redondeado(r, 6.0 * e, if activo { PRIMARIO } else { super::CONTORNO });
-    p.rellenar_redondeado(menos(r, if activo { 2.0 } else { 1.0 } * e), 5.0 * e, FONDO);
+    p.rellenar_redondeado(
+        r,
+        6.0 * e,
+        if activo {
+            pal().acento
+        } else {
+            crate::v2::pal().contorno
+        },
+    );
+    p.rellenar_redondeado(
+        menos(r, if activo { 2.0 } else { 1.0 } * e),
+        5.0 * e,
+        pal().fondo,
+    );
     pintar_caja(p, r, caja, "", 15.0 * e, activo, e);
     l.zonas.push((r, a));
 }
@@ -1048,13 +1058,13 @@ pub(super) fn pintar_caja(
         tam,
         pista,
         &crate::caja_texto::Colores {
-            texto: TEXTO,
-            invitacion: SUAVE,
+            texto: pal().texto,
+            invitacion: pal().suave,
             seleccion: pindesk_render::Color {
                 a: 0.35,
-                ..PRIMARIO
+                ..pal().acento
             },
-            rayita: PRIMARIO,
+            rayita: pal().acento,
         },
         activo,
         Instant::now(),
@@ -1076,11 +1086,11 @@ pub(super) fn pintar(
     if let Some((_, nombre)) = &s.chat
         && !nombre.trim().is_empty()
     {
-        p.texto_linea(&format!("«{nombre}»"), x, y, 14.0 * e, w, SUAVE);
+        p.texto_linea(&format!("«{nombre}»"), x, y, 14.0 * e, w, pal().suave);
         y += 26.0 * e;
     }
     // Mi nombre, como me ven los demas.
-    p.texto(&textos.t("cc-tu-nombre"), x, y, 12.0 * e, SUAVE);
+    p.texto(&textos.t("cc-tu-nombre"), x, y, 12.0 * e, pal().suave);
     y += 20.0 * e;
     let cambia = s.nombre_escrito.trim() != s.nombre && !s.nombre_escrito.trim().is_empty();
     let wb = if cambia { 110.0 * e } else { 0.0 };
@@ -1115,7 +1125,7 @@ pub(super) fn pintar(
             l.girando(x + w / 2.0, y + 12.0 * e, 10.0 * e, 3.0 * e);
             y += 30.0 * e;
         }
-        y += l.parrafo_centrado(&texto, x, y, w, 14.0 * e, TEXTO);
+        y += l.parrafo_centrado(&texto, x, y, w, 14.0 * e, pal().texto);
     }
     y
 }
@@ -1127,9 +1137,16 @@ fn caja_texto(l: &Lienzo<'_>, x: f32, y: f32, w: f32, titulo: Option<&str>, text
     let h = 16.0 * e + ht + l.alto_de(texto, 14.0 * e, wi) + 16.0 * e;
     caja(l.p, rect(x, y, w, h), e);
     if let Some(t) = titulo {
-        l.parrafo(t, x + 16.0 * e, y + 16.0 * e, wi, 15.0 * e, TEXTO);
+        l.parrafo(t, x + 16.0 * e, y + 16.0 * e, wi, 15.0 * e, pal().texto);
     }
-    l.parrafo(texto, x + 16.0 * e, y + 16.0 * e + ht, wi, 14.0 * e, TEXTO);
+    l.parrafo(
+        texto,
+        x + 16.0 * e,
+        y + 16.0 * e + ht,
+        wi,
+        14.0 * e,
+        pal().texto,
+    );
     h
 }
 
@@ -1172,7 +1189,7 @@ fn pintar_personas(
     }
     // Por donde va: la red local (lo de siempre) o la nube (1-nov-2026).
     if estoy {
-        p.texto(&textos.t("nube-modo-titulo"), x, y, 12.0 * e, SUAVE);
+        p.texto(&textos.t("nube-modo-titulo"), x, y, 12.0 * e, pal().suave);
         y += 20.0 * e;
         let mitad = (w - 8.0 * e) / 2.0;
         l.boton(
@@ -1195,7 +1212,7 @@ fn pintar_personas(
         } else {
             "nube-modo-local-detalle"
         });
-        y += l.parrafo(&explica, x, y, w, 12.0 * e, SUAVE) + 16.0 * e;
+        y += l.parrafo(&explica, x, y, w, 12.0 * e, pal().suave) + 16.0 * e;
     }
     // Una fila por aparato: cada uno firma sus mensajes con su codigo.
     let mut filas: Vec<&Persona> = c.personas.iter().collect();
@@ -1207,7 +1224,11 @@ fn pintar_personas(
         p.rellenar_redondeado(
             rc,
             lado / 2.0,
-            if per.dentro() { CONTENEDOR } else { VARIANTE },
+            if per.dentro() {
+                pal().contenedor
+            } else {
+                pal().caja
+            },
         );
         let inicial: String = per
             .nombre
@@ -1221,7 +1242,7 @@ fn pintar_personas(
             rc.x + (lado - wi) / 2.0,
             rc.y + (lado - hi) / 2.0,
             15.0 * e,
-            SOBRE_CONTENEDOR,
+            pal().sobre_contenedor,
         );
         let quitar = per.id != s.yo && compartidos::puede_quitar(c, &s.yo, &per.id);
         let wq = if quitar { 90.0 * e } else { 0.0 };
@@ -1238,7 +1259,11 @@ fn pintar_personas(
             y + 8.0 * e,
             15.0 * e,
             wt,
-            if per.dentro() { TEXTO } else { SUAVE },
+            if per.dentro() {
+                pal().texto
+            } else {
+                pal().suave
+            },
         );
         let mut marcas = vec![per.codigo.clone()];
         if per.id == c.creador {
@@ -1254,18 +1279,25 @@ fn pintar_personas(
                 "cc-quitado"
             }));
         }
-        p.texto_linea(&marcas.join(" · "), xt, y + 30.0 * e, 12.0 * e, wt, SUAVE);
+        p.texto_linea(
+            &marcas.join(" · "),
+            xt,
+            y + 30.0 * e,
+            12.0 * e,
+            wt,
+            pal().suave,
+        );
         if quitar {
             l.boton_texto(
                 x + w - wq,
                 y + 8.0 * e,
                 &textos.t("cc-quitar"),
-                PRIMARIO,
+                pal().acento,
                 t(Toque::Quitar(per.id.clone())),
             );
         }
         y += alto;
-        p.rellenar(rect(x, y, w, e.max(1.0)), BORDE);
+        p.rellenar(rect(x, y, w, e.max(1.0)), pal().borde);
     }
     // ¿Quitar? / ¿Salir?
     if let Some(id) = &s.quitando {
@@ -1352,7 +1384,7 @@ fn pintar_personas(
             + 16.0 * e;
         caja(p, rect(x, y, w, h), e);
         let mut yy = y + 16.0 * e;
-        yy += l.parrafo_centrado(&como, x + 16.0 * e, yy, wi, 14.0 * e, TEXTO) + 12.0 * e;
+        yy += l.parrafo_centrado(&como, x + 16.0 * e, yy, wi, 14.0 * e, pal().texto) + 12.0 * e;
         let rq = rect(x + (w - lado) / 2.0, yy, lado, lado);
         p.rellenar_redondeado(rq, 12.0 * e, hex_blanco());
         if let Some(qr) = &i.qr {
@@ -1365,10 +1397,10 @@ fn pintar_personas(
             w,
             yy,
             30.0 * e,
-            TEXTO,
+            pal().texto,
         );
         yy += 40.0 * e;
-        l.parrafo_centrado(&vale, x + 16.0 * e, yy, wi, 12.0 * e, SUAVE);
+        l.parrafo_centrado(&vale, x + 16.0 * e, yy, wi, 12.0 * e, pal().suave);
         y += h;
     }
     y += 24.0 * e;
@@ -1376,7 +1408,7 @@ fn pintar_personas(
         x,
         y,
         &textos.t("cc-salir-del-chat"),
-        ERROR,
+        pal().rojo_texto,
         t(Toque::Quitar(s.yo.clone())),
     );
     y + 40.0 * e
@@ -1426,7 +1458,14 @@ fn pintar_entrar(
     }
     y += caja_texto(l, x, y, w, None, &textos.t("cc-entrar-como"));
     y += 18.0 * e;
-    l.centrado(&textos.t("cc-escribe-codigo"), x, w, y, 14.0 * e, SUAVE);
+    l.centrado(
+        &textos.t("cc-escribe-codigo"),
+        x,
+        w,
+        y,
+        14.0 * e,
+        pal().suave,
+    );
     y += 26.0 * e;
     let wc = w.min(300.0 * e);
     // El codigo, en la caja de una linea comun: se ve tal como se escribe,
@@ -1434,8 +1473,8 @@ fn pintar_entrar(
     // siempre al final). Un QR pegado es largo: letra mas pequena.
     let p = l.p;
     let rc = rect(x + (w - wc) / 2.0, y, wc, 64.0 * e);
-    p.rellenar_redondeado(rc, 6.0 * e, PRIMARIO);
-    p.rellenar_redondeado(menos(rc, 2.0 * e), 5.0 * e, FONDO);
+    p.rellenar_redondeado(rc, 6.0 * e, pal().acento);
+    p.rellenar_redondeado(menos(rc, 2.0 * e), 5.0 * e, pal().fondo);
     let largo = s.tecleado.chars().count() > 14;
     pintar_caja(
         p,
@@ -1648,13 +1687,13 @@ mod pruebas {
             let fuera = FueraDePantalla::nuevo(&motor, d.d3d(), w, h).expect("superficie");
             motor
                 .dibujar(&fuera.destino, |p| {
-                    p.rellenar(rect(0.0, 0.0, w as f32, h as f32), FONDO);
+                    p.rellenar(rect(0.0, 0.0, w as f32, h as f32), pal().fondo);
                     let mut l = Lienzo {
                         p,
                         e: 1.0,
                         zonas: Vec::new(),
                     };
-                    p.texto(&s.titulo(&textos), 20.0, 14.0, 24.0, TEXTO);
+                    p.texto(&s.titulo(&textos), 20.0, 14.0, 24.0, pal().texto);
                     pintar(&mut l, &textos, s, 20.0, w as f32 - 40.0, 50.0);
                 })
                 .expect("pintar");

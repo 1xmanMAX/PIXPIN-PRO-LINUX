@@ -28,6 +28,7 @@
 //! borro en un aparato y sigue en otro («Borrado en ‹aparato›», con
 //! «Conservar» y «Borrar»). Ver `pindesk_sincro::borrados`.
 
+use crate::v2::pal;
 use std::collections::HashMap;
 use std::path::PathBuf;
 
@@ -37,7 +38,7 @@ use pindesk_sincro::copias::Copia;
 use pindesk_sincro::disco::Disco;
 use pindesk_store::Catalogo;
 
-use super::{Accion, BORDE, ERROR, HISTORIAL, Lienzo, SUAVE, TEXTO, VELO, VERDE, caja, rect};
+use super::{Accion, HISTORIAL, Lienzo, VELO, caja, rect};
 
 /// Lo que se pulsa en esta pantalla.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -419,15 +420,15 @@ pub(super) fn pintar(
         let (texto, color) = match h {
             Hecho::Bien(nombre) => (
                 con(textos, "cop-ha-vuelto", &[("nombre", nombre.clone())]),
-                VERDE,
+                pal().verde,
             ),
             Hecho::Mal(motivo) => (
                 con(textos, "cop-no-se-pudo", &[("motivo", motivo.clone())]),
-                ERROR,
+                pal().rojo_texto,
             ),
             Hecho::Recuperado(nombre) => (
                 con(textos, "papelera-ha-vuelto", &[("nombre", nombre.clone())]),
-                VERDE,
+                pal().verde,
             ),
             Hecho::NoRecuperado { nombre, motivo } => (
                 con(
@@ -435,7 +436,7 @@ pub(super) fn pintar(
                     "papelera-no-se-pudo",
                     &[("nombre", nombre.clone()), ("motivo", motivo.clone())],
                 ),
-                ERROR,
+                pal().rojo_texto,
             ),
             Hecho::Recuperados { n, total } => (
                 con(
@@ -443,7 +444,11 @@ pub(super) fn pintar(
                     "papelera-recuperados",
                     &[("n", n.to_string()), ("total", total.to_string())],
                 ),
-                if n == total { VERDE } else { ERROR },
+                if n == total {
+                    pal().verde
+                } else {
+                    pal().rojo_texto
+                },
             ),
             Hecho::BienSinBorrados { nombre, n } => (
                 format!(
@@ -451,10 +456,10 @@ pub(super) fn pintar(
                     con(textos, "cop-ha-vuelto", &[("nombre", nombre.clone())]),
                     con(textos, "borr-sin-devolver", &[("n", n.to_string())])
                 ),
-                VERDE,
+                pal().verde,
             ),
-            Hecho::Restaurado => (textos.t("borr-restaurado"), VERDE),
-            Hecho::Error(motivo) => (motivo.clone(), ERROR),
+            Hecho::Restaurado => (textos.t("borr-restaurado"), pal().verde),
+            Hecho::Error(motivo) => (motivo.clone(), pal().rojo_texto),
         };
         y += l.parrafo(&texto, x, y, w, 13.0 * e, color) + 12.0 * e;
     }
@@ -473,7 +478,7 @@ pub(super) fn pintar(
     } else {
         "cop-como-estaba"
     };
-    y += l.parrafo(&textos.t(cabecera), x, y, w, 12.0 * e, SUAVE) + 12.0 * e;
+    y += l.parrafo(&textos.t(cabecera), x, y, w, 12.0 * e, pal().suave) + 12.0 * e;
 
     for (i, copia) in c.lista.iter().enumerate() {
         let texto = detalle(textos, copia);
@@ -489,9 +494,16 @@ pub(super) fn pintar(
             y + 16.0 * e,
             15.0 * e,
             wt,
-            TEXTO,
+            pal().texto,
         );
-        l.parrafo(&texto, x + 16.0 * e, y + 38.0 * e, wt, 12.0 * e, SUAVE);
+        l.parrafo(
+            &texto,
+            x + 16.0 * e,
+            y + 38.0 * e,
+            wt,
+            12.0 * e,
+            pal().suave,
+        );
         l.boton(
             rect(
                 x + w - 16.0 * e - wb,
@@ -508,9 +520,16 @@ pub(super) fn pintar(
     }
 
     y += 10.0 * e;
-    p.rellenar(rect(x, y, w, e.max(1.0)), BORDE);
+    p.rellenar(rect(x, y, w, e.max(1.0)), pal().borde);
     y += 12.0 * e;
-    y += l.parrafo(&textos.t("cop-como-se-hacen"), x, y, w, 12.0 * e, SUAVE);
+    y += l.parrafo(
+        &textos.t("cop-como-se-hacen"),
+        x,
+        y,
+        w,
+        12.0 * e,
+        pal().suave,
+    );
     y + 10.0 * e
 }
 
@@ -590,7 +609,7 @@ fn pintar_papelera(
     } else {
         con(textos, "borr-papelera-explica", &[("dias", dias)])
     };
-    y += l.parrafo(&explica, x, y, w, 12.0 * e, SUAVE) + 12.0 * e;
+    y += l.parrafo(&explica, x, y, w, 12.0 * e, pal().suave) + 12.0 * e;
     // El aparato dormido: una linea gris, sin interrumpir.
     for dm in &c.dormidos {
         let vez = pindesk_shell::entorno::ahora_utc_ms() - dm.dias * borrados::DIA;
@@ -602,7 +621,7 @@ fn pintar_papelera(
                 ("fecha", cuando(vez)),
             ],
         );
-        y += l.parrafo(&t, x, y, w, 12.0 * e, SUAVE) + 8.0 * e;
+        y += l.parrafo(&t, x, y, w, 12.0 * e, pal().suave) + 8.0 * e;
     }
     for (i, en) in c.tirados.iter().enumerate() {
         let t = &en.principal;
@@ -642,10 +661,17 @@ fn pintar_papelera(
             .max(104.0 * e);
         let r = rect(x, y, w, alto);
         caja(p, r, e);
-        p.texto_linea(&nombre, x + 16.0 * e, y + 14.0 * e, 15.0 * e, wt, TEXTO);
+        p.texto_linea(
+            &nombre,
+            x + 16.0 * e,
+            y + 14.0 * e,
+            15.0 * e,
+            wt,
+            pal().texto,
+        );
         let mut yt = y + 38.0 * e;
-        yt += l.parrafo(&rojo, x + 16.0 * e, yt, wt, 12.0 * e, ERROR) + 4.0 * e;
-        l.parrafo(&detalle, x + 16.0 * e, yt, wt, 12.0 * e, SUAVE);
+        yt += l.parrafo(&rojo, x + 16.0 * e, yt, wt, 12.0 * e, pal().rojo_texto) + 4.0 * e;
+        l.parrafo(&detalle, x + 16.0 * e, yt, wt, 12.0 * e, pal().suave);
         let xb = x + w - 16.0 * e - wb;
         let yb = y + (alto - 88.0 * e) / 2.0;
         l.boton(
@@ -671,7 +697,7 @@ fn pintar_papelera(
                 textos.t("borr-vaciar-pregunta"),
                 textos.t("borr-vaciar-texto")
             );
-            y += l.parrafo(&texto, x, y, w, 13.0 * e, ERROR) + 8.0 * e;
+            y += l.parrafo(&texto, x, y, w, 13.0 * e, pal().rojo_texto) + 8.0 * e;
             let medio = (w - 10.0 * e) / 2.0;
             l.boton(
                 rect(x, y, medio, 44.0 * e),
@@ -699,7 +725,7 @@ fn pintar_papelera(
         y += 44.0 * e + 10.0 * e;
     }
     y += 10.0 * e;
-    p.rellenar(rect(x, y, w, e.max(1.0)), BORDE);
+    p.rellenar(rect(x, y, w, e.max(1.0)), pal().borde);
     y + 16.0 * e
 }
 
@@ -782,8 +808,8 @@ fn pintar_avisos(
         let r = rect(x, y, w, alto);
         caja(p, r, e);
         let mut yt = y + 14.0 * e;
-        yt += l.parrafo(&rojo, x + 16.0 * e, yt, wt, 13.0 * e, ERROR) + 6.0 * e;
-        l.parrafo(&por_que, x + 16.0 * e, yt, wt, 12.0 * e, SUAVE);
+        yt += l.parrafo(&rojo, x + 16.0 * e, yt, wt, 13.0 * e, pal().rojo_texto) + 6.0 * e;
+        l.parrafo(&por_que, x + 16.0 * e, yt, wt, 12.0 * e, pal().suave);
         let xb = x + w - 16.0 * e - wb;
         let yb = y + (alto - 88.0 * e) / 2.0;
         l.boton(
@@ -803,7 +829,7 @@ fn pintar_avisos(
         y += alto + 10.0 * e;
     }
     y += 10.0 * e;
-    p.rellenar(rect(x, y, w, e.max(1.0)), BORDE);
+    p.rellenar(rect(x, y, w, e.max(1.0)), pal().borde);
     y + 16.0 * e
 }
 
@@ -819,7 +845,7 @@ fn pintar_borrados(
 ) -> f32 {
     let (p, e) = (l.p, l.e);
     l.titulo(&textos.t("papelera-titulo"), x, &mut y);
-    y += l.parrafo(&textos.t("papelera-como"), x, y, w, 12.0 * e, SUAVE) + 12.0 * e;
+    y += l.parrafo(&textos.t("papelera-como"), x, y, w, 12.0 * e, pal().suave) + 12.0 * e;
     for (i, en) in c.borrados.iter().enumerate() {
         let detalle = con(
             textos,
@@ -842,9 +868,16 @@ fn pintar_borrados(
             y + 14.0 * e,
             15.0 * e,
             wt,
-            TEXTO,
+            pal().texto,
         );
-        l.parrafo(&detalle, x + 16.0 * e, y + 38.0 * e, wt, 12.0 * e, SUAVE);
+        l.parrafo(
+            &detalle,
+            x + 16.0 * e,
+            y + 38.0 * e,
+            wt,
+            12.0 * e,
+            pal().suave,
+        );
         l.boton(
             rect(
                 x + w - 16.0 * e - wb,
@@ -870,7 +903,7 @@ fn pintar_borrados(
         y += 44.0 * e + 10.0 * e;
     }
     y += 10.0 * e;
-    p.rellenar(rect(x, y, w, e.max(1.0)), BORDE);
+    p.rellenar(rect(x, y, w, e.max(1.0)), pal().borde);
     y + 16.0 * e
 }
 
@@ -909,7 +942,7 @@ pub(super) fn dialogo(
     let ht = l.alto_de(&texto, 14.0 * e, w - 48.0 * e);
     let h = 24.0 * e + 26.0 * e + 12.0 * e + ht + 20.0 * e + 48.0 * e + 24.0 * e;
     let y = (alto - h) / 2.0;
-    p.rellenar_redondeado(rect(x, y, w, h), 20.0 * e, super::DIALOGO);
+    p.rellenar_redondeado(rect(x, y, w, h), 20.0 * e, crate::v2::pal().dialogo);
     let xi = x + 24.0 * e;
     let wi = w - 48.0 * e;
     p.texto_linea(
@@ -918,9 +951,9 @@ pub(super) fn dialogo(
         y + 24.0 * e,
         18.0 * e,
         wi,
-        TEXTO,
+        pal().texto,
     );
-    l.parrafo(&texto, xi, y + 62.0 * e, wi, 14.0 * e, SUAVE);
+    l.parrafo(&texto, xi, y + 62.0 * e, wi, 14.0 * e, pal().suave);
     let yb = y + h - 24.0 * e - 48.0 * e;
     let medio = (wi - 10.0 * e) / 2.0;
     l.boton(

@@ -136,7 +136,11 @@ pub(super) fn pintar_globo(
         .fold(0.0f32, f32::max);
     let ancho = ancho_texto + 2.0 * relleno + punto + hueco;
     let alto = lineas.len() as f32 * alto_linea + 2.0 * relleno - (alto_linea - tam * 1.2);
-    let boton = d.boton_sincro(escala);
+    // Alineado a la derecha con el boton de sincronizar o, con la barra
+    // inferior (que se lo llevo), con los propios puntitos.
+    let boton = Some(d.boton_sincro(escala))
+        .filter(|b| b.ancho > 0)
+        .unwrap_or(zona);
     let derecha = (boton.x + boton.ancho as i32) as f32;
     let caja = RectF {
         x: (derecha - ancho).max(4.0 * e),

@@ -214,6 +214,12 @@ impl PilaCapturas {
         // Lo primero y siempre: la imagen suelta al portapapeles, como antes
         // de que existiera la pila. Los ficheros, si tocan, llegan despues.
         self.al_portapapeles(Trabajo::Imagen(Arc::clone(&imagen)));
+        // Y a la bandeja temporal, que guarda el historial de las capturas
+        // para jalarlas despues (`crate::bandeja_temporal`, en su hilo).
+        crate::bandeja_temporal::guardar_imagen_en_la_bandeja(
+            Arc::clone(&imagen),
+            pindesk_bandeja::Origen::Captura,
+        );
         if !self.pila.borrow().apilar_encendido() {
             return Ok(());
         }

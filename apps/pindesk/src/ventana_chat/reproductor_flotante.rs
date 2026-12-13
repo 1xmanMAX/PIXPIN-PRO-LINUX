@@ -11,7 +11,10 @@
 //! avance son tres pixeles pegados abajo porque toda la barra salta; aqui
 //! la ventana tambien se arrastra, asi que va en dos filas:
 //!
-//! 1. el titulo y el tiempo (por aqui se arrastra) y el aspa;
+//! 1. el titulo y el tiempo (por aqui se arrastra), el ↗ de «Abrir con…»
+//!    (12-dic-2026, el dueño: como en los visores; solo icono, el nombre en
+//!    su globo, y solo si el audio es un fichero que esta en disco) y el
+//!    aspa;
 //! 2. los tres botones del transporte, la pista con su bolita (pinchar o
 //!    arrastrar en ella salta; con el raton encima dice el minuto que hay
 //!    debajo) y la velocidad.
@@ -150,6 +153,8 @@ enum Boton {
     Tocar,
     Adelante,
     Velocidad,
+    /// «Abrir con…»: el cuadro de Windows para elegir la aplicacion.
+    AbrirCon,
     Cerrar,
     /// La pista: pinchar en ella salta.
     Pista,
@@ -159,6 +164,8 @@ enum Boton {
 #[derive(Debug, Clone, Copy, PartialEq)]
 struct Reparto {
     titulo: RectF,
+    /// El ↗, a la izquierda del aspa.
+    abrir_con: RectF,
     cerrar: RectF,
     atras: RectF,
     tocar: RectF,
@@ -179,6 +186,10 @@ fn repartir(w: f32, h: f32, e: f32) -> Reparto {
         y: 6.0 * e,
         ancho: 28.0 * e,
         alto: 28.0 * e,
+    };
+    let abrir_con = RectF {
+        x: cerrar.x - 2.0 * e - 28.0 * e,
+        ..cerrar
     };
     let y2 = fila1 + ((h - fila1) - lado) / 2.0 - 2.0 * e;
     let redondo = |x: f32| RectF {
@@ -209,9 +220,10 @@ fn repartir(w: f32, h: f32, e: f32) -> Reparto {
         titulo: RectF {
             x: 16.0 * e,
             y: 0.0,
-            ancho: (cerrar.x - 24.0 * e).max(0.0),
+            ancho: (abrir_con.x - 24.0 * e).max(0.0),
             alto: fila1,
         },
+        abrir_con,
         cerrar,
         atras,
         tocar,
@@ -422,6 +434,7 @@ fn flotar(
     ventana.enfocar();
 
     let reparto = repartir(marco.ancho as f32, marco.alto as f32, e);
+    let rotulo_abrir_con = crate::ventana_editor::exportar::textos().t("abrir-con");
     let mut botones: Botones<Boton> = Botones::default();
     // Pulsado: donde, el marco de entonces, que habia debajo y si ya es un
     // arrastre de la ventana.
@@ -507,6 +520,19 @@ fn flotar(
                             Boton::Adelante => suena.saltar(pindesk_audio::SALTO_MS),
                             Boton::Tocar => suena.alternar(),
                             Boton::Velocidad => suena.otra_velocidad(),
+                            Boton::AbrirCon => {
+                                crate::globo_pista::ocultar();
+                                // Si se eligio otra aplicacion, el audio
+                                // pasa a ella: aqui se calla.
+                                if crate::abrir_con::abrir_con_o_avisar(
+                                    ventana.handle(),
+                                    &suena.pista.ruta,
+                                    crate::ventana_editor::exportar::textos(),
+                                ) && suena.sonando
+                                {
+                                    suena.alternar();
+                                }
+                            }
                             Boton::Cerrar => vivo = false,
                             Boton::Pista => {}
                         }
@@ -541,6 +567,23 @@ fn flotar(
         }
         if !vivo {
             break;
+        }
+        // El nombre del ↗, en su globo, con el raton encima (como en la
+        // barra de los visores): el boton es solo icono.
+        match botones.zona_de(Boton::AbrirCon) {
+            Some(z) if dentro(z, botones.raton) && pulsado.is_none() => {
+                crate::globo_pista::mostrar(
+                    &rotulo_abrir_con,
+                    Rect {
+                        x: marco.x + z.x as i32,
+                        y: marco.y + z.y as i32,
+                        ancho: z.ancho as u32,
+                        alto: z.alto as u32,
+                    },
+                    e,
+                )
+            }
+            _ => crate::globo_pista::ocultar(),
         }
         suena.latido();
         let se_va = suena.acabo.is_some_and(|t| t.elapsed() >= AL_ACABAR)
@@ -586,9 +629,16 @@ fn flotar(
         pindesk_shell::overlay::esperar_eventos(Some(latido));
     }
     ventana.ocultar();
+    crate::globo_pista::soltar();
     // Soltar la tarjeta antes de irse (el `Drop` llama a `Shutdown`).
     suena.salida = None;
     Ok(())
+}
+
+/// **Si sale el ↗ «Abrir con…»**: el audio es un fichero que esta en
+/// disco (lo que no, no se puede dar a otra aplicacion).
+fn con_abrir_con(ruta: &std::path::Path) -> bool {
+    ruta.is_file()
 }
 
 fn pintar(
@@ -642,7 +692,7 @@ fn pintar(
         tema.campo_apagado,
     );
     let (titulo, color_titulo) = if suena.fallo.is_some() {
-        (no_se_pudo, crate::ventanita::ROJO)
+        (no_se_pudo, crate::v2::pal().rojo)
     } else {
         (suena.pista.titulo.as_str(), tema.texto)
     };
@@ -664,6 +714,24 @@ fn pintar(
     } else {
         &mi::PLAY_ARROW
     };
+    // El ↗ solo con el audio en disco (`con_abrir_con`).
+    if con_abrir_con(&suena.pista.ruta) {
+        if encima(r.abrir_con) {
+            p.rellenar_redondeado(r.abrir_con, r.abrir_con.ancho / 2.0, tema.boton_sobre);
+        }
+        let lado = 18.0 * e;
+        p.icono(
+            &mi::OPEN_IN_NEW,
+            RectF {
+                x: r.abrir_con.x + (r.abrir_con.ancho - lado) / 2.0,
+                y: r.abrir_con.y + (r.abrir_con.alto - lado) / 2.0,
+                ancho: lado,
+                alto: lado,
+            },
+            tema.texto,
+        );
+        botones.zona(r.abrir_con, Boton::AbrirCon);
+    }
     for (icono, caja, que, lado) in [
         (&mi::CLOSE, r.cerrar, Boton::Cerrar, 18.0 * e),
         (&mi::REPLAY_10, r.atras, Boton::Atras, lado_icono),
@@ -764,6 +832,10 @@ mod pruebas {
                 r.cerrar.y + r.cerrar.alto <= r.atras.y,
                 "el aspa va en la fila de arriba"
             );
+            // El ↗ a la izquierda del aspa, en su fila, sin tocar el titulo.
+            assert!(r.abrir_con.x + r.abrir_con.ancho <= r.cerrar.x);
+            assert_eq!(r.abrir_con.y, r.cerrar.y);
+            assert!(r.titulo.x + r.titulo.ancho <= r.abrir_con.x);
             assert!(r.atras.y + r.atras.alto <= ALTO as f32 * e);
             assert!(r.pista.ancho > 150.0 * e, "una pista que se pueda apuntar");
         }
@@ -791,6 +863,18 @@ mod pruebas {
         assert_eq!(m.ancho, ANCHO * 150 / 100);
         assert!(m.x + m.ancho as i32 <= 1920 && m.y + m.alto as i32 <= 1040);
         assert!(m.x > 1000 && m.y > 800);
+    }
+
+    #[test]
+    fn el_abrir_con_sale_solo_con_el_audio_en_disco() {
+        let carpeta = std::env::temp_dir().join("pindesk-flotante-abrir-con");
+        std::fs::create_dir_all(&carpeta).unwrap();
+        let audio = carpeta.join("nota.mp3");
+        std::fs::write(&audio, b"x").unwrap();
+        assert!(con_abrir_con(&audio));
+        // Caso negativo: un audio que ya no esta (o nunca estuvo en disco).
+        assert!(!con_abrir_con(&carpeta.join("no-esta.mp3")));
+        let _ = std::fs::remove_dir_all(&carpeta);
     }
 
     #[test]

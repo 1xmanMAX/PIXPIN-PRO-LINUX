@@ -209,6 +209,7 @@ fn muestras_de_los_menus_v2() {
                 sincro_fallo: false,
                 en_chats: None,
                 sobre_mensaje: None,
+                archivados: 0,
             };
             motor
                 .dibujar(&destino.destino, |p| {

@@ -275,6 +275,15 @@ ya las ve y las puede borrar como dibujo.
   - Ondulada: `line` de muchos puntos (una ola cada cuatro pasos de
     `max(0,09h, 1,5)`, amplitud igual al paso) a `y + h + g`, grosor `0,8g`.
   - `roughness` 0 en todas.
+  - Rodear (12-dic-2026, el «rodear» de Android, `MarcasDeTextoEnTinta`):
+    **un** `freedraw` por bloque (por hoja), no por renglón: la pieza
+    `circulo` (`customData` `{"pindesk":"circulo","rol":"trazo","pieza":{…,
+    "tinta":"#RRGGBB"}}`) alrededor de la caja que abarca todos los renglones,
+    con escala `alto medio del renglón / 18`. Un óvalo abierto de 2π + 0,42
+    rad, `rx = w/2·1,14 + 5`, `ry = h/2·1,22 + 5` (píxeles de diseño), grosor
+    `0,8 · escala`. Mismo grupo `marca-texto-<ms>`. En hojas de cálculo, uno
+    alrededor del rango. No existe en las notas ni las páginas web (§3.10),
+    igual que en Android.
 - **Colores** (los de la barra del pin): `#F47286`, `#B99CF5`, `#5BA4F5`,
   `#3FC88C`, `#F5C218` (el amarillo de serie).
 - **El lector de Word, libros y páginas** (el que reajusta el texto: Word en

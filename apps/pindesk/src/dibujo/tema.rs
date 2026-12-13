@@ -59,10 +59,11 @@ fn contraste(l1: f64, l2: f64) -> f64 {
     (l1.max(l2) + 0.05) / (l1.min(l2) + 0.05)
 }
 
-/// **Si un papel de este color es papel de noche**: la media ponderada de
-/// sus canales (sin linealizar, como el movil) por debajo del gris medio.
+/// **Si un papel de este color es papel de noche**: la regla del motor
+/// (`escena::es_papel_de_noche`, la del movil), una sola para el lienzo, la
+/// mesa del cuaderno y las hojas.
 pub fn es_de_noche(papel: ColorRgba) -> bool {
-    (0.2126 * papel.r as f64 + 0.7152 * papel.g as f64 + 0.0722 * papel.b as f64) < 0.5
+    pindesk_motor2d::escena::es_papel_de_noche(papel)
 }
 
 fn a_hsl(r: f64, g: f64, b: f64) -> (f64, f64, f64) {

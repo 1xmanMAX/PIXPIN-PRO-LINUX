@@ -247,7 +247,7 @@ pub mod respuesta {
 /// accion desconocida sin esperar al bucle. La aplicacion tiene una prueba
 /// que comprueba que entiende todas (`pedidos.rs`): si una se anade aqui y
 /// no alli, falla.
-pub const ACCIONES: [&str; 44] = [
+pub const ACCIONES: [&str; 45] = [
     "abrir",
     "chat",
     "nota_nueva",
@@ -317,6 +317,9 @@ pub const ACCIONES: [&str; 44] = [
     // bandeja.
     "grupo",
     "pinear_portapapeles",
+    // 11-dic: rustyfiles añade una subtarea dentro de una tarea desde las
+    // tarjetas de su Inicio.
+    "anadir_subtarea",
 ];
 
 /// Los pedidos que se manda PinDesk a si misma, de una copia a la que ya

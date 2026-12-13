@@ -1,3 +1,13 @@
+//! **La cabecera, la de Android** (11-dic-2026, `TodasLasTareasActivity`):
+//! el titulo con su resumen y, a la derecha, la lupa, la campana
+//! (Programadas) y el conmutador Kanban · Horario, y la ✕ de la ventana. Sin
+//! telefono ni reloj, que Android tampoco tiene a la vista: la hora (y la
+//! llamada, tambien «con mi voz» tras grabar con el microfono de la caja)
+//! se elige con la pulsacion larga de «Enviar», que en el PC es el clic
+//! derecho o Mayus+Intro. La caja de apuntar, como la de Android: el chip
+//! del padre en su fila encima, y en la caja el clip, el microfono y
+//! «Enviar».
+//!
 //! **tareas-v4** (5-oct): arriba, la barra comun de Galeria, Lecciones,
 //! Tareas y Timeline ([`crate::cabecera`]) con el titulo, el buscador y el
 //! conmutador Kanban / Horario (la vista Lista se quito el 25-oct-2026 y la
@@ -58,7 +68,7 @@ use std::time::{Duration, Instant, SystemTime};
 
 use anyhow::{Context, Result};
 use pindesk_geom::Rect;
-use pindesk_proyecto::mini;
+use pindesk_proyecto::{grupos_de_tareas, mini};
 use pindesk_render::icono::material as mi;
 use pindesk_render::{Color, Pintor, RectF, Superficie};
 use pindesk_shell::overlay::{EventoOverlay, VentanaOverlay};
@@ -72,16 +82,17 @@ use crate::horario::panel::{Panel, Salida, TareaConHora};
 use crate::lecciones::ui;
 use crate::overlay::Recursos;
 use crate::v2::aviso::Aviso;
-use crate::v2::color::{blanco, con_alfa, mezcla, negro};
+use crate::v2::color::{con_alfa, mezcla, negro};
 use crate::v2::geom::encoger;
 use crate::v2::pegar::{self, Pegada};
-use crate::v2::{ACENTO, FONDO, GRIS, TEXTO};
+use crate::v2::{pal, velo};
 use crate::ventanita::{Botones, centrado, dentro};
 use pindesk_proyecto::programadas::{self, Programada};
 use pindesk_ui::tareas_padre::{self, Padre};
 use pindesk_ui::tareas_quietas::Quietas;
 use pindesk_ui::tarjeta_kanban as tk;
 
+mod programadas_ui;
 mod tarjeta;
 
 // Los colores, radios y piezas son los del sistema de diseno v2
@@ -92,10 +103,14 @@ const RESALTE: Color = Color {
     a: 0.38,
     ..hex(0xB38F00)
 };
-/// La ficha `[img 01]` de una imagen pegada: letra azul clara sobre el
-/// azul muy aguado, para que se vea que no es texto.
-const FICHA_LETRA: Color = hex(0x9cc4f0);
-const FICHA_FONDO: Color = con_alfa(ACENTO, 0.24);
+/// La ficha `[img 01]` de una imagen pegada: la letra del color del tema
+/// sobre el mismo aguado, para que se vea que no es texto.
+fn ficha_letra() -> Color {
+    pal().acento
+}
+fn ficha_fondo() -> Color {
+    con_alfa(pal().acento, 0.24)
+}
 /// Lado mayor de la vista de una ficha con el raton encima.
 const VISTA: f32 = 160.0;
 
@@ -316,6 +331,11 @@ struct Campo {
     aviso: Option<&'static str>,
     /// La ficha que va en el aviso (`$ficha`): la de una imagen que ya estaba.
     aviso_ficha: Option<String>,
+    /// **Lo que va pegado y no es una imagen** (Android 0.280, el clip y el
+    /// microfono que graba): la grabacion del dictado y los archivos
+    /// elegidos, que se ven como chapas en la caja hasta Intro. Cada uno con
+    /// si es un temporal nuestro (la grabacion), que se borra al soltarlo.
+    adjuntos: Vec<(PathBuf, bool)>,
 }
 
 impl Default for Campo {
@@ -325,6 +345,7 @@ impl Default for Campo {
             pegadas: Vec::new(),
             aviso: None,
             aviso_ficha: None,
+            adjuntos: Vec::new(),
         }
     }
 }
@@ -344,6 +365,65 @@ impl Campo {
         for (_, p) in self.pegadas.drain(..) {
             p.soltar();
         }
+        for k in (0..self.adjuntos.len()).rev() {
+            self.quitar_adjunto(k);
+        }
+    }
+
+    /// Suelta el adjunto `k` (su ✕): la grabacion temporal se borra.
+    fn quitar_adjunto(&mut self, k: usize) {
+        if k < self.adjuntos.len() {
+            let (ruta, temporal) = self.adjuntos.remove(k);
+            if temporal {
+                let _ = std::fs::remove_file(ruta);
+            }
+        }
+    }
+
+    /// Si va con una grabacion (y puede llamar «con mi voz»).
+    fn tiene_grabacion(&self) -> bool {
+        self.adjuntos.iter().any(|(r, _)| {
+            pindesk_proyecto::adjuntos_de_tarea::tipo(&r.to_string_lossy())
+                == pindesk_proyecto::adjuntos_de_tarea::Tipo::Audio
+        })
+    }
+
+    /// **Lo elegido con el clip**: las imagenes, como fichas en el texto
+    /// (como pegarlas); lo demas, como adjunto.
+    fn adjuntar(&mut self, rutas: Vec<PathBuf>) {
+        let (imagenes, otros): (Vec<PathBuf>, Vec<PathBuf>) =
+            rutas.into_iter().partition(|r| crate::tareas::es_imagen(r));
+        self.elegidas(imagenes);
+        for r in otros {
+            if !self.adjuntos.iter().any(|(a, _)| *a == r) {
+                self.adjuntos.push((r, false));
+            }
+        }
+    }
+
+    /// Las imagenes y los adjuntos que van con la tarea, numerados (los
+    /// adjuntos tras la ultima imagen), y el texto con las fichas de los
+    /// adjuntos delante de la hora `⏰` (como `AdjuntosDeTarea.enApuntada`).
+    fn con_adjuntos(&self, texto: &str) -> (String, Vec<(u32, PathBuf)>) {
+        let mut v = self.imagenes();
+        if self.adjuntos.is_empty() {
+            return (texto.to_string(), v);
+        }
+        let mut n = self.pegadas.iter().map(|(n, _)| *n).max().unwrap_or(0);
+        let hora = crate::tareas::hora_de_tarea(texto);
+        let mut t = crate::tareas::sin_hora(texto).trim_end().to_string();
+        for (r, _) in &self.adjuntos {
+            n += 1;
+            if !t.is_empty() {
+                t.push(' ');
+            }
+            t.push_str(&mini::ficha_de_imagen(n));
+            v.push((n, r.clone()));
+        }
+        if let Some(h) = hora {
+            t = crate::tareas::con_hora(&t, h);
+        }
+        (t, v)
     }
 
     /// Pone `t` como si se acabara de abrir la caja (corregir una tarea).
@@ -352,8 +432,9 @@ impl Campo {
         self.caja.poner_texto(t);
     }
 
-    /// Cambia lo escrito sin soltar las imagenes pegadas (el selector de
-    /// dia y hora reescribe la marca `⏰`); la rayita, al final.
+    /// Cambia lo escrito sin soltar las imagenes pegadas («Enviar» con
+    /// aviso reescribe la marca `⏰`; el dictado añade lo dicho); la rayita,
+    /// al final.
     fn cambiar_texto(&mut self, t: &str) {
         self.caja.poner_texto(t);
         self.caja.al_final();
@@ -581,14 +662,6 @@ enum Accion {
     /// La chapita `.2` (urgencia o etiqueta) de la tarea `.1` de la lista
     /// `.0`: buscar las tareas que la llevan.
     BuscarChapa(usize, usize, usize),
-    /// El reloj de la caja: abrir o cerrar el selector de dia y hora.
-    Selector,
-    /// En el selector: el dia (dias desde 1970), la hora (minuto del dia),
-    /// mover la hora unos minutos o quitarla.
-    PonerDia(i64),
-    PonerMinuto(u32),
-    MoverMinutos(i32),
-    QuitarHoraEscrita,
     /// Corregir el texto de la tarea `.1` de la lista `.0` (doble clic en
     /// su texto, F2 o «Editar» del menu): pasa a la caja de apuntar.
     Editar(usize, usize),
@@ -602,15 +675,10 @@ enum Accion {
     /// **Su nivel de aviso** (Android `e1d5905a`): la tarea `.1` de la lista
     /// `.0` avisa con el nivel `.2` (1 tarjeta, 2 llamada, 3 escalonado).
     Nivel(usize, usize, u8),
-    /// En el selector de la caja: el nivel de aviso de la tarea nueva.
-    NivelEscrito(u8),
     /// «Elegir día y hora…» de la tarea `.1` de la lista `.0` (Android
     /// 0.242): la hoja de elegir dia y hora (`crate::hoja_fecha`) y, si se
     /// elige, lo mismo que [`Accion::Recordar`].
     ElegirHora(usize, usize),
-    /// En el selector de la caja, «Elegir día y hora…»: la hoja entera, con
-    /// el calendario y las ruedas, para lo que no esta en los botones.
-    HojaDeFecha,
     /// «Fijar como pin» (17-oct-2026): la tarea a un pin pequeño con su
     /// titulo y la nota de por que no se esta haciendo.
     FijarPin(usize, usize),
@@ -636,11 +704,19 @@ enum Accion {
     /// El microfono de la caja: dictar la tarea (un clic empieza, otro
     /// para), como el «dictado» de la entrada unica del movil.
     Dictar,
-    /// La campana de la barra: los recordatorios que van a sonar.
+    /// La campana de la barra: la pantalla Programadas, lo que va a sonar.
     Recordatorios,
-    /// El telefono de la barra: **mantener pulsado** graba el recordatorio
-    /// de llamada; un clic corto empieza y otro para.
-    Llamada,
+    /// La flecha ← de Programadas (o Esc): de vuelta al tablero.
+    VolverDeProgramadas,
+    /// La fila `.0` de Programadas (de arriba abajo): abrir su tarea en su
+    /// tarjeta.
+    ProgAbrir(usize),
+    /// El reloj de esa fila: cambiarle la hora y como avisa.
+    ProgHora(usize),
+    /// El reloj tachado de esa fila: quitarle el aviso.
+    ProgQuitarAviso(usize),
+    /// La ✕ del aviso `.0` que no es una tarea (nota de voz o mensaje).
+    ProgQuitarOtro(usize),
     /// **El «⋮» de una tarjeta** (Android): su menu, el mismo del boton
     /// derecho.
     Mas(usize, usize),
@@ -657,6 +733,18 @@ enum Accion {
     Lupa,
     /// «Llamarme…» del menu: el dia y la hora, y que a esa hora llame.
     Llamarme(usize, usize),
+    /// La ✕ del adjunto `.0` de la caja (Android 0.280, el clip): soltarlo.
+    QuitarAdjunto(usize),
+    /// **«＋ Nuevo grupo»** al final del tablero (Android 0.280): nombre y
+    /// uso, y una lista vacia en «Mensajes guardados».
+    NuevoGrupo,
+    /// **«Archivados: N»** al final del tablero: la lista para recuperarlos.
+    Archivados,
+    /// El «⋮» del encabezado de la lista `.0` (o su boton derecho): el uso
+    /// del grupo y «Archivar ahora».
+    MenuGrupo(usize),
+    /// «Deshacer» del aviso de un grupo terminado y archivado.
+    DeshacerArchivo,
 }
 
 /// Una tarjeta pulsada en el tablero Kanban: hasta que el raton se aleja
@@ -936,19 +1024,14 @@ struct Estado {
     /// La asignatura elegida en el desplegable de la caja (18-oct-2026): lo
     /// apuntado va a su lista del chat «Asignaturas» (`horario::asignaturas`).
     asignatura: Option<String>,
-    /// El selector de dia y hora de la caja, abierto (18-oct-2026).
-    selector: bool,
-    /// El nivel de aviso elegido en el selector para la tarea nueva (Android
-    /// `e1d5905a`); sin elegir, el de Ajustes.
+    /// El nivel de aviso elegido para la tarea nueva en la hoja de «Enviar»
+    /// con aviso (Android `e1d5905a`); sin elegir, el de Ajustes.
     nivel_nuevo: Option<pindesk_frase::avisos::Nivel>,
     /// La tarea (o subtarea) dentro de la que la caja apunta una subtarea
     /// (Android `46c5bec7`), o `None` si apunta tareas.
     sub_de: Option<SubDe>,
     /// El dictado de la caja (`lecciones::dictar`).
     dictado: crate::lecciones::dictar::Dictado,
-    /// El recordatorio de llamada que se esta grabando con el telefono de
-    /// la barra (`super::llamada_directa`).
-    llamada: super::llamada_directa::Telefono,
     /// Las tareas con las subtareas desplegadas (su lista y lo que dice):
     /// como en Android, plegadas de serie tras su fila de progreso.
     subs_abiertas: HashSet<(String, String)>,
@@ -961,6 +1044,36 @@ struct Estado {
     /// La lupa abierta: la busqueda ocupa el sitio de la caja de apuntar
     /// (Android, «una sola entrada»).
     lupa: bool,
+    /// **Los grupos de un solo uso y los archivados** (Android 0.280,
+    /// `pindesk_proyecto::grupos_de_tareas`), leidos al releer.
+    grupos: grupos_de_tareas::Estado,
+    /// Las listas archivadas, que no salen en el tablero, en «Mover a…» ni
+    /// en el horario: las de «Archivados: N».
+    archivadas: Vec<Lista>,
+    /// Desde cuando espera un grupo terminado a archivarse (el respiro de
+    /// `grupos_de_tareas::RESPIRO_MS`: el ultimo clic se ve tachado).
+    respiro: Option<Instant>,
+    /// **El ultimo toque aqui** que cambia las listas (marcar, quitar, mover,
+    /// subtareas, apuntar; Android 0.284): el respiro antes de archivar es
+    /// para un clic sin querer. Lo que llega sin tocar nada (al abrir, del
+    /// chat o del movil) se repasa ya.
+    ultimo_toque: Option<Instant>,
+    /// El grupo elegido en el tablero con el que se repasaron los grupos por
+    /// ultima vez (su clave de Android): al elegir otro se repasa otra vez,
+    /// y el que estaba elegido y vacio se archiva (Android 0.284).
+    elegida_repasada: Option<String>,
+    /// Los grupos que se acaban de archivar solos: los que devuelve el
+    /// «Deshacer» de su aviso.
+    archivo_deshacer: Vec<String>,
+    /// El clip pidio una captura de la pantalla: la hace el bucle, que
+    /// tiene la ventana para apartarla mientras.
+    pedir_captura: bool,
+    /// Lo que hay que decir de los grupos tras releer (la clave del aviso y
+    /// el nombre del grupo): releer no tiene los textos.
+    por_decir: Option<(&'static str, String)>,
+    /// **La pantalla Programadas** abierta con la campana (Android
+    /// `RecordatoriosActivity`): ocupa la ventana hasta volver con ← o Esc.
+    prog: Option<programadas_ui::Pantalla>,
 }
 
 /// Dentro de que se apunta una subtarea: la lista, la linea del documento y
@@ -1027,15 +1140,22 @@ impl Estado {
             ir_a_lista: None,
             apuntar_en: None,
             asignatura: None,
-            selector: false,
             nivel_nuevo: None,
             sub_de: None,
             dictado: crate::lecciones::dictar::Dictado::Nada,
-            llamada: super::llamada_directa::Telefono::default(),
             subs_abiertas: HashSet::new(),
             niveles: Default::default(),
             resaltada: None,
             lupa: false,
+            grupos: grupos_de_tareas::Estado::default(),
+            archivadas: Vec::new(),
+            respiro: None,
+            ultimo_toque: None,
+            elegida_repasada: None,
+            archivo_deshacer: Vec::new(),
+            pedir_captura: false,
+            por_decir: None,
+            prog: None,
             compartidos: HashSet::new(),
             autores: HashMap::new(),
         }
@@ -1058,7 +1178,11 @@ impl Estado {
 
     fn recargar(&mut self, ubicacion: &Ubicacion) {
         let raiz = ubicacion.raiz();
-        let (mut todas, proyectos) = super::reunir(raiz);
+        let (todas, proyectos) = super::reunir(raiz);
+        // **Los grupos** (Android 0.280): las de un solo uso terminadas se
+        // archivan (tras su respiro), las archivadas a las que llego algo
+        // pendiente vuelven, y lo archivado no sale en el tablero.
+        let mut todas = self.repasar_grupos(raiz, todas);
         // La prioridad de cada tarea por su contexto (Jev; sin clave, nada).
         // Con Tareas abierta se pregunta tambien por las listas de otro
         // aparato cuya revision aun no ha llegado.
@@ -1145,6 +1269,85 @@ impl Estado {
         self.proyectos = proyectos;
         self.hoy = super::hoy();
         self.soltar_padre_si_no_sigue();
+        // Programadas abierta: lo suyo, con los sitios nuevos de las listas.
+        if let Some(scroll) = self.prog.as_ref().map(|p| p.scroll) {
+            self.prog = Some(programadas_ui::leer(self, raiz, scroll));
+        }
+    }
+
+    /// **Repasa los grupos** (`grupos_de_tareas::repasar`) y devuelve las
+    /// listas que se ven; las archivadas quedan en [`Estado::archivadas`].
+    /// Un grupo de un solo uso que se va tras un clic aqui espera su
+    /// respiro; lo que llega sin tocar nada (al abrir, del chat o del movil)
+    /// se va ya (Android 0.284: antes el respiro era siempre). Al irse, el
+    /// aviso lo dice con «Deshacer». El grupo elegido en el tablero, si esta
+    /// vacio, no se va mientras se mira.
+    fn repasar_grupos(&mut self, raiz: &std::path::Path, todas: Vec<Lista>) -> Vec<Lista> {
+        let leido = leer_grupos(raiz);
+        let vistas: Vec<grupos_de_tareas::Lista> = todas.iter().map(de_grupo).collect();
+        let elegida = self.clave_elegida(&todas);
+        let ahora = pindesk_shell::entorno::ahora_utc_ms();
+        let r = grupos_de_tareas::repasar(&leido, &vistas, ahora, elegida.as_deref());
+        self.elegida_repasada = elegida;
+        let mut estado = leido;
+        let respiro = Duration::from_millis(grupos_de_tareas::RESPIRO_MS);
+        let esperar =
+            !r.archivadas.is_empty() && self.ultimo_toque.is_some_and(|t| t.elapsed() < respiro);
+        if esperar {
+            // Aun no: se vuelve a mirar cuando pase el respiro del clic.
+            self.respiro = self.ultimo_toque;
+        } else {
+            self.respiro = None;
+            if r.cambio {
+                estado = r.estado;
+                guardar_grupos(raiz, &estado);
+            }
+            let nombre = |k: &String| {
+                todas
+                    .iter()
+                    .find(|l| de_grupo(l).clave == *k)
+                    .map(|l| l.titulo.clone())
+                    .unwrap_or_default()
+            };
+            if let Some(k) = r.archivadas.first() {
+                // Vacio o terminado, cada uno con su aviso.
+                let vacio = vistas.iter().any(|l| l.clave == *k && l.tareas.is_empty());
+                let aviso = if vacio {
+                    "kanban-vacio-archivado"
+                } else {
+                    "kanban-terminado-archivado"
+                };
+                self.por_decir = Some((aviso, nombre(k)));
+                self.archivo_deshacer = r.archivadas.clone();
+            } else if let Some(k) = r.vueltas.first() {
+                self.por_decir = Some(("kanban-vuelto", nombre(k)));
+            }
+        }
+        let (archivadas, vistas): (Vec<Lista>, Vec<Lista>) = todas
+            .into_iter()
+            .partition(|l| estado.archivada(&de_grupo(l).clave));
+        self.grupos = estado;
+        self.archivadas = archivadas;
+        vistas
+    }
+
+    /// **El grupo elegido en el tablero** (su clave de Android), entre
+    /// `listas`: el de la columna adonde va lo apuntado. En el horario,
+    /// ninguno (Android 0.284: «en cuanto se pasa a otro grupo o al horario,
+    /// se archiva»).
+    fn clave_elegida<'a>(&self, listas: impl IntoIterator<Item = &'a Lista>) -> Option<String> {
+        if self.vista != Vista::Kanban {
+            return None;
+        }
+        let l = match (&self.asignatura, &self.apuntar_en) {
+            (Some(a), _) => listas.into_iter().find(|l| {
+                l.chat == crate::horario::asignaturas::NOMBRE_CHAT
+                    && super::destino::mismo(a, &l.titulo)
+            })?,
+            (None, Some(d)) => d,
+            (None, None) => return None,
+        };
+        Some(de_grupo(l).clave)
     }
 
     /// Un aviso nuevo tapa al anterior, y con el su «Deshacer»: lo que se
@@ -1204,7 +1407,14 @@ impl Estado {
     /// Las imagenes que se van a pintar: las de las tareas y las pegadas.
     fn imagenes_a_cargar(&self) -> Vec<PathBuf> {
         let mut v: Vec<PathBuf> = self.campo.imagenes().into_iter().map(|(_, r)| r).collect();
-        v.extend(self.rutas.values().flatten().cloned());
+        // Solo las fotos: una grabacion o un PDF adjuntos no tienen miniatura.
+        v.extend(
+            self.rutas
+                .values()
+                .flatten()
+                .filter(|r| crate::tareas::es_imagen(r))
+                .cloned(),
+        );
         v
     }
 
@@ -1445,6 +1655,255 @@ fn cambiar_sub(
     e.recargar(ubicacion);
 }
 
+/// **Lo guardado de los grupos** (`<datos>/grupos-de-tareas.json`, el JSON
+/// de `GruposDeTareas.Estado` del movil). Lo roto o lo que no esta, vacio.
+fn leer_grupos(raiz: &std::path::Path) -> grupos_de_tareas::Estado {
+    std::fs::read_to_string(raiz.join(grupos_de_tareas::FICHERO))
+        .map(|t| grupos_de_tareas::Estado::leer(&t))
+        .unwrap_or_default()
+}
+
+fn guardar_grupos(raiz: &std::path::Path, e: &grupos_de_tareas::Estado) {
+    if let Err(err) = std::fs::write(raiz.join(grupos_de_tareas::FICHERO), e.escribir()) {
+        tracing::warn!(?err, "tareas: no se pudo guardar el uso de los grupos");
+    }
+}
+
+/// Una lista como la miran los grupos: con la clave de Android.
+fn de_grupo(l: &Lista) -> grupos_de_tareas::Lista {
+    grupos_de_tareas::Lista {
+        clave: grupos_de_tareas::clave_de_android(&l.proyecto, l.guardados, &l.codigo),
+        inbox: super::es_inbox(l),
+        cuando: l.cuando,
+        tareas: l
+            .filas
+            .iter()
+            .map(|f| grupos_de_tareas::Tarea {
+                crudo: f.crudo.clone(),
+                hecha: f.hecha,
+                subtareas: f
+                    .subtareas
+                    .iter()
+                    .map(|s| (s.crudo.clone(), s.hecha))
+                    .collect(),
+            })
+            .collect(),
+    }
+}
+
+/// **«＋ Nuevo grupo»** (Android 0.280): el nombre en la caja de texto de
+/// Windows, el uso en un menu (un solo uso o varios) y una lista vacia en
+/// «Mensajes guardados», como cualquier otra (se ve en el chat y viaja).
+fn nuevo_grupo(e: &mut Estado, textos: &Catalogo, ubicacion: &Ubicacion, aparato: &str) {
+    let Some(hwnd) = e.hwnd else {
+        return;
+    };
+    let raiz = ubicacion.raiz();
+    let caja = pindesk_shell::caja_de_texto::abrir(pindesk_shell::caja_de_texto::Pedido {
+        titulo: textos.t("kanban-nombre-del-grupo"),
+        texto: String::new(),
+        guardar: textos.t("kanban-crear"),
+        cancelar: textos.t("kanban-cancelar"),
+    });
+    let Ok(Some(escrito)) = caja.recv() else {
+        return;
+    };
+    let nombre = match grupos_de_tareas::nombre(&escrito) {
+        Ok(n) => n,
+        Err(grupos_de_tareas::Fallo::Vacio) => {
+            e.decir(textos.t("kanban-nombre-vacio"));
+            return;
+        }
+        Err(grupos_de_tareas::Fallo::EsElInbox) => {
+            e.decir(textos.t("kanban-nombre-inbox"));
+            return;
+        }
+    };
+    let entradas = [
+        (0, textos.t("kanban-uso-titulo"), false),
+        (
+            1,
+            format!(
+                "{} — {}",
+                textos.t("kanban-uso-varios"),
+                textos.t("kanban-uso-varios-explica")
+            ),
+            true,
+        ),
+        (
+            2,
+            format!(
+                "{} — {}",
+                textos.t("kanban-uso-uno"),
+                textos.t("kanban-uso-uno-explica")
+            ),
+            true,
+        ),
+    ];
+    let uso = match pindesk_shell::menu_llano_con(hwnd, &entradas) {
+        Some(1) => grupos_de_tareas::Uso::Varios,
+        Some(2) => grupos_de_tareas::Uso::Uno,
+        _ => return,
+    };
+    let ahora = pindesk_shell::entorno::ahora_utc_ms();
+    let creada = crate::pedidos::ficha_de(raiz, None, aparato, ahora).and_then(|f| {
+        crate::pedidos::nueva_lista(raiz, &f.id, aparato, &nombre).map(|m| (f.id, m))
+    });
+    match creada {
+        Ok((proyecto, m)) => {
+            if uso == grupos_de_tareas::Uso::Uno {
+                let clave = grupos_de_tareas::clave_de_android(&proyecto, true, &m.id);
+                guardar_grupos(raiz, &leer_grupos(raiz).con_uso(&clave, uso));
+            }
+            let mut a = fluent_bundle::FluentArgs::new();
+            a.set("nombre", nombre);
+            e.decir(textos.t_args("kanban-grupo-creado", &a));
+            crate::ventana_chat::refrescar();
+            e.recargar(ubicacion);
+            e.ir_a_lista = Some(format!("{proyecto}/{}", m.id));
+        }
+        Err(err) => {
+            tracing::warn!(?err, "tareas: no se pudo crear el grupo");
+            e.decir(err.aviso(textos));
+        }
+    }
+}
+
+/// **«Archivados: N»**: los grupos archivados, cada uno con lo hecho; el
+/// elegido vuelve al tablero tal cual («Recuperar»).
+fn menu_de_archivados(e: &mut Estado, textos: &Catalogo, ubicacion: &Ubicacion) {
+    let Some(hwnd) = e.hwnd else {
+        return;
+    };
+    let mut entradas = vec![(0, textos.t("kanban-archivados-titulo"), false)];
+    if e.archivadas.is_empty() {
+        entradas.push((0, textos.t("kanban-archivados-vacio"), false));
+    }
+    for (i, l) in e.archivadas.iter().enumerate() {
+        let mut a = fluent_bundle::FluentArgs::new();
+        a.set("nombre", l.titulo.clone());
+        let mut h = fluent_bundle::FluentArgs::new();
+        h.set("hechas", l.filas.iter().filter(|f| f.hecha).count() as i64);
+        h.set("total", l.filas.len() as i64);
+        entradas.push((
+            i as u32 + 1,
+            format!(
+                "↩ {}\t{} · {}",
+                textos.t_args("kanban-recuperar-desc", &a),
+                l.chat,
+                textos.t_args("kanban-hechas-de", &h)
+            ),
+            true,
+        ));
+    }
+    let Some(l) = pindesk_shell::menu_llano_con(hwnd, &entradas)
+        .and_then(|id| e.archivadas.get((id as usize).checked_sub(1)?).cloned())
+    else {
+        return;
+    };
+    let raiz = ubicacion.raiz();
+    guardar_grupos(raiz, &leer_grupos(raiz).recuperar(&de_grupo(&l)));
+    let mut a = fluent_bundle::FluentArgs::new();
+    a.set("nombre", l.titulo.clone());
+    e.decir(textos.t_args("kanban-recuperado", &a));
+    e.recargar(ubicacion);
+    e.ir_a_lista = Some(l.clave());
+}
+
+/// **El menu de un grupo** (su «⋮» o el boton derecho en su encabezado):
+/// el uso, marcado el de ahora, y «Archivar ahora». El Inbox no tiene.
+fn menu_de_grupo(e: &mut Estado, li: usize, textos: &Catalogo, ubicacion: &Ubicacion) {
+    let (Some(hwnd), Some(l)) = (e.hwnd, e.listas.get(li).cloned()) else {
+        return;
+    };
+    if super::es_inbox(&l) {
+        return;
+    }
+    let g = de_grupo(&l);
+    let uso = e.grupos.uso(&g.clave);
+    let marca = |u| if u == uso { "✓ " } else { "" };
+    let mut a = fluent_bundle::FluentArgs::new();
+    a.set("nombre", l.titulo.clone());
+    let entradas = [
+        (0, textos.t_args("kanban-menu-grupo", &a), false),
+        (
+            1,
+            format!(
+                "{}{}",
+                marca(grupos_de_tareas::Uso::Varios),
+                textos.t("kanban-uso-varios")
+            ),
+            true,
+        ),
+        (
+            2,
+            format!(
+                "{}{}",
+                marca(grupos_de_tareas::Uso::Uno),
+                textos.t("kanban-uso-uno")
+            ),
+            true,
+        ),
+        (3, textos.t("kanban-archivar"), true),
+    ];
+    let raiz = ubicacion.raiz();
+    match pindesk_shell::menu_llano_con(hwnd, &entradas) {
+        Some(1) => guardar_grupos(
+            raiz,
+            &leer_grupos(raiz).con_uso(&g.clave, grupos_de_tareas::Uso::Varios),
+        ),
+        Some(2) => guardar_grupos(
+            raiz,
+            &leer_grupos(raiz).con_uso(&g.clave, grupos_de_tareas::Uso::Uno),
+        ),
+        Some(3) => {
+            guardar_grupos(raiz, &leer_grupos(raiz).archivar(&g));
+            e.decir(textos.t_args("kanban-archivado", &a));
+        }
+        _ => return,
+    }
+    e.recargar(ubicacion);
+}
+
+/// **El clip de la caja** (Android 0.280: camara, galeria o archivo): en el
+/// PC, una imagen, cualquier archivo o una captura de la pantalla.
+fn menu_del_clip(e: &mut Estado, textos: &Catalogo) {
+    let Some(h) = e.hwnd else {
+        return;
+    };
+    let entradas = [
+        (0, textos.t("tareas-adjuntar"), false),
+        (
+            1,
+            format!("🖼 {}", textos.t("tareas-adjuntar-galeria")),
+            true,
+        ),
+        (
+            2,
+            format!("📄 {}", textos.t("tareas-adjuntar-archivo")),
+            true,
+        ),
+        (
+            3,
+            format!("📷 {}", textos.t("tareas-adjuntar-captura")),
+            true,
+        ),
+    ];
+    let rutas = match pindesk_shell::menu_llano_con(h, &entradas) {
+        Some(1) => pindesk_shell::elegir::pedir_imagenes(h),
+        Some(2) => pindesk_shell::elegir::pedir_ficheros(h),
+        Some(3) => {
+            e.pedir_captura = true;
+            Vec::new()
+        }
+        _ => Vec::new(),
+    };
+    e.foco = Foco::Apuntar;
+    e.campo.caja.al_final();
+    e.campo.adjuntar(rutas);
+    avisar_de_la_caja(e, textos);
+}
+
 /// **Lo programado de las tareas** de `e.listas` (Android `9605801d`): cada
 /// tarea o subtarea pendiente con su `⏰`, con como avisa.
 fn programadas(e: &Estado, raiz: &std::path::Path) -> Vec<Programada> {
@@ -1452,10 +1911,10 @@ fn programadas(e: &Estado, raiz: &std::path::Path) -> Vec<Programada> {
     let defecto = crate::avisos_de_tareas::ajustes().nivel();
     let tipo = |l: &Lista, crudo: &str| {
         let n = pindesk_frase::avisos::nivel(&niveles, &l.codigo, &super::sin_hora(crudo), defecto);
-        if n.llama() {
-            programadas::Tipo::Llamada
-        } else {
-            programadas::Tipo::Recordatorio
+        match n {
+            pindesk_frase::avisos::Nivel::Voz => programadas::Tipo::Voz,
+            n if n.llama() => programadas::Tipo::Llamada,
+            _ => programadas::Tipo::Recordatorio,
         }
     };
     let mut v = Vec::new();
@@ -1535,16 +1994,55 @@ fn rotulo_de_programada(p: &Programada, vencida: bool, textos: &Catalogo) -> Str
     textos.t_args("prog-vencida-cuando", &a)
 }
 
-/// **La campana: Programadas** (Android `9605801d`/`569be99c`; antes «lo que
-/// va a sonar»): arriba, las tareas y subtareas pendientes con hora de todas
-/// las listas, por dias (las vencidas primero), cada una con como avisa
-/// (🔔 o 📞), su hora y su lista; elegir una ofrece abrirla en su tarjeta,
-/// cambiarle la hora o quitarle el aviso. Debajo, lo que la campana ya
-/// ensenaba y no son tareas: las notas de voz y los mensajes con aviso, que
-/// se pueden quitar. Al final, como recordar grabar una llamada: el
-/// telefono de al lado. Devuelve si la ventana sigue.
-fn menu_de_programadas(
+/// **Cambiar la hora y como avisa** una programada (Android 0.280: la hoja
+/// unificada, con «Cómo avisar»). Si cambia el tipo, se guarda su nivel.
+fn cambiar_hora_de_programada(
     e: &mut Estado,
+    p: &Programada,
+    textos: &Catalogo,
+    ubicacion: &Ubicacion,
+) {
+    let raiz = ubicacion.raiz();
+    let Some(l) = e.listas.get(p.lista).cloned() else {
+        return;
+    };
+    let vencida = programadas::vencida(p, pindesk_shell::entorno::ahora_local_ms());
+    let antes = crate::avisos_de_tareas::nivel_de(raiz, &l.codigo, &p.crudo);
+    let grabada = pindesk_proyecto::adjuntos_de_tarea::tiene_grabacion(&p.crudo);
+    if let Some((t, n)) = hora_y_aviso(textos, (!vencida).then_some(p.hora), antes, grabada) {
+        if n != antes
+            && let Err(err) = crate::avisos_de_tareas::poner_nivel(raiz, &l.codigo, &p.crudo, n)
+        {
+            tracing::warn!(?err, "tareas: no se pudo poner el nivel de aviso");
+        }
+        e.niveles = crate::avisos_de_tareas::niveles(raiz);
+        poner_hora_de_programada(e, p, Some(t), textos, ubicacion);
+    }
+}
+
+/// **Quita el aviso `k` de Programadas que no es una tarea** (una nota de
+/// voz o un mensaje con hora), como su ✕ en Android.
+fn quitar_otro_aviso(e: &mut Estado, k: usize, textos: &Catalogo, ubicacion: &Ubicacion) {
+    let Some(o) = e.prog.as_ref().and_then(|p| p.otros.get(k)).cloned() else {
+        return;
+    };
+    let carpeta = pindesk_proyecto::almacen::carpeta(ubicacion.raiz(), &o.proyecto);
+    match crate::recordatorios::guardar(&carpeta, &o.p.mensaje, None) {
+        Ok(_) => {
+            crate::recordatorios::cancelar(&o.p.mensaje);
+            crate::sincronizar::automatica::algo_cambio();
+            e.decir(textos.t("rec-quitado"));
+        }
+        Err(err) => tracing::warn!(?err, "tareas: no se pudo quitar el recordatorio"),
+    }
+}
+
+/// **El boton derecho en una fila de Programadas**: abrirla, cambiar la hora
+/// o quitar el aviso, en un menu (lo mismo que sus botones). Devuelve si la
+/// ventana sigue.
+fn menu_de_programada(
+    e: &mut Estado,
+    k: usize,
     textos: &Catalogo,
     ubicacion: &Ubicacion,
     aparato: &str,
@@ -1552,124 +2050,18 @@ fn menu_de_programadas(
     let Some(hwnd) = e.hwnd else {
         return true;
     };
-    let raiz = ubicacion.raiz();
-    let ahora = pindesk_shell::entorno::ahora_local_ms();
-    let secciones = programadas::secciones(programadas(e, raiz), ahora);
-    let mut args = fluent_bundle::FluentArgs::new();
-    args.set("n", programadas::cuantas(&secciones) as i64);
-    let mut entradas: Vec<(u32, String, bool)> =
-        vec![(0, textos.t_args("prog-titulo", &args), false)];
-    if secciones.is_empty() {
-        entradas.push((0, textos.t("prog-ninguna"), false));
-    }
-    let mut filas: Vec<&Programada> = Vec::new();
-    for sec in &secciones {
-        entradas.push((0, rotulo_de_grupo(sec.grupo, textos), false));
-        let vencidas = sec.grupo == programadas::Grupo::Vencidas;
-        for p in &sec.filas {
-            filas.push(p);
-            let icono = match p.tipo {
-                programadas::Tipo::Llamada => "📞",
-                programadas::Tipo::Recordatorio => "🔔",
-            };
-            let sangria = if p.subtarea { "↳ " } else { "" };
-            let lista = e.listas.get(p.lista).map_or("", |l| l.titulo.as_str());
-            entradas.push((
-                filas.len() as u32,
-                format!(
-                    "{icono} {}   {sangria}{}\t{lista}",
-                    rotulo_de_programada(p, vencidas, textos),
-                    p.texto
-                ),
-                true,
-            ));
-        }
-    }
-    // Lo que no son tareas: las notas de voz y los mensajes con aviso.
-    const OTROS: u32 = 10_000;
-    let otros: Vec<(String, pindesk_proyecto::proximos_recordatorios::Proximo)> =
-        super::llamada_directa::proximos(raiz)
-            .into_iter()
-            .filter(|(_, p)| p.tipo != pindesk_proyecto::proximos_recordatorios::Tipo::Tarea)
-            .collect();
-    if !otros.is_empty() {
-        entradas.push((0, textos.t("prog-otros"), false));
-    }
-    for (i, (_, p)) in otros.iter().enumerate() {
-        let icono = match p.tipo {
-            pindesk_proyecto::proximos_recordatorios::Tipo::Llamada => "📞",
-            _ => "🔔",
-        };
-        let local = pindesk_shell::entorno::a_local(p.cuando);
-        let cuando = super::llamada_directa::rotulo_de_hora(local, ahora, textos);
-        let titulo = if p.titulo.trim().is_empty() {
-            textos.t("rec-llamada")
-        } else {
-            p.titulo.clone()
-        };
-        entradas.push((
-            OTROS + i as u32,
-            format!("{icono} {cuando} · {titulo}"),
-            true,
-        ));
-    }
-    entradas.push((u32::MAX, textos.t("rec-llamada-pista"), false));
-    let Some(id) = pindesk_shell::menu_llano_con(hwnd, &entradas) else {
-        return true;
-    };
-    if id >= OTROS {
-        let Some((proyecto, p)) = otros.get((id - OTROS) as usize).cloned() else {
-            return true;
-        };
-        let quitar = [(1, textos.t("rec-quitar"))];
-        if pindesk_shell::menu_llano(hwnd, &quitar) == Some(1) {
-            let carpeta = pindesk_proyecto::almacen::carpeta(raiz, &proyecto);
-            match crate::recordatorios::guardar(&carpeta, &p.mensaje, None) {
-                Ok(_) => {
-                    crate::recordatorios::cancelar(&p.mensaje);
-                    crate::sincronizar::automatica::algo_cambio();
-                    e.decir(textos.t("rec-quitado"));
-                }
-                Err(err) => tracing::warn!(?err, "tareas: no se pudo quitar el recordatorio"),
-            }
-        }
-        return true;
-    }
-    let Some(p) = filas.get(id as usize - 1).map(|p| (*p).clone()) else {
-        return true;
-    };
-    let vencida = programadas::vencida(&p, ahora);
     let acciones = [
         (1, textos.t("prog-abrir")),
         (2, textos.t("prog-cambiar-hora")),
         (3, textos.t("prog-quitar-aviso")),
     ];
-    match pindesk_shell::menu_llano(hwnd, &acciones) {
-        Some(1) => abrir_programada(e, &p, textos, ubicacion, aparato),
-        Some(2) => {
-            let titulo = textos.t(match p.tipo {
-                programadas::Tipo::Llamada => "fecha-titulo-llamada",
-                programadas::Tipo::Recordatorio => "fecha-titulo-recordar",
-            });
-            let elegida = crate::hoja_fecha::elegir(&crate::hoja_fecha::Pedido {
-                textos,
-                titulo,
-                inicial: (!vencida).then_some(p.hora),
-            });
-            match elegida {
-                Some(t) => {
-                    poner_hora_de_programada(e, &p, Some(t), textos, ubicacion);
-                    true
-                }
-                None => true,
-            }
-        }
-        Some(3) => {
-            poner_hora_de_programada(e, &p, None, textos, ubicacion);
-            true
-        }
-        _ => true,
-    }
+    let a = match pindesk_shell::menu_llano(hwnd, &acciones) {
+        Some(1) => Accion::ProgAbrir(k),
+        Some(2) => Accion::ProgHora(k),
+        Some(3) => Accion::ProgQuitarAviso(k),
+        _ => return true,
+    };
+    hacer(e, a, textos, ubicacion, aparato)
 }
 
 /// **Abre una programada en su tarjeta**: el tablero, sin buscar, con el
@@ -1719,12 +2111,22 @@ fn menu_de_nivel(
     let Some(hwnd) = e.hwnd else {
         return true;
     };
-    let Some(actual) = e.fila(li, fi).map(|(l, f)| tarjeta::nivel_de(e, l, f)) else {
+    let Some((actual, grabada)) = e.fila(li, fi).map(|(l, f)| {
+        (
+            tarjeta::nivel_de(e, l, f),
+            pindesk_proyecto::adjuntos_de_tarea::tiene_grabacion(&f.crudo),
+        )
+    }) else {
         return true;
     };
     e.foco = Foco::Tarjeta(li, fi);
     let mut entradas = vec![(0, textos.t("tareas6-nivel"), false)];
-    for n in pindesk_frase::avisos::Nivel::TODOS {
+    // «Llamada con mi voz» (Android 0.280), solo si la tarea lleva su
+    // grabacion.
+    for n in pindesk_frase::avisos::Nivel::CON_VOZ {
+        if n == pindesk_frase::avisos::Nivel::Voz && !grabada && actual != n {
+            continue;
+        }
         let marca = if n == actual { "✓ " } else { "" };
         entradas.push((
             u32::from(n.numero()),
@@ -1784,47 +2186,73 @@ fn poner_hora_de_programada(
     e.recargar(ubicacion);
 }
 
+/// **La hora y como avisar** (Android 0.280, `ElegirHora.pedirConAviso`,
+/// la hoja unificada de las tareas): la hoja de las ruedas con la fila
+/// «Cómo avisar» (notificacion, llamada que lee el texto o llamada con mi
+/// voz). `antes`: el nivel de ahora (el escalonado se conserva si se deja
+/// «llamada»); `grabacion`: si la tarea lleva (o llevara) su grabacion. Lo
+/// usan «Enviar» con el boton derecho, «Recordar…» y «Llamarme…» de una
+/// tarjeta, «Cambiar la hora…» de Programadas y «Recordar…» de la hoja de
+/// Tareas del chat.
+pub(crate) fn hora_y_aviso(
+    textos: &Catalogo,
+    inicial: Option<i64>,
+    antes: pindesk_frase::avisos::Nivel,
+    grabacion: bool,
+) -> Option<(i64, pindesk_frase::avisos::Nivel)> {
+    use pindesk_frase::avisos::Tipo;
+    use pindesk_ui::selector_de_fecha::{AvisoDelSelector, TipoDeAviso};
+    let a_selector = |t: Tipo| match t {
+        Tipo::Notificacion => TipoDeAviso::Notificacion,
+        Tipo::Llamada => TipoDeAviso::Llamada,
+        Tipo::Voz => TipoDeAviso::Voz,
+    };
+    let aviso = AvisoDelSelector {
+        inicial: a_selector(Tipo::de_nivel(antes)),
+        hay_grabacion: grabacion,
+    };
+    let opciones = crate::hoja_fecha::Opciones {
+        con_atajos: true,
+        aviso: Some(aviso),
+        ..Default::default()
+    };
+    let pedido = crate::hoja_fecha::Pedido {
+        textos,
+        // Sin titulo propio: sigue al tipo elegido.
+        titulo: String::new(),
+        inicial,
+    };
+    let e = crate::hoja_fecha::elegir_con(&pedido, opciones)?;
+    let tipo = match e.tipo.unwrap_or_else(|| aviso.tipo_inicial()) {
+        TipoDeAviso::Notificacion => Tipo::Notificacion,
+        TipoDeAviso::Llamada => Tipo::Llamada,
+        TipoDeAviso::Voz => Tipo::Voz,
+    };
+    Some((e.momento, tipo.nivel(Some(antes))))
+}
+
 /// **Enviar con aviso** (Android `6e5fa0ff`, la pulsacion larga de
 /// «Añadir»): el boton derecho en «Enviar» o Mayus+Intro. Un menu pequeño,
 /// «Recordatorio (notificación)» o «Llamada», luego el dia y la hora en la
 /// hoja de elegir, y lo escrito se apunta con esa hora y ese aviso (dentro
 /// de la tarea elegida como padre, si hay una). Devuelve si la ventana sigue.
 fn menu_de_enviar(e: &mut Estado, textos: &Catalogo, ubicacion: &Ubicacion, aparato: &str) -> bool {
-    use pindesk_frase::avisos::Nivel;
-    let Some(hwnd) = e.hwnd else {
+    if e.hwnd.is_none() {
         return true;
-    };
-    if e.campo.texto().trim().is_empty() {
+    }
+    if e.campo.texto().trim().is_empty() && e.campo.adjuntos.is_empty() {
         e.decir(textos.t("tareas-enviar-vacio"));
         return true;
     }
-    let entradas = [
-        (0, textos.t("tareas-enviar-como-recordatorio"), false),
-        (
-            1,
-            format!("🔔 {}", textos.t("tareas-enviar-recordatorio")),
-            true,
-        ),
-        (2, format!("📞 {}", textos.t("tareas-enviar-llamada")), true),
-    ];
-    let nivel = match pindesk_shell::menu_llano_con(hwnd, &entradas) {
-        Some(1) => Nivel::Tarjeta,
-        Some(2) => Nivel::Llamada,
-        _ => return true,
-    };
+    // Android 0.280: directamente la hoja con «Cómo avisar» (sin el menu
+    // de antes). Con la grabacion del microfono, tambien «con mi voz».
     let ahora = super::frase::ahora();
     let actual = super::frase::hora_escrita(e.campo.texto(), ahora)
         .map(|m| (m.dia * 1440 + i64::from(m.minuto)) * 60_000);
-    let elegida = crate::hoja_fecha::elegir(&crate::hoja_fecha::Pedido {
-        textos,
-        titulo: textos.t(if nivel.llama() {
-            "fecha-titulo-llamada"
-        } else {
-            "fecha-titulo-recordar"
-        }),
-        inicial: actual,
-    });
-    let Some(ms) = elegida else {
+    let antes = e
+        .nivel_nuevo
+        .unwrap_or_else(|| crate::avisos_de_tareas::ajustes().nivel());
+    let Some((ms, nivel)) = hora_y_aviso(textos, actual, antes, e.campo.tiene_grabacion()) else {
         e.foco = Foco::Apuntar;
         return true;
     };
@@ -1836,64 +2264,29 @@ fn menu_de_enviar(e: &mut Estado, textos: &Catalogo, ubicacion: &Ubicacion, apar
     hacer(e, Accion::Apuntar, textos, ubicacion, aparato)
 }
 
-/// **¿Cuando te llamo?**: el menu de los atajos para la llamada recien
-/// grabada (y «Fecha y hora…», la hoja de elegir) y, elegido, la nota de
-/// voz con su hora. Si se cierra sin elegir, lo grabado se descarta.
-fn cuando_llamar(
-    e: &mut Estado,
-    g: &pindesk_audio::Grabacion,
-    textos: &Catalogo,
-    ubicacion: &Ubicacion,
-    aparato: &str,
-) {
-    use pindesk_proyecto::recordatorio_de_llamada as rl;
-    let Some(hwnd) = e.hwnd else {
-        return;
+/// **La pantalla en la que esta Tareas**, entera (el «hacer una foto» del
+/// clip de Android, en el PC).
+fn captura_de_pantalla(marco: Rect) -> Result<pindesk_codec::ImagenRgba> {
+    let d = pindesk_capture::Dispositivo::nuevo().context("sin dispositivo de captura")?;
+    let monitores = pindesk_capture::enumerar_monitores().context("sin monitores")?;
+    let centro = pindesk_geom::Punto {
+        x: marco.x + marco.ancho as i32 / 2,
+        y: marco.y + marco.alto as i32 / 2,
     };
-    let ahora = pindesk_shell::entorno::ahora_local_ms();
-    let atajos = rl::atajos(ahora);
-    let mut entradas = vec![(0, textos.t("rec-cuando"), false)];
-    for (i, a) in atajos.iter().enumerate() {
-        entradas.push((
-            i as u32 + 1,
-            super::llamada_directa::rotulo_de_atajo(*a, textos),
-            true,
-        ));
-    }
-    let elegido = pindesk_shell::menu_llano_con(hwnd, &entradas)
-        .and_then(|id| atajos.get(id as usize - 1).copied());
-    let cuando = match elegido {
-        Some(rl::Atajo::Fecha) => crate::hoja_fecha::elegir(&crate::hoja_fecha::Pedido {
-            textos,
-            titulo: textos.t("rec-llamada"),
-            inicial: None,
-        }),
-        Some(a) => rl::hora_de(a, ahora),
-        None => None,
-    };
-    let Some(cuando) = cuando else {
-        let _ = std::fs::remove_file(&g.ruta);
-        e.decir(textos.t("rec-descartada"));
-        return;
-    };
-    match super::llamada_directa::guardar(ubicacion.raiz(), aparato, g, cuando) {
-        Ok(_) => {
-            let mut args = fluent_bundle::FluentArgs::new();
-            args.set(
-                "cuando",
-                super::llamada_directa::rotulo_de_hora(cuando, ahora, textos),
-            );
-            e.decir(textos.t_args("rec-listo", &args));
-            crate::ventana_chat::refrescar();
-        }
-        Err(err) => {
-            tracing::warn!(
-                ?err,
-                "tareas: no se pudo guardar el recordatorio de llamada"
-            );
-            e.decir(textos.t("rec-no-se-guardo"));
-        }
-    }
+    let m = monitores
+        .monitores()
+        .iter()
+        .find(|m| m.area.contiene(centro))
+        .or_else(|| monitores.principal())
+        .context("sin monitor")?;
+    let foto = pindesk_capture::capturar_monitor_seguro(
+        &d,
+        m.id,
+        m.area,
+        pindesk_ui::vigia_captura::TOPE_WGC,
+    )
+    .context("sin captura")?;
+    pindesk_capture::a_imagen(&d, &foto).context("sin imagen")
 }
 
 fn bucle(
@@ -1984,8 +2377,15 @@ fn bucle(
     VOLVER.store(false, Ordering::SeqCst);
     let mut vivo = true;
     let mut pintar = true;
+    // El dia o la noche y el color del tema, los del chat: si cambian con la
+    // ventana abierta, se repinta entera (y Ajustes la despierta).
+    let mut tema_visto = crate::v2::tema::huella();
+    let _despertador = crate::v2::tema::Despertador::nuevo(ventana.handle().0 as isize);
     while vivo {
         pindesk_shell::overlay::bombear_pendientes();
+        if crate::v2::tema::cambio(&mut tema_visto) {
+            pintar = true;
+        }
         // Donde esta la ventana AHORA: si otro la movio (AltSnap, Win+flecha),
         // los clics se reparten desde ahi y no desde donde se abrio
         // (docs/ventanas.md).
@@ -2024,7 +2424,9 @@ fn bucle(
             }
             let local = |p: pindesk_geom::Punto, m: Rect| ((p.x - m.x) as f32, (p.y - m.y) as f32);
             // En el Horario, lo de debajo de la barra es del calendario.
-            let en_horario = e.vista == Vista::Horario && e.horario.is_some();
+            // Con Programadas abierta, todo es suyo (sus zonas y su rueda).
+            let en_programadas = e.prog.is_some();
+            let en_horario = e.vista == Vista::Horario && e.horario.is_some() && !en_programadas;
             // **Mover el raton solo repinta si cambia algo de lo pintado**
             // (rendimiento, 8-nov-2026): entra o sale de un boton, de una
             // tarjeta o de algo que se resalta; o se esta arrastrando o
@@ -2128,11 +2530,6 @@ fn bucle(
                             } else {
                                 a
                             };
-                            // El telefono se mantiene pulsado: el soltar llega
-                            // aunque el raton se vaya del boton.
-                            if a == Accion::Llamada {
-                                ventana.capturar_raton();
-                            }
                             // En el tablero, pulsar una tarjeta (fuera de sus
                             // botones) puede ser el principio de un arrastre.
                             if let (Vista::Kanban, Accion::Enfocar(lista, fila)) = (e.vista, a) {
@@ -2151,7 +2548,14 @@ fn bucle(
                 }
                 EventoOverlay::BotonDerechoPulsado(p) => {
                     e.botones.raton = local(p, marco);
-                    if en_horario && let Some(hor) = e.horario.as_mut() {
+                    if en_programadas {
+                        if let Some(
+                            Accion::ProgAbrir(k) | Accion::ProgHora(k) | Accion::ProgQuitarAviso(k),
+                        ) = e.botones.bajo_el_raton()
+                        {
+                            vivo = menu_de_programada(&mut e, k, textos, ubicacion, aparato);
+                        }
+                    } else if en_horario && let Some(hor) = e.horario.as_mut() {
                         hor.derecho(local(p, marco), ubicacion.raiz(), textos);
                     } else if e.botones.bajo_el_raton() == Some(Accion::Apuntar)
                         && e.corrigiendo.is_none()
@@ -2165,16 +2569,13 @@ fn bucle(
                         vivo = menu_de_sub(&mut e, li, fi, k, textos, ubicacion, aparato);
                     } else if let Some((li, fi)) = e.botones.bajo_el_raton().and_then(tarea_de) {
                         vivo = menu(&mut e, li, fi, textos, ubicacion, aparato);
+                    } else if let Some(tarjetas::Pieza::Encabezado(li)) = e.encima {
+                        // El boton derecho en el encabezado: el menu del grupo.
+                        menu_de_grupo(&mut e, li, textos, ubicacion);
                     }
                 }
                 EventoOverlay::BotonSoltado(p) => {
                     e.botones.raton = local(p, marco);
-                    if e.llamada.activo() {
-                        // Mantener pulsado el telefono y soltar: termina.
-                        e.llamada.soltar();
-                        ventana.soltar_raton();
-                        pintar = true;
-                    }
                     if en_horario
                         && let Some(hor) = e.horario.as_mut()
                         && hor.soltado(local(p, marco), ubicacion.raiz(), textos)
@@ -2199,12 +2600,15 @@ fn bucle(
                 // panel tactil). En cuadrados y en el tablero, media fila
                 // de la rejilla; en el horario, una asignatura por muesca.
                 EventoOverlay::Rueda(m) => {
-                    if en_horario && let Some(hor) = e.horario.as_mut() {
+                    if let Some(pan) = e.prog.as_mut() {
+                        pan.scroll -= m as f32 / 120.0 * MEDIA_FILA_REJILLA * escala;
+                    } else if en_horario && let Some(hor) = e.horario.as_mut() {
                         hor.rueda(m);
                     } else {
                         e.scroll -= m as f32 / 120.0 * MEDIA_FILA_REJILLA * escala;
                     }
                 }
+                EventoOverlay::Caracter(_) if en_programadas => {}
                 EventoOverlay::Caracter(c) => {
                     if en_horario && let Some(hor) = e.horario.as_mut() {
                         hor.caracter(c);
@@ -2298,7 +2702,63 @@ fn bucle(
             pintar = true;
         }
 
-        // El dictado de la caja y el telefono de la barra (sus hilos).
+        // Lo que dicen los grupos tras releer (Android 0.280): uno de un
+        // solo uso terminado y archivado (con «Deshacer»), o uno archivado
+        // que vuelve porque le llego algo pendiente.
+        if let Some((clave, nombre)) = e.por_decir.take() {
+            let mut a = fluent_bundle::FluentArgs::new();
+            a.set("nombre", nombre);
+            let t = textos.t_args(clave, &a);
+            let archivado = matches!(
+                clave,
+                "kanban-terminado-archivado" | "kanban-vacio-archivado"
+            );
+            if e.archivo_deshacer.is_empty() || !archivado {
+                e.decir(t);
+            } else {
+                e.aviso = Some(Aviso::con_deshacer(
+                    t,
+                    textos.t("tareas3-deshacer"),
+                    Accion::DeshacerArchivo,
+                ));
+                e.deshacer = None;
+            }
+            pintar = true;
+        }
+        // Pasado el respiro, el grupo terminado se archiva. Y al elegir otro
+        // grupo en el tablero (o pasar al horario) se repasa otra vez: el que
+        // estaba elegido y vacio se va (Android 0.284).
+        let otra_elegida =
+            e.clave_elegida(e.listas.iter().chain(&e.archivadas)) != e.elegida_repasada;
+        if otra_elegida
+            || e.respiro
+                .is_some_and(|t| t.elapsed() >= Duration::from_millis(grupos_de_tareas::RESPIRO_MS))
+        {
+            e.recargar(ubicacion);
+            pintar = true;
+        }
+        // La captura del clip: la ventana se aparta, se fotografia la
+        // pantalla en la que estaba y vuelve con la foto pegada en la caja.
+        if std::mem::take(&mut e.pedir_captura) {
+            ventana.ocultar();
+            std::thread::sleep(Duration::from_millis(250));
+            match captura_de_pantalla(marco) {
+                Ok(img) => {
+                    e.campo
+                        .pegar(Some(pindesk_codec::ContenidoPortapapeles::Imagen(img)));
+                    avisar_de_la_caja(&mut e, textos);
+                }
+                Err(err) => {
+                    tracing::warn!(?err, "tareas: no se pudo capturar la pantalla");
+                    e.decir(textos.t("tareas-adjunto-no-se-pudo"));
+                }
+            }
+            ventana.mostrar();
+            ventana.enfocar();
+            pintar = true;
+        }
+
+        // El dictado de la caja (su hilo).
         match e.dictado.avanzar(ubicacion, idioma, textos) {
             crate::lecciones::dictar::Salida::Nada => {}
             crate::lecciones::dictar::Salida::Texto(dicho) => {
@@ -2312,18 +2772,21 @@ fn bucle(
                 e.foco = Foco::Apuntar;
                 pintar = true;
             }
+            // Lo dicho y su grabacion (Android 0.280): la grabacion se queda
+            // en la caja como adjunto hasta enviar.
+            crate::lecciones::dictar::Salida::Grabada(dicho, grabacion) => {
+                let ya = e.campo.texto().trim_end().to_string();
+                let junto = match (ya.is_empty(), dicho.is_empty()) {
+                    (_, true) => ya,
+                    (true, false) => dicho,
+                    (false, false) => format!("{ya} {dicho}"),
+                };
+                e.campo.cambiar_texto(&junto);
+                e.campo.adjuntos.push((grabacion, true));
+                e.foco = Foco::Apuntar;
+                pintar = true;
+            }
             crate::lecciones::dictar::Salida::Fallo(m) => {
-                e.decir(m);
-                pintar = true;
-            }
-        }
-        match e.llamada.avanzar(textos) {
-            super::llamada_directa::Salida::Nada => {}
-            super::llamada_directa::Salida::Lista(g) => {
-                cuando_llamar(&mut e, &g, textos, ubicacion, aparato);
-                pintar = true;
-            }
-            super::llamada_directa::Salida::Fallo(m) => {
                 e.decir(m);
                 pintar = true;
             }
@@ -2374,7 +2837,7 @@ fn bucle(
             16
         } else if e.resaltada.is_some() {
             100
-        } else if e.dictado.activo() || e.llamada.activo() {
+        } else if e.dictado.activo() {
             // Grabando o pasando a texto: el estado se repinta.
             pintar = true;
             100
@@ -2485,6 +2948,18 @@ fn tecla(
     ubicacion: &Ubicacion,
     aparato: &str,
 ) -> bool {
+    // En Programadas: Esc vuelve al tablero; las flechas desplazan.
+    if let Some(pan) = e.prog.as_mut() {
+        match vk {
+            VK_ESCAPE => e.prog = None,
+            VK_ARRIBA => pan.scroll -= MEDIA_FILA_REJILLA,
+            VK_ABAJO => pan.scroll += MEDIA_FILA_REJILLA,
+            VK_INICIO => pan.scroll = 0.0,
+            VK_FIN => pan.scroll = f32::MAX,
+            _ => {}
+        }
+        return true;
+    }
     // La vista, con el teclado: Ctrl+K el tablero Kanban, Ctrl+H el
     // horario (ni las cajas ni las tarjetas las usan). La
     // tecla virtual de una letra es la letra en mayuscula.
@@ -2528,8 +3003,6 @@ fn tecla(
         (VK_F2, Foco::Tarjeta(li, fi)) => {
             return hacer(e, Accion::Editar(li, fi), textos, ubicacion, aparato);
         }
-        // El selector de dia y hora abierto: Esc lo cierra, lo primero.
-        (VK_ESCAPE, _) if e.selector => e.selector = false,
         // Corrigiendo, Esc deja la tarea como estaba y la caja vuelve a
         // apuntar: antes que vaciar la busqueda o cerrar.
         (VK_ESCAPE, _) if e.corrigiendo.is_some() => {
@@ -2656,6 +3129,24 @@ fn avisar_de_la_caja(e: &mut Estado, textos: &Catalogo) {
     }
 }
 
+/// **Lo que cambia las listas con un clic** (marcar, quitar, mover,
+/// subtareas, apuntar): tras ello, un grupo que se va espera el respiro
+/// (`grupos_de_tareas::RESPIRO_MS`), por si fue sin querer.
+fn cambia_las_listas(a: Accion) -> bool {
+    matches!(
+        a,
+        Accion::Apuntar
+            | Accion::Marcar(..)
+            | Accion::Quitar(..)
+            | Accion::Deshacer
+            | Accion::Destino(_)
+            | Accion::MarcarSub(..)
+            | Accion::SubirSub(..)
+            | Accion::BajarSub(..)
+            | Accion::QuitarSub(..)
+    )
+}
+
 /// Pasa la tarea `fila` de `desde` a `hasta` (el «Mover a…» del Inbox y
 /// soltarla en otra columna del tablero) y lo dice en el aviso.
 fn mover_tarea(
@@ -2666,6 +3157,7 @@ fn mover_tarea(
     textos: &Catalogo,
     ubicacion: &Ubicacion,
 ) {
+    e.ultimo_toque = Some(Instant::now());
     match super::mover(ubicacion.raiz(), desde, fila, hasta) {
         Ok(true) => {
             let mut args = fluent_bundle::FluentArgs::new();
@@ -2686,7 +3178,7 @@ fn mover_tarea(
 /// el borde de las tarjetas y lo alto de lo desplazable), las de
 /// `Estado::celdas` y `Estado::columnas`.
 fn al_contenido(e: &Estado, raton: (f32, f32), s: f32) -> (f32, f32) {
-    let (_, arriba) = alturas(s);
+    let (_, arriba) = e.alturas(s);
     (raton.0 - MARGEN * s, raton.1 - arriba + e.scroll)
 }
 
@@ -2734,9 +3226,8 @@ fn hacer(
     aparato: &str,
 ) -> bool {
     let raiz = ubicacion.raiz();
-    // El selector de dia y hora se cierra con cualquier otra cosa.
-    if !es_del_selector(a) {
-        e.selector = false;
+    if cambia_las_listas(a) {
+        e.ultimo_toque = Some(Instant::now());
     }
     // **Lo que se ve es el destino** (Android `6e5fa0ff`): tocar algo de una
     // columna del tablero la deja como adonde va lo que se apunte.
@@ -2936,14 +3427,51 @@ fn hacer(
         Accion::QuitarSub(li, fi, k) => {
             cambiar_sub(e, li, fi, k, super::CambioDeSub::Quitar, textos, ubicacion);
         }
+        // El microfono transcribe **y guarda la grabacion** (Android 0.280):
+        // va pegada a la tarea al enviarla y es la de «Llamada con mi voz».
         Accion::Dictar => {
-            if let Some(aviso) = e.dictado.pulsar(ubicacion, e.idioma, textos) {
+            let carpeta = raiz.join("cache");
+            let _ = std::fs::create_dir_all(&carpeta);
+            let fichero = carpeta.join(format!(
+                "tarea-voz-{}.m4a",
+                pindesk_shell::entorno::ahora_utc_ms()
+            ));
+            if let Some(aviso) = e
+                .dictado
+                .pulsar_conservando(ubicacion, e.idioma, textos, fichero)
+            {
                 e.decir(aviso);
             }
             e.foco = Foco::Apuntar;
         }
+        // **La campana: Programadas** (Android `RecordatoriosActivity`): la
+        // pantalla entera, con su ← para volver.
         Accion::Recordatorios => {
-            return menu_de_programadas(e, textos, ubicacion, aparato);
+            e.prog = Some(programadas_ui::leer(e, raiz, 0.0));
+            e.agarre = None;
+        }
+        Accion::VolverDeProgramadas => e.prog = None,
+        Accion::ProgAbrir(k) => {
+            let Some(p) = e.prog.as_ref().and_then(|x| x.programada(k)).cloned() else {
+                return true;
+            };
+            e.prog = None;
+            return abrir_programada(e, &p, textos, ubicacion, aparato);
+        }
+        Accion::ProgHora(k) => {
+            if let Some(p) = e.prog.as_ref().and_then(|x| x.programada(k)).cloned() {
+                cambiar_hora_de_programada(e, &p, textos, ubicacion);
+            }
+        }
+        Accion::ProgQuitarAviso(k) => {
+            if let Some(p) = e.prog.as_ref().and_then(|x| x.programada(k)).cloned() {
+                poner_hora_de_programada(e, &p, None, textos, ubicacion);
+            }
+        }
+        Accion::ProgQuitarOtro(k) => {
+            quitar_otro_aviso(e, k, textos, ubicacion);
+            let scroll = e.prog.as_ref().map_or(0.0, |p| p.scroll);
+            e.prog = Some(programadas_ui::leer(e, raiz, scroll));
         }
         Accion::Mas(li, fi) => return menu(e, li, fi, textos, ubicacion, aparato),
         Accion::MasSub(li, fi, k) => {
@@ -2972,27 +3500,46 @@ fn hacer(
             let Some((l, f)) = e.fila(li, fi).map(|(l, f)| (l.clone(), f.clone())) else {
                 return true;
             };
-            let elegida = crate::hoja_fecha::elegir(&crate::hoja_fecha::Pedido {
-                textos,
-                titulo: textos.t("fecha-titulo-llamada"),
-                inicial: super::hora_de_tarea(&f.texto),
-            });
-            if let Some(t) = elegida {
-                if let Err(err) = crate::avisos_de_tareas::poner_nivel(
-                    raiz,
-                    &l.codigo,
-                    &f.crudo,
-                    pindesk_frase::avisos::Nivel::Llamada,
-                ) {
+            // La hoja unificada, que sale en «llamada» (o «con mi voz» si ya
+            // la tenia).
+            let ahora = crate::avisos_de_tareas::nivel_de(raiz, &l.codigo, &f.crudo);
+            let antes = if ahora.llama() {
+                ahora
+            } else {
+                pindesk_frase::avisos::Nivel::Llamada
+            };
+            let grabada = pindesk_proyecto::adjuntos_de_tarea::tiene_grabacion(&f.crudo);
+            if let Some((t, n)) =
+                hora_y_aviso(textos, super::hora_de_tarea(&f.texto), antes, grabada)
+            {
+                if let Err(err) = crate::avisos_de_tareas::poner_nivel(raiz, &l.codigo, &f.crudo, n)
+                {
                     tracing::warn!(?err, "tareas: no se pudo poner la llamada");
                 }
+                e.niveles = crate::avisos_de_tareas::niveles(raiz);
                 return hacer(e, Accion::Recordar(li, fi, t), textos, ubicacion, aparato);
             }
         }
-        Accion::Llamada => {
-            if let Some(aviso) = e.llamada.pulsar(ubicacion, e.idioma, textos) {
-                e.decir(aviso);
+        Accion::QuitarAdjunto(k) => {
+            e.campo.quitar_adjunto(k);
+            e.foco = Foco::Apuntar;
+        }
+        Accion::NuevoGrupo => nuevo_grupo(e, textos, ubicacion, aparato),
+        Accion::Archivados => menu_de_archivados(e, textos, ubicacion),
+        Accion::MenuGrupo(li) => menu_de_grupo(e, li, textos, ubicacion),
+        Accion::DeshacerArchivo => {
+            let claves = std::mem::take(&mut e.archivo_deshacer);
+            let mut g = leer_grupos(raiz);
+            for l in e
+                .archivadas
+                .iter()
+                .filter(|l| claves.contains(&de_grupo(l).clave))
+            {
+                g = g.recuperar(&de_grupo(l));
             }
+            guardar_grupos(raiz, &g);
+            e.aviso = None;
+            e.recargar(ubicacion);
         }
         Accion::Editar(li, fi) => {
             let Some((l, f)) = e.fila(li, fi).map(|(l, f)| (l.clone(), f.clone())) else {
@@ -3004,16 +3551,8 @@ fn hacer(
             e.repartiendo = None;
             e.foco = Foco::Apuntar;
         }
-        Accion::ElegirImagen => {
-            let Some(h) = e.hwnd else {
-                return true;
-            };
-            let rutas = pindesk_shell::elegir::pedir_imagenes(h);
-            e.foco = Foco::Apuntar;
-            e.campo.caja.al_final();
-            e.campo.elegidas(rutas);
-            avisar_de_la_caja(e, textos);
-        }
+        // El clip (Android 0.280): una imagen, un archivo o una captura.
+        Accion::ElegirImagen => menu_del_clip(e, textos),
         Accion::PinearTodas(li, fi) => {
             let rutas = e.rutas_de_todas(li, fi);
             if rutas.is_empty() {
@@ -3037,51 +3576,24 @@ fn hacer(
                 e.scroll = 0.0;
             }
         }
-        Accion::Selector => {
-            e.selector = !e.selector;
-            e.foco = Foco::Apuntar;
-        }
-        Accion::PonerDia(_)
-        | Accion::PonerMinuto(_)
-        | Accion::MoverMinutos(_)
-        | Accion::QuitarHoraEscrita => {
-            let ahora = super::frase::ahora();
-            let actual = super::frase::hora_escrita(e.campo.texto(), ahora);
-            let nueva = elegir_hora(a, actual, ahora);
-            let t = super::frase::con_hora_escrita(e.campo.texto(), nueva, ahora);
-            e.campo.cambiar_texto(&t);
-            e.foco = Foco::Apuntar;
-        }
-        Accion::HojaDeFecha => {
-            // La hoja entera, encima de Tareas; lo elegido va a la marca `⏰`
-            // de lo escrito, como los botones del selector.
-            let ahora = super::frase::ahora();
-            let actual = super::frase::hora_escrita(e.campo.texto(), ahora)
-                .map(|m| (m.dia * 1440 + i64::from(m.minuto)) * 60_000);
-            let elegida = crate::hoja_fecha::elegir(&crate::hoja_fecha::Pedido {
-                textos,
-                titulo: textos.t("fecha-titulo-recordar"),
-                inicial: actual,
-            });
-            if let Some(ms) = elegida {
-                let m = pindesk_ia::fechas::Momento::de_ms_locales(ms);
-                let t =
-                    super::frase::con_hora_escrita(e.campo.texto(), Some(m), super::frase::ahora());
-                e.campo.cambiar_texto(&t);
-            }
-            e.selector = false;
-            e.foco = Foco::Apuntar;
-        }
         Accion::ElegirHora(li, fi) => {
-            let Some(inicial) = e.fila(li, fi).map(|(_, f)| super::hora_de_tarea(&f.texto)) else {
+            // «Recordar…»: la hoja unificada con «Cómo avisar», en el tipo
+            // con que avisa ahora.
+            let Some((l, f)) = e.fila(li, fi).map(|(l, f)| (l.clone(), f.clone())) else {
                 return true;
             };
-            let elegida = crate::hoja_fecha::elegir(&crate::hoja_fecha::Pedido {
-                textos,
-                titulo: textos.t("fecha-titulo-recordar"),
-                inicial,
-            });
-            if let Some(t) = elegida {
+            let antes = crate::avisos_de_tareas::nivel_de(raiz, &l.codigo, &f.crudo);
+            let grabada = pindesk_proyecto::adjuntos_de_tarea::tiene_grabacion(&f.crudo);
+            if let Some((t, n)) =
+                hora_y_aviso(textos, super::hora_de_tarea(&f.texto), antes, grabada)
+            {
+                if n != antes
+                    && let Err(err) =
+                        crate::avisos_de_tareas::poner_nivel(raiz, &l.codigo, &f.crudo, n)
+                {
+                    tracing::warn!(?err, "tareas: no se pudo poner el nivel de aviso");
+                }
+                e.niveles = crate::avisos_de_tareas::niveles(raiz);
                 return hacer(e, Accion::Recordar(li, fi, t), textos, ubicacion, aparato);
             }
         }
@@ -3138,9 +3650,6 @@ fn hacer(
                 Err(err) => tracing::warn!(?err, "tareas: no se pudo poner el nivel de aviso"),
             }
         }
-        Accion::NivelEscrito(n) => {
-            e.nivel_nuevo = pindesk_frase::avisos::Nivel::de_numero(n);
-        }
         Accion::FijarPin(li, fi) => {
             if let Some((l, f)) = e.fila(li, fi) {
                 if super::pedir_pin(raiz, &l.proyecto, &l.codigo, f.indice) {
@@ -3160,7 +3669,7 @@ fn hacer(
             }
         }
         Accion::Apuntar => {
-            if e.campo.texto().trim().is_empty() {
+            if e.campo.texto().trim().is_empty() && e.campo.adjuntos.is_empty() {
                 return true;
             }
             // Lo reconocido al escribir (17 y 18-oct-2026): urgencia,
@@ -3168,23 +3677,23 @@ fn hacer(
             // marcas (`pindesk_frase::tarea`, el mismo parser que Flow).
             let ahora = super::frase::ahora();
             let frase = super::frase::leer(e.campo.texto(), ahora);
-            let texto =
-                super::frase::a_guardar(e.campo.texto(), !e.campo.imagenes().is_empty(), ahora);
+            let con_algo = !e.campo.imagenes().is_empty() || !e.campo.adjuntos.is_empty();
+            let texto = super::frase::a_guardar(e.campo.texto(), con_algo, ahora);
+            // Los adjuntos (la grabacion, los archivos del clip), como las
+            // imagenes: fichas en el texto, delante de la hora.
+            let (texto, imagenes) = e.campo.con_adjuntos(&texto);
             let hecho = match (&e.asignatura, &e.apuntar_en) {
-                (Some(a), _) => crate::horario::asignaturas::apuntar(
-                    raiz,
-                    aparato,
-                    a,
-                    &texto,
-                    &e.campo.imagenes(),
-                ),
-                (None, Some(l)) => super::apuntar_en(raiz, aparato, l, &texto, &e.campo.imagenes())
+                (Some(a), _) => {
+                    crate::horario::asignaturas::apuntar(raiz, aparato, a, &texto, &imagenes)
+                }
+                (None, Some(l)) => super::apuntar_en(raiz, aparato, l, &texto, &imagenes)
                     .map(|m| (l.proyecto.clone(), m)),
-                (None, None) => super::apuntar_con(raiz, aparato, &texto, &e.campo.imagenes())
-                    .and_then(|m| {
+                (None, None) => {
+                    super::apuntar_con(raiz, aparato, &texto, &imagenes).and_then(|m| {
                         let ahora = pindesk_shell::entorno::ahora_utc_ms();
                         Ok((crate::pedidos::ficha_de(raiz, None, aparato, ahora)?.id, m))
-                    }),
+                    })
+                }
             };
             match hecho {
                 Ok((proyecto, lista)) => {
@@ -3227,6 +3736,18 @@ fn hacer(
         }
         Accion::Imagen(li, fi, k) => {
             let ruta = e.fila(li, fi).and_then(|(l, f)| e.ruta_de(l, f, k));
+            // Una grabacion o un archivo (Android 0.280): se abre con su
+            // programa (la grabacion suena en el reproductor de Windows).
+            if let Some(r) = ruta
+                .as_ref()
+                .filter(|r| !pindesk_proyecto::adjuntos_de_tarea::es_imagen(&r.to_string_lossy()))
+            {
+                if let Err(err) = pindesk_shell::abrir::abrir(r) {
+                    tracing::warn!(?err, "tareas: no se pudo abrir el adjunto");
+                    e.decir(textos.t("tareas-adjunto-sin-app"));
+                }
+                return true;
+            }
             match ruta {
                 // Al `main`, como «Pinear» del chat: es quien tiene los pines.
                 Some(r) if pindesk_shell::mensajero::enviar_ficheros(std::slice::from_ref(&r)) => {
@@ -3433,9 +3954,29 @@ fn hacer(
 /// Donde va la caja de apuntar (debajo de la barra comun de arriba, que
 /// lleva el buscador) y donde empieza el contenido desplazable, ya con la
 /// escala: `(caja, contenido)`.
-fn alturas(s: f32) -> (f32, f32) {
-    let caja = crate::cabecera::ALTO * s + 12.0 * s;
+fn alturas(s: f32, con_chip: bool) -> (f32, f32) {
+    let caja = crate::cabecera::ALTO * s
+        + 12.0 * s
+        + if con_chip {
+            alto_chip(s) + 6.0 * s
+        } else {
+            0.0
+        };
     (caja, caja + CAJA * s + 16.0 * s)
+}
+
+impl Estado {
+    /// Si va el chip del padre encima de la caja de apuntar: con una tarea
+    /// elegida como padre, apuntando (no corrigiendo ni con la lupa
+    /// abierta), como el `ChipDePadre` de Android, que va con el campo.
+    fn con_chip(&self) -> bool {
+        self.sub_de.is_some() && self.corrigiendo.is_none() && self.entrada() == Foco::Apuntar
+    }
+
+    /// [`alturas`] de esta ventana, con o sin el chip del padre.
+    fn alturas(&self, s: f32) -> (f32, f32) {
+        alturas(s, self.con_chip())
+    }
 }
 
 /// Los dos botones del conmutador de la vista, con su pista (y su atajo).
@@ -3471,7 +4012,7 @@ fn pistas_del_conmutador(textos: &Catalogo) -> [String; 2] {
 /// con hora de la semana, y encima de todo lo suyo (la ficha, el aviso).
 fn pintar_horario(e: &mut Estado, p: &Pintor, marco: Rect, s: f32, textos: &Catalogo) {
     let (w, h) = (marco.ancho as f32, marco.alto as f32);
-    p.limpiar(FONDO);
+    p.limpiar(pal().fondo);
     e.botones.vaciar();
     e.botones.zona(
         RectF {
@@ -3488,6 +4029,60 @@ fn pintar_horario(e: &mut Estado, p: &Pintor, marco: Rect, s: f32, textos: &Cata
         return;
     };
     let arriba = crate::cabecera::ALTO * s + crate::v2::HUECO * s;
+    // **Lo propio del horario, en su fila** (Android `PanelDelHorario`:
+    // «Como texto» es un boton redondo a la derecha y el domingo un chip,
+    // fuera de la cabecera): a la izquierda «Domingo», que se enciende y se
+    // apaga, y a la derecha el lapiz de «Como texto». La cabecera se queda
+    // como la de Android: la campana y el conmutador.
+    let fila = 36.0 * s;
+    let domingo = textos.t("horario-domingo");
+    let con_domingo = hor.con_domingo();
+    let ancho_d = ui::ancho_de_boton(p, false, &domingo, None, s);
+    let r_domingo = RectF {
+        x: MARGEN * s,
+        y: arriba,
+        ancho: ancho_d,
+        alto: fila,
+    };
+    ui::boton_v2(
+        p,
+        &mut e.botones,
+        r_domingo,
+        Accion::HorarioDomingo,
+        None,
+        &domingo,
+        None,
+        Some(if con_domingo {
+            crate::v2::pal().relleno
+        } else {
+            velo(0.08)
+        }),
+        if con_domingo {
+            Color::BLANCO
+        } else {
+            pal().texto
+        },
+        s,
+    );
+    let r_texto = RectF {
+        x: (w - MARGEN * s - fila).max(r_domingo.x + r_domingo.ancho + 8.0 * s),
+        y: arriba,
+        ancho: fila,
+        alto: fila,
+    };
+    let sobre_texto = e.botones.encima(r_texto);
+    p.rellenar_redondeado(
+        r_texto,
+        fila / 2.0,
+        velo(if sobre_texto { 0.14 } else { 0.08 }),
+    );
+    p.icono(
+        &mi::EDIT,
+        crate::v2::geom::centrado((r_texto.x + fila / 2.0, r_texto.y + fila / 2.0), 18.0 * s),
+        pal().texto,
+    );
+    e.botones.zona(r_texto, Accion::HorarioComoTexto);
+    let arriba = arriba + fila + 8.0 * s;
     let area = RectF {
         x: 0.0,
         y: arriba,
@@ -3497,29 +4092,14 @@ fn pintar_horario(e: &mut Estado, p: &Pintor, marco: Rect, s: f32, textos: &Cata
     hor.pintar(p, area, s, textos, &tareas);
     let titulo = textos.t("tareas-titulo");
     let subtitulo = hor.subtitulo(textos);
-    let domingo = textos.t("horario-domingo");
-    let como_texto = textos.t("horario-como-texto");
     let pistas = pistas_del_conmutador(textos);
+    // Como en Android: la campana (sin lupa: el horario no busca) y el
+    // conmutador.
     let cab = crate::cabecera::Cabecera {
         titulo: &titulo,
         subtitulo: &subtitulo,
         buscador: None,
-        botones: vec![
-            crate::cabecera::Boton {
-                icono: None,
-                rotulo: &domingo,
-                chapa: None,
-                activo: hor.con_domingo(),
-                accion: Accion::HorarioDomingo,
-            },
-            crate::cabecera::Boton {
-                icono: Some(&mi::EDIT),
-                rotulo: &como_texto,
-                chapa: None,
-                activo: false,
-                accion: Accion::HorarioComoTexto,
-            },
-        ],
+        botones: vec![campana()],
         dia_noche: None,
         mover: Accion::Mover,
         cerrar: Accion::Cerrar,
@@ -3533,6 +4113,16 @@ fn pintar_horario(e: &mut Estado, p: &Pintor, marco: Rect, s: f32, textos: &Cata
         &conmutador(e.vista, &pistas),
     );
     hor.pintar_encima(p, w, h, s, textos);
+    let todo = RectF {
+        x: 0.0,
+        y: 0.0,
+        ancho: w,
+        alto: h,
+    };
+    pistas_de_la_barra(e, p, textos, todo, s);
+    if sobre_texto {
+        crate::v2::pista::pintar(p, r_texto, &textos.t("horario-como-texto"), todo, s);
+    }
 }
 
 /// Los grupos que se ensenan, **quietos** (1-nov-2026): lo recien tachado
@@ -3569,11 +4159,14 @@ fn pieza_bajo(e: &Estado, raton: (f32, f32)) -> Option<tarjetas::Pieza> {
 }
 
 fn pintar_todo(e: &mut Estado, p: &Pintor, marco: Rect, s: f32, textos: &Catalogo) {
+    if e.prog.is_some() {
+        return programadas_ui::pintar(e, p, marco, s, textos);
+    }
     if e.vista == Vista::Horario && e.horario.is_some() {
         return pintar_horario(e, p, marco, s, textos);
     }
     let (w, h) = (marco.ancho as f32, marco.alto as f32);
-    p.limpiar(FONDO);
+    p.limpiar(pal().fondo);
     e.botones.vaciar();
     let todo = RectF {
         x: 0.0,
@@ -3585,7 +4178,7 @@ fn pintar_todo(e: &mut Estado, p: &Pintor, marco: Rect, s: f32, textos: &Catalog
     e.pista_de_jev = None;
     let m = MARGEN * s;
     let ancho = w - 2.0 * m;
-    let (y_caja, arriba) = alturas(s);
+    let (y_caja, arriba) = e.alturas(s);
 
     // Lo que sale y donde: agrupar, medir cada tarjeta y colocarlas en el
     // tablero.
@@ -3639,6 +4232,7 @@ fn pintar_todo(e: &mut Estado, p: &Pintor, marco: Rect, s: f32, textos: &Catalog
                         pliegue: PLIEGUE * s,
                         entre_bandas: ENTRE_GRUPOS * s,
                         vacia: VACIA * s,
+                        escala: s,
                     },
                 );
                 columnas = cols;
@@ -3653,6 +4247,12 @@ fn pintar_todo(e: &mut Estado, p: &Pintor, marco: Rect, s: f32, textos: &Catalog
     e.celdas = celdas;
     e.columnas = columnas;
     e.alto_contenido = total + 24.0 * s;
+    // Al final del tablero, «＋ Nuevo grupo» y «Archivados: N» (Android
+    // 0.280); tambien con el tablero vacio.
+    let pie_grupos = e.vista == Vista::Kanban && !buscando;
+    if pie_grupos {
+        e.alto_contenido += PIE_GRUPOS * s;
+    }
     let area = RectF {
         x: 0.0,
         y: arriba,
@@ -3689,6 +4289,14 @@ fn pintar_todo(e: &mut Estado, p: &Pintor, marco: Rect, s: f32, textos: &Catalog
     // debajo.
     p.con_recorte(area, |p| {
         let y0 = arriba - e.scroll;
+        if pie_grupos {
+            let y_pie = if e.listas.is_empty() {
+                area.y + 330.0 * s
+            } else {
+                y0 + total + 12.0 * s
+            };
+            pintar_pie_de_grupos(e, p, m, y_pie, s, textos);
+        }
         if e.listas.is_empty() {
             let zona = RectF {
                 x: m,
@@ -3761,7 +4369,7 @@ fn pintar_todo(e: &mut Estado, p: &Pintor, marco: Rect, s: f32, textos: &Catalog
                             r.y + ENCABEZADO * s + (VACIA * s - th) / 2.0,
                             tam,
                             (r.ancho - 2.0 * (RELLENO_COLUMNA + 8.0) * s).max(0.0),
-                            con_alfa(TEXTO, 0.7),
+                            con_alfa(pal().texto, 0.7),
                         );
                     }
                 }
@@ -3794,8 +4402,8 @@ fn pintar_todo(e: &mut Estado, p: &Pintor, marco: Rect, s: f32, textos: &Catalog
                     tarjetas::Pieza::Tarjeta(li, fi)
                         if arrastrada.is_some_and(|a| (a.lista, a.fila) == (li, fi)) =>
                     {
-                        p.rellenar_redondeado(r, crate::v2::RADIO_BOTON * s, blanco(0.04));
-                        p.trazar_discontinuo(encoger(r, 1.0 * s), 1.5 * s, blanco(0.25));
+                        p.rellenar_redondeado(r, crate::v2::RADIO_BOTON * s, velo(0.04));
+                        p.trazar_discontinuo(encoger(r, 1.0 * s), 1.5 * s, velo(0.25));
                         fantasma = Some((li, fi, r));
                     }
                     // La tarjeta de Android, pendiente o hecha (tachada).
@@ -3836,7 +4444,7 @@ fn pintar_todo(e: &mut Estado, p: &Pintor, marco: Rect, s: f32, textos: &Catalog
             ancho: w,
             alto: arriba,
         },
-        FONDO,
+        pal().fondo,
     );
     // El subtitulo dice cuantas listas hay (o, buscando, cuantas salen): lo
     // pendiente ya lo cuenta cada grupo en su encabezado, y repetirlo arriba
@@ -3864,11 +4472,20 @@ fn pintar_todo(e: &mut Estado, p: &Pintor, marco: Rect, s: f32, textos: &Catalog
     if e.entrada() == Foco::Buscar {
         pintar_buscar(e, p, m, y_caja, ancho, s, textos);
     } else {
+        if e.con_chip() {
+            let y_chip = y_caja - 6.0 * s - alto_chip(s);
+            pintar_chip_del_padre(e, p, m, y_chip, ancho, s, textos);
+        }
         pintar_caja(e, p, m, y_caja, ancho, s, textos);
     }
-    // La barra comun de Galeria, Lecciones, Tareas y Timeline: el titulo,
-    // el buscador y el conmutador Kanban / Horario, una sola
-    // pastilla.
+    // **La cabecera de Android** (`TodasLasTareasActivity`, 11-dic-2026; el
+    // dueño: «en Android no tiene tantos botones como acá»): el titulo con
+    // su resumen y, a la derecha, la lupa (abre la busqueda en el sitio de
+    // la caja; abierta, la lupa tachada la cierra), la campana (Programadas)
+    // y el conmutador Kanban · Horario; luego la ✕ de la ventana. Sin el
+    // telefono (la llamada con tu voz: microfono de la caja y clic derecho
+    // en «Enviar», «Con mi voz») ni el reloj (clic derecho en «Enviar» o
+    // Mayus+Intro), que Android tampoco tiene a la vista.
     let titulo = textos.t("tareas-titulo");
     let pistas = pistas_del_conmutador(textos);
     let lupa_abierta = e.entrada() == Foco::Buscar;
@@ -3876,13 +4493,10 @@ fn pintar_todo(e: &mut Estado, p: &Pintor, marco: Rect, s: f32, textos: &Catalog
         titulo: &titulo,
         subtitulo: &resumen,
         buscador: None,
-        // La lupa (abre la busqueda en el sitio de la caja; abierta, la ✕
-        // la cierra), la campana (lo que va a sonar) y el telefono (el
-        // recordatorio de llamada, mantener pulsado): Android `46c5bec7`.
         botones: vec![
             crate::cabecera::Boton {
                 icono: Some(if lupa_abierta {
-                    &mi::CLOSE
+                    &mi::SEARCH_OFF
                 } else {
                     &mi::SEARCH
                 }),
@@ -3891,20 +4505,7 @@ fn pintar_todo(e: &mut Estado, p: &Pintor, marco: Rect, s: f32, textos: &Catalog
                 activo: lupa_abierta,
                 accion: Accion::Lupa,
             },
-            crate::cabecera::Boton {
-                icono: Some(&mi::ALARM),
-                rotulo: "",
-                chapa: None,
-                activo: false,
-                accion: Accion::Recordatorios,
-            },
-            crate::cabecera::Boton {
-                icono: Some(&mi::CALL),
-                rotulo: "",
-                chapa: None,
-                activo: e.llamada.activo(),
-                accion: Accion::Llamada,
-            },
+            campana(),
         ],
         dia_noche: None,
         mover: Accion::Mover,
@@ -3918,14 +4519,11 @@ fn pintar_todo(e: &mut Estado, p: &Pintor, marco: Rect, s: f32, textos: &Catalog
         &cab,
         &conmutador(e.vista, &pistas),
     );
-    pistas_de_la_barra(e, p, w, s, textos, todo);
+    pistas_de_la_barra(e, p, textos, todo, s);
 
     if e.repartiendo.is_some() {
         pintar_eleccion(e, p, w, h, s, textos);
     } else {
-        if e.selector {
-            pintar_selector(e, p, m, y_caja + CAJA * s + 6.0 * s, ancho, s, textos);
-        }
         pintar_vista_de_ficha(e, p, w, s);
         // El porque de la prioridad de Jev, con el raton en su chapita.
         if let Some((ancla, texto)) = e.pista_de_jev.take() {
@@ -3940,269 +4538,30 @@ fn pintar_todo(e: &mut Estado, p: &Pintor, marco: Rect, s: f32, textos: &Catalog
     }
 }
 
-/// Las pistas de la campana y el telefono de la barra (son solo icono), y
-/// mientras se graba la llamada, lo que esta pasando.
-fn pistas_de_la_barra(e: &Estado, p: &Pintor, w: f32, s: f32, textos: &Catalogo, todo: RectF) {
-    // Como los coloca `cabecera`: la ✕ a 16 del borde y cada boton de 40
-    // con 10 entre medias, de derecha a izquierda.
-    let lado = 40.0 * s;
-    let alto = crate::cabecera::ALTO * s;
-    let cerrar_x = w - 16.0 * s - lado;
-    let caja = |k: f32| RectF {
-        x: cerrar_x - k * (10.0 * s + lado),
-        y: (alto - lado) / 2.0,
-        ancho: lado,
-        alto: lado,
-    };
-    let telefono = caja(1.0);
-    let campana = caja(2.0);
-    let lupa = caja(3.0);
-    if e.llamada.grabando() {
-        crate::v2::pista::pintar(p, telefono, &textos.t("rec-suelta"), todo, s);
-    } else if e.botones.encima(telefono) {
-        crate::v2::pista::pintar(p, telefono, &textos.t("rec-llamada-pista"), todo, s);
-    } else if e.botones.encima(campana) {
-        crate::v2::pista::pintar(p, campana, &textos.t("prog-pista"), todo, s);
-    } else if e.botones.encima(lupa) {
-        crate::v2::pista::pintar(p, lupa, &textos.t("tareas6-buscar"), todo, s);
+/// **La campana** de la cabecera (Android: `NotificationsActive`, en el
+/// tablero y en el horario): Programadas, lo que va a sonar.
+fn campana() -> crate::cabecera::Boton<'static, Accion> {
+    crate::cabecera::Boton {
+        icono: Some(&mi::NOTIFICATIONS_ACTIVE),
+        rotulo: "",
+        chapa: None,
+        activo: false,
+        accion: Accion::Recordatorios,
     }
 }
 
-// ------------------------------------------- el selector de dia y hora
-
-/// Si la accion es del selector de dia y hora (no lo cierra).
-fn es_del_selector(a: Accion) -> bool {
-    matches!(
-        a,
-        Accion::Selector
-            | Accion::PonerDia(_)
-            | Accion::PonerMinuto(_)
-            | Accion::MoverMinutos(_)
-            | Accion::QuitarHoraEscrita
-            | Accion::HojaDeFecha
-            | Accion::NivelEscrito(_)
-            | Accion::EnfocarApuntar
-    )
-}
-
-/// Las horas del selector, en minutos del dia (las de una agenda).
-const HORAS_DEL_SELECTOR: [u32; 7] = [8 * 60, 9 * 60, 12 * 60, 15 * 60, 17 * 60, 19 * 60, 21 * 60];
-/// Cuantos dias ofrece, desde hoy.
-const DIAS_DEL_SELECTOR: i64 = 7;
-
-/// **La hora que queda** al pulsar `a` en el selector, con `actual` la que
-/// ya tenia lo escrito. Un dia sin hora va a las 9:00; una hora sin dia, a
-/// hoy si aun no paso (si no, a mañana), como «Recordarmelo» del movil
-/// (`ElegirHora.alFuturo`).
-fn elegir_hora(
-    a: Accion,
-    actual: Option<pindesk_ia::fechas::Momento>,
-    ahora: pindesk_ia::fechas::Momento,
-) -> Option<pindesk_ia::fechas::Momento> {
-    use pindesk_ia::fechas::{HORA_POR_OMISION, Momento};
-    match a {
-        Accion::PonerDia(dia) => Some(Momento {
-            dia,
-            minuto: actual.map_or(HORA_POR_OMISION, |m| m.minuto),
-        }),
-        Accion::PonerMinuto(minuto) => Some(Momento {
-            dia: actual.map_or(
-                if minuto > ahora.minuto {
-                    ahora.dia
-                } else {
-                    ahora.dia + 1
-                },
-                |m| m.dia,
-            ),
-            minuto,
-        }),
-        Accion::MoverMinutos(d) => {
-            let base = actual.unwrap_or(Momento {
-                dia: ahora.dia,
-                minuto: ahora.minuto - ahora.minuto % 15,
-            });
-            let total = base.dia * 1440 + i64::from(base.minuto) + i64::from(d);
-            Some(Momento {
-                dia: total.div_euclid(1440),
-                minuto: total.rem_euclid(1440) as u32,
-            })
+/// Las pistas de la lupa y la campana de la barra (son solo icono), donde
+/// las dejo la barra comun.
+fn pistas_de_la_barra(e: &Estado, p: &Pintor, textos: &Catalogo, todo: RectF, s: f32) {
+    for (accion, clave) in [
+        (Accion::Lupa, "tareas6-buscar"),
+        (Accion::Recordatorios, "prog-pista"),
+    ] {
+        if let Some(r) = e.botones.zona_de(accion)
+            && e.botones.encima(r)
+        {
+            crate::v2::pista::pintar(p, r, &textos.t(clave), todo, s);
         }
-        Accion::QuitarHoraEscrita => None,
-        _ => actual,
-    }
-}
-
-/// El rotulo corto de un dia del selector: «Hoy», «Mañana», «vie 23».
-fn rotulo_de_dia(dia: i64, hoy: i64, textos: &Catalogo) -> String {
-    match dia - hoy {
-        0 => textos.t("tareas-selector-hoy"),
-        1 => textos.t("tareas-selector-manana"),
-        _ => {
-            let sem = pindesk_ia::fechas::dia_de_la_semana(dia);
-            let (_, _, d) = pindesk_ia::fechas::fecha_de(dia);
-            format!("{} {d}", textos.t(&format!("tareas-dia-{sem}")))
-        }
-    }
-}
-
-/// **El selector de dia y hora**, flotando bajo la caja de apuntar: arriba
-/// lo elegido (y quitarlo), debajo los dias de esta semana y debajo las
-/// horas de siempre con ±15 minutos. Cada pulsacion reescribe la marca `⏰`
-/// de lo escrito, a la vista en la caja; se guarda con Intro, como todo.
-/// Son los botones v2 de siempre (`ui::boton_v2`), sin piezas nuevas.
-fn pintar_selector(
-    e: &mut Estado,
-    p: &Pintor,
-    x: f32,
-    y: f32,
-    ancho: f32,
-    s: f32,
-    textos: &Catalogo,
-) {
-    let ahora = super::frase::ahora();
-    let actual = super::frase::hora_escrita(e.campo.texto(), ahora);
-    let pad = 12.0 * s;
-    let alto_b = 32.0 * s;
-    let hueco = 6.0 * s;
-    let ancho = ancho.min(560.0 * s);
-    let caja_x = x;
-    // Los botones de cada renglon, para medir el alto antes de pintar.
-    let dias: Vec<(String, Accion, bool)> = (0..DIAS_DEL_SELECTOR)
-        .map(|k| {
-            let d = ahora.dia + k;
-            (
-                rotulo_de_dia(d, ahora.dia, textos),
-                Accion::PonerDia(d),
-                actual.is_some_and(|m| m.dia == d),
-            )
-        })
-        .collect();
-    let mut horas: Vec<(String, Accion, bool)> = HORAS_DEL_SELECTOR
-        .iter()
-        .map(|&m| {
-            (
-                format!("{:02}:{:02}", m / 60, m % 60),
-                Accion::PonerMinuto(m),
-                actual.is_some_and(|a| a.minuto == m),
-            )
-        })
-        .collect();
-    horas.push(("−15".to_string(), Accion::MoverMinutos(-15), false));
-    horas.push(("+15".to_string(), Accion::MoverMinutos(15), false));
-    // Lo que no esta en los botones: la hoja entera (Android 0.242).
-    horas.push((textos.t("fecha-elegir"), Accion::HojaDeFecha, false));
-    // Como avisara (Android `e1d5905a`): el elegido, o el de Ajustes.
-    let nivel = e
-        .nivel_nuevo
-        .unwrap_or_else(|| crate::avisos_de_tareas::ajustes().nivel());
-    let niveles: Vec<(String, Accion, bool)> = pindesk_frase::avisos::Nivel::TODOS
-        .into_iter()
-        .map(|n| {
-            (
-                crate::avisos_de_tareas::rotulo(textos, n),
-                Accion::NivelEscrito(n.numero()),
-                n == nivel,
-            )
-        })
-        .collect();
-    let dentro_ancho = ancho - 2.0 * pad;
-    let renglones = |v: &[(String, Accion, bool)]| -> usize {
-        let mut n = 1;
-        let mut cx = 0.0;
-        for (t, _, _) in v {
-            let w = ui::ancho_de_boton(p, false, t, None, s);
-            if cx > 0.0 && cx + w > dentro_ancho {
-                n += 1;
-                cx = 0.0;
-            }
-            cx += w + hueco;
-        }
-        n
-    };
-    let n = 1 + renglones(&dias) + renglones(&horas) + renglones(&niveles);
-    let alto = 2.0 * pad + n as f32 * alto_b + (n as f32 - 1.0) * hueco + 2.0 * hueco;
-    let caja = RectF {
-        x: caja_x,
-        y,
-        ancho,
-        alto,
-    };
-    let radio = crate::v2::RADIO_FLOTANTE * s;
-    p.rellenar_redondeado(encoger(caja, -s), radio + 1.0 * s, blanco(0.12));
-    p.rellenar_redondeado(caja, radio, crate::v2::CAJA);
-    // La tarjeta se traga sus clics: fuera de un boton no cierra.
-    e.botones.zona(caja, Accion::EnfocarApuntar);
-    // Arriba: lo elegido y, si hay, quitarlo.
-    let titulo = match actual {
-        Some(m) => format!("⏰ {}", m.legible(ahora)),
-        None => format!("⏰ {}", textos.t("tareas-selector-sin")),
-    };
-    let mut cy = caja.y + pad;
-    let (_, th) = p.medir_texto(&titulo, 14.0 * s);
-    p.texto(
-        &titulo,
-        caja.x + pad,
-        cy + (alto_b - th) / 2.0,
-        14.0 * s,
-        if actual.is_some() { TEXTO } else { GRIS },
-    );
-    if actual.is_some() {
-        let r = textos.t("tareas-selector-quitar");
-        let bw = ui::ancho_de_boton(p, true, &r, None, s);
-        let b = RectF {
-            x: caja.x + caja.ancho - pad - bw,
-            y: cy,
-            ancho: bw,
-            alto: alto_b,
-        };
-        ui::boton_v2(
-            p,
-            &mut e.botones,
-            b,
-            Accion::QuitarHoraEscrita,
-            Some(&mi::CLOSE),
-            &r,
-            None,
-            None,
-            GRIS,
-            s,
-        );
-    }
-    cy += alto_b + 2.0 * hueco;
-    for fila in [&dias, &horas, &niveles] {
-        let mut cx = caja.x + pad;
-        for (t, a, elegido) in fila.iter() {
-            let w = ui::ancho_de_boton(p, false, t, None, s);
-            if cx > caja.x + pad && cx + w > caja.x + pad + dentro_ancho {
-                cx = caja.x + pad;
-                cy += alto_b + hueco;
-            }
-            let b = RectF {
-                x: cx,
-                y: cy,
-                ancho: w,
-                alto: alto_b,
-            };
-            let (fondo, tinta) = if *elegido {
-                (crate::v2::AZUL_LLENO, Color::BLANCO)
-            } else {
-                (blanco(0.07), TEXTO)
-            };
-            ui::boton_v2(
-                p,
-                &mut e.botones,
-                b,
-                *a,
-                None,
-                t,
-                None,
-                Some(fondo),
-                tinta,
-                s,
-            );
-            cx += w + hueco;
-        }
-        cy += alto_b + hueco;
     }
 }
 
@@ -4222,92 +4581,46 @@ fn pintar_caja(e: &mut Estado, p: &Pintor, x: f32, y: f32, ancho: f32, s: f32, t
     };
     let foco = e.foco == Foco::Apuntar;
     let borde = if foco {
-        con_alfa(ACENTO, 0.6)
+        con_alfa(pal().acento, 0.6)
     } else if e.botones.encima(caja) {
-        blanco(0.2)
+        velo(0.2)
     } else {
-        blanco(0.1)
+        velo(0.1)
     };
     let radio = crate::v2::RADIO_TARJETA * s;
     p.rellenar_redondeado(caja, radio, borde);
-    p.rellenar_redondeado(encoger(caja, 1.0 * s), radio - 1.0 * s, crate::v2::CAJA);
+    p.rellenar_redondeado(
+        encoger(caja, 1.0 * s),
+        radio - 1.0 * s,
+        crate::v2::pal().caja,
+    );
     e.botones.zona(caja, Accion::EnfocarApuntar);
     let tam = 15.0 * s;
     let (_, alto_linea) = p.medir_texto("Ag", tam);
     let ty = y + (caja.alto - alto_linea) / 2.0;
     let li = 18.0 * s;
-    let icono = if e.corrigiendo.is_some() {
-        &mi::EDIT
-    } else {
-        &mi::ADD
-    };
-    // Con una tarea elegida como padre, en su sitio va su chip (abajo).
-    if e.sub_de.is_none() || e.corrigiendo.is_some() {
+    // Como en Android, lo escrito empieza a 14 del borde, sin «+» delante;
+    // corrigiendo una tarea (F2, doble clic), el lapiz dice que se corrige.
+    let mut tx = x + 14.0 * s;
+    if e.corrigiendo.is_some() {
         p.icono(
-            icono,
+            &mi::EDIT,
             RectF {
-                x: x + 14.0 * s,
+                x: tx,
                 y: y + (caja.alto - li) / 2.0,
                 ancho: li,
                 alto: li,
             },
-            ACENTO,
+            pal().acento,
         );
+        tx += li + 10.0 * s;
     }
-    let mut tx = x + 14.0 * s + li + 10.0 * s;
     let limite = RectF {
         x: 0.0,
         y: 0.0,
         ancho: x + ancho + MARGEN * s,
         alto: 100_000.0,
     };
-
-    // **La tarea elegida como padre** (Android `9605801d`): un chip «↳ su
-    // nombre» al principio de la caja dice adonde va lo que se escriba; su ✕
-    // la suelta (como Esc).
-    let mut sobre_chip = None;
-    if let Some(d) = e.sub_de.as_ref().filter(|_| e.corrigiendo.is_none()) {
-        let tam_c = 13.0 * s;
-        let rotulo = format!("↳ {}", d.nombre.trim());
-        let (rw, rh) = p.medir_texto(&rotulo, tam_c);
-        let aspa = 22.0 * s;
-        let alto_c = 26.0 * s;
-        let ancho_c = (10.0 * s + rw + 4.0 * s + aspa + 4.0 * s).min(ancho * 0.4);
-        let chip = RectF {
-            x: x + 8.0 * s,
-            y: y + (caja.alto - alto_c) / 2.0,
-            ancho: ancho_c,
-            alto: alto_c,
-        };
-        p.rellenar_redondeado(chip, alto_c / 2.0, con_alfa(ACENTO, 0.22));
-        p.trazar_redondeado(chip, alto_c / 2.0, 1.0 * s, con_alfa(ACENTO, 0.6));
-        let x_aspa = chip.x + chip.ancho - 4.0 * s - aspa;
-        p.texto_linea(
-            &rotulo,
-            chip.x + 10.0 * s,
-            chip.y + (alto_c - rh) / 2.0,
-            tam_c,
-            (x_aspa - chip.x - 12.0 * s).max(0.0),
-            TEXTO,
-        );
-        let objetivo = RectF {
-            x: x_aspa - 6.0 * s,
-            y,
-            ancho: aspa + 10.0 * s,
-            alto: caja.alto,
-        };
-        let sobre = e.botones.encima(objetivo);
-        p.icono(
-            &mi::CLOSE,
-            crate::v2::geom::centrado((x_aspa + aspa / 2.0, chip.y + alto_c / 2.0), 14.0 * s),
-            if sobre { TEXTO } else { GRIS },
-        );
-        e.botones.zona(objetivo, Accion::SoltarPadre);
-        if sobre {
-            sobre_chip = Some(objetivo);
-        }
-        tx = chip.x + chip.ancho + 8.0 * s;
-    }
 
     // **Enviar** (Android `9605801d`, antes «Apuntar»): a la derecha del
     // todo, un boton redondo con el avion de papel, como el de mandar del
@@ -4336,7 +4649,7 @@ fn pintar_caja(e: &mut Estado, p: &Pintor, x: f32, y: f32, ancho: f32, s: f32, t
                 None,
                 &rotulo,
                 Some(&intro),
-                Some(crate::v2::AZUL_LLENO),
+                Some(crate::v2::pal().relleno),
                 Color::BLANCO,
                 s,
             );
@@ -4354,19 +4667,15 @@ fn pintar_caja(e: &mut Estado, p: &Pintor, x: f32, y: f32, ancho: f32, s: f32, t
         };
         let sobre = e.botones.encima(b);
         let fondo = match (hay_texto, sobre) {
-            (true, true) => mezcla(crate::v2::AZUL_LLENO, Color::BLANCO, 0.12),
-            (true, false) => crate::v2::AZUL_LLENO,
-            (false, _) => blanco(0.08),
+            (true, true) => mezcla(crate::v2::pal().relleno, Color::BLANCO, 0.12),
+            (true, false) => crate::v2::pal().relleno,
+            (false, _) => velo(0.08),
         };
         p.rellenar_redondeado(b, d / 2.0, fondo);
         p.icono(
             &mi::SEND,
             crate::v2::geom::centrado((b.x + d / 2.0, b.y + d / 2.0), 18.0 * s),
-            if hay_texto {
-                Color::BLANCO
-            } else {
-                blanco(0.35)
-            },
+            if hay_texto { Color::BLANCO } else { velo(0.35) },
         );
         e.botones.zona(b, Accion::Apuntar);
         if sobre {
@@ -4375,47 +4684,19 @@ fn pintar_caja(e: &mut Estado, p: &Pintor, x: f32, y: f32, ancho: f32, s: f32, t
         b.x - 2.0 * s
     };
 
-    // A su izquierda, el icono de imagen: 40 de objetivo, 18 de dibujo.
-    let imagen = RectF {
+    // A su izquierda, el microfono, y a la izquierda de este el clip: el
+    // orden de Android (clip, microfono, enviar). 40 de objetivo, 18 de
+    // dibujo. Sin el reloj de antes: la hora se pone como en Android, con
+    // la pulsacion larga de «Enviar» (clic derecho o Mayus+Intro), o
+    // escribiendola («mañana a las 10»).
+    //
+    // El microfono dicta la tarea y guarda la grabacion (Android
+    // `46c5bec7`, 0.280); rojo mientras escucha.
+    let mic = RectF {
         x: enviar_x - lado,
         y: y + (caja.alto - lado) / 2.0,
         ancho: lado,
         alto: lado,
-    };
-    let sobre_imagen = e.botones.encima(imagen);
-    p.icono(
-        &mi::IMAGE,
-        crate::v2::geom::centrado((imagen.x + lado / 2.0, imagen.y + lado / 2.0), li),
-        if sobre_imagen { TEXTO } else { GRIS },
-    );
-    e.botones.zona(imagen, Accion::ElegirImagen);
-    // A su izquierda, el reloj: el selector de dia y hora (18-oct-2026).
-    // Azul si lo escrito ya tiene hora o el selector esta abierto.
-    let reloj = RectF {
-        x: imagen.x - lado,
-        ..imagen
-    };
-    let sobre_reloj = e.botones.encima(reloj);
-    let con_hora = pindesk_frase::tarea::marca_de_hora(e.campo.texto()).is_some();
-    p.icono(
-        &mi::ALARM,
-        crate::v2::geom::centrado((reloj.x + lado / 2.0, reloj.y + lado / 2.0), li),
-        if e.selector || con_hora {
-            ACENTO
-        } else if sobre_reloj {
-            TEXTO
-        } else {
-            GRIS
-        },
-    );
-    e.botones.zona(reloj, Accion::Selector);
-    // Y a su izquierda, el microfono: dictar la tarea (Android `46c5bec7`,
-    // la entrada unica con dictado). Rojo mientras escucha. El libro del
-    // destino ya no esta (8-dic-2026): lo apuntado va a la columna en la que
-    // se esta, y la pista lo dice.
-    let mic = RectF {
-        x: reloj.x - lado,
-        ..imagen
     };
     let sobre_mic = e.botones.encima(mic);
     let escuchando = matches!(e.dictado, crate::lecciones::dictar::Dictado::Grabando(_));
@@ -4423,17 +4704,89 @@ fn pintar_caja(e: &mut Estado, p: &Pintor, x: f32, y: f32, ancho: f32, s: f32, t
         &mi::MIC,
         crate::v2::geom::centrado((mic.x + lado / 2.0, mic.y + lado / 2.0), li),
         if escuchando {
-            hex(0xFF453A)
+            pal().rojo
         } else if e.dictado.activo() {
-            ACENTO
+            pal().acento
         } else if sobre_mic {
-            TEXTO
+            pal().texto
         } else {
-            GRIS
+            pal().gris
         },
     );
     e.botones.zona(mic, Accion::Dictar);
-    let fin = mic.x - 4.0 * s;
+    // El clip (Android 0.280): imagen, archivo o captura.
+    let imagen = RectF {
+        x: mic.x - lado,
+        ..mic
+    };
+    let sobre_imagen = e.botones.encima(imagen);
+    p.icono(
+        &mi::ATTACH_FILE,
+        crate::v2::geom::centrado((imagen.x + lado / 2.0, imagen.y + lado / 2.0), li),
+        if sobre_imagen {
+            pal().texto
+        } else {
+            pal().gris
+        },
+    );
+    e.botones.zona(imagen, Accion::ElegirImagen);
+    let mut fin = imagen.x - 4.0 * s;
+    // **Lo que va pegado y no es imagen** (Android 0.280: «lo pendiente se
+    // ve encima del campo»; en el PC, como chapas a la izquierda de los
+    // iconos): la grabacion «🎙 Grabación 0:12» y cada archivo con su nombre,
+    // cada una con su ✕.
+    for k in (0..e.campo.adjuntos.len()).rev() {
+        let (ruta, _) = &e.campo.adjuntos[k];
+        let nombre = ruta
+            .file_name()
+            .map(|n| n.to_string_lossy().into_owned())
+            .unwrap_or_default();
+        let audio = pindesk_proyecto::adjuntos_de_tarea::tipo(&nombre)
+            == pindesk_proyecto::adjuntos_de_tarea::Tipo::Audio;
+        let rotulo = if audio {
+            format!("🎙 {}", textos.t("tareas-grabacion"))
+        } else {
+            format!("📄 {nombre}")
+        };
+        let tam_c = 12.5 * s;
+        let alto_c = 26.0 * s;
+        let aspa = 18.0 * s;
+        let (rw, rh) = p.medir_texto(&rotulo, tam_c);
+        let ancho_c = (10.0 * s + rw + 4.0 * s + aspa + 4.0 * s).min(150.0 * s);
+        if fin - ancho_c < tx + 60.0 * s {
+            break;
+        }
+        let chip = RectF {
+            x: fin - ancho_c,
+            y: y + (caja.alto - alto_c) / 2.0,
+            ancho: ancho_c,
+            alto: alto_c,
+        };
+        p.rellenar_redondeado(chip, alto_c / 2.0, con_alfa(pal().acento, 0.16));
+        let x_aspa = chip.x + chip.ancho - 4.0 * s - aspa;
+        p.texto_linea(
+            &rotulo,
+            chip.x + 10.0 * s,
+            chip.y + (alto_c - rh) / 2.0,
+            tam_c,
+            (x_aspa - chip.x - 12.0 * s).max(0.0),
+            pal().texto,
+        );
+        let objetivo = RectF {
+            x: x_aspa - 2.0 * s,
+            y: chip.y,
+            ancho: aspa + 6.0 * s,
+            alto: alto_c,
+        };
+        let sobre = e.botones.encima(objetivo);
+        p.icono(
+            &mi::CLOSE,
+            crate::v2::geom::centrado((x_aspa + aspa / 2.0, chip.y + alto_c / 2.0), 12.0 * s),
+            if sobre { pal().texto } else { pal().gris },
+        );
+        e.botones.zona(objetivo, Accion::QuitarAdjunto(k));
+        fin = chip.x - 6.0 * s;
+    }
 
     let hueco = (fin - tx).max(10.0);
     let recorte = RectF {
@@ -4476,7 +4829,7 @@ fn pintar_caja(e: &mut Estado, p: &Pintor, x: f32, y: f32, ancho: f32, s: f32, t
                 None => textos.t("tareas5-apuntar-pista"),
             },
         };
-        p.texto_linea(&pista, tx + 3.0 * s, ty, tam, hueco - 3.0 * s, GRIS);
+        p.texto_linea(&pista, tx + 3.0 * s, ty, tam, hueco - 3.0 * s, pal().gris);
     }
     if sobre_imagen {
         crate::v2::pista::pintar(p, imagen, &textos.t("tareas5-imagen-pista"), limite, s);
@@ -4484,15 +4837,82 @@ fn pintar_caja(e: &mut Estado, p: &Pintor, x: f32, y: f32, ancho: f32, s: f32, t
     if sobre_mic {
         crate::v2::pista::pintar(p, mic, &textos.t("tareas-dictar-pista"), limite, s);
     }
-    if sobre_reloj && !e.selector {
-        crate::v2::pista::pintar(p, reloj, &textos.t("tareas-selector-pista"), limite, s);
-    }
     if let Some(b) = sobre_enviar {
         crate::v2::pista::pintar(p, b, &textos.t("tareas-enviar-pista"), limite, s);
     }
-    if let Some(b) = sobre_chip {
-        crate::v2::pista::pintar(p, b, &textos.t("tareas-padre-quitar"), limite, s);
+}
+
+/// **El chip del padre, encima de la caja** (Android `ChipDePadre`:
+/// «↳ Subtarea de «Práctica 4»  ✕», en su propia fila sobre el campo):
+/// dice adonde va lo que se escriba; su ✕ lo suelta (como Esc). En `y`, de
+/// `alto_chip(s)` de alto y como mucho `ancho` de ancho.
+fn pintar_chip_del_padre(
+    e: &mut Estado,
+    p: &Pintor,
+    x: f32,
+    y: f32,
+    ancho: f32,
+    s: f32,
+    textos: &Catalogo,
+) {
+    let Some(d) = e.sub_de.as_ref() else {
+        return;
+    };
+    let mut a = fluent_bundle::FluentArgs::new();
+    a.set(
+        "tarea",
+        d.nombre.trim().chars().take(60).collect::<String>(),
+    );
+    let rotulo = textos.t_args("tareas-padre-chip", &a);
+    let tam = 13.0 * s;
+    let (rw, rh) = p.medir_texto(&rotulo, tam);
+    let alto_c = alto_chip(s);
+    let aspa = 36.0 * s;
+    let ancho_c = (12.0 * s + rw + 2.0 * s + aspa).min(ancho);
+    let chip = RectF {
+        x,
+        y,
+        ancho: ancho_c,
+        alto: alto_c,
+    };
+    p.rellenar_redondeado(chip, alto_c / 2.0, con_alfa(pal().acento, 0.14));
+    p.trazar_redondeado(chip, alto_c / 2.0, 1.0 * s, con_alfa(pal().acento, 0.55));
+    let x_aspa = chip.x + chip.ancho - aspa;
+    p.texto_linea(
+        &rotulo,
+        chip.x + 12.0 * s,
+        chip.y + (alto_c - rh) / 2.0,
+        tam,
+        (x_aspa - chip.x - 14.0 * s).max(0.0),
+        pal().acento,
+    );
+    let objetivo = RectF {
+        x: x_aspa,
+        y: chip.y,
+        ancho: aspa,
+        alto: alto_c,
+    };
+    let sobre = e.botones.encima(objetivo);
+    p.icono(
+        &mi::CLOSE,
+        crate::v2::geom::centrado((x_aspa + aspa / 2.0, chip.y + alto_c / 2.0), 16.0 * s),
+        if sobre { pal().texto } else { pal().acento },
+    );
+    e.botones.zona(objetivo, Accion::SoltarPadre);
+    if sobre {
+        let limite = RectF {
+            x: 0.0,
+            y: 0.0,
+            ancho: x + ancho + MARGEN * s,
+            alto: 100_000.0,
+        };
+        crate::v2::pista::pintar(p, objetivo, &textos.t("tareas-padre-quitar"), limite, s);
     }
+}
+
+/// El alto del chip del padre, y lo que deja debajo antes de la caja.
+fn alto_chip(s: f32) -> f32 {
+    30.0 * s
 }
 
 /// **El buscador en el sitio de la caja** (Android: la lupa de la cabecera
@@ -4516,15 +4936,19 @@ fn pintar_buscar(
     };
     let foco = e.foco == Foco::Buscar;
     let borde = if foco {
-        con_alfa(ACENTO, 0.6)
+        con_alfa(pal().acento, 0.6)
     } else if e.botones.encima(caja) {
-        blanco(0.2)
+        velo(0.2)
     } else {
-        blanco(0.1)
+        velo(0.1)
     };
     let radio = crate::v2::RADIO_TARJETA * s;
     p.rellenar_redondeado(caja, radio, borde);
-    p.rellenar_redondeado(encoger(caja, 1.0 * s), radio - 1.0 * s, crate::v2::CAJA);
+    p.rellenar_redondeado(
+        encoger(caja, 1.0 * s),
+        radio - 1.0 * s,
+        crate::v2::pal().caja,
+    );
     e.botones.zona(caja, Accion::EnfocarBuscar);
     let li = 18.0 * s;
     p.icono(
@@ -4535,7 +4959,7 @@ fn pintar_buscar(
             ancho: li,
             alto: li,
         },
-        if foco { ACENTO } else { GRIS },
+        if foco { pal().acento } else { pal().gris },
     );
     let tx = x + 14.0 * s + li + 10.0 * s;
     let texto = e.buscar.texto().to_string();
@@ -4550,9 +4974,9 @@ fn pintar_buscar(
             alto: l,
         };
         if e.botones.encima(xr) {
-            p.rellenar_redondeado(xr, 8.0 * s, blanco(0.08));
+            p.rellenar_redondeado(xr, 8.0 * s, velo(0.08));
         }
-        p.icono(&mi::CLOSE, encoger(xr, 8.0 * s), GRIS);
+        p.icono(&mi::CLOSE, encoger(xr, 8.0 * s), pal().gris);
         e.botones.zona(xr, Accion::VaciarBusqueda);
         l + 10.0 * s
     };
@@ -4568,9 +4992,16 @@ fn pintar_buscar(
     let pos = e.buscar.pos().min(texto.len());
     p.con_recorte(campo, |p| {
         if texto.is_empty() {
-            p.texto_linea(&textos.t("tareas6-buscar"), tx, ty, tam, campo.ancho, GRIS);
+            p.texto_linea(
+                &textos.t("tareas6-buscar"),
+                tx,
+                ty,
+                tam,
+                campo.ancho,
+                pal().gris,
+            );
         } else {
-            p.texto(&texto, tx, ty, tam, TEXTO);
+            p.texto(&texto, tx, ty, tam, pal().texto);
         }
         if foco {
             let cx = if texto.is_empty() {
@@ -4583,7 +5014,7 @@ fn pintar_buscar(
                     .first()
                     .map_or(0.0, |b| b.x)
             };
-            p.linea((tx + cx, ty), (tx + cx, ty + th), 1.5 * s, ACENTO);
+            p.linea((tx + cx, ty), (tx + cx, ty + th), 1.5 * s, pal().acento);
         }
     });
 }
@@ -4632,17 +5063,17 @@ fn pintar_texto_de_la_caja(
         15.0 * s,
         "",
         &crate::caja_texto::Colores {
-            texto: TEXTO,
-            invitacion: GRIS,
-            seleccion: con_alfa(ACENTO, 0.35),
-            rayita: ACENTO,
+            texto: pal().texto,
+            invitacion: pal().gris,
+            seleccion: con_alfa(pal().acento, 0.35),
+            rayita: pal().acento,
         },
         foco,
         Instant::now(),
         Some(&crate::caja_texto::Fichas {
             rangos: &rangos,
-            fondo: FICHA_FONDO,
-            letra: FICHA_LETRA,
+            fondo: ficha_fondo(),
+            letra: ficha_letra(),
             radio: crate::v2::RADIO_CHAPA * s,
         }),
     );
@@ -4675,7 +5106,7 @@ fn pintar_vista_de_ficha(e: &Estado, p: &Pintor, w: f32, s: f32) {
         ancho: dw + 2.0 * pad,
         alto: dh + 2.0 * pad,
     };
-    p.rellenar_redondeado(marco, crate::v2::RADIO_BOTON * s, crate::v2::CAJA);
+    p.rellenar_redondeado(marco, crate::v2::RADIO_BOTON * s, crate::v2::pal().caja);
     p.bitmap_con(
         b,
         RectF {
@@ -4724,8 +5155,8 @@ fn pintar_eleccion(e: &mut Estado, p: &Pintor, w: f32, h: f32, s: f32, textos: &
     };
     // Lo flotante del v2: radio 14 y un canto de blanco al 10 %.
     let radio = crate::v2::RADIO_FLOTANTE * s;
-    p.rellenar_redondeado(encoger(caja, -s), radio + 1.0 * s, blanco(0.1));
-    p.rellenar_redondeado(caja, radio, crate::v2::CAJA);
+    p.rellenar_redondeado(encoger(caja, -s), radio + 1.0 * s, velo(0.1));
+    p.rellenar_redondeado(caja, radio, crate::v2::pal().caja);
     // La tarjeta se traga sus clics: fuera de un renglon no cierra.
     e.botones.zona(caja, Accion::Fondo);
     let mut args = fluent_bundle::FluentArgs::new();
@@ -4736,7 +5167,7 @@ fn pintar_eleccion(e: &mut Estado, p: &Pintor, w: f32, h: f32, s: f32, textos: &
         caja.y + 16.0 * s,
         15.0 * s,
         caja.ancho - 2.0 * pad,
-        TEXTO,
+        pal().texto,
     );
     // Abajo, los atajos: «↑↓ Intro» elige, «Esc» cierra.
     let yc = caja.y + caja.alto - pie / 2.0;
@@ -4749,10 +5180,10 @@ fn pintar_eleccion(e: &mut Estado, p: &Pintor, w: f32, h: f32, s: f32, textos: &
         ),
         ("Esc".to_string(), Some(textos.t("tareas3-mover-esc"))),
     ] {
-        xx += ui::chapa(p, &t, xx, yc, crate::v2::CUERPO, hex(0x2E2E31), s) + 6.0 * s;
+        xx += ui::chapa(p, &t, xx, yc, crate::v2::pal().cuerpo, pal().caja, s) + 6.0 * s;
         if let Some(r) = rotulo {
             let (rw, rh) = p.medir_texto(&r, 12.5 * s);
-            p.texto(&r, xx, yc - rh / 2.0, 12.5 * s, GRIS);
+            p.texto(&r, xx, yc - rh / 2.0, 12.5 * s, pal().gris);
             xx += rw + 14.0 * s;
         }
     }
@@ -4763,7 +5194,7 @@ fn pintar_eleccion(e: &mut Estado, p: &Pintor, w: f32, h: f32, s: f32, textos: &
             caja.y + cabeza,
             13.5 * s,
             caja.ancho - 2.0 * pad,
-            GRIS,
+            pal().gris,
         );
         return;
     }
@@ -4787,9 +5218,9 @@ fn pintar_eleccion(e: &mut Estado, p: &Pintor, w: f32, h: f32, s: f32, textos: &
                 continue;
             }
             if di == elegido {
-                p.rellenar_redondeado(r, 8.0 * s, con_alfa(ACENTO, 0.22));
+                p.rellenar_redondeado(r, 8.0 * s, con_alfa(pal().acento, 0.22));
             } else if e.botones.encima(r) {
-                p.rellenar_redondeado(r, 8.0 * s, blanco(0.06));
+                p.rellenar_redondeado(r, 8.0 * s, velo(0.06));
             }
             p.texto_linea(
                 &d.titulo,
@@ -4797,7 +5228,7 @@ fn pintar_eleccion(e: &mut Estado, p: &Pintor, w: f32, h: f32, s: f32, textos: &
                 r.y + 6.0 * s,
                 14.5 * s,
                 r.ancho - 2.0 * pad,
-                TEXTO,
+                pal().texto,
             );
             p.texto_linea(
                 &d.chat,
@@ -4805,7 +5236,7 @@ fn pintar_eleccion(e: &mut Estado, p: &Pintor, w: f32, h: f32, s: f32, textos: &
                 r.y + 26.0 * s,
                 12.0 * s,
                 r.ancho - 2.0 * pad,
-                GRIS,
+                pal().gris,
             );
         }
     });
@@ -4849,7 +5280,7 @@ fn pintar_sin_resultados(
     let pista = textos.t("tareas3-sin-resultados-pista");
     let tam = crate::v2::LETRA_SECUNDARIO * s;
     let (pw, ph) = p.medir_texto_ajustado(&pista, tam, anch);
-    p.texto_ajustado(&pista, x + (ancho - pw) / 2.0, y, tam, anch, GRIS);
+    p.texto_ajustado(&pista, x + (ancho - pw) / 2.0, y, tam, anch, pal().gris);
     y += ph + 18.0 * s;
     let rotulo = textos.t("tareas3-vaciar-busqueda");
     let bw = ui::ancho_de_boton(p, false, &rotulo, Some("Esc"), s);
@@ -4867,8 +5298,8 @@ fn pintar_sin_resultados(
         None,
         &rotulo,
         Some("Esc"),
-        Some(crate::v2::CAJA),
-        TEXTO,
+        Some(crate::v2::pal().caja),
+        pal().texto,
         s,
     );
 }
@@ -4985,6 +5416,58 @@ fn elegir_destino(e: &mut Estado, d: super::destino::Destino) {
 /// llama igual) y cuantas quedan; el «＋» a la derecha. Con el raton
 /// encima, ademas, compartir y borrar la lista (lo del PC).
 #[allow(clippy::too_many_arguments)] // estado, pintor, grupo, sitio, escala y textos
+/// Lo alto del pie del tablero con «＋ Nuevo grupo» y «Archivados: N».
+const PIE_GRUPOS: f32 = 56.0;
+
+/// **El pie del tablero** (Android 0.280, `GruposDelKanban`): «＋ Nuevo
+/// grupo» y, si hay, «Archivados: N», que abre la lista para recuperarlos.
+fn pintar_pie_de_grupos(e: &mut Estado, p: &Pintor, x: f32, y: f32, s: f32, textos: &Catalogo) {
+    let alto = 36.0 * s;
+    let nuevo = textos.t("kanban-nuevo-grupo");
+    let w = ui::ancho_de_boton(p, true, &nuevo, None, s);
+    let b = RectF {
+        x,
+        y,
+        ancho: w,
+        alto,
+    };
+    ui::boton_v2(
+        p,
+        &mut e.botones,
+        b,
+        Accion::NuevoGrupo,
+        Some(&mi::ADD),
+        &nuevo,
+        None,
+        Some(velo(0.06)),
+        pal().texto,
+        s,
+    );
+    if !e.archivadas.is_empty() {
+        let mut a = fluent_bundle::FluentArgs::new();
+        a.set("n", e.archivadas.len() as i64);
+        let rotulo = textos.t_args("kanban-archivados", &a);
+        let w2 = ui::ancho_de_boton(p, false, &rotulo, None, s);
+        let b2 = RectF {
+            x: b.x + b.ancho + 10.0 * s,
+            ancho: w2,
+            ..b
+        };
+        ui::boton_v2(
+            p,
+            &mut e.botones,
+            b2,
+            Accion::Archivados,
+            None,
+            &rotulo,
+            None,
+            None,
+            con_alfa(pal().texto, 0.8),
+            s,
+        );
+    }
+}
+
 fn pintar_encabezado(
     e: &mut Estado,
     p: &Pintor,
@@ -5021,10 +5504,16 @@ fn pintar_encabezado(
     );
     let mut derecha = mas.x;
     if e.encima == Some(tarjetas::Pieza::Encabezado(g.lista)) {
-        for (accion, icono) in [
+        // El «⋮» del grupo (Android 0.280): su uso y «Archivar ahora». El
+        // Inbox no lo tiene: nunca se archiva.
+        let mut botones = vec![
             (Accion::BorrarLista(g.lista), &mi::DELETE),
             (Accion::CompartirLista(g.lista), &mi::IOS_SHARE),
-        ] {
+        ];
+        if !super::es_inbox(&l) {
+            botones.insert(0, (Accion::MenuGrupo(g.lista), &mi::MORE_VERT));
+        }
+        for (accion, icono) in botones {
             let r = RectF {
                 x: derecha - 2.0 * s - lado,
                 ..mas
@@ -5111,7 +5600,7 @@ fn pintar_encabezado(
         );
         tx += insignia + 4.0 * s;
     }
-    ui::negrita(p, &titulo, tx, arriba, tam, ancho_titulo, TEXTO);
+    ui::negrita(p, &titulo, tx, arriba, tam, ancho_titulo, pal().texto);
     let x2 = bx + 15.0 * s;
     p.texto_linea(
         &segunda,
@@ -5119,7 +5608,7 @@ fn pintar_encabezado(
         arriba + th + 2.0 * s,
         tam2,
         (derecha - 4.0 * s - x2).max(0.0),
-        con_alfa(TEXTO, 0.62),
+        con_alfa(pal().texto, 0.62),
     );
 }
 
@@ -5169,7 +5658,7 @@ fn pintar_pliegue(
             .get(li)
             .is_some_and(|l| e.abiertas.contains(&l.clave()));
     if !buscando && e.encima == Some(tarjetas::Pieza::Pliegue(li)) {
-        p.rellenar_redondeado(r, crate::v2::RADIO_BOTON * s, blanco(0.05));
+        p.rellenar_redondeado(r, crate::v2::RADIO_BOTON * s, velo(0.05));
     }
     let mut tx = x + 8.0 * s;
     if !buscando {
@@ -5186,7 +5675,7 @@ fn pintar_pliegue(
                 ancho: 22.0 * s,
                 alto: 22.0 * s,
             },
-            GRIS,
+            pal().gris,
         );
         tx += 28.0 * s;
         e.botones.zona(r, Accion::Plegar(li));
@@ -5195,7 +5684,7 @@ fn pintar_pliegue(
     args.set("n", n as i64);
     let rotulo = textos.t_args("tareas-hechas", &args);
     let (_, rh) = p.medir_texto(&rotulo, 13.5 * s);
-    p.texto(&rotulo, tx, y + (r.alto - rh) / 2.0, 13.5 * s, GRIS);
+    p.texto(&rotulo, tx, y + (r.alto - rh) / 2.0, 13.5 * s, pal().gris);
 }
 
 /// El rotulo de la edad de una tarea («hace 2 días»), si tiene fecha.
@@ -5328,7 +5817,7 @@ fn pintar_casilla(
         p.circulo(centro, 15.0 * s, negro(0.45));
     }
     if e.botones.encima(objetivo) {
-        p.circulo(centro, 18.0 * s, blanco(0.12));
+        p.circulo(centro, 18.0 * s, velo(0.12));
     }
     let icono = if hecha {
         &mi::CHECK_BOX
@@ -5336,9 +5825,9 @@ fn pintar_casilla(
         &mi::CHECK_BOX_OUTLINE_BLANK
     };
     let tinta = match (hecha, sobre_foto) {
-        (true, _) => ACENTO,
+        (true, _) => pal().acento,
         (false, true) => Color::BLANCO,
-        (false, false) => hex(0xAEAEB2),
+        (false, false) => pal().gris,
     };
     let tinta = if apagada { con_alfa(tinta, 0.5) } else { tinta };
     p.icono(icono, encoger(objetivo, (CASILLA - 24.0) / 2.0 * s), tinta);
@@ -5765,6 +6254,7 @@ mod pruebas {
                 pliegue: PLIEGUE,
                 entre_bandas: ENTRE_GRUPOS,
                 vacia: VACIA,
+                escala: 1.0,
             },
         );
         e.colocadas = rejilla::colocadas(&c);
@@ -5885,7 +6375,7 @@ mod pruebas {
             cargar_minis(&mut e, motor);
             pintar_todo(&mut e, p, marco, 1.0, &textos);
             let c = tarjetas::sitio_de(&e.colocadas, 0, 1).expect("la grieta");
-            let (_, arriba) = alturas(1.0);
+            let (_, arriba) = e.alturas(1.0);
             e.botones.raton = (300.0, arriba - e.scroll + c.y + 20.0);
             pintar_todo(&mut e, p, marco, 1.0, &textos)
         });
@@ -5954,7 +6444,7 @@ mod pruebas {
                 .find(|c| c.pieza == tarjetas::Pieza::Tarjeta(0, 1))
                 .expect("la grieta")
                 .caja;
-            let (_, arriba) = alturas(1.0);
+            let (_, arriba) = e.alturas(1.0);
             e.botones.raton = (MARGEN + c.x + 100.0, arriba - e.scroll + c.y + 100.0);
             pintar_todo(&mut e, p, marco, 1.0, &textos)
         });
@@ -5986,7 +6476,7 @@ mod pruebas {
         e.scroll = 0.0;
         e.corrigiendo = Some((e.listas[1].clone(), e.listas[1].filas[0].clone()));
         e.campo.escribir("revisar puntales del segundo piso");
-        let (y_caja, _) = alturas(1.0);
+        let (y_caja, _) = e.alturas(1.0);
         e.botones.raton = (w as f32 - MARGEN - 22.0, y_caja + CAJA / 2.0);
         crate::ventanita::muestra("tareas-v5-corrigiendo", w, h, |p, motor| {
             cargar_minis(&mut e, motor);
@@ -5994,24 +6484,15 @@ mod pruebas {
         });
         e.corrigiendo = None;
         e.campo.vaciar();
-        // El selector de dia y hora abierto (18-oct-2026), con una hora ya
-        // elegida: mañana a las 17:00.
-        let manana = crate::tareas::frase::ahora().dia + 1;
-        e.campo.escribir(&format!(
-            "llamar al banco #casa {}",
-            pindesk_ia::fechas::Momento {
-                dia: manana,
-                minuto: 17 * 60
-            }
-            .marca()
-        ));
-        e.selector = true;
+        // La tarea elegida como padre: su chip encima de la caja, como en
+        // Android, y la caja con el clip, el microfono y «Enviar».
+        elegir_padre(&mut e, 0, 0, None);
         e.botones.raton = (0.0, 0.0);
-        crate::ventanita::muestra("tareas-v5-selector", w, h, |p, motor| {
+        crate::ventanita::muestra("tareas-chip-del-padre", w, h, |p, motor| {
             cargar_minis(&mut e, motor);
             pintar_todo(&mut e, p, marco, 1.0, &textos)
         });
-        e.selector = false;
+        e.sub_de = None;
         e.campo.vaciar();
         // La caja comun: una ficha de imagen como chapa y la rayita en
         // medio de lo escrito (Ctrl+izquierda), con «arena» elegida.
@@ -6055,7 +6536,7 @@ mod pruebas {
         crate::ventanita::muestra("tareas-kanban-arrastrando", 1200, h, |p, motor| {
             cargar_minis(&mut e, motor);
             pintar_todo(&mut e, p, ancho, 1.0, &textos);
-            let (_, arriba) = alturas(1.0);
+            let (_, arriba) = e.alturas(1.0);
             let c = e
                 .celdas
                 .iter()
@@ -6236,6 +6717,7 @@ mod pruebas {
                 pliegue: PLIEGUE,
                 entre_bandas: ENTRE_GRUPOS,
                 vacia: VACIA,
+                escala: 1.0,
             },
         );
         e.colocadas = rejilla::colocadas(&c);
@@ -6246,7 +6728,7 @@ mod pruebas {
     /// El punto de la ventana en el centro de la columna de la lista `li`.
     fn sobre_la_columna(e: &Estado, li: usize) -> (f32, f32) {
         let c = e.columnas.iter().find(|c| c.lista == li).unwrap().caja;
-        let (_, arriba) = alturas(1.0);
+        let (_, arriba) = e.alturas(1.0);
         (
             MARGEN + c.x + c.ancho / 2.0,
             arriba + c.y + c.alto - 4.0 - e.scroll,
@@ -6419,6 +6901,15 @@ mod pruebas {
         // La vencida lleva su dia delante, en el orden de cada idioma.
         assert_eq!(rotulo_de_programada(&p, true, &es), "15 dic · 9:05");
         assert!(rotulo_de_programada(&p, true, &en).ends_with("15 · 9:05"));
+        // En la pantalla de Programadas, la vencida en dos renglones.
+        assert_eq!(
+            programadas_ui::renglones_de_hora(&p, true, &es),
+            (Some("15 dic".to_string()), "9:05".to_string())
+        );
+        assert_eq!(
+            programadas_ui::renglones_de_hora(&p, false, &es),
+            (None, "9:05".to_string())
+        );
     }
 
     #[test]
@@ -6499,78 +6990,115 @@ mod pruebas {
     }
 
     #[test]
-    fn el_selector_elige_dia_y_hora_y_lo_escribe_en_la_caja() {
-        use pindesk_ia::fechas::Momento;
-        let d = 20_740;
-        let ahora = Momento {
-            dia: d,
-            minuto: 10 * 60 + 30,
-        };
-        let m = |dia, h: u32, mi: u32| {
-            Some(Momento {
-                dia,
-                minuto: h * 60 + mi,
-            })
-        };
-        // Un dia sin hora: a las 9:00; una hora sin dia: hoy si no paso.
-        assert_eq!(
-            elegir_hora(Accion::PonerDia(d + 2), None, ahora),
-            m(d + 2, 9, 0)
-        );
-        assert_eq!(
-            elegir_hora(Accion::PonerMinuto(17 * 60), None, ahora),
-            m(d, 17, 0)
-        );
-        assert_eq!(
-            elegir_hora(Accion::PonerMinuto(8 * 60), None, ahora),
-            m(d + 1, 8, 0),
-            "las 8 ya pasaron"
-        );
-        // Con una ya elegida, cambia solo lo pulsado.
-        assert_eq!(
-            elegir_hora(Accion::PonerMinuto(8 * 60), m(d + 3, 17, 0), ahora),
-            m(d + 3, 8, 0)
-        );
-        assert_eq!(
-            elegir_hora(Accion::PonerDia(d), m(d + 3, 17, 0), ahora),
-            m(d, 17, 0)
-        );
-        assert_eq!(
-            elegir_hora(Accion::MoverMinutos(15), m(d, 23, 50), ahora),
-            m(d + 1, 0, 5)
-        );
-        assert_eq!(
-            elegir_hora(Accion::QuitarHoraEscrita, m(d, 9, 0), ahora),
-            None
-        );
-        // Lo que no es del selector lo cierra.
-        assert!(es_del_selector(Accion::PonerDia(d)) && !es_del_selector(Accion::Fondo));
-        // De punta a punta: abrir, elegir mañana a las 17:00, y Esc lo cierra.
-        let textos = Catalogo::nuevo(Idioma::Espanol);
-        let u = Ubicacion::Portable {
-            raiz: std::env::temp_dir().join("pixpin-tareas-selector-no-existe"),
-        };
+    fn el_chip_del_padre_va_encima_de_la_caja_y_baja_lo_demas_como_en_android() {
         let mut e = muestra_estado();
-        e.campo.escribir("llamar al banco #casa");
-        assert!(hacer(&mut e, Accion::Selector, &textos, &u, "PC01"));
-        assert!(e.selector);
-        let hoy = crate::tareas::frase::ahora().dia;
-        hacer(&mut e, Accion::PonerDia(hoy + 1), &textos, &u, "PC01");
-        hacer(&mut e, Accion::PonerMinuto(17 * 60), &textos, &u, "PC01");
-        let marca = Momento {
-            dia: hoy + 1,
-            minuto: 17 * 60,
-        }
-        .marca();
-        assert_eq!(e.campo.texto(), format!("llamar al banco #casa {marca}"));
-        assert!(e.selector, "elegir no lo cierra");
-        assert!(tecla(&mut e, VK_ESCAPE, false, false, &textos, &u, "PC01"));
-        assert!(!e.selector);
+        let (caja, contenido) = e.alturas(1.0);
+        assert!(!e.con_chip());
+        // Elegida una tarea como padre, el chip ocupa su fila sobre la caja:
+        // la caja y las tarjetas bajan lo que mide (y su hueco).
+        elegir_padre(&mut e, 0, 0, None);
+        assert!(e.sub_de.is_some() && e.con_chip());
+        let (caja2, contenido2) = e.alturas(1.0);
+        assert_eq!(caja2 - caja, alto_chip(1.0) + 6.0);
+        assert_eq!(contenido2 - contenido, alto_chip(1.0) + 6.0);
+        // Con la escala, crece con ella.
         assert_eq!(
-            e.campo.texto(),
-            format!("llamar al banco #casa {marca}"),
-            "Esc no borra lo escrito"
+            e.alturas(2.0).0 - alturas(2.0, false).0,
+            (alto_chip(1.0) + 6.0) * 2.0
         );
+        // Caso negativo: con la lupa abierta (la busqueda ocupa el sitio de
+        // la caja) o corrigiendo una tarea, sin chip.
+        e.abrir_lupa();
+        assert!(!e.con_chip());
+        assert_eq!(e.alturas(1.0), (caja, contenido));
+        e.vaciar_busqueda();
+        assert!(e.con_chip());
+        e.corrigiendo = Some((e.listas[1].clone(), e.listas[1].filas[0].clone()));
+        assert!(!e.con_chip());
+    }
+
+    /// **La cabecera y la caja de Android a cualquier ancho y escala**: lupa,
+    /// campana y Kanban · Horario (y la ✕) en ese orden; en la caja el clip,
+    /// el microfono y «Enviar»; nada montado en nada de 360 a 1600 de ancho.
+    #[test]
+    #[ignore = "necesita GPU; ejecutar con --ignored"]
+    fn la_cabecera_y_la_caja_son_las_de_android_sin_pisarse_a_ningun_ancho() {
+        let textos = Catalogo::nuevo(Idioma::Espanol);
+        let mut e = muestra_estado();
+        elegir_padre(&mut e, 0, 0, None);
+        let solapan = |a: RectF, b: RectF| {
+            a.x < b.x + b.ancho - 0.5
+                && b.x < a.x + a.ancho - 0.5
+                && a.y < b.y + b.alto - 0.5
+                && b.y < a.y + a.alto - 0.5
+        };
+        for escala in [1.0_f32, 1.5, 2.0] {
+            for logico in [360_u32, 480, 660, 900, 1200, 1600] {
+                let w = (logico as f32 * escala) as u32;
+                let h = (800.0 * escala) as u32;
+                let marco = Rect {
+                    x: 0,
+                    y: 0,
+                    ancho: w,
+                    alto: h,
+                };
+                crate::ventanita::muestra(
+                    &format!("tareas-cabecera-{logico}-x{escala}"),
+                    w,
+                    h,
+                    |p, motor| {
+                        cargar_minis(&mut e, motor);
+                        pintar_todo(&mut e, p, marco, escala, &textos);
+                    },
+                );
+                let zona = |a: Accion| {
+                    e.botones
+                        .zona_de(a)
+                        .unwrap_or_else(|| panic!("{a:?} a {logico} x{escala}"))
+                };
+                let barra = [
+                    zona(Accion::Lupa),
+                    zona(Accion::Recordatorios),
+                    zona(Accion::Vista(Vista::Kanban)),
+                    zona(Accion::Vista(Vista::Horario)),
+                    zona(Accion::Cerrar),
+                ];
+                let caja = [
+                    zona(Accion::ElegirImagen),
+                    zona(Accion::Dictar),
+                    zona(Accion::Apuntar),
+                ];
+                let chip = zona(Accion::SoltarPadre);
+                // En el orden de Android, de izquierda a derecha, sin pisarse
+                // y dentro de la ventana.
+                for fila in [&barra[..], &caja[..]] {
+                    for par in fila.windows(2) {
+                        assert!(
+                            par[0].x + par[0].ancho <= par[1].x + 0.5,
+                            "{par:?} a {logico} x{escala}"
+                        );
+                    }
+                    assert!(
+                        fila[0].x >= 0.0
+                            && fila[fila.len() - 1].x + fila[fila.len() - 1].ancho <= w as f32
+                    );
+                }
+                // El titulo (20 del borde) cabe antes de la lupa.
+                assert!(
+                    barra[0].x >= 20.0 * escala + 40.0 * escala,
+                    "a {logico} x{escala}"
+                );
+                // El chip, en su fila encima de la caja.
+                let (y_caja, _) = e.alturas(escala);
+                assert!(chip.y + chip.alto <= y_caja, "a {logico} x{escala}");
+                for b in barra.iter().chain(caja.iter()) {
+                    assert!(
+                        !solapan(chip, *b),
+                        "el chip pisa {b:?} a {logico} x{escala}"
+                    );
+                }
+            }
+        }
     }
 
     #[test]
@@ -6631,7 +7159,8 @@ mod pruebas {
         );
         let salen: usize = g.iter().map(|g| g.arriba.len() + g.hechas.len()).sum();
         assert_eq!(salen, 1, "solo la que lleva 🔥");
-        // La ✕ de la lupa la cierra: vuelve la caja de apuntar.
+        // La lupa tachada (la de Android, `SearchOff`) la cierra: vuelve la
+        // caja de apuntar.
         hacer(&mut e, Accion::Lupa, &textos, &u, "PC01");
         assert!(!e.lupa && e.buscar.texto().is_empty());
         assert_eq!(e.entrada(), Foco::Apuntar);

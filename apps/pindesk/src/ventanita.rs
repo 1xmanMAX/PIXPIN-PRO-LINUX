@@ -1,6 +1,5 @@
 //! **Lo comun de las ventanitas de la voz** (Pronunciar, la conversacion por
-//! turnos y la llamada secreta): los colores de «papel oscuro» del
-//! telepronter, un boton pintado que se apunta para el raton y el marco
+//! turnos y la llamada secreta): un boton pintado que se apunta para el raton y el marco
 //! centrado en el monitor.
 //!
 //! El telepronter lleva su propia copia de esto desde antes; las tres
@@ -11,18 +10,9 @@
 use pindesk_geom::Rect;
 use pindesk_render::{Color, Pintor, RectF};
 
-use crate::caja_dibujo::hex;
-
-pub const FONDO: Color = hex(0x121316);
-pub const TEXTO: Color = hex(0xe4e2e6);
-pub const APAGADO: Color = hex(0x9a9aa2);
-pub const CRISTAL: Color = hex(0x26262c);
-pub const ROJO: Color = hex(0xe05a4f);
-pub const VERDE: Color = hex(0x2fb344);
-pub const AZUL: Color = hex(0x1e88e5);
-pub const DORADO: Color = hex(0xe8c06a);
-const BOTON: Color = hex(0x2c2c34);
-const BOTON_ENCIMA: Color = hex(0x36363e);
+// Los colores ya no son el «papel oscuro» fijo: son los de las ventanas de
+// las funciones (`crate::v2::pal`), que siguen el dia o la noche y el color
+// del tema del chat.
 
 /// Los botones pintados en este fotograma, para saber cual hay bajo el
 /// raton. Se vacian al empezar cada fotograma.
@@ -90,8 +80,8 @@ impl<A: Copy> Botones<A> {
     ) {
         let fondo = match color {
             Some(c) => c,
-            None if dentro(caja, self.raton) => BOTON_ENCIMA,
-            None => BOTON,
+            None if dentro(caja, self.raton) => crate::v2::pal().caja_encima,
+            None => crate::v2::pal().caja,
         };
         p.rellenar_redondeado(caja, 8.0 * escala, fondo);
         let tam = 15.0 * escala;
@@ -101,7 +91,12 @@ impl<A: Copy> Botones<A> {
             caja.x + (caja.ancho - w) / 2.0,
             caja.y + (caja.alto - h) / 2.0,
             tam,
-            TEXTO,
+            // Sobre un color lleno (azul, rojo, verde), en blanco.
+            if color.is_some() {
+                Color::BLANCO
+            } else {
+                crate::v2::pal().texto
+            },
         );
         self.v.push((caja, que));
     }
@@ -123,6 +118,19 @@ impl<A: Copy> Botones<A> {
             .rev()
             .find(|(r, _)| dentro(*r, self.raton))
             .map(|(_, a)| *a)
+    }
+}
+
+impl<A: Copy + PartialEq> Botones<A> {
+    /// **Donde quedo la zona de `que`** en este fotograma (la ultima, la de
+    /// encima): para la pista de un boton que pinto otro (la barra comun)
+    /// sin repetir alli sus cuentas.
+    pub fn zona_de(&self, que: A) -> Option<RectF> {
+        self.v
+            .iter()
+            .rev()
+            .find(|(_, a)| *a == que)
+            .map(|(r, _)| *r)
     }
 }
 

@@ -772,6 +772,8 @@ fn abrir_en_modo(
     // llama y salen todas al cerrar, para que quien guarda las escriba.
     pegadas: &mut Vec<(u64, pindesk_codec::ImagenRgba)>,
 ) -> Result<(Escena, Option<String>)> {
+    // Desde cuando se abre: lo dice el primer fotograma (ver «cronometro»).
+    let mut abierto_desde = Some(std::time::Instant::now());
     let dispositivo =
         pindesk_capture::Dispositivo::nuevo().context("sin dispositivo para el editor")?;
     let mut motor = MotorRender::nuevo(dispositivo.d3d()).context("sin motor de dibujo")?;
@@ -786,7 +788,8 @@ fn abrir_en_modo(
     // A la medida de verlas, sin quedarse con sus pixeles una vez subidas:
     // lo que se exporta las vuelve a leer enteras de su fichero
     // (`ImagenesLienzo::enteras`).
-    imagenes.guardar_varias_de_disco(fotos);
+    // **Se leen detras** (Android 0.283): ver mas abajo, con la camara ya
+    // puesta, para que lo que se ve llegue primero.
     // Y las que ya trajera quien llama, que aun no estan en disco.
     for (id, img) in std::mem::take(pegadas) {
         imagenes.reponer_nueva(id, img);
@@ -935,10 +938,13 @@ fn abrir_en_modo(
     if let Some(pn) = pin.as_mut() {
         pn.al_nacer(&ventana);
         pn.crear_barra(&motor, dispositivo.d3d(), &ventana);
-        pn.poner_pistas(vec![(
-            modo_ventana::BOTON_COMPARTIR,
-            exportar::textos().t("lienzo-pista-compartir"),
-        )]);
+        let t = exportar::textos();
+        pn.poner_pistas(vec![
+            (modo_ventana::BOTON_COMPARTIR, t.t("lienzo-pista-compartir")),
+            (modo_ventana::BOTON_AJUSTES, t.t("lienzo-ajustes")),
+            (modo_ventana::BOTON_OSCURO, t.t("lienzo-tema-oscuro")),
+            (modo_ventana::BOTON_CLARO, t.t("lienzo-tema-claro")),
+        ]);
     }
     // **El anotador de pantalla: su pastilla y Alt + doble clic central**
     // (`pastilla_pantalla.rs`). La pastilla va en su propia ventana, con el
@@ -1019,9 +1025,49 @@ fn abrir_en_modo(
     if pantalla.is_some() {
         camara = pantalla::camara_quieta(escala_por_cien);
     }
+    // **Un cuaderno abre en su modo de solo hojas** (Android 0.214): las
+    // hojas en fila y clavadas, la primera al ancho de la ventana y la rueda
+    // bajando por ellas como en un visor de PDF.
+    let en_cuaderno = cuaderno::activo() && pantalla.is_none();
+    if en_cuaderno {
+        pindesk_motor2d::cuaderno::normalizar(&mut escena);
+        if let Some(h) = pindesk_motor2d::cuaderno::paginas(&escena.elementos).first() {
+            let k = navegacion::escala_de(escala_por_cien);
+            camara = pindesk_motor2d::cuaderno::camara_al_ancho(h, area.ancho as f32 / k);
+        }
+    }
+    let modo_cuaderno = cuaderno::Cuaderno::default();
     // D136: rueda, Shift, Ctrl, espacio y boton central, a la Excalidraw.
     let mut navegador = navegacion::Navegador::nuevo();
+    navegador.rueda_desplaza = en_cuaderno;
     let mut efectiva = vista_efectiva(&camara, escala_por_cien);
+    // **Las fotos del proyecto, en otros hilos y las que se ven primero**
+    // (Android 0.283, «el lienzo abre sin bloquear»): antes se decodificaban
+    // todas aqui, antes de crear la ventana (el cuaderno de 40 fotos de 12
+    // Mpx, 0,8 s en cuatro nucleos). Cada una aparece al llegar (`recoger`,
+    // en el bucle); mientras, su sitio en gris.
+    {
+        let vista = efectiva.ventana(area.ancho as f32, area.alto as f32);
+        let a_la_vista: std::collections::HashSet<u64> = escena
+            .visibles()
+            .filter_map(|e| match e.figura {
+                Figura::Imagen { id_objeto } => {
+                    let c = e.caja();
+                    (c.0 <= vista.2 && c.2 >= vista.0 && c.1 <= vista.3 && c.3 >= vista.1)
+                        .then_some(id_objeto)
+                }
+                _ => None,
+            })
+            .collect();
+        let detras = imagenes.leer_detras(fotos, |id| a_la_vista.contains(&id));
+        if detras > 0 {
+            tracing::info!(
+                fotos = detras,
+                a_la_vista = a_la_vista.len(),
+                "lienzo: fotos del proyecto, detras"
+            );
+        }
+    }
     let mut cache = Cache::nueva();
     let mut cache_tinta = pindesk_render::CacheTinta::nueva();
     let retardo = pindesk_render::retardo_nitido(nivel);
@@ -1270,6 +1316,15 @@ fn abrir_en_modo(
         if !fundia_al_empezar {
             crate::dibujo::tema::fijar_hojas(&escena.elementos);
         }
+        // Las fotos del proyecto que llegan de detras (`leer_detras`): como
+        // la pagina de abajo, la capa congelada se rehace con ellas.
+        imagenes.avisar_a(ventana.handle().0 as isize);
+        if imagenes.recoger() > 0 {
+            capa.soltar();
+            todo_sucio = true;
+            contenido_sucio = true;
+            ventana.invalidar();
+        }
         // Una pagina de PDF de fondo trae su resolucion desde otro hilo: al
         // llegar, la capa congelada (que la lleva cocida) se rehace.
         if let Some(f) = fondo.as_mut() {
@@ -1443,6 +1498,33 @@ fn abrir_en_modo(
                             ventana.handle(),
                             &lienzo,
                         );
+                    }
+                    // **Claro u oscuro** (Android 0.286): el papel de dia o
+                    // el de noche, con su Ctrl+Z; la tinta y el panel se
+                    // adaptan solos (`dibujo::tema`).
+                    Some(modo_ventana::DeLaBarra::Tema) => {
+                        if escena.alternar_dia_noche() {
+                            contenido_sucio = true;
+                        }
+                        todo_sucio = true;
+                        interfaz_sucia = true;
+                        ventana.invalidar();
+                    }
+                    // **Los ajustes del lienzo** (Android 0.286): en un
+                    // cuaderno, el selector del papel de todas sus hojas (las
+                    // pautas dibujadas, el tamano y el color); en un lienzo,
+                    // el papel en el panel, con su paleta.
+                    Some(modo_ventana::DeLaBarra::Ajustes) => {
+                        if en_cuaderno {
+                            if self::cuaderno::cambiar_papel(&mut escena, None) {
+                                contenido_sucio = true;
+                            }
+                        } else {
+                            crate::panel_dibujo::pedir_papel();
+                        }
+                        todo_sucio = true;
+                        interfaz_sucia = true;
+                        ventana.invalidar();
                     }
                     Some(modo_ventana::DeLaBarra::Nada) | None => {}
                 }
@@ -1909,6 +1991,17 @@ fn abrir_en_modo(
             if let Some(accion) = nav.accion {
                 if navegacion::aplicar_con_minimo(&mut camara, accion, navegador.zoom_minimo) {
                     efectiva = vista_efectiva(&camara, escala_por_cien);
+                    // La pastilla del cuaderno dice otra hoja: a repintarla.
+                    if en_cuaderno
+                        && modo_cuaderno.folio_cambio(
+                            &escena,
+                            &efectiva,
+                            area.ancho as f32,
+                            area.alto as f32,
+                        )
+                    {
+                        interfaz_sucia = true;
+                    }
                     // La capa congelada se da por invalida sola: su Estampa
                     // lleva la camara. `decidir_zoom` rehace la tinta nitida
                     // cuando el zoom se quede quieto.
@@ -1940,6 +2033,55 @@ fn abrir_en_modo(
                 interfaz_sucia = true;
                 ventana.invalidar();
                 continue;
+            }
+            // El cuaderno: su pastilla, «+ Añadir hoja» y Re Pag / Av Pag
+            // (ver `cuaderno.rs`). Antes que la Zona, las marcas y el gesto:
+            // un clic ahi es un boton, no un trazo.
+            if en_cuaderno && presentacion.is_none() {
+                let k = navegacion::escala_de(escala_por_cien);
+                let pedida = match &ev {
+                    EventoOverlay::BotonPulsado(q) => modo_cuaderno.pulsar(
+                        (q.x - area.x) as f32,
+                        (q.y - area.y) as f32,
+                        (q.x, q.y),
+                        &escena,
+                        &efectiva,
+                        escala_por_cien,
+                        !solo_mirar,
+                        ventana.handle(),
+                    ),
+                    EventoOverlay::Tecla { vk, ctrl, .. } if !gesto.esta_escribiendo() => {
+                        modo_cuaderno
+                            .tecla(
+                                *vk,
+                                *ctrl,
+                                &escena,
+                                &efectiva,
+                                area.ancho as f32,
+                                area.alto as f32,
+                            )
+                            .map(Some)
+                    }
+                    _ => None,
+                };
+                if let Some(accion) = pedida {
+                    if let Some(a) = accion
+                        && cuaderno::aplicar(
+                            a,
+                            &mut escena,
+                            &mut camara,
+                            area.ancho as f32 / k,
+                            area.alto as f32 / k,
+                        )
+                    {
+                        contenido_sucio = true;
+                    }
+                    efectiva = vista_efectiva(&camara, escala_por_cien);
+                    todo_sucio = true;
+                    interfaz_sucia = true;
+                    ventana.invalidar();
+                    continue;
+                }
             }
             // F8: la pastilla de la Zona es un boton, no el sitio donde empieza
             // una zona (ver `pastilla_zona`).
@@ -2418,6 +2560,9 @@ fn abrir_en_modo(
                         }
                         exportar::PedidoHoja::Papel(id, tipo) => {
                             cuaderno::poner_pauta(&mut escena, Some(id), tipo);
+                        }
+                        exportar::PedidoHoja::PapelConSelector(id) => {
+                            self::cuaderno::cambiar_papel(&mut escena, Some(id));
                         }
                     }
                     contenido_sucio = true;
@@ -3195,7 +3340,12 @@ fn abrir_en_modo(
                     ventana.invalidar();
                 }
             }
-            pn.actualizar(&motor, &nombre_del_pin, &modo_ventana::PROPIOS);
+            // Claro u oscuro sale segun el papel, y no sobre una pagina de PDF.
+            let propios = modo_ventana::propios(
+                pindesk_motor2d::escena::es_papel_de_noche(escena.fondo),
+                fondo.is_none(),
+            );
+            pn.actualizar(&motor, &nombre_del_pin, &propios);
         }
         let vaciar = t_vuelta.elapsed();
         // **Las acciones de la pastilla del anotador** (`pastilla_pantalla`),
@@ -3807,7 +3957,12 @@ fn abrir_en_modo(
                 // El boton del marco del riel, pulsado con la herramienta Marco.
                 marcador.enmarcando = gesto.herramienta == Herramienta::Marco;
                 marcador.editando = !solo_mirar;
-                let hojas = pindesk_motor2d::marco::hojas_en_orden(&escena.elementos);
+                // En el cuaderno las hojas con papel son paginas, no marcos:
+                // sin su raya azul ni su numero (ya lo dice la pastilla).
+                let hojas: Vec<_> = pindesk_motor2d::marco::hojas_en_orden(&escena.elementos)
+                    .into_iter()
+                    .filter(|h| !(en_cuaderno && h.extras.papel.is_some()))
+                    .collect();
                 marcador.marcos = hojas.iter().map(|h| [h.x, h.y, h.ancho, h.alto]).collect();
                 marcador.nombres = hojas
                     .iter()
@@ -3877,6 +4032,19 @@ fn abrir_en_modo(
                         );
                     } else {
                         pastilla_zona.esconder();
+                    }
+                    // El cuaderno: «Hoja n de m», abajo en el centro.
+                    if en_cuaderno && presentacion.is_none() {
+                        modo_cuaderno.pintar_pastilla(
+                            p,
+                            base,
+                            area.ancho as f32,
+                            area.alto as f32,
+                            escala_por_cien,
+                            &escena,
+                            &efectiva,
+                            exportar::textos(),
+                        );
                     }
                     if let Some(n) = en_linea.as_ref().filter(|_| presentacion.is_none()) {
                         let k = escala_por_cien as f32 / 100.0;
@@ -4116,6 +4284,19 @@ fn abrir_en_modo(
             );
             match pintado {
                 Some(hecho) => {
+                    // **El cronometro de la apertura** (Android 0.283,
+                    // `AperturaDelLienzo`): del abrir al primer fotograma,
+                    // una vez, al registro.
+                    if let Some(desde) = abierto_desde.take() {
+                        tracing::info!(
+                            primer_fotograma_ms = desde.elapsed().as_millis() as u64,
+                            pintar_ms = t_pintar.elapsed().as_millis() as u64,
+                            elementos = escena.cuantos_visibles(),
+                            visibles = hecho.visibles,
+                            fotos_por_llegar = imagenes.faltan(),
+                            "lienzo: primer fotograma"
+                        );
+                    }
                     pintado_medido = Some(crate::medir_fotogramas::Pintado {
                         pintar: t_pintar.elapsed().saturating_sub(hecho.presentar),
                         presentar: hecho.presentar,
@@ -4597,7 +4778,7 @@ fn pintar(
                 });
             }
             if !capa_vale {
-                p.limpiar(a_color(escena.fondo));
+                p.limpiar(a_color(cuaderno::fondo_de_la_escena(escena.fondo)));
             }
             p.poner_vista((0.0, 0.0), camara.zoom, (origen.x, origen.y));
             // D140/D142: con la capa valida la imagen ya esta copiada; si no, va
@@ -4713,6 +4894,15 @@ fn pintar(
             if let Some(m) = marcas {
                 m.pintar_en_la_escena(p, camara, margen, ancho_px, alto_px, escala_por_cien);
             }
+            // El «+ Añadir hoja» del cuaderno, con la escena como las marcas.
+            cuaderno::pintar_boton(
+                p,
+                escena,
+                camara,
+                margen,
+                escala_por_cien,
+                exportar::textos(),
+            );
             // La caja es un dialogo en pantalla, no algo del lienzo: no se mueve
             // ni se escala con la camara. `desplazar(0.0, 0.0)` deshace la vista
             // del mundo que `poner_vista` dejo puesta arriba, igual que hace
@@ -5988,7 +6178,7 @@ fn pintar_zona(
     });
     // Lo mismo que `pintar` sin la capa congelada: el papel, la vista del
     // mundo corrida el colchon y la imagen de fondo debajo de todo.
-    p.limpiar(a_color(escena.fondo));
+    p.limpiar(a_color(cuaderno::fondo_de_la_escena(escena.fondo)));
     let holgura = margen / camara.zoom;
     let v = camara.ventana(ancho_px, alto_px);
     let vista = (v.0 - holgura, v.1 - holgura, v.2 + holgura, v.3 + holgura);
@@ -6051,6 +6241,14 @@ fn pintar_zona(
     if let Some(m) = marcas {
         m.pintar_en_la_escena(p, camara, margen, ancho_px, alto_px, escala_por_cien);
     }
+    cuaderno::pintar_boton(
+        p,
+        escena,
+        camara,
+        margen,
+        escala_por_cien,
+        exportar::textos(),
+    );
     p.desplazar(0.0, 0.0);
     p.soltar_recorte();
     visibles
@@ -6726,6 +6924,9 @@ mod modo_ventana;
 /// sitios del fotograma y los dos estan en `pintar`.
 /// El cajetin de la cota: cuanto mide y hacia donde va (lienzo-geometria).
 mod cota;
+/// El modo «solo hojas» de un cuaderno: la mesa, la pastilla «Hoja n de m»,
+/// «+ Añadir hoja» y Re Pag / Av Pag (Android 0.214).
+pub(crate) mod cuaderno;
 /// Exportar (PNG, SVG, PDF, web) e imprimir; lo usa tambien el chat.
 pub(crate) mod exportar;
 /// F8, F12, F14: la zona, la grafica, las tablas, la biblioteca y la imagen.

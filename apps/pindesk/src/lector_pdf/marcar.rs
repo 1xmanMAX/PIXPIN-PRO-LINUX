@@ -1,5 +1,5 @@
 //! **Marcar el texto leyendo** (1-nov-2026): resaltar, raya ondulada,
-//! subrayar, tachar y tapar lo elegido en un PDF, un Word o un PowerPoint,
+//! subrayar, tachar, tapar y rodear lo elegido en un PDF, un Word o un PowerPoint,
 //! con la misma herramienta que el texto reconocido de los pines.
 //!
 //! El usuario: «en las imagenes, con la T se reconoce el texto y puedo
@@ -15,7 +15,7 @@
 //!   se elige por palabras enteras, como en el pin
 //!   (`pindesk_docs::capa_de_texto`).
 //! - **La barrita** (`pindesk_ui::barra_marcar`) sale encima de lo elegido,
-//!   en dos filas: arriba los cinco colores y copiar, abajo las cinco marcas
+//!   en dos filas: arriba los cinco colores y copiar, abajo las seis marcas
 //!   y el circulo tachado, con los dibujitos de la barra del pin
 //!   (`pindesk_pin::barra_marcas`). Un clic en ella (aunque caiga entre dos
 //!   botones) es suyo: ni mueve la hoja ni suelta lo elegido

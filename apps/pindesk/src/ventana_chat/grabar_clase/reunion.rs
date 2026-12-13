@@ -20,6 +20,7 @@
 //! [`FICHAS_A_LA_VISTA`]; las que no caben esperan detras. Una propuesta que
 //! nadie toco queda como `pendiente` en la nota.
 
+use crate::v2::pal;
 use std::time::Instant;
 
 use pindesk_proyecto::acta_viva::{
@@ -34,7 +35,7 @@ use pindesk_typesafe::tiempo_de_temas::Aviso as AvisoDeTemas;
 use pindesk_typesafe::urgencia::Prioridad;
 use pindesk_typesafe::urgencia_viva::TareaViva;
 
-use super::{Accion, Botones, Estado, Fase, HUECO, OSCURO, Pedido, VERDE, dentro, mas_claro, mi};
+use super::{Accion, Botones, Estado, Fase, HUECO, Pedido, dentro, mas_claro, mi};
 use crate::caja_dibujo::hex;
 use crate::jev::en_vivo::{self, Deshacer, TareaEnLista};
 
@@ -529,7 +530,7 @@ pub(super) fn pintar(
     if alto(estado) == 0 {
         return;
     }
-    let tema = &OSCURO;
+    let tema = super::tema_actual();
     let x0 = 16.0 * e;
     let ancho = w - 32.0 * e;
     let mut y = (92 + super::temas::alto_del_panel(estado) + 6) as f32 * e;
@@ -545,7 +546,10 @@ pub(super) fn pintar(
             alto: (ALTO_FICHA - 4) as f32 * e,
         };
         let fondo = if k == 0 && brilla {
-            Color { a: 0.35, ..VERDE }
+            Color {
+                a: 0.35,
+                ..pal().verde
+            }
         } else if dentro(fila, botones.raton) {
             mas_claro(tema.campo)
         } else {
@@ -553,7 +557,7 @@ pub(super) fn pintar(
         };
         p.rellenar_redondeado(fila, fila.alto / 2.0, fondo);
         let (icono, color) = match &f.que {
-            Que::Propuesta(_) => (&mi::ADD, VERDE),
+            Que::Propuesta(_) => (&mi::ADD, pal().verde),
             Que::Cambio { .. } => (&mi::FLAG, AMBAR),
             Que::Aviso => (&mi::TIMER, AMBAR),
         };
@@ -607,9 +611,13 @@ pub(super) fn pintar(
             botones,
         );
         match &f.que {
-            Que::Propuesta(_) => {
-                redondo(p, &mi::CHECK_CIRCLE, VERDE, Accion::FichaSi(f.id), botones)
-            }
+            Que::Propuesta(_) => redondo(
+                p,
+                &mi::CHECK_CIRCLE,
+                pal().verde,
+                Accion::FichaSi(f.id),
+                botones,
+            ),
             Que::Cambio { .. } => {
                 let tam = 12.0 * e;
                 let (tw, th) = p.medir_texto(&r.deshacer, tam);
@@ -666,7 +674,7 @@ pub(super) fn pintar_duracion(
     r: &Rotulos,
     botones: &mut Botones<Accion>,
 ) {
-    let tema = &OSCURO;
+    let tema = super::tema_actual();
     let rotulo = match estado.duracion_prevista {
         Some(m) => r.duracion_n.replace(HUECO, &m.to_string()),
         None => r.duracion.clone(),

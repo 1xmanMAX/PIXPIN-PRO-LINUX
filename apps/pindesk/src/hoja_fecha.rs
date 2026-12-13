@@ -39,7 +39,7 @@ use pindesk_ui::dialogo::{self, Caja, Estado, Paleta};
 use pindesk_ui::fecha_y_hora::{self as fy, Atajo};
 use pindesk_ui::rueda_giratoria::Giro;
 use pindesk_ui::selector_de_fecha::{
-    self as sel, Columna, Foco, Modo, Repeticion, Respuesta, Selector,
+    self as sel, Columna, Foco, Modo, Repeticion, Respuesta, Selector, TipoDeAviso,
 };
 pub use pindesk_ui::selector_de_fecha::{Accion, Eleccion, Opciones};
 
@@ -79,6 +79,8 @@ enum Zona {
     Rueda(Columna),
     Pildora,
     Chip(Repeticion),
+    /// Un chip de «Cómo avisar» (Android 0.280).
+    Tipo(TipoDeAviso),
     Cancelar,
     Principal,
 }
@@ -86,6 +88,14 @@ enum Zona {
 /// Los textos ya traducidos.
 struct Textos {
     titulo: String,
+    /// Con la fila «Cómo avisar» y sin titulo propio: el titulo sigue al
+    /// tipo elegido (recordar o llamar).
+    titulos: Option<(String, String)>,
+    /// «Cómo avisar», el nombre de cada tipo y lo que hace, y por que «Con
+    /// mi voz» sale apagada.
+    como_avisar: String,
+    tipos: Vec<(TipoDeAviso, String, String)>,
+    sin_grabacion: String,
     sel: sel::Textos,
     atajos: Vec<(Atajo, String)>,
     ya_paso: String,
@@ -160,6 +170,18 @@ impl Textos {
             } else {
                 p.titulo.clone()
             },
+            titulos: (o.aviso.is_some() && p.titulo.is_empty()).then(|| {
+                (
+                    t.t(sel::Accion::Recordar.clave_del_titulo(o.modo)),
+                    t.t(sel::Accion::Llamar.clave_del_titulo(o.modo)),
+                )
+            }),
+            como_avisar: t.t("aviso-tipo-titulo"),
+            tipos: TipoDeAviso::TODOS
+                .iter()
+                .map(|x| (*x, t.t(x.clave()), t.t(x.clave_de_lo_que_hace())))
+                .collect(),
+            sin_grabacion: t.t("aviso-tipo-voz-sin-grabacion"),
             sel: textos_del_selector(t),
             atajos: Atajo::TODOS.iter().map(|a| (*a, t.t(a.clave()))).collect(),
             ya_paso: t.t("fecha-ya-paso"),
@@ -216,6 +238,8 @@ struct Disposicion {
     aviso: f32,
     pildora: Option<f32>,
     chips: Option<f32>,
+    /// La fila «Cómo avisar»: su rotulo (y debajo los chips y lo que hace).
+    tipo: Option<f32>,
     botones: f32,
     pista: f32,
     alto: f32,
@@ -244,6 +268,14 @@ fn disponer(s: &Selector, filas_chips: u32) -> Disposicion {
         y += 10.0 + filas_chips as f32 * (ALTO_CHIP + HUECO) - HUECO;
         c
     });
+    let tipo = s.opciones.aviso.map(|a| {
+        let t = y + 12.0;
+        y += 12.0 + 20.0 + ALTO_CHIP + 6.0 + 18.0;
+        if !a.hay_grabacion {
+            y += 18.0;
+        }
+        t
+    });
     y += 16.0;
     let botones = y;
     y += 48.0 + 12.0;
@@ -256,6 +288,7 @@ fn disponer(s: &Selector, filas_chips: u32) -> Disposicion {
         aviso,
         pildora,
         chips,
+        tipo,
         botones,
         pista,
         alto: y,
@@ -630,6 +663,9 @@ fn pulsar(st: &mut Abierta, z: Zona, ahora: i64) {
             s.alternar_repetir();
         }
         Zona::Chip(r) => s.elegir_repeticion(r),
+        Zona::Tipo(t) => {
+            s.elegir_tipo(t);
+        }
         Zona::Cancelar => st.fin = Some(None),
         // El boton apagado no tiene zona; y aun asi, el pasado no sale.
         Zona::Principal => {
@@ -709,9 +745,14 @@ fn pintar(g: &Pintor, e: f32, pal: &Paleta, t: &Textos, st: &mut Abierta, ahora:
     let raton = st.raton;
     let encima = |c: Caja| c.contiene(raton);
 
-    // El titulo.
+    // El titulo (con «Cómo avisar», el del tipo elegido).
+    let titulo = match (&t.titulos, sel.accion()) {
+        (Some((_, llamar)), sel::Accion::Llamar) => llamar,
+        (Some((recordar, _)), _) => recordar,
+        (None, _) => &t.titulo,
+    };
     g.texto_con_letra(
-        &t.titulo,
+        titulo,
         (s + m) * e,
         (s + 20.0) * e,
         dialogo::LETRA_TITULO * e,
@@ -884,6 +925,61 @@ fn pintar(g: &Pintor, e: f32, pal: &Paleta, t: &Textos, st: &mut Abierta, ahora:
                 }
             }
             st.filas_chips = filas.len() as u32;
+        }
+    }
+
+    // «Cómo avisar» (Android 0.280): tres chips y, debajo, lo que hace el
+    // elegido; «Con mi voz» sin grabacion, apagada y con su explicacion.
+    if let (Some(y), Some(a), Some(actual)) = (d.tipo, sel.opciones.aviso, sel.tipo) {
+        let tam = dialogo::LETRA_NOTA * e;
+        g.texto(
+            &t.como_avisar,
+            (s + m) * e,
+            (s + y) * e,
+            tam,
+            color(pal.tenue, 1.0),
+        );
+        let y_chips = y + 20.0;
+        let anchos: Vec<f32> = t
+            .tipos
+            .iter()
+            .map(|(_, n, _)| g.medir_texto(n, 13.0 * e).0 / e + 28.0)
+            .collect();
+        let total: f32 = anchos.iter().map(|w| w + HUECO).sum::<f32>() - HUECO;
+        let mut x = m + ((dentro - total) / 2.0).max(0.0);
+        for ((tt, nombre, _), w) in t.tipos.iter().zip(&anchos) {
+            let c = caja(x, y_chips, *w, ALTO_CHIP);
+            if a.se_puede(*tt) {
+                chip(g, pal, c, nombre, *tt == actual, encima(c), e);
+                st.zonas.push((Zona::Tipo(*tt), c));
+            } else {
+                g.rellenar_redondeado(rect(c), c.alto / 2.0, color(pal.chip, 0.45));
+                let (w2, h2) = g.medir_texto(nombre, 13.0 * e);
+                g.texto(
+                    nombre,
+                    c.x + (c.ancho - w2) / 2.0,
+                    c.y + (c.alto - h2) / 2.0,
+                    13.0 * e,
+                    color(pal.tenue, 0.6),
+                );
+            }
+            x += w + HUECO;
+        }
+        let mut yy = y_chips + ALTO_CHIP + 6.0;
+        if let Some((_, _, hace)) = t.tipos.iter().find(|(x, _, _)| *x == actual) {
+            g.texto(hace, (s + m) * e, (s + yy) * e, tam, color(pal.tenue, 1.0));
+            yy += 18.0;
+        }
+        if !a.hay_grabacion {
+            g.texto_con_letra(
+                &t.sin_grabacion,
+                (s + m) * e,
+                (s + yy) * e,
+                tam * 0.95,
+                dentro * e,
+                &pindesk_render::letras::Letra::de(pieza::FAMILIA),
+                color(pal.tenue, 0.8),
+            );
         }
     }
 

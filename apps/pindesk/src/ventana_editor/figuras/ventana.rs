@@ -37,7 +37,6 @@ use windows::Win32::Graphics::Direct2D::ID2D1Bitmap1;
 
 use super::Eleccion;
 use crate::lecciones::ui::{Campo, boton_v2};
-use crate::v2::color::blanco;
 use crate::v2::geom::{cortar, encoger};
 use crate::v2::{self as d};
 use crate::ventanita::{Botones, centrado, dentro};
@@ -689,7 +688,14 @@ pub(in crate::ventana_editor) fn elegir(
         let mut vivo = true;
         let mut pintar = true;
         let alto_rejilla = h - crate::cabecera::ALTO * s;
+        // El dia o la noche y el color del tema, los del chat: si cambian con la
+        // ventana abierta, se repinta entera (y Ajustes la despierta).
+        let mut tema_visto = crate::v2::tema::huella();
+        let _despertador = crate::v2::tema::Despertador::nuevo(ventana.handle().0 as isize);
         while vivo && e.pedido.is_none() {
+            if crate::v2::tema::cambio(&mut tema_visto) {
+                pintar = true;
+            }
             pindesk_shell::overlay::bombear_pendientes();
             // Donde esta la ventana AHORA: si otro la movio (AltSnap, Win+flecha),
             // los clics se reparten desde ahi y no desde donde se abrio
@@ -997,7 +1003,7 @@ fn caracter(e: &mut Estado, c: char, ancho_rejilla: f32, s: f32, t: &Catalogo) {
 // --------------------------------------------------------------- pintar
 
 fn pintar_todo(e: &mut Estado, p: &Pintor, w: f32, h: f32, s: f32, t: &Catalogo) {
-    p.limpiar(d::FONDO);
+    p.limpiar(d::pal().fondo);
     e.botones.vaciar();
     let cab = crate::cabecera::ALTO * s;
     let rejilla = RectF {
@@ -1119,7 +1125,7 @@ fn fila_lateral(
 ) {
     let encima = dentro(caja, e.botones.raton);
     if elegida {
-        p.rellenar_redondeado(caja, d::RADIO_BOTON * s, d::TARJETA_ENCIMA);
+        p.rellenar_redondeado(caja, d::RADIO_BOTON * s, d::pal().tarjeta_encima);
         p.rellenar_redondeado(
             RectF {
                 x: caja.x,
@@ -1128,10 +1134,10 @@ fn fila_lateral(
                 alto: caja.alto - 18.0 * s,
             },
             1.5 * s,
-            d::ACENTO,
+            d::pal().acento,
         );
     } else if encima {
-        p.rellenar_redondeado(caja, d::RADIO_BOTON * s, d::TARJETA);
+        p.rellenar_redondeado(caja, d::RADIO_BOTON * s, d::pal().tarjeta);
     }
     let tam = d::LETRA_CUERPO * s;
     let (_, th) = p.medir_texto(rotulo, tam);
@@ -1140,7 +1146,11 @@ fn fila_lateral(
         caja.x + 14.0 * s,
         caja.y + (caja.alto - th) / 2.0,
         tam,
-        if elegida { d::TEXTO } else { d::CUERPO },
+        if elegida {
+            d::pal().texto
+        } else {
+            d::pal().cuerpo
+        },
     );
     if let Some(n) = cuenta {
         let n = n.to_string();
@@ -1151,7 +1161,7 @@ fn fila_lateral(
             caja.x + caja.ancho - 12.0 * s - nw,
             caja.y + (caja.alto - nh) / 2.0,
             tc,
-            d::GRIS,
+            d::pal().gris,
         );
     }
     e.botones.zona(caja, a);
@@ -1237,11 +1247,11 @@ fn pintar_lateral(e: &mut Estado, p: &Pintor, z: RectF, s: f32, t: &Catalogo) {
             ancho,
             alto: 1.0 * s.max(1.0),
         },
-        blanco(0.07),
+        crate::v2::velo(0.07),
     );
     y += m * 0.75;
     let rotulo = t.t("figuras-ventana-insertar-seccion").to_uppercase();
-    p.texto(&rotulo, x + 14.0 * s, y, d::LETRA_CHAPA * s, d::GRIS);
+    p.texto(&rotulo, x + 14.0 * s, y, d::LETRA_CHAPA * s, d::pal().gris);
     y += 26.0 * s;
     let herramientas = e.herramientas.clone();
     for (id, texto) in herramientas {
@@ -1270,7 +1280,7 @@ fn pintar_lateral(e: &mut Estado, p: &Pintor, z: RectF, s: f32, t: &Catalogo) {
 /// El fondo de la barra lateral: un poco mas claro que la ventana, como el
 /// carril de la galeria.
 fn hex_lateral() -> Color {
-    crate::caja_dibujo::hex(0x202022)
+    d::pal().panel
 }
 
 fn pintar_rejilla(e: &mut Estado, p: &Pintor, z: RectF, s: f32, t: &Catalogo) {
@@ -1282,7 +1292,7 @@ fn pintar_rejilla(e: &mut Estado, p: &Pintor, z: RectF, s: f32, t: &Catalogo) {
             z,
             z.y + z.alto / 2.0 - 10.0 * s,
             d::LETRA_CUERPO * s,
-            d::GRIS,
+            d::pal().gris,
         );
         return;
     }
@@ -1300,7 +1310,7 @@ fn pintar_rejilla(e: &mut Estado, p: &Pintor, z: RectF, s: f32, t: &Catalogo) {
             match pieza {
                 Pieza::Titulo(cat) => {
                     let tam = d::LETRA_TITULO_TARJETA * s;
-                    p.texto(cat, c.x, c.y + 14.0 * s, tam, d::TEXTO);
+                    p.texto(cat, c.x, c.y + 14.0 * s, tam, d::pal().texto);
                 }
                 Pieza::Celda(i) => pintar_celda(e, p, c, z, *i, s),
             }
@@ -1327,17 +1337,21 @@ fn pintar_celda(e: &mut Estado, p: &Pintor, c: RectF, zona: RectF, i: usize, s: 
         p.rellenar_redondeado(
             encoger(c, -3.0 * s),
             d::RADIO_TARJETA * s + 3.0 * s,
-            d::ACENTO,
+            d::pal().acento,
         );
-        p.rellenar_redondeado(encoger(c, -s), d::RADIO_TARJETA * s + 1.0 * s, d::FONDO);
+        p.rellenar_redondeado(
+            encoger(c, -s),
+            d::RADIO_TARJETA * s + 1.0 * s,
+            d::pal().fondo,
+        );
     }
     p.rellenar_redondeado(
         c,
         d::RADIO_TARJETA * s,
         if encima {
-            d::TARJETA_ENCIMA
+            d::pal().tarjeta_encima
         } else {
-            d::TARJETA
+            d::pal().tarjeta
         },
     );
     // La miniatura sobre su papel claro: las plantillas son hojas blancas.
@@ -1363,7 +1377,11 @@ fn pintar_celda(e: &mut Estado, p: &Pintor, c: RectF, zona: RectF, i: usize, s: 
         c.x + 10.0 * s,
         c.y + MINI_ALTO * s + (NOMBRE_ALTO * s - th) / 2.0 - 4.0 * s,
         tam,
-        if elegida { d::TEXTO } else { d::CUERPO },
+        if elegida {
+            d::pal().texto
+        } else {
+            d::pal().cuerpo
+        },
     );
     if let Some(zc) = cortar(c, zona) {
         e.botones.zona(zc, Accion::Celda(i));
@@ -1399,7 +1417,7 @@ fn pintar_panel(e: &mut Estado, p: &Pintor, z: RectF, s: f32, t: &Catalogo) {
             z,
             z.y + z.alto / 2.0,
             d::LETRA_SECUNDARIO * s,
-            d::GRIS,
+            d::pal().gris,
         );
         return;
     };
@@ -1457,7 +1475,13 @@ fn pintar_panel(e: &mut Estado, p: &Pintor, z: RectF, s: f32, t: &Catalogo) {
     }
     y += alto_vista + m;
     let tam_t = d::LETRA_TITULO_TARJETA * s * 1.15;
-    p.texto(&recortar(p, &nombre, tam_t, ancho), x, y, tam_t, d::TEXTO);
+    p.texto(
+        &recortar(p, &nombre, tam_t, ancho),
+        x,
+        y,
+        tam_t,
+        d::pal().texto,
+    );
     y += 26.0 * s;
     let mut a = fluent_bundle::FluentArgs::new();
     a.set("n", f.elementos.len());
@@ -1467,7 +1491,7 @@ fn pintar_panel(e: &mut Estado, p: &Pintor, z: RectF, s: f32, t: &Catalogo) {
         x,
         y,
         d::LETRA_SECUNDARIO * s,
-        d::GRIS,
+        d::pal().gris,
     );
     y += 30.0 * s;
 
@@ -1479,7 +1503,7 @@ fn pintar_panel(e: &mut Estado, p: &Pintor, z: RectF, s: f32, t: &Catalogo) {
             x,
             y,
             d::LETRA_CHAPA * s,
-            d::GRIS,
+            d::pal().gris,
         );
         y += 22.0 * s;
         let cs = campos_de(&clave);
@@ -1515,8 +1539,8 @@ fn pintar_panel(e: &mut Estado, p: &Pintor, z: RectF, s: f32, t: &Catalogo) {
         }
         if let Some(pr) = &e.previa {
             let (texto, color) = match pr {
-                Ok(t) => (format!("→ {t}"), d::ENLACE),
-                Err(e) => (e.clone(), d::ROJO_TEXTO),
+                Ok(t) => (format!("→ {t}"), d::pal().enlace),
+                Err(e) => (e.clone(), d::pal().rojo_texto),
             };
             let tam = d::LETRA_SECUNDARIO * s;
             let (_, th) = p.medir_texto_ajustado(&texto, tam, ancho);
@@ -1531,7 +1555,7 @@ fn pintar_panel(e: &mut Estado, p: &Pintor, z: RectF, s: f32, t: &Catalogo) {
             x,
             y,
             d::LETRA_CHAPA * s,
-            d::GRIS,
+            d::pal().gris,
         );
         y += 22.0 * s;
         let foco = e.foco == Some(Dato::Nombre);
@@ -1560,8 +1584,8 @@ fn pintar_panel(e: &mut Estado, p: &Pintor, z: RectF, s: f32, t: &Catalogo) {
             None,
             &t.t("figuras-ventana-renombrar"),
             None,
-            Some(d::CAJA),
-            d::TEXTO,
+            Some(d::pal().caja),
+            d::pal().texto,
             s,
         );
         y += boton_h + d::HUECO_GRANDE * s;
@@ -1583,7 +1607,7 @@ fn pintar_panel(e: &mut Estado, p: &Pintor, z: RectF, s: f32, t: &Catalogo) {
         Some(&mi::ADD),
         &t.t("figuras-ventana-insertar"),
         Some("Intro"),
-        Some(d::AZUL_LLENO),
+        Some(d::pal().relleno),
         Color::BLANCO,
         s,
     );
@@ -1606,14 +1630,14 @@ fn pintar_panel(e: &mut Estado, p: &Pintor, z: RectF, s: f32, t: &Catalogo) {
         &rotulo_quitar,
         None,
         if e.confirmar_quitar {
-            Some(d::ROJO)
+            Some(d::pal().rojo)
         } else {
             None
         },
         if e.confirmar_quitar {
             Color::BLANCO
         } else {
-            d::ROJO_TEXTO
+            d::pal().rojo_texto
         },
         s,
     );
@@ -1646,7 +1670,7 @@ fn pintar_campo(
         caja.x + 2.0 * s,
         caja.y,
         d::LETRA_SECUNDARIO * s * 0.92,
-        d::CUERPO,
+        d::pal().cuerpo,
     );
     let pista = match c {
         Dato::Desde => serie::tramo_de_serie(clave)

@@ -849,7 +849,6 @@ pub enum Entero {
     Pagina,
     /// Lo demas (un libro, unas notas, un formato viejo de Office).
     Documento,
-    Plano,
     /// Un modelo 3D: lo que se ve de el.
     Modelo,
 }
@@ -864,7 +863,6 @@ impl Entero {
             Entero::Hoja => "marcos-menu-entero-hoja",
             Entero::Pagina => "marcos-menu-entero-pagina",
             Entero::Documento => "marcos-menu-entero-documento",
-            Entero::Plano => "marcos-menu-entero-plano",
             Entero::Modelo => "marcos-menu-entero-modelo",
         }
     }
@@ -1094,10 +1092,10 @@ mod pruebas {
     }
 
     #[test]
-    fn el_plano_y_el_modelo_llevan_los_rotulos_del_catalogo() {
-        let p = textos_de_imprimir(pindesk_store::Idioma::Espanol, Entero::Plano);
+    fn el_modelo_lleva_los_rotulos_del_catalogo() {
+        // Un plano no se imprime entero (12-dic-2026): solo sus marcos.
+        let p = textos_de_imprimir(pindesk_store::Idioma::Espanol, Entero::Modelo);
         assert_eq!(p.los_marcos, "Imprimir los marcos ({n})");
-        assert_eq!(p.entero, "Imprimir el plano entero");
         let m = textos_de_imprimir(pindesk_store::Idioma::Ingles, Entero::Modelo);
         assert_eq!(m.entero, "Print the model view");
         assert!(m.los_marcos.contains("{n}"));

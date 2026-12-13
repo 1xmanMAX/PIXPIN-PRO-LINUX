@@ -135,19 +135,15 @@ const DOBLE_CLIC: Duration = Duration::from_millis(450);
 const SIN_LETRAS: Duration = Duration::from_millis(250);
 
 /// Botones propios en la barra del pin (los de editar, en `hoja_pin`).
-const BOTON_ABRIR_CON: u8 = 2;
+/// «Abrir con…» lo pone la barra comun (`lector_pin`), como en todos los
+/// visores.
 /// «Editar»: el mismo visor pasa a editar (`hoja_pin`). Solo en las hojas
 /// del chat, que es donde se guarda lo editado.
 const BOTON_EDITAR: u8 = 3;
 /// «Inmovilizar paneles»: solo si la hoja los trae en el archivo.
 const BOTON_PANELES: u8 = 4;
-/// «Exportar» (antes solo con Ctrl+E) y el ⋮ con lo de vez en cuando
-/// (21-nov-2026, ver [`botones_de_ver`]).
+/// «Exportar» (antes solo con Ctrl+E; ver [`botones_de_ver`]).
 const BOTON_EXPORTAR: u8 = 5;
-const BOTON_MAS: u8 = 6;
-/// Las entradas del ⋮ que no son las de los marcos (`marcos::MENU_*`).
-const MAS_HOJA_ENTERA: u32 = 101;
-const MAS_COPIAR: u32 = 102;
 /// F2, como en Excel, y la `E` de «Editar».
 const VK_F2: u32 = 0x71;
 const VK_E: u32 = 0x45;
@@ -1982,8 +1978,11 @@ fn abrir(
     let mut pin = PinLector::nuevo(area_pin, e)
         .con_extension(&ext)
         .con_guardar(de_paso)
-        // Y la pastilla de arriba («Abrir con otra aplicación»...).
-        .con_paso(ruta);
+        // Y la pastilla de arriba («Guardar en el chat») y «Abrir con…».
+        .con_paso(ruta)
+        // Sin el lapiz «Editar en…» (el Bloc de notas de un CSV; 12-dic-
+        // 2026, el dueño: no pertenece a la barra): editar es el suyo.
+        .sin_editar();
     let area = pin.area;
     let ventana = VentanaOverlay::nueva_normal(area, nombre)
         .context("no se pudo abrir la ventana del visor de hojas")?;
@@ -2214,31 +2213,9 @@ fn ver_en(
                             est.dejar_de_editar(motor);
                         }
                     }
-                    // «Abrir con…»: el cuadro de Windows con las apps que
-                    // abren el formato; si no sale, el motivo en el aviso.
-                    Some(AccionPin::Propio(BOTON_ABRIR_CON)) => {
-                        if let Some(ruta) = ruta
-                            && let Err(aviso) =
-                                crate::abrir_con::abrir_con(ventana.handle(), ruta, textos)
-                        {
-                            est.aviso = Some((aviso, Instant::now() + AVISO));
-                        }
-                    }
                     Some(AccionPin::Propio(BOTON_EDITAR)) => quiere_editar = true,
                     Some(AccionPin::Propio(BOTON_PANELES)) => est.alternar_paneles(textos),
                     Some(AccionPin::Propio(BOTON_EXPORTAR)) => exportar_libro(ruta),
-                    Some(AccionPin::Propio(BOTON_MAS)) => {
-                        let entradas = entradas_del_mas(&est, textos);
-                        match pindesk_shell::menu_llano(ventana.handle(), &entradas) {
-                            Some(MAS_HOJA_ENTERA) => imprimir_entera = true,
-                            Some(MAS_COPIAR) => est.copiar(textos),
-                            Some(id) => {
-                                imprimir_marcos |= est.elegido_de_marcos(id)
-                                    == Some(crate::marcos_doc::Pedido::Imprimir);
-                            }
-                            None => {}
-                        }
-                    }
                     Some(AccionPin::Guardar) => {
                         if let (Some(r), Some(u)) = (ruta, crate::oscuro::ubicacion())
                             && crate::guardar_de_paso::preguntar_y_guardar(
@@ -2484,15 +2461,34 @@ fn ver_en(
                     hay_que_pintar = true;
                 }
                 // Los marcos, como en el plano: I los pone o los quita, Supr
-                // (con ellos puestos) quita el ultimo y Ctrl+P imprime todos.
+                // (con ellos puestos) quita el ultimo y Ctrl+P pregunta que imprimir.
                 EventoOverlay::Tecla {
                     vk,
                     ctrl,
                     alt: false,
                     shift: false,
                 } if !est.escribiendo() && est.tecla_de_marcos(vk, ctrl, motor).is_some() => {
+                    // Ctrl+P: con marcos, preguntar (los marcos o la hoja
+                    // entera); sin marcos, la hoja entera directamente.
                     if ctrl && vk == crate::marcos_doc::VK_P {
-                        imprimir_marcos = true;
+                        if est.marcos.lista.is_empty() {
+                            imprimir_entera = true;
+                        } else {
+                            match crate::marcos_doc::menu_de_imprimir(
+                                est.hwnd,
+                                textos,
+                                est.marcos.lista.len(),
+                                Some(crate::marcos_doc::Entero::Hoja),
+                            ) {
+                                Some(crate::marcos_doc::QueImprimir::Marcos) => {
+                                    imprimir_marcos = true
+                                }
+                                Some(crate::marcos_doc::QueImprimir::Entero) => {
+                                    imprimir_entera = true
+                                }
+                                None => {}
+                            }
+                        }
                     }
                     hay_que_pintar = true;
                 }
@@ -2816,17 +2812,17 @@ fn tecla_del_visor(
     true
 }
 
-/// Los botones de la barra en modo ver: «Editar» si la hoja es del chat y,
-/// si hay archivo, «Abrir con…». Sin «Copiar»: Ctrl+C copia.
+/// Los botones de la barra en modo ver. Sin «Copiar»: Ctrl+C copia.
 ///
 /// **Como la pastilla del Excel de Android** (21-nov-2026, el dueño: «los
-/// botones de las funciones principales deben aparecer claramente; las
-/// menos usadas se ocultan como en Android, pero siguen ahi»): paneles,
-/// editar, **exportar** (antes solo con Ctrl+E) y abrir con; al final el ⋮
-/// con lo que solo estaba en el clic derecho (imprimir la hoja entera, los
-/// marcos) y copiar ([`entradas_del_mas`]). La luna/sol la pone la barra.
+/// botones de las funciones principales deben aparecer claramente»):
+/// paneles, editar y **exportar** (antes solo con Ctrl+E). **Sin el «⋮»**
+/// (12-dic-2026, el dueño: lo repetido fuera): imprimir la hoja entera va
+/// con Ctrl+P o el clic derecho en el boton del marco, los marcos con el
+/// clic derecho en la hoja, copiar con Ctrl+C; y «Abrir con…» lo pone la
+/// barra comun (`lector_pin`). La luna/sol la pone la barra.
 fn botones_de_ver(editable: bool, con_archivo: bool, paneles: Option<bool>) -> Vec<BotonLector> {
-    let mut b = Vec::with_capacity(5);
+    let mut b = Vec::with_capacity(3);
     // «Inmovilizar paneles», encendido como dice el archivo salvo que se
     // apagara (Android 8a2cb6a8). Solo en las hojas que los traen.
     if let Some(encendido) = paneles {
@@ -2849,30 +2845,8 @@ fn botones_de_ver(editable: bool, con_archivo: bool, paneles: Option<bool>) -> V
             icono: &material::IOS_SHARE,
             encendido: false,
         });
-        b.push(BotonLector {
-            id: BOTON_ABRIR_CON,
-            icono: &material::OPEN_IN_NEW,
-            encendido: false,
-        });
     }
-    b.push(BotonLector {
-        id: BOTON_MAS,
-        icono: &material::MORE_VERT,
-        encendido: false,
-    });
     b
-}
-
-/// **Lo del ⋮ de la hoja**: imprimir la hoja entera (lo del clic derecho en
-/// el boton del marco), los marcos si los hay (lo del clic derecho en la
-/// hoja) y copiar lo elegido (Ctrl+C).
-fn entradas_del_mas(est: &Estado, textos: &Catalogo) -> Vec<(u32, String)> {
-    let mut v = vec![
-        (MAS_HOJA_ENTERA, textos.t("marcos-menu-entero-hoja")),
-        (MAS_COPIAR, textos.t("hoja-mas-copiar")),
-    ];
-    v.extend(est.entradas_de_marcos(textos));
-    v
 }
 
 /// El nombre y la tecla de los botones de [`botones_de_ver`], para el globo
@@ -2880,10 +2854,8 @@ fn entradas_del_mas(est: &Estado, textos: &Catalogo) -> Vec<(u32, String)> {
 fn pistas_de_ver(textos: &Catalogo) -> Vec<(u8, String)> {
     vec![
         (BOTON_EDITAR, textos.t("hoja-pista-editar")),
-        (BOTON_ABRIR_CON, textos.t("abrir-con")),
         (BOTON_PANELES, textos.t("hoja-paneles")),
         (BOTON_EXPORTAR, textos.t("hoja-pista-exportar")),
-        (BOTON_MAS, textos.t("hoja-pista-mas")),
     ]
 }
 

@@ -458,12 +458,8 @@ fn textos_marcos_sin_menu(idioma: Idioma) -> pindesk_cad::ventana3d::TextosMarco
     let tecla = |clave: &str, atajo: &str| crate::plano_cad::con_tecla(&t, clave, atajo);
     pindesk_cad::ventana3d::TextosMarcos3d {
         marcador: tecla("cad-modelo-marcador", "Ctrl+M"),
-        marcos: tecla("cad-marcos", "I"),
-        imprimir: tecla("cad-imprimir-marcos", "Ctrl+P"),
-        borrar_marcos: t.t("cad-borrar-marcos"),
         pista_marcos: t.t("cad-modelo-pista-marcos"),
         pista_anotar: t.t("cad-modelo-pista-anotar"),
-        anotar: tecla("cad-modelo-anotar", "A"),
         botones: crate::plano_cad::nombres_de_botones(&t),
         imprimir_menu: pindesk_cad::ventana::TextosImprimir::modelo(),
     }
@@ -533,7 +529,7 @@ fn barra_del_modelo(
         },
         globo: Some(crate::plano_cad::globo_de_la_barra()),
         guardar: crate::plano_cad::guardar_de_paso(idioma, raiz, ruta),
-        abrir_con: crate::plano_cad::abrir_con_de_paso(idioma, raiz, ruta),
+        abrir_con: crate::plano_cad::abrir_con(idioma, ruta),
         en_linea,
     }
 }

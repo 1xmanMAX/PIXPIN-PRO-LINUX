@@ -200,6 +200,8 @@ pub(super) fn mandar_ya(
         reloj: super::ahora_ms(),
         // Para que el movil apunte donde escucha este PC, como en una vuelta.
         puerto: super::presencia::puerto().map_or(0, u32::from),
+        // Las bajas del grupo, como en cualquier saludo (`quitar_aparatos`).
+        bajas: id.bajas.clone(),
         ..Default::default()
     };
     let mut c = Conexion::abrir(flujo, &codigo, nonce, hola).map_err(|e| traducir(e, &nombre))?;

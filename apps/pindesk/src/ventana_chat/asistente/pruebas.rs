@@ -614,6 +614,7 @@ fn muestra_del_chat_con_el_asistente() {
             sincro_fallo: false,
             en_chats: None,
             sobre_mensaje: None,
+            archivados: 0,
         };
         motor_r
             .dibujar(&destino.destino, |p| {
@@ -954,6 +955,7 @@ fn chat_a_png(a: &Abierto, ancho: u32, alto: u32, nombre: &str) -> std::path::Pa
             sincro_fallo: false,
             en_chats: None,
             sobre_mensaje: None,
+            archivados: 0,
         };
         motor_r
             .dibujar(&destino.destino, |p| {

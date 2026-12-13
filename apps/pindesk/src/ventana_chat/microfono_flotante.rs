@@ -60,7 +60,8 @@ use pindesk_store::Catalogo;
 use super::mi;
 use crate::caja_dibujo::hex;
 use crate::overlay::Recursos;
-use crate::ventanita::{Botones, VERDE, centrado_en};
+use crate::v2::pal;
+use crate::ventanita::{Botones, centrado_en};
 use pindesk_ui::voz_de_escritorio as vz;
 
 /// El rojo de grabar del chat (el del boton de parar y el cronometro).
@@ -903,7 +904,7 @@ fn pintar(
                     ancho: lado,
                     alto: lado,
                 },
-                VERDE,
+                pal().verde,
             );
             let x = m + lado + 12.0 * e;
             let ancho = w - x - m;
@@ -953,7 +954,7 @@ fn pintar(
         }
         Fase::Puesta { texto, .. } | Fase::Fallo { texto, .. } => {
             let (icono, color) = if matches!(fase, Fase::Puesta { .. }) {
-                (&mi::CHECK_CIRCLE, VERDE)
+                (&mi::CHECK_CIRCLE, pal().verde)
             } else {
                 (&mi::MIC_OFF, ROJO_GRABAR)
             };
@@ -1410,7 +1411,7 @@ fn pintar_hora(
         Accion::Poner,
         &mi::CALL,
         &r.poner,
-        VERDE,
+        pal().verde,
         e,
     );
     boton_suave(

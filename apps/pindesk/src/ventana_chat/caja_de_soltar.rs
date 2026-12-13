@@ -32,7 +32,8 @@ use pindesk_store::Catalogo;
 
 use super::{OSCURO, mi};
 use crate::overlay::Recursos;
-use crate::ventanita::{Botones, VERDE, dentro};
+use crate::v2::pal;
+use crate::ventanita::{Botones, dentro};
 
 /// Lo que se queda en pantalla «3 añadidos» antes de volver a la invitacion.
 const AVISO_DURA: Duration = Duration::from_millis(2200);
@@ -476,7 +477,7 @@ fn pintar(
         Estado::Anadiendo(_) => (&mi::ATTACH_FILE, &r.anadiendo, tema.campo_apagado),
         Estado::Dicho {
             texto, bien: true, ..
-        } => (&mi::CHECK_CIRCLE, texto, VERDE),
+        } => (&mi::CHECK_CIRCLE, texto, pal().verde),
         Estado::Dicho { texto, .. } => (&mi::CLOSE, texto, tema.campo_apagado),
     };
     let li = 26.0 * e;

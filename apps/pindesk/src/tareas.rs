@@ -37,8 +37,8 @@
 //!   `horario::panel`, alojado en esta misma ventana.
 //! - [`kanban`]: lo puro de la vista Kanban: una columna por lista.
 //! - [`emoticonos`]: los emoticonos de una tarea, que son sus etiquetas.
-//! - [`llamada_directa`]: el telefono de la barra (el recordatorio de
-//!   llamada, mantener pulsado y hablar) y la campana de los recordatorios.
+//! - [`llamada_directa`]: lo que va a sonar fuera de las tareas (notas de
+//!   voz y mensajes con hora), para el pie de Programadas (la campana).
 //!
 //! **Subtareas** (Android `46c5bec7`, 6-dic-2026): una tarea puede llevar
 //! subtareas dentro, hasta tres niveles, con la sangria de Markdown
@@ -56,6 +56,8 @@ mod llamada_directa;
 pub(crate) mod rejilla;
 mod tarjetas;
 mod ventana;
+
+pub(crate) use ventana::hora_y_aviso;
 
 use std::path::{Path, PathBuf};
 use std::time::SystemTime;
@@ -235,6 +237,63 @@ pub fn orden_de_pendiente(f: &Fila) -> (u8, bool, Option<mini::Fecha>, usize) {
 /// numero en el documento) ya no es su sitio en el vector: el sitio se busca
 /// con [`Lista::sitio`].
 pub fn filas_de(documento: &str) -> Vec<Fila> {
+    if let Some(v) = ANALIZADAS
+        .lock()
+        .unwrap_or_else(|e| e.into_inner())
+        .get(documento)
+    {
+        return v.to_vec();
+    }
+    let filas = analizar_filas(documento);
+    ANALIZADAS
+        .lock()
+        .unwrap_or_else(|e| e.into_inner())
+        .poner(documento, &filas);
+    filas
+}
+
+/// **Lo ya analizado de cada lista** (Android 0.282, `551c6277`,
+/// `TodasLasTareas.filasDe`: reunir 2 000 tareas tras cada cambio pasaba de
+/// ~24 ms a ~2 ms). La ventana vuelve a reunir todas las listas con cada
+/// cambio de un chat, y analizar el Markdown de cada una era casi todo ese
+/// tiempo aunque solo hubiera cambiado una. La clave es el propio texto del
+/// documento: si cambia, es otra clave. Con tope, para no crecer sin fin.
+struct Analizadas {
+    filas: std::collections::HashMap<String, std::sync::Arc<[Fila]>>,
+    orden: std::collections::VecDeque<String>,
+}
+
+/// Cuantos documentos se recuerdan, como mucho (los de Android).
+const ANALIZADAS_MAX: usize = 512;
+
+impl Analizadas {
+    fn get(&self, documento: &str) -> Option<std::sync::Arc<[Fila]>> {
+        self.filas.get(documento).cloned()
+    }
+
+    fn poner(&mut self, documento: &str, filas: &[Fila]) {
+        if self.filas.contains_key(documento) {
+            return;
+        }
+        while self.orden.len() >= ANALIZADAS_MAX {
+            if let Some(viejo) = self.orden.pop_front() {
+                self.filas.remove(&viejo);
+            }
+        }
+        self.orden.push_back(documento.to_string());
+        self.filas.insert(documento.to_string(), filas.into());
+    }
+}
+
+static ANALIZADAS: std::sync::LazyLock<std::sync::Mutex<Analizadas>> =
+    std::sync::LazyLock::new(|| {
+        std::sync::Mutex::new(Analizadas {
+            filas: std::collections::HashMap::new(),
+            orden: std::collections::VecDeque::new(),
+        })
+    });
+
+fn analizar_filas(documento: &str) -> Vec<Fila> {
     let tareas = mini::leer_tareas(documento);
     (0..tareas.len())
         .filter(|&i| tareas[i].nivel == 0)
@@ -544,6 +603,35 @@ pub fn apuntar_con(
         None => pedidos::nueva_lista(raiz, &f.id, aparato, INBOX)?,
     };
     pedidos::anadir_tarea(raiz, &f.id, aparato, Some(&inbox.id), texto, INBOX)
+}
+
+/// El texto y las fichas de **lo compartido, como tarea** (Android 0.280):
+/// lo que se lee en una linea
+/// ([`pindesk_proyecto::adjuntos_de_tarea::texto_compartido`]) y una ficha
+/// `[img NN]` por archivo, que [`apuntar_con`] copia como adjunto.
+pub fn de_lo_compartido(texto: &str, ficheros: &[PathBuf]) -> (String, Vec<(u32, PathBuf)>) {
+    let mut t = pindesk_proyecto::adjuntos_de_tarea::texto_compartido(texto, "");
+    let mut v = Vec::new();
+    for (n, f) in (1u32..).zip(ficheros) {
+        if !t.is_empty() {
+            t.push(' ');
+        }
+        t.push_str(&mini::ficha_de_imagen(n));
+        v.push((n, f.clone()));
+    }
+    (t, v)
+}
+
+/// **«Como tarea» al compartir a PinDesk**: una tarea del Inbox con lo
+/// compartido (`texto` y `ficheros`) pegado como adjuntos.
+pub fn como_tarea(
+    raiz: &Path,
+    aparato: &str,
+    texto: &str,
+    ficheros: &[PathBuf],
+) -> Result<cuaderno::Mensaje, Fallo> {
+    let (t, v) = de_lo_compartido(texto, ficheros);
+    apuntar_con(raiz, aparato, &t, &v)
 }
 
 /// Como [`apuntar_con`], pero en la lista `lista` y no en el Inbox: la caja
@@ -948,9 +1036,40 @@ pub fn guardar_imagen(raiz: &Path, proyecto: &str, origen: &Path) -> Result<Stri
     ))
 }
 
-/// El texto de una tarea con sus imagenes ya copiadas al chat `proyecto`:
-/// las fichas `[img NN]` cambiadas por su `![img NN](enlace)`. Primero se
-/// comprueba que esten todas: una que falta no deja copiadas las demas.
+/// **Copia un adjunto que no es imagen** (Android 0.280, `AdjuntosDeTarea`:
+/// la grabacion del microfono o un archivo del clip) a `archivos/` del chat
+/// `proyecto` y devuelve su enlace portatil. El nombre lleva el original
+/// (`tarea-<ms>-<nn>--presupuesto.pdf`, `adjuntos_de_tarea::nombre_de_copia`)
+/// para ensenarlo en la tarjeta, sin blancos ni parentesis (cortarian el
+/// enlace).
+pub fn guardar_adjunto(raiz: &Path, proyecto: &str, origen: &Path) -> Result<String, Fallo> {
+    if !origen.is_file() {
+        return Err(Fallo::SinImagen(origen.to_path_buf()));
+    }
+    let carpeta = almacen::carpeta(raiz, proyecto).join("archivos");
+    std::fs::create_dir_all(&carpeta)?;
+    let ahora = pindesk_shell::entorno::ahora_utc_ms();
+    let original = origen.to_string_lossy();
+    let nombre = (1..10_000)
+        .map(|n| pindesk_proyecto::adjuntos_de_tarea::nombre_de_copia(ahora, n, Some(&original)))
+        .find(|n| !carpeta.join(n).exists())
+        .ok_or_else(|| Fallo::Disco(std::io::Error::other("demasiadas imagenes a la vez")))?;
+    std::fs::copy(origen, carpeta.join(&nombre))?;
+    let chat = pindesk_proyecto::vista::chat_de_ficha(raiz, proyecto)
+        .unwrap_or_else(|| proyecto.to_string());
+    let rel = format!("archivos/{nombre}");
+    Ok(format!(
+        "{}{}",
+        pindesk_sincro::disco::PORTATIL,
+        pindesk_proyecto::vista::virtual_de(&chat, &rel)
+    ))
+}
+
+/// El texto de una tarea con sus imagenes (y sus adjuntos, Android 0.280)
+/// ya copiados al chat `proyecto`: las fichas `[img NN]` cambiadas por su
+/// `![img NN](enlace)`. Primero se comprueba que esten todos: uno que falta
+/// no deja copiados los demas. Lo que no es una imagen (una grabacion, un
+/// PDF) va como adjunto ([`guardar_adjunto`]), en el mismo formato.
 pub fn con_imagenes_guardadas(
     raiz: &Path,
     proyecto: &str,
@@ -964,13 +1083,15 @@ pub fn con_imagenes_guardadas(
         if !r.is_file() {
             return Err(Fallo::SinImagen(r.clone()));
         }
-        if !es_imagen(r) {
-            return Err(Fallo::NoEsImagen(r.clone()));
-        }
     }
     let mut enlaces = Vec::with_capacity(imagenes.len());
     for (n, r) in imagenes {
-        enlaces.push((*n, guardar_imagen(raiz, proyecto, r)?));
+        let enlace = if es_imagen(r) {
+            guardar_imagen(raiz, proyecto, r)?
+        } else {
+            guardar_adjunto(raiz, proyecto, r)?
+        };
+        enlaces.push((*n, enlace));
     }
     Ok(mini::fichas_a_imagenes(
         mini::saneado(texto).as_str(),
@@ -1002,7 +1123,12 @@ fn imagenes_al_chat(raiz: &Path, desde: &str, hasta: &str, crudo: &str) -> Resul
     let mut fallo = None;
     let texto = mini::cambiar_enlaces(crudo, |enlace| {
         let origen = ruta_de_imagen(raiz, desde, enlace)?;
-        match guardar_imagen(raiz, hasta, &origen) {
+        let copia = if es_imagen(&origen) {
+            guardar_imagen(raiz, hasta, &origen)
+        } else {
+            guardar_adjunto(raiz, hasta, &origen)
+        };
+        match copia {
             Ok(nuevo) => Some(nuevo),
             Err(e) => {
                 fallo.get_or_insert(e);
@@ -1614,12 +1740,6 @@ mod pruebas {
             &[(1, a), (2, raiz.join("no-esta.png"))],
         );
         assert!(matches!(r, Err(Fallo::SinImagen(_))), "{r:?}");
-        let texto = raiz.join("fuera").join("nota.txt");
-        std::fs::write(&texto, "hola").unwrap();
-        assert!(matches!(
-            apuntar_con(&raiz, "PC01", "x", &[(1, texto)]),
-            Err(Fallo::NoEsImagen(_))
-        ));
         let (listas, _) = reunir(&raiz);
         assert!(listas.iter().all(|l| l.filas.is_empty()), "nada apuntado");
         let archivos = almacen::Indice::leer(&raiz)
@@ -1629,6 +1749,45 @@ mod pruebas {
             .filter(|c| c.is_dir())
             .count();
         assert_eq!(archivos, 0, "ni copiada la buena");
+        let _ = std::fs::remove_dir_all(&raiz);
+    }
+
+    #[test]
+    fn un_adjunto_que_no_es_imagen_va_con_su_nombre_como_las_imagenes() {
+        let (raiz, _) = almacen_de_prueba("adjunto");
+        let pdf = raiz.join("fuera").join("Presupuesto (1).pdf");
+        std::fs::create_dir_all(pdf.parent().unwrap()).unwrap();
+        std::fs::write(&pdf, "%PDF").unwrap();
+        apuntar_con(&raiz, "PC01", "revisar [img 01]", &[(1, pdf)]).unwrap();
+        let (listas, _) = reunir(&raiz);
+        let inbox = listas.iter().find(|l| es_inbox(l)).unwrap();
+        let f = &inbox.filas[0];
+        assert_eq!(f.texto, "revisar");
+        assert_eq!(
+            pindesk_proyecto::adjuntos_de_tarea::nombre(&f.imagenes[0]),
+            "Presupuesto-1.pdf"
+        );
+        assert!(ruta_de_imagen(&raiz, &inbox.proyecto, &f.imagenes[0]).is_some());
+        let _ = std::fs::remove_dir_all(&raiz);
+    }
+
+    #[test]
+    fn lo_compartido_como_tarea_va_al_inbox_en_una_linea_con_sus_archivos() {
+        let (raiz, _) = almacen_de_prueba("como-tarea");
+        let pdf = raiz.join("fuera").join("Acta.pdf");
+        std::fs::create_dir_all(pdf.parent().unwrap()).unwrap();
+        std::fs::write(&pdf, "%PDF").unwrap();
+        como_tarea(&raiz, "PC01", "llamar al\n\nencofrador", &[pdf]).unwrap();
+        let (listas, _) = reunir(&raiz);
+        let inbox = listas.iter().find(|l| es_inbox(l)).unwrap();
+        let f = &inbox.filas[0];
+        assert_eq!(f.texto, "llamar al encofrador");
+        assert_eq!(f.imagenes.len(), 1);
+        // Caso negativo: nada de nada no es una tarea.
+        assert!(matches!(
+            como_tarea(&raiz, "PC01", "  ", &[]),
+            Err(Fallo::TareaVacia)
+        ));
         let _ = std::fs::remove_dir_all(&raiz);
     }
 

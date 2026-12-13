@@ -403,9 +403,9 @@ pub(super) fn pintar_fila(e: &mut Estado, p: &Pintor, zona: RectF, s: f32, texto
         };
         let elegido = e.barra.modo == m;
         let encima = dentro(r, e.botones.raton);
-        let tinta = if elegido { ui::v2::CIAN } else { GRIS };
+        let tinta = if elegido { ui::v2::cian() } else { pal().gris };
         if encima && !elegido {
-            p.rellenar_redondeado(encoger(r, 3.0 * s), 8.0 * s, blanco(0.06));
+            p.rellenar_redondeado(encoger(r, 3.0 * s), 8.0 * s, velo(0.06));
         }
         let rot = textos.t(clave);
         let (tw, th) = p.medir_texto(&rot, 12.5 * s);
@@ -439,7 +439,7 @@ pub(super) fn pintar_fila(e: &mut Estado, p: &Pintor, zona: RectF, s: f32, texto
                     alto: 2.5 * s,
                 },
                 1.25 * s,
-                ui::v2::CIAN,
+                ui::v2::cian(),
             );
         }
         e.botones.zona(r, Accion::ModoEntrada(m));
@@ -466,7 +466,11 @@ pub(super) fn pintar_panel(e: &mut Estado, p: &Pintor, zona: RectF, s: f32, text
                 p.rellenar_redondeado(
                     r,
                     10.0 * s,
-                    if encima { hex(0x3A3A3D) } else { hex(0x2A2A2D) },
+                    if encima {
+                        pal().caja_encima
+                    } else {
+                        pal().tarjeta
+                    },
                 );
                 let (tw, th) = p.medir_texto(a.emoji, 22.0 * s);
                 p.texto(
@@ -474,7 +478,7 @@ pub(super) fn pintar_panel(e: &mut Estado, p: &Pintor, zona: RectF, s: f32, text
                     r.x + (r.ancho - tw) / 2.0,
                     r.y + (r.alto - th) / 2.0,
                     22.0 * s,
-                    TEXTO_V,
+                    pal().texto,
                 );
                 e.botones.zona(r, Accion::Animo(k));
                 if encima {
@@ -498,11 +502,11 @@ pub(super) fn pintar_panel(e: &mut Estado, p: &Pintor, zona: RectF, s: f32, text
             let activo = e.barra.mantener.is_some() || e.dictado.grabando() || video.is_some();
             let encima = dentro(r, e.botones.raton);
             let fondo = if activo {
-                ROJO
+                pal().rojo
             } else if encima {
-                ui::aclarar(ACENTO, 0.08)
+                ui::aclarar(pal().acento, 0.08)
             } else {
-                ACENTO
+                pal().acento
             };
             p.rellenar_redondeado(r, r.alto / 2.0, fondo);
             let rot = if let Some(d) = video {

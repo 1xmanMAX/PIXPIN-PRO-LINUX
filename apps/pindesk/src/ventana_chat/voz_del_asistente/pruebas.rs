@@ -561,6 +561,7 @@ fn muestra_de_la_voz_del_asistente() {
                 sincro_fallo: false,
                 en_chats: None,
                 sobre_mensaje: None,
+                archivados: 0,
             };
             motor_r
                 .dibujar(&destino.destino, |p| {

@@ -32,17 +32,17 @@ pub fn gravedad(g: i64) -> Gravedad {
     match g {
         i64::MIN..=1 => Gravedad {
             emoticono: "😌",
-            color: v2::VERDE,
+            color: v2::verde(),
             clave: "timeline-gravedad-leve",
         },
         2 => Gravedad {
             emoticono: "😟",
-            color: v2::NARANJA,
+            color: v2::naranja(),
             clave: "timeline-gravedad-importante",
         },
         _ => Gravedad {
             emoticono: "😡",
-            color: v2::ROJO,
+            color: v2::rojo(),
             clave: "timeline-gravedad-grave",
         },
     }
@@ -254,11 +254,11 @@ mod pruebas {
     #[test]
     fn cada_gravedad_lleva_su_emoticono_y_su_color_a_la_vez() {
         assert_eq!(gravedad(1).emoticono, "😌");
-        assert_eq!(gravedad(1).color, v2::VERDE);
+        assert_eq!(gravedad(1).color, v2::verde());
         assert_eq!(gravedad(2).emoticono, "😟");
-        assert_eq!(gravedad(2).color, v2::NARANJA);
+        assert_eq!(gravedad(2).color, v2::naranja());
         assert_eq!(gravedad(3).emoticono, "😡");
-        assert_eq!(gravedad(3).color, v2::ROJO);
+        assert_eq!(gravedad(3).color, v2::rojo());
         // Caso negativo: un valor raro no se queda sin cara.
         assert_eq!(gravedad(0), gravedad(1));
         assert_eq!(gravedad(9), gravedad(3));

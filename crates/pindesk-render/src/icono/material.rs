@@ -579,6 +579,16 @@ pub const PUSH_PIN: Icono = Icono {
     )],
 };
 
+/// `inbox` (`src/content/inbox/materialicons/24px.svg`): la bandeja
+/// temporal (12-dic-2026).
+pub const INBOX: Icono = Icono {
+    vista: VISTA,
+    trazos: &[relleno(
+        "M19 3H4.99c-1.11 0-1.98.89-1.98 2L3 19c0 1.1.88 2 1.99 2H19c1.1 0 2-.9 2-2V5c0-1.11-.9-2-2-2zm0 12h-4c0 1.66-1.35 3-3 3s-3-1.34-3-3H4.99V5H19v10z",
+        false,
+    )],
+};
+
 /// `record_voice_over` (`src/action/record_voice_over/materialicons/24px.svg`).
 pub const RECORD_VOICE_OVER: Icono = Icono {
     vista: VISTA,
@@ -1125,6 +1135,8 @@ pub const SATELLITE_ALT: Icono = Icono {
 
 /// Todos, para poder comprobarlos de una vez.
 pub const TODOS: &[Icono] = &[
+    NOTIFICATIONS_ACTIVE,
+    SEARCH_OFF,
     ZOOM_OUT_MAP,
     TEXT_FIELDS,
     SATELLITE_ALT,
@@ -1238,6 +1250,7 @@ pub const TODOS: &[Icono] = &[
     MIC_OFF,
     POWER_SETTINGS_NEW,
     MORE_VERT,
+    INBOX,
     OPEN_IN_NEW,
     PALETTE,
     PAUSE,
@@ -1447,6 +1460,36 @@ pub const CLOUD_UPLOAD: Icono = Icono {
         "M19.35 10.04A7.49 7.49 0 0 0 12 4C9.11 4 6.6 5.64 5.35 8.04A5.994 5.994 0 0 0 0 14c0 3.31 2.69 6 6 6h13c2.76 0 5-2.24 5-5 0-2.64-2.05-4.78-4.65-4.96zM14 13v4h-4v-4H7l5-5 5 5h-3z",
         true,
     )],
+};
+
+/// `notifications_active` (`src/social/notifications_active/materialicons/24px.svg`;
+/// el `d` tal cual del `filled/notifications_active.svg` de
+/// `@material-design-icons/svg` 0.14.15): la campana de Programadas en la
+/// cabecera de Tareas, la de Android (`Icons.Filled.NotificationsActive`).
+pub const NOTIFICATIONS_ACTIVE: Icono = Icono {
+    vista: VISTA,
+    trazos: &[relleno(
+        "M7.58 4.08 6.15 2.65C3.75 4.48 2.17 7.3 2.03 10.5h2a8.445 8.445 0 0 1 3.55-6.42zm12.39 6.42h2c-.15-3.2-1.73-6.02-4.12-7.85l-1.42 1.43a8.495 8.495 0 0 1 3.54 6.42zM18 11c0-3.07-1.64-5.64-4.5-6.32V4c0-.83-.67-1.5-1.5-1.5s-1.5.67-1.5 1.5v.68C7.63 5.36 6 7.92 6 11v5l-2 2v1h16v-1l-2-2v-5zm-6 11c.14 0 .27-.01.4-.04.65-.14 1.18-.58 1.44-1.18.1-.24.15-.5.15-.78h-4c.01 1.1.9 2 2.01 2z",
+        false,
+    )],
+};
+
+/// `search_off` (`src/action/search_off/materialicons/24px.svg`; los dos `d`
+/// tal cual del `filled/search_off.svg` de `@material-design-icons/svg`
+/// 0.14.15): la lupa de Tareas con la busqueda abierta, como en Android
+/// (`Icons.Filled.SearchOff`).
+pub const SEARCH_OFF: Icono = Icono {
+    vista: VISTA,
+    trazos: &[
+        relleno(
+            "M15.5 14h-.79l-.28-.27A6.471 6.471 0 0 0 16 9.5 6.5 6.5 0 0 0 9.5 3C6.08 3 3.28 5.64 3.03 9h2.02C5.3 6.75 7.18 5 9.5 5 11.99 5 14 7.01 14 9.5S11.99 14 9.5 14c-.17 0-.33-.03-.5-.05v2.02c.17.02.33.03.5.03 1.61 0 3.09-.59 4.23-1.57l.27.28v.79l5 4.99L20.49 19l-4.99-5z",
+            false,
+        ),
+        relleno(
+            "M6.47 10.82 4 13.29l-2.47-2.47-.71.71L3.29 14 .82 16.47l.71.71L4 14.71l2.47 2.47.71-.71L4.71 14l2.47-2.47z",
+            false,
+        ),
+    ],
 };
 
 #[cfg(test)]

@@ -1326,7 +1326,7 @@ fn pintar(
     };
     let encima_b = botones.encima(caja_b);
     let fondo_b = if hecha {
-        crate::ventanita::VERDE
+        crate::v2::pal().verde
     } else {
         con_alfa(Color::BLANCO, if encima_b { 0.38 } else { 0.22 })
     };

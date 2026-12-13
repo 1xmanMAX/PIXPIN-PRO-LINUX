@@ -430,7 +430,7 @@ pub(super) fn pintar_rejilla(e: &mut Estado, p: &Pintor, z: RectF, s: f32, t: &C
         let y = z.y + z.alto / 2.0 - 30.0 * s;
         let ancho = z.ancho - 4.0 * m;
         let (_, th) = p.medir_texto_ajustado(texto, tam, ancho);
-        p.texto_ajustado(texto, z.x + 2.0 * m, y, tam, ancho, d::GRIS);
+        p.texto_ajustado(texto, z.x + 2.0 * m, y, tam, ancho, d::pal().gris);
         if reintentar {
             let b = RectF {
                 x: z.x + (z.ancho - 160.0 * s) / 2.0,
@@ -446,8 +446,8 @@ pub(super) fn pintar_rejilla(e: &mut Estado, p: &Pintor, z: RectF, s: f32, t: &C
                 Some(&mi::REPLAY),
                 &t.t("figuras-servidor-reintentar"),
                 None,
-                Some(d::CAJA),
-                d::TEXTO,
+                Some(d::pal().caja),
+                d::pal().texto,
                 s,
             );
         }
@@ -495,7 +495,13 @@ fn pintar_paquetes(e: &mut Estado, p: &Pintor, z: RectF, s: f32, t: &Catalogo) {
         a.set("figuras", paquetes.iter().map(|q| q.n).sum::<usize>());
         let resumen = t.t_args("figuras-servidor-resumen", &a);
         let tam = d::LETRA_SECUNDARIO * s;
-        p.texto(&resumen, x, y + (fila - 18.0 * s) / 2.0, tam, d::CUERPO);
+        p.texto(
+            &resumen,
+            x,
+            y + (fila - 18.0 * s) / 2.0,
+            tam,
+            d::pal().cuerpo,
+        );
         let faltan: Vec<&Paquete> = paquetes
             .iter()
             .filter(|q| !descargados.contains(&q.id))
@@ -520,7 +526,7 @@ fn pintar_paquetes(e: &mut Estado, p: &Pintor, z: RectF, s: f32, t: &Catalogo) {
                     Some(&mi::FILE_DOWNLOAD),
                     &rotulo,
                     None,
-                    Some(d::AZUL_LLENO),
+                    Some(d::pal().relleno),
                     Color::BLANCO,
                     s,
                 );
@@ -543,9 +549,9 @@ fn pintar_paquetes(e: &mut Estado, p: &Pintor, z: RectF, s: f32, t: &Catalogo) {
                 caja,
                 d::RADIO_TARJETA * s,
                 if encima {
-                    d::TARJETA_ENCIMA
+                    d::pal().tarjeta_encima
                 } else {
-                    d::TARJETA
+                    d::pal().tarjeta
                 },
             );
             let esta = descargados.contains(&q.id);
@@ -557,7 +563,7 @@ fn pintar_paquetes(e: &mut Estado, p: &Pintor, z: RectF, s: f32, t: &Catalogo) {
                 x + 14.0 * s,
                 y + 10.0 * s,
                 tam_n,
-                d::TEXTO,
+                d::pal().texto,
             );
             let mut a = fluent_bundle::FluentArgs::new();
             a.set("n", q.n);
@@ -571,7 +577,7 @@ fn pintar_paquetes(e: &mut Estado, p: &Pintor, z: RectF, s: f32, t: &Catalogo) {
                 x + 14.0 * s,
                 y + 34.0 * s,
                 tam,
-                if esta { d::ENLACE } else { d::GRIS },
+                if esta { d::pal().enlace } else { d::pal().gris },
             );
             // A la derecha: ver y, al lado, descargar o quitar.
             let by = y + (caja.alto - boton_h) / 2.0;
@@ -595,8 +601,8 @@ fn pintar_paquetes(e: &mut Estado, p: &Pintor, z: RectF, s: f32, t: &Catalogo) {
                     Some(&mi::VISIBILITY),
                     &t.t("figuras-servidor-ver"),
                     None,
-                    Some(d::CAJA),
-                    d::TEXTO,
+                    Some(d::pal().caja),
+                    d::pal().texto,
                     s,
                 );
             }
@@ -608,7 +614,7 @@ fn pintar_paquetes(e: &mut Estado, p: &Pintor, z: RectF, s: f32, t: &Catalogo) {
                     segundo.x + (segundo.ancho - tw) / 2.0,
                     segundo.y + (segundo.alto - th) / 2.0,
                     tam,
-                    d::GRIS,
+                    d::pal().gris,
                 );
             } else if let Some(b) = cortar(segundo, z) {
                 if esta {
@@ -621,7 +627,7 @@ fn pintar_paquetes(e: &mut Estado, p: &Pintor, z: RectF, s: f32, t: &Catalogo) {
                         &t.t("figuras-servidor-quitar"),
                         None,
                         None,
-                        d::ROJO_TEXTO,
+                        d::pal().rojo_texto,
                         s,
                     );
                 } else {
@@ -633,7 +639,7 @@ fn pintar_paquetes(e: &mut Estado, p: &Pintor, z: RectF, s: f32, t: &Catalogo) {
                         Some(&mi::FILE_DOWNLOAD),
                         &t.t("figuras-servidor-descargar"),
                         None,
-                        Some(d::AZUL_LLENO),
+                        Some(d::pal().relleno),
                         Color::BLANCO,
                         s,
                     );
@@ -655,7 +661,7 @@ fn pintar_vistas(e: &mut Estado, p: &Pintor, z: RectF, s: f32, t: &Catalogo) {
     match &sv.vistas {
         None => {
             let msg = t.t("figuras-servidor-cargando");
-            crate::ventanita::centrado_en(p, &msg, z, z.y + z.alto / 2.0, tam, d::GRIS);
+            crate::ventanita::centrado_en(p, &msg, z, z.y + z.alto / 2.0, tam, d::pal().gris);
             return;
         }
         Some(Err(m)) => {
@@ -666,7 +672,7 @@ fn pintar_vistas(e: &mut Estado, p: &Pintor, z: RectF, s: f32, t: &Catalogo) {
                 z.y + z.alto / 2.0,
                 tam,
                 ancho,
-                d::ROJO_TEXTO,
+                d::pal().rojo_texto,
             );
             return;
         }
@@ -690,7 +696,7 @@ fn pintar_vistas(e: &mut Estado, p: &Pintor, z: RectF, s: f32, t: &Catalogo) {
             z.x + m,
             z.y + m - scroll,
             d::LETRA_SECUNDARIO * s,
-            d::CUERPO,
+            d::pal().cuerpo,
         );
         for (i, f) in figuras.iter().enumerate() {
             let (fila, col) = (i / columnas, i % columnas);
@@ -709,17 +715,21 @@ fn pintar_vistas(e: &mut Estado, p: &Pintor, z: RectF, s: f32, t: &Catalogo) {
                 p.rellenar_redondeado(
                     encoger(c, -3.0 * s),
                     d::RADIO_TARJETA * s + 3.0 * s,
-                    d::ACENTO,
+                    d::pal().acento,
                 );
-                p.rellenar_redondeado(encoger(c, -s), d::RADIO_TARJETA * s + 1.0 * s, d::FONDO);
+                p.rellenar_redondeado(
+                    encoger(c, -s),
+                    d::RADIO_TARJETA * s + 1.0 * s,
+                    d::pal().fondo,
+                );
             }
             p.rellenar_redondeado(
                 c,
                 d::RADIO_TARJETA * s,
                 if encima {
-                    d::TARJETA_ENCIMA
+                    d::pal().tarjeta_encima
                 } else {
-                    d::TARJETA
+                    d::pal().tarjeta
                 },
             );
             let papel = encoger(
@@ -752,7 +762,11 @@ fn pintar_vistas(e: &mut Estado, p: &Pintor, z: RectF, s: f32, t: &Catalogo) {
                     ancho: lado,
                     alto: lado,
                 },
-                if marcada { d::ACENTO } else { d::GRIS },
+                if marcada {
+                    d::pal().acento
+                } else {
+                    d::pal().gris
+                },
             );
             let tam_n = d::LETRA_SECUNDARIO * s;
             let nombre = serv::nombre_corto(&f.nombre);
@@ -763,7 +777,11 @@ fn pintar_vistas(e: &mut Estado, p: &Pintor, z: RectF, s: f32, t: &Catalogo) {
                 c.x + 10.0 * s,
                 c.y + super::MINI_ALTO * s + (super::NOMBRE_ALTO * s - th) / 2.0 - 4.0 * s,
                 tam_n,
-                if marcada { d::TEXTO } else { d::CUERPO },
+                if marcada {
+                    d::pal().texto
+                } else {
+                    d::pal().cuerpo
+                },
             );
             if let Some(zc) = cortar(c, z) {
                 e.botones.zona(zc, Accion::Marcar(i));
@@ -796,7 +814,13 @@ pub(super) fn pintar_panel(e: &mut Estado, p: &Pintor, z: RectF, s: f32, t: &Cat
     match viendo {
         Some(q) => {
             let tam_t = d::LETRA_TITULO_TARJETA * s * 1.15;
-            p.texto(&recortar(p, &q.nombre, tam_t, ancho), x, y, tam_t, d::TEXTO);
+            p.texto(
+                &recortar(p, &q.nombre, tam_t, ancho),
+                x,
+                y,
+                tam_t,
+                d::pal().texto,
+            );
             y += 28.0 * s;
             let mut a = fluent_bundle::FluentArgs::new();
             a.set("n", q.n);
@@ -806,7 +830,7 @@ pub(super) fn pintar_panel(e: &mut Estado, p: &Pintor, z: RectF, s: f32, t: &Cat
                 x,
                 y,
                 tam,
-                d::GRIS,
+                d::pal().gris,
             );
             y += 34.0 * s;
             let mut a = fluent_bundle::FluentArgs::new();
@@ -824,8 +848,16 @@ pub(super) fn pintar_panel(e: &mut Estado, p: &Pintor, z: RectF, s: f32, t: &Cat
                 Some(&mi::LIBRARY_ADD),
                 &t.t_args("figuras-servidor-anadir", &a),
                 None,
-                Some(if marcadas > 0 { d::AZUL_LLENO } else { d::CAJA }),
-                if marcadas > 0 { Color::BLANCO } else { d::GRIS },
+                Some(if marcadas > 0 {
+                    d::pal().relleno
+                } else {
+                    d::pal().caja
+                }),
+                if marcadas > 0 {
+                    Color::BLANCO
+                } else {
+                    d::pal().gris
+                },
                 s,
             );
             y += boton_h + d::HUECO * s;
@@ -843,8 +875,8 @@ pub(super) fn pintar_panel(e: &mut Estado, p: &Pintor, z: RectF, s: f32, t: &Cat
                     Some(&mi::FILE_DOWNLOAD),
                     &t.t("figuras-servidor-descargar-todo"),
                     None,
-                    Some(d::CAJA),
-                    d::TEXTO,
+                    Some(d::pal().caja),
+                    d::pal().texto,
                     s,
                 );
                 y += boton_h + d::HUECO * s;
@@ -864,14 +896,14 @@ pub(super) fn pintar_panel(e: &mut Estado, p: &Pintor, z: RectF, s: f32, t: &Cat
                 &t.t("figuras-servidor-paquetes"),
                 Some("Esc"),
                 None,
-                d::TEXTO,
+                d::pal().texto,
                 s,
             );
         }
         None => {
             let texto = t.t("figuras-servidor-explica");
             let (_, th) = p.medir_texto_ajustado(&texto, tam, ancho);
-            p.texto_ajustado(&texto, x, y, tam, ancho, d::CUERPO);
+            p.texto_ajustado(&texto, x, y, tam, ancho, d::pal().cuerpo);
             y += th + m;
             let _ = y;
         }
@@ -881,6 +913,6 @@ pub(super) fn pintar_panel(e: &mut Estado, p: &Pintor, z: RectF, s: f32, t: &Cat
     if let Some(aviso) = e.aviso.clone() {
         let (_, th) = p.medir_texto_ajustado(&aviso, tam, ancho);
         let y = fin - boton_h - d::HUECO_GRANDE * s - th;
-        p.texto_ajustado(&aviso, x, y, tam, ancho, d::ENLACE);
+        p.texto_ajustado(&aviso, x, y, tam, ancho, d::pal().enlace);
     }
 }

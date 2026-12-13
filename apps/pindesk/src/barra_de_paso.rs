@@ -8,9 +8,9 @@
 //! una pastilla oscura y redonda arriba, centrada, **con texto y no solo
 //! icono**, porque es lo que se busca al abrir algo de fuera:
 //!
-//! - **«Abrir con otra aplicación»**, la primera y en color: el cuadro
-//!   «Abrir con» de Windows (`crate::abrir_con`), por si el visor de
-//!   PinDesk se queda corto para ese formato.
+//! - (Sin «Abrir con otra aplicación» desde el 12-dic-2026: el dueño lo
+//!   quiere en todos los visores y en un solo sitio, el boton «Abrir con…»
+//!   de la barra del visor, `lector_pin`.)
 //! - **«Guardar en el chat»**: el mismo «Guardar» de la barra del lector
 //!   (`guardar_de_paso`, con el menu «Mensajes guardados» / los chats). Ya
 //!   guardado dice **«Guardado ✓»**; pulsado entonces, solo guarda una copia
@@ -46,18 +46,12 @@ const QUITAR: f32 = 30.0;
 const ARRIBA: f32 = 14.0;
 const ARRIBA_PANTALLA_COMPLETA: f32 = 64.0;
 
-/// El fondo `#CC14182B` y el azul `#8AB4F8` de Android.
+/// El fondo `#CC14182B` de Android.
 const FONDO: Color = Color {
     r: 0x14 as f32 / 255.0,
     g: 0x18 as f32 / 255.0,
     b: 0x2B as f32 / 255.0,
     a: 0.86,
-};
-const ACENTO: Color = Color {
-    r: 0x8A as f32 / 255.0,
-    g: 0xB4 as f32 / 255.0,
-    b: 0xF8 as f32 / 255.0,
-    a: 1.0,
 };
 const BLANCO: Color = Color {
     r: 1.0,
@@ -81,7 +75,6 @@ const ENCIMA: Color = Color {
 /// Lo que se pulso y tiene que hacer quien la lleva.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Pulsado {
-    AbrirCon,
     Guardar,
     /// «Guardado ✓» pulsado: ya esta en un chat, y solo queda guardar una
     /// copia tal cual (Android 0.255, «solo queda Descargas»).
@@ -91,22 +84,18 @@ pub enum Pulsado {
 /// Cada sitio de la pastilla.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 enum Pieza {
-    AbrirCon,
     Guardar,
     Quitar,
 }
 
 /// **Las piezas de izquierda a derecha** (x desde, x hasta, que) y lo que
-/// mide la pastilla, puro: `anchos` son los de los dos textos ya medidos.
-fn piezas_de(anchos: (f32, f32), e: f32) -> (Vec<(f32, f32, Pieza)>, u32, u32) {
-    let boton = |texto: f32| (RELLENO + ICONO + AIRE_ICONO + RELLENO) * e + texto.max(0.0);
+/// mide la pastilla, puro: `texto` es el ancho del de «Guardar» ya medido.
+fn piezas_de(texto: f32, e: f32) -> (Vec<(f32, f32, Pieza)>, u32, u32) {
     let mut x = BORDE * e;
-    let mut piezas = Vec::with_capacity(3);
-    for (texto, pieza) in [(anchos.0, Pieza::AbrirCon), (anchos.1, Pieza::Guardar)] {
-        let w = boton(texto);
-        piezas.push((x, x + w, pieza));
-        x += w;
-    }
+    let mut piezas = Vec::with_capacity(2);
+    let w = (RELLENO + ICONO + AIRE_ICONO + RELLENO) * e + texto.max(0.0);
+    piezas.push((x, x + w, Pieza::Guardar));
+    x += w;
     piezas.push((x, x + QUITAR * e, Pieza::Quitar));
     x += QUITAR * e + BORDE * e;
     (piezas, x.ceil() as u32, (ALTO * e).ceil() as u32)
@@ -125,6 +114,16 @@ fn colocar(ventana: Rect, ancho: u32, e: f32, pantalla_completa: bool) -> (i32, 
     (x, ventana.y + (baja * e).round() as i32)
 }
 
+/// Hasta donde llega la pastilla desde arriba del visor (logicos).
+fn hasta_donde_baja(pantalla_completa: bool) -> f32 {
+    let baja = if pantalla_completa {
+        ARRIBA_PANTALLA_COMPLETA
+    } else {
+        ARRIBA
+    };
+    baja + ALTO
+}
+
 fn dentro(r: &Rect, p: Punto) -> bool {
     p.x >= r.x && p.y >= r.y && p.x < r.x + r.ancho as i32 && p.y < r.y + r.alto as i32
 }
@@ -138,7 +137,6 @@ pub struct BarraDePaso {
     area: Rect,
     /// El archivo de fuera que se esta viendo.
     ruta: PathBuf,
-    abrir_con: String,
     guardar: String,
     guardado_texto: String,
     ocultar: String,
@@ -182,7 +180,6 @@ impl BarraDePaso {
             superficie,
             area,
             ruta: ruta.to_path_buf(),
-            abrir_con: textos.t("paso-abrir-con-otra"),
             guardar: textos.t("paso-guardar-en-el-chat"),
             guardado_texto: textos.t("paso-guardado"),
             ocultar: textos.t("paso-ocultar"),
@@ -196,6 +193,17 @@ impl BarraDePaso {
     }
 
     /// El archivo que se ve.
+    /// **Lo que ocupa arriba**, en pixeles logicos desde el borde de arriba
+    /// del visor (su sitio y su alto), o 0 si no se ve: la caja de buscar del
+    /// visor se pone debajo para no taparla (11-dic-2026, el usuario: «la
+    /// barra de búsqueda y la de abrir con otra aplicación se superponen»).
+    pub fn ocupa_arriba(&self, pantalla_completa: bool) -> f32 {
+        if self.quitada || !self.visible {
+            return 0.0;
+        }
+        hasta_donde_baja(pantalla_completa)
+    }
+
     pub fn ruta(&self) -> &Path {
         &self.ruta
     }
@@ -251,7 +259,7 @@ impl BarraDePaso {
             &self.guardar
         };
         let medir = |t: &str| motor.medir_texto(t, TAM_TEXTO * e, 600.0 * e).0.ceil();
-        let (piezas, ancho, alto) = piezas_de((medir(&self.abrir_con), medir(segundo)), e);
+        let (piezas, ancho, alto) = piezas_de(medir(segundo), e);
         self.piezas = piezas;
         let (x, y) = colocar(ventana, ancho, e, pantalla_completa);
         let area = Rect { x, y, ancho, alto };
@@ -285,7 +293,7 @@ impl BarraDePaso {
         let Ok(destino) = self.superficie.empezar(motor) else {
             return;
         };
-        let (abrir_con, piezas, encima) = (&self.abrir_con, &self.piezas, self.encima);
+        let (piezas, encima) = (&self.piezas, self.encima);
         let _ = motor.dibujar(&destino, |p| {
             p.limpiar_transparente();
             pintar(
@@ -294,7 +302,6 @@ impl BarraDePaso {
                 e,
                 piezas,
                 encima,
-                abrir_con,
                 segundo,
                 guardado,
             );
@@ -338,7 +345,6 @@ impl BarraDePaso {
                 None
             }
             EventoOverlay::BotonPulsado(p) => match self.pieza_en(p) {
-                Some(Pieza::AbrirCon) => Some(Pulsado::AbrirCon),
                 Some(Pieza::Guardar) if !self.guardado => Some(Pulsado::Guardar),
                 Some(Pieza::Guardar) => Some(Pulsado::CopiaTalCual),
                 Some(Pieza::Quitar) => {
@@ -368,7 +374,6 @@ fn pintar(
     e: f32,
     piezas: &[(f32, f32, Pieza)],
     encima: Option<Pieza>,
-    abrir_con: &str,
     segundo: &str,
     guardado: bool,
 ) {
@@ -399,7 +404,6 @@ fn pintar(
             p.rellenar_redondeado(caja, alto_boton / 2.0, ENCIMA);
         }
         let (icono_de, texto, color) = match pieza {
-            Pieza::AbrirCon => (&material::OPEN_IN_NEW, abrir_con, ACENTO),
             Pieza::Guardar if guardado => (&material::CHECK_CIRCLE, segundo, TENUE),
             Pieza::Guardar => (&material::SAVE, segundo, BLANCO),
             Pieza::Quitar => (&material::CLOSE, "", TENUE),
@@ -438,23 +442,23 @@ mod pruebas {
     use super::*;
 
     #[test]
-    fn abrir_con_va_primero_luego_guardar_y_al_final_la_x() {
-        let (piezas, ancho, alto) = piezas_de((150.0, 110.0), 1.0);
+    fn guardar_y_al_final_la_x_sin_abrir_con() {
+        let (piezas, ancho, alto) = piezas_de(110.0, 1.0);
         let orden: Vec<Pieza> = piezas.iter().map(|(_, _, p)| *p).collect();
-        assert_eq!(orden, vec![Pieza::AbrirCon, Pieza::Guardar, Pieza::Quitar]);
+        // «Abrir con…» va en la barra del visor (`lector_pin`), no aqui.
+        assert_eq!(orden, vec![Pieza::Guardar, Pieza::Quitar]);
         // Seguidas, sin huecos ni solapes, y dentro de la pastilla.
         assert_eq!(piezas[0].1, piezas[1].0);
-        assert_eq!(piezas[1].1, piezas[2].0);
-        assert!(piezas[2].1 <= ancho as f32);
+        assert!(piezas[1].1 <= ancho as f32);
         assert_eq!(alto, ALTO as u32);
-        // Cada boton de texto deja sitio a su texto entero.
-        assert!(piezas[0].1 - piezas[0].0 >= 150.0 + ICONO);
+        // El boton de texto deja sitio a su texto entero.
+        assert!(piezas[0].1 - piezas[0].0 >= 110.0 + ICONO);
     }
 
     #[test]
     fn a_doble_escala_mide_el_doble() {
-        let (_, a1, h1) = piezas_de((100.0, 80.0), 1.0);
-        let (_, a2, h2) = piezas_de((200.0, 160.0), 2.0);
+        let (_, a1, h1) = piezas_de(80.0, 1.0);
+        let (_, a2, h2) = piezas_de(160.0, 2.0);
         assert!((a2 as i32 - 2 * a1 as i32).abs() <= 2);
         assert_eq!(h2, 2 * h1);
     }
@@ -468,6 +472,9 @@ mod pruebas {
             alto: 800,
         };
         assert_eq!(colocar(v, 400, 1.0, false), (400, 50 + ARRIBA as i32));
+        // La caja de buscar del visor va por debajo de la pastilla.
+        assert!(hasta_donde_baja(false) > ARRIBA + ALTO - 0.5);
+        assert!(hasta_donde_baja(true) > hasta_donde_baja(false));
         assert_eq!(
             colocar(v, 400, 1.0, true),
             (400, 50 + ARRIBA_PANTALLA_COMPLETA as i32)

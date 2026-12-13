@@ -209,6 +209,11 @@ pub(crate) enum DeLaBarra {
     /// La hoja de compartir (22-nov-2026): el boton esta en esta barra, la
     /// del nombre y la chincheta, y no en la de editar.
     Compartir,
+    /// **Claro u oscuro** (Android 0.286): el papel de dia o el de noche.
+    Tema,
+    /// **Los ajustes del lienzo** (Android 0.286): el papel; en un cuaderno,
+    /// su selector con las pautas dibujadas.
+    Ajustes,
     /// Nada (el nombre de una hoja se cambia en el chat).
     Nada,
 }
@@ -217,14 +222,51 @@ pub(crate) enum DeLaBarra {
 pub(crate) const BOTON_LAPIZ: u8 = 1;
 /// El de compartir, en la misma barra.
 pub(crate) const BOTON_COMPARTIR: u8 = 2;
+/// Claro u oscuro: con papel de dia sale la luna (pasar a oscuro); con el
+/// de noche, el sol. Dos ids para que la barra se repinte al cambiar.
+pub(crate) const BOTON_OSCURO: u8 = 3;
+pub(crate) const BOTON_CLARO: u8 = 4;
+/// Los ajustes del lienzo.
+pub(crate) const BOTON_AJUSTES: u8 = 5;
 
-/// **Los botones propios del lienzo en su barra**: compartir, con el icono
-/// de compartir de toda la app.
-pub(crate) const PROPIOS: [crate::lector_pin::BotonLector; 1] = [crate::lector_pin::BotonLector {
-    id: BOTON_COMPARTIR,
-    icono: &pindesk_render::icono::material::IOS_SHARE,
-    encendido: false,
-}];
+/// **Los botones propios del lienzo en su barra** (Android 0.286, el
+/// usuario: «el claro / oscuro siempre visible arriba, y los ajustes
+/// también»): compartir, los ajustes y claro u oscuro, siempre a la vista
+/// (la barra de los visores no manda nada a un menu). Sobre una pagina de
+/// PDF (`con_tema`: `false`) no hay claro u oscuro: la pagina lleva su
+/// papel.
+pub(crate) fn propios(noche: bool, con_tema: bool) -> Vec<crate::lector_pin::BotonLector> {
+    use crate::lector_pin::BotonLector;
+    use pindesk_render::icono::material as mi;
+    let mut v = vec![
+        BotonLector {
+            id: BOTON_COMPARTIR,
+            icono: &mi::IOS_SHARE,
+            encendido: false,
+        },
+        BotonLector {
+            id: BOTON_AJUSTES,
+            icono: &mi::SETTINGS,
+            encendido: false,
+        },
+    ];
+    if con_tema {
+        v.push(if noche {
+            BotonLector {
+                id: BOTON_CLARO,
+                icono: &mi::LIGHT_MODE,
+                encendido: false,
+            }
+        } else {
+            BotonLector {
+                id: BOTON_OSCURO,
+                icono: &mi::DARK_MODE,
+                encendido: false,
+            }
+        });
+    }
+    v
+}
 
 pub(crate) fn de_la_barra(a: crate::lector_pin::AccionPin) -> DeLaBarra {
     use crate::lector_pin::AccionPin;
@@ -234,6 +276,8 @@ pub(crate) fn de_la_barra(a: crate::lector_pin::AccionPin) -> DeLaBarra {
         AccionPin::Cerrar => DeLaBarra::Cerrar,
         AccionPin::Propio(BOTON_LAPIZ) => DeLaBarra::Lapiz,
         AccionPin::Propio(BOTON_COMPARTIR) => DeLaBarra::Compartir,
+        AccionPin::Propio(BOTON_OSCURO | BOTON_CLARO) => DeLaBarra::Tema,
+        AccionPin::Propio(BOTON_AJUSTES) => DeLaBarra::Ajustes,
         AccionPin::Nombre | AccionPin::Guardar | AccionPin::Propio(_) => DeLaBarra::Nada,
     }
 }
@@ -466,15 +510,33 @@ mod pruebas {
         assert_eq!(de_la_barra(AccionPin::Fijar), DeLaBarra::Fijar);
         // Caso negativo: el nombre y los propios no hacen nada en el lienzo.
         assert_eq!(de_la_barra(AccionPin::Nombre), DeLaBarra::Nada);
-        assert_eq!(de_la_barra(AccionPin::Propio(3)), DeLaBarra::Nada);
-        // Compartir va en esta barra, y es el unico propio que lleva.
+        assert_eq!(de_la_barra(AccionPin::Propio(9)), DeLaBarra::Nada);
         assert_eq!(
             de_la_barra(AccionPin::Propio(BOTON_COMPARTIR)),
             DeLaBarra::Compartir
         );
+        // Android 0.286: los ajustes y claro u oscuro, siempre a la vista.
         assert_eq!(
-            PROPIOS.iter().map(|b| b.id).collect::<Vec<_>>(),
-            vec![BOTON_COMPARTIR]
+            de_la_barra(AccionPin::Propio(BOTON_AJUSTES)),
+            DeLaBarra::Ajustes
+        );
+        for id in [BOTON_OSCURO, BOTON_CLARO] {
+            assert_eq!(de_la_barra(AccionPin::Propio(id)), DeLaBarra::Tema);
+        }
+        let ids =
+            |v: Vec<crate::lector_pin::BotonLector>| v.iter().map(|b| b.id).collect::<Vec<_>>();
+        assert_eq!(
+            ids(propios(false, true)),
+            vec![BOTON_COMPARTIR, BOTON_AJUSTES, BOTON_OSCURO]
+        );
+        assert_eq!(
+            ids(propios(true, true)),
+            vec![BOTON_COMPARTIR, BOTON_AJUSTES, BOTON_CLARO]
+        );
+        // Caso negativo: sobre una pagina de PDF, sin claro u oscuro.
+        assert_eq!(
+            ids(propios(true, false)),
+            vec![BOTON_COMPARTIR, BOTON_AJUSTES]
         );
     }
 }

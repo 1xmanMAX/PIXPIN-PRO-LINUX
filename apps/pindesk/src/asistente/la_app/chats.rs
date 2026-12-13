@@ -361,11 +361,63 @@ fn compartir(args: &Value, cx: &Contexto) -> Result<String, String> {
 fn nota(args: &Value, cx: &Contexto) -> Result<String, String> {
     let texto = texto_de(args, "texto").ok_or_else(|| falta("qué escribo"))?;
     let c = chat_para_escribir(cx, texto_de(args, "chat"))?;
+    // **A un chat compartido, preguntando** (lo guardado por el agente,
+    // Android `AccionesDeEstudiar`): lo veran sus personas.
+    if si_no(args, "preguntar_si_compartido") == Some(true)
+        && !c.guardados
+        && es_compartido(cx.raiz(), &c.id)
+        && !(cx.confirmar)(&t(
+            cx,
+            "agente-preg-mandar-compartido",
+            &[("chat", c.nombre.clone())],
+        ))
+    {
+        return Ok("El usuario dijo que no; no hice nada.".into());
+    }
+    // La imagen que miro el agente (la zona marcada), solo de su carpeta.
+    let imagenes = imagenes_del_agente(args);
+    let con_imagen = !imagenes.is_empty();
     mandar(
         cx,
-        json!({"pindesk": 1, "accion": "chat", "texto": texto, "proyecto": c.id}),
+        json!({"pindesk": 1, "accion": "chat", "texto": texto, "proyecto": c.id,
+               "imagenes": imagenes}),
     )?;
-    Ok(format!("Escrito en «{}».", c.nombre))
+    let mut hecho = format!("Escrito en «{}».", c.nombre);
+    if con_imagen {
+        hecho.push_str(pindesk_agente::estudio::CON_LA_IMAGEN);
+    }
+    Ok(hecho)
+}
+
+/// **La carpeta de las imagenes del agente**: donde deja la zona marcada o
+/// la captura para mandarla a un chat con lo guardado. `nota_en_chat` solo
+/// adjunta imagenes de aqui (el modelo no puede colar otro archivo del
+/// disco en un chat).
+pub(crate) fn carpeta_de_imagenes() -> std::path::PathBuf {
+    std::env::temp_dir().join("pindesk-agente-imagenes")
+}
+
+/// Las `imagenes` de `args` que son de [`carpeta_de_imagenes`] y estan.
+fn imagenes_del_agente(args: &Value) -> Vec<std::path::PathBuf> {
+    imagenes_de_la_carpeta(args, &carpeta_de_imagenes())
+}
+
+fn imagenes_de_la_carpeta(args: &Value, carpeta: &Path) -> Vec<std::path::PathBuf> {
+    args.get("imagenes")
+        .and_then(Value::as_array)
+        .into_iter()
+        .flatten()
+        .filter_map(Value::as_str)
+        .map(std::path::PathBuf::from)
+        .filter(|r| r.parent() == Some(carpeta))
+        .filter(|r| {
+            r.file_name()
+                .and_then(|n| n.to_str())
+                .is_some_and(|n| !n.contains("..") && n.starts_with("imagen-"))
+        })
+        .filter(|r| r.is_file())
+        .take(4)
+        .collect()
 }
 
 /// **Reenvia** (copia) un mensaje a otro chat, con su fichero o su lienzo,
@@ -669,5 +721,31 @@ fn anki(args: &Value, cx: &Contexto) -> Result<String, String> {
             ))
         }
         Err(e) => Err(format!("Anki no admitió las tarjetas: {e}")),
+    }
+}
+
+#[cfg(test)]
+mod pruebas_de_imagenes {
+    use super::*;
+
+    #[test]
+    fn solo_se_adjuntan_las_imagenes_de_la_carpeta_del_agente() {
+        let base = std::env::temp_dir().join(format!("pindesk-img-agente-{}", std::process::id()));
+        let carpeta = base.join("agente");
+        std::fs::create_dir_all(&carpeta).unwrap();
+        let buena = carpeta.join("imagen-1.jpg");
+        std::fs::write(&buena, b"jpg").unwrap();
+        let fuera = base.join("secreto.txt");
+        std::fs::write(&fuera, b"no").unwrap();
+        let args = json!({"imagenes": [
+            buena.to_string_lossy(),
+            fuera.to_string_lossy(),
+            carpeta.join("..").join("secreto.txt").to_string_lossy(),
+            carpeta.join("imagen-no-esta.jpg").to_string_lossy(),
+        ]});
+        assert_eq!(imagenes_de_la_carpeta(&args, &carpeta), vec![buena]);
+        // Caso negativo: sin imagenes, ninguna.
+        assert!(imagenes_de_la_carpeta(&json!({"texto": "x"}), &carpeta).is_empty());
+        let _ = std::fs::remove_dir_all(&base);
     }
 }

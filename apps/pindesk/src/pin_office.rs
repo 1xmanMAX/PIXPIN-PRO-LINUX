@@ -143,9 +143,11 @@ pub fn lanzar(idioma: pindesk_store::Idioma, ubicacion: Ubicacion, ruta: &Path) 
     }
 }
 
-/// Los botones propios de la barra.
-const ABRIR_CON: u8 = 0;
+/// Los botones propios de la barra: presentar, en un PowerPoint, y
+/// compartir (12-dic-2026, el dueño: en todos los visores). «Abrir con…»
+/// lo pone la barra comun (`lector_pin`), como en todos los visores.
 const PRESENTAR: u8 = 2;
+const COMPARTIR: u8 = 3;
 
 fn botones(nombre: &str) -> Vec<BotonLector> {
     let mut v = Vec::new();
@@ -157,8 +159,8 @@ fn botones(nombre: &str) -> Vec<BotonLector> {
         });
     }
     v.push(BotonLector {
-        id: ABRIR_CON,
-        icono: &material::OPEN_IN_NEW,
+        id: COMPARTIR,
+        icono: &material::IOS_SHARE,
         encendido: false,
     });
     v
@@ -278,8 +280,8 @@ fn abrir(
     let propios = botones(&nombre_fichero);
     // El globo de cada boton propio: su nombre (y su tecla).
     pin.poner_pistas(vec![
-        (ABRIR_CON, textos.t("office-pista-abrir-con")),
         (PRESENTAR, textos.t("office-pista-presentar")),
+        (COMPARTIR, textos.t("compartir-lector")),
     ]);
     let mut contado = false;
     let mut avisado_tarda = false;
@@ -302,16 +304,20 @@ fn abrir(
             }
             if pin.es_de_la_barra(hwnd) {
                 let (accion, _) = pin.evento_barra(&evento, &mut ventana);
+                // «Abrir con…» de la barra comun: elegida la app, el pin se
+                // cierra (y Office suelta el fichero mientras la otra
+                // arranca); cerrado el cuadro sin elegir, el pin sigue.
+                if pin.tomar_abierto_fuera() {
+                    vivo = false;
+                }
                 match accion {
-                    // «Abrir con…» (el ↗ y el nombre): el cuadro de Windows
-                    // sobre el pin. Elegida la app, el pin se cierra (y
-                    // Office suelta el fichero mientras la otra arranca);
-                    // cerrado el cuadro sin elegir, el pin sigue.
-                    Some(AccionPin::Propio(ABRIR_CON)) | Some(AccionPin::Nombre) => {
-                        if crate::abrir_con::abrir_con_o_avisar(ventana.handle(), ruta, textos) {
-                            vivo = false;
-                        }
-                    }
+                    // El nombre no hace nada: «Abrir con…» es el ↗.
+                    Some(AccionPin::Nombre) => {}
+                    Some(AccionPin::Propio(COMPARTIR)) => crate::compartir::ventana::abrir(
+                        idioma,
+                        ubicacion.clone(),
+                        crate::compartir::Cosa::Documento(ruta.to_path_buf()),
+                    ),
                     Some(AccionPin::Propio(PRESENTAR)) => {
                         despues = Some(PRESENTAR);
                         vivo = false;
@@ -516,10 +522,10 @@ mod pruebas {
     #[test]
     fn la_barra_lleva_lo_que_toca_a_cada_uno() {
         let ids = |n: &str| botones(n).iter().map(|b| b.id).collect::<Vec<_>>();
-        assert_eq!(ids("Clase.ppt"), vec![PRESENTAR, ABRIR_CON]);
-        assert_eq!(ids("Clase.odp"), vec![PRESENTAR, ABRIR_CON]);
+        assert_eq!(ids("Clase.ppt"), vec![PRESENTAR]);
+        assert_eq!(ids("Clase.odp"), vec![PRESENTAR]);
         // Caso negativo: un Excel o un Word no se presentan.
-        assert_eq!(ids("Gastos.xls"), vec![ABRIR_CON]);
-        assert_eq!(ids("Carta.doc"), vec![ABRIR_CON]);
+        assert!(ids("Gastos.xls").is_empty());
+        assert!(ids("Carta.doc").is_empty());
     }
 }

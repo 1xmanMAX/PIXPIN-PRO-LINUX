@@ -433,6 +433,8 @@ pub(super) fn abrir_con(
             .iter()
             .map(|c| c.to_string())
             .collect(),
+        // Las bajas del grupo, como en cualquier saludo (`quitar_aparatos`).
+        bajas: id.bajas.clone(),
         ..Default::default()
     };
     let c = Conexion::abrir(flujo, &codigo, nonce, hola)?;

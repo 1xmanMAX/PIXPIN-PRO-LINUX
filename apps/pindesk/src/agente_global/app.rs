@@ -346,6 +346,37 @@ impl App for AppDeWindows {
         })
     }
 
+    /// La imagen que va con lo guardado, en la carpeta del agente (la unica
+    /// de la que `nota_en_chat` adjunta); lo de mas de un dia se borra.
+    fn guardar_imagen(&mut self, bytes: &[u8], mime: &str) -> Result<String, String> {
+        use std::sync::atomic::{AtomicU64, Ordering};
+        static CUENTA: AtomicU64 = AtomicU64::new(0);
+        let carpeta = crate::asistente::la_app::chats::carpeta_de_imagenes();
+        std::fs::create_dir_all(&carpeta).map_err(|e| e.to_string())?;
+        if let Ok(l) = std::fs::read_dir(&carpeta) {
+            let dia = std::time::Duration::from_secs(24 * 3600);
+            for f in l.flatten() {
+                let viejo = f
+                    .metadata()
+                    .and_then(|m| m.modified())
+                    .ok()
+                    .and_then(|t| t.elapsed().ok())
+                    .is_some_and(|d| d > dia);
+                if viejo {
+                    let _ = std::fs::remove_file(f.path());
+                }
+            }
+        }
+        let ext = if mime == "image/png" { "png" } else { "jpg" };
+        let ruta = carpeta.join(format!(
+            "imagen-{}-{}.{ext}",
+            pindesk_shell::entorno::ahora_utc_ms(),
+            CUENTA.fetch_add(1, Ordering::Relaxed)
+        ));
+        std::fs::write(&ruta, bytes).map_err(|e| e.to_string())?;
+        Ok(ruta.to_string_lossy().into_owned())
+    }
+
     fn jpeg(&self, rgba: &[u8], ancho: u32, alto: u32) -> Result<(Vec<u8>, String), String> {
         let img = pindesk_codec::ImagenRgba {
             ancho,
@@ -355,6 +386,15 @@ impl App for AppDeWindows {
         pindesk_codec::imagen::codificar_jpg(&img, super::ver::CALIDAD_PRECISA)
             .map(|b| (b, "image/jpeg".to_string()))
             .map_err(|e| format!("no se pudo hacer el JPEG: {e:?}"))
+    }
+
+    /// El texto de cada pagina del documento (para «el ejercicio 3 del tema
+    /// 4»): lo mismo que lee el asistente, juntado por pagina.
+    fn paginas(&mut self, ruta: &str) -> Result<Vec<String>, String> {
+        let unidades = crate::asistente::documentos::leer_fichero(Path::new(ruta))?;
+        Ok(por_pagina(
+            unidades.into_iter().map(|u| (u.pagina, u.texto)),
+        ))
     }
 
     fn hacer(&mut self, p: Peticion) -> Result<String, String> {
@@ -439,6 +479,10 @@ impl App for AppDeWindows {
                 self.mandar(json!({"pindesk": 1, "accion": "ventana", "cual": "ajustes"}))?;
                 Ok(String::new())
             }
+            Peticion::AbrirWeb { url, .. } => {
+                crate::navegar::abrir_web(&url)?;
+                Ok(String::new())
+            }
             Peticion::CerrarVentana(v) => cerrar(v.id as isize),
             Peticion::TraerVentana(v) => {
                 pindesk_shell::overlay::VentanaOverlay::restaurar_de_hwnd(
@@ -456,6 +500,23 @@ impl App for AppDeWindows {
 }
 
 /// El nombre de un chat como se ve («Mensajes guardados» en su idioma).
+/// Junta los trozos por pagina (desde 1). Lo que no tiene pagina (un Word,
+/// un texto) es todo una sola.
+fn por_pagina(trozos: impl Iterator<Item = (Option<u32>, String)>) -> Vec<String> {
+    let mut paginas: Vec<String> = Vec::new();
+    for (pagina, texto) in trozos {
+        let i = pagina.map_or(paginas.len().max(1), |p| p.max(1) as usize) - 1;
+        if paginas.len() <= i {
+            paginas.resize(i + 1, String::new());
+        }
+        if !paginas[i].is_empty() {
+            paginas[i].push('\n');
+        }
+        paginas[i].push_str(&texto);
+    }
+    paginas
+}
+
 fn nombre_del_chat(f: &almacen::Ficha, idioma: Idioma) -> String {
     if f.es_guardados() {
         Catalogo::nuevo(idioma).t("lista-icono-mensajes")
@@ -522,4 +583,24 @@ fn repintar(
         fuente: format!("repintada del documento (página {})", hoja + 1),
         en_ventana: e.a_ventana.caja(k),
     })
+}
+
+#[cfg(test)]
+mod pruebas {
+    use super::por_pagina;
+
+    #[test]
+    fn junta_el_texto_por_pagina() {
+        let p = por_pagina(
+            [
+                (Some(1), "a".to_string()),
+                (Some(1), "b".to_string()),
+                (Some(3), "c".to_string()),
+            ]
+            .into_iter(),
+        );
+        assert_eq!(p, vec!["a\nb".to_string(), String::new(), "c".to_string()]);
+        let sin = por_pagina([(None, "x".to_string()), (None, "y".to_string())].into_iter());
+        assert_eq!(sin, vec!["x\ny".to_string()]);
+    }
 }

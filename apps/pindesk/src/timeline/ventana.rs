@@ -75,18 +75,11 @@ use super::exportar::{self, Formato};
 use crate::caja_dibujo::hex;
 use crate::lecciones::ui;
 use crate::overlay::Recursos;
-use crate::ventanita::{Botones, TEXTO, centrado, dentro};
+use crate::v2::{pal, velo};
+use crate::ventanita::{Botones, centrado, dentro};
 
-// Los colores del rediseno v2, como tareas y lecciones (ventana oscura).
-const FONDO_V: Color = hex(0x1C1C1E);
-const TARJETA: Color = hex(0x2A2A2D);
-const TEXTO_V: Color = hex(0xF5F5F7);
-const CUERPO: Color = hex(0xD1D1D6);
-const GRIS: Color = hex(0x98989D);
-/// El color del timeline: los puntos, la linea viva y lo elegido.
-const ACENTO: Color = hex(0x0A84FF);
-const LINEA: Color = hex(0x3A3A3D);
-const ROJO: Color = hex(0xFF453A);
+// Los colores: los de las ventanas de las funciones (`crate::v2::pal`), con
+// el dia o la noche y el color del tema del chat.
 
 const VK_ESCAPE: u32 = 0x1B;
 const VK_ENTRAR: u32 = 0x0D;
@@ -948,7 +941,14 @@ fn bucle(
     let mut vivo = true;
     let mut pintar = true;
     let mut firma_mirada = Instant::now();
+    // El dia o la noche y el color del tema, los del chat: si cambian con la
+    // ventana abierta, se repinta entera (y Ajustes la despierta).
+    let mut tema_visto = crate::v2::tema::huella();
+    let _despertador = crate::v2::tema::Despertador::nuevo(ventana.handle().0 as isize);
     while vivo {
+        if crate::v2::tema::cambio(&mut tema_visto) {
+            pintar = true;
+        }
         pindesk_shell::overlay::bombear_pendientes();
         // Lo que la ventana ocupa DE VERDAD, antes de repartir los clics:
         // movida o estirada por fuera (AltSnap, Win+flecha, otro monitor),
@@ -2159,6 +2159,8 @@ fn partir_por_dias<'a>(e: &Estado, v: Vec<&'a Momento>) -> Vec<Seccion<'a>> {
 
 // ------------------------------------------------------------- el pintado
 
+/// Blanco con alfa: lo que va sobre la historia (una foto o su degradado,
+/// oscuros con cualquier tema).
 fn blanco(a: f32) -> Color {
     Color { a, ..Color::BLANCO }
 }
@@ -2188,7 +2190,7 @@ fn boton_icono(
     match (fondo, encima) {
         (Some(c), true) => p.rellenar_redondeado(caja, caja.alto / 2.0, ui::aclarar(c, 0.08)),
         (Some(c), false) => p.rellenar_redondeado(caja, caja.alto / 2.0, c),
-        (None, true) => p.rellenar_redondeado(caja, caja.alto / 2.0, blanco(0.09)),
+        (None, true) => p.rellenar_redondeado(caja, caja.alto / 2.0, velo(0.09)),
         (None, false) => {}
     }
     p.icono(icono, encoger(caja, 10.0 * s), tinta);
@@ -2223,7 +2225,7 @@ fn titulo_en_color(p: &Pintor, t: &str, x: f32, y: f32, ancho: f32, s: f32) {
             y + k as f32 * 15.5 * s * 1.33,
             15.5 * s,
             true,
-            TEXTO_V,
+            pal().texto,
             false,
         );
     }
@@ -2267,7 +2269,7 @@ fn con_n(textos: &Catalogo, clave: &str, n: usize) -> String {
 
 fn pintar_todo(e: &mut Estado, p: &Pintor, marco: Rect, s: f32, textos: &Catalogo) {
     let (w, h) = (marco.ancho as f32, marco.alto as f32);
-    p.limpiar(FONDO_V);
+    p.limpiar(pal().fondo);
     e.botones.vaciar();
     e.botones.zona(
         RectF {
@@ -2470,12 +2472,12 @@ fn pintar_todo(e: &mut Estado, p: &Pintor, marco: Rect, s: f32, textos: &Catalog
 
 /// La barra encima de un dia abierto: volver (Esc) y que dia es.
 fn barra_del_dia(e: &mut Estado, p: &Pintor, zona: RectF, d: Dia, s: f32, textos: &Catalogo) {
-    p.rellenar(zona, FONDO_V);
+    p.rellenar(zona, pal().fondo);
     p.linea(
         (0.0, zona.y + zona.alto),
         (zona.ancho, zona.y + zona.alto),
         1.0 * s,
-        blanco(0.06),
+        velo(0.06),
     );
     let m = MARGEN * s;
     let rot = textos.t("timeline-volver");
@@ -2494,8 +2496,8 @@ fn barra_del_dia(e: &mut Estado, p: &Pintor, zona: RectF, d: Dia, s: f32, textos
         Some(&mi::ARROW_BACK),
         &rot,
         Some("Esc"),
-        Some(hex(0x2C2C2E)),
-        TEXTO_V,
+        Some(pal().caja),
+        pal().texto,
         s,
     );
     let nombre = dias::nombre_del_dia(d, e.lengua);
@@ -2508,7 +2510,7 @@ fn barra_del_dia(e: &mut Estado, p: &Pintor, zona: RectF, d: Dia, s: f32, textos
         zona.y + (zona.alto - nh) / 2.0,
         16.0 * s,
         zona.ancho - x - m,
-        TEXTO_V,
+        pal().texto,
     );
 }
 
@@ -2572,7 +2574,7 @@ fn pintar_linea(e: &mut Estado, p: &Pintor, area: RectF, s: f32, textos: &Catalo
                 ancho: 48.0 * s,
                 alto: 48.0 * s,
             },
-            blanco(0.25),
+            velo(0.25),
         );
         p.texto_ajustado(
             &t,
@@ -2580,7 +2582,7 @@ fn pintar_linea(e: &mut Estado, p: &Pintor, area: RectF, s: f32, textos: &Catalo
             area.y + area.alto / 2.0 - th,
             15.0 * s,
             tw + 2.0,
-            GRIS,
+            pal().gris,
         );
         return;
     }
@@ -2597,7 +2599,7 @@ fn pintar_linea(e: &mut Estado, p: &Pintor, area: RectF, s: f32, textos: &Catalo
                 (riel, (y0 + a.1 + 8.0 * s).max(area.y)),
                 (riel, (y0 + b.1 + 22.0 * s).min(area.y + area.alto)),
                 2.0 * s,
-                LINEA,
+                pal().borde,
             );
         }
         for (pieza, py, alto) in &piezas {
@@ -2621,8 +2623,14 @@ fn pintar_linea(e: &mut Estado, p: &Pintor, area: RectF, s: f32, textos: &Catalo
                         ancho: tw + 24.0 * s,
                         alto: th + 10.0 * s,
                     };
-                    p.rellenar_redondeado(pill, pill.alto / 2.0, hex(0x2C2C2E));
-                    p.texto(&rot, pill.x + 12.0 * s, pill.y + 5.0 * s, 12.5 * s, CUERPO);
+                    p.rellenar_redondeado(pill, pill.alto / 2.0, pal().caja);
+                    p.texto(
+                        &rot,
+                        pill.x + 12.0 * s,
+                        pill.y + 5.0 * s,
+                        12.5 * s,
+                        pal().cuerpo,
+                    );
                 }
                 Pieza::Momento(i) => {
                     let Some((_, md)) = medidas.iter().find(|(k, _)| *k == i) else {
@@ -2649,24 +2657,24 @@ fn pintar_linea(e: &mut Estado, p: &Pintor, area: RectF, s: f32, textos: &Catalo
                         riel - AL_RIEL * s - hw,
                         y + PAD * s,
                         13.5 * s,
-                        CUERPO,
+                        pal().cuerpo,
                     );
                     // El punto: el mas reciente de la ultima hora, lleno; los demas, aro.
                     let cy = y + PAD * s + 9.0 * s;
-                    p.circulo((riel, cy), 8.0 * s, FONDO_V);
+                    p.circulo((riel, cy), 8.0 * s, pal().fondo);
                     let reciente = ahora - mo.cuando < 3_600_000 && visibles.last() == Some(&i);
                     if reciente || corrigiendo {
-                        p.circulo((riel, cy), 6.0 * s, ACENTO);
+                        p.circulo((riel, cy), 6.0 * s, pal().acento);
                     } else {
-                        p.anillo((riel, cy), 5.0 * s, 2.5 * s, ACENTO);
+                        p.anillo((riel, cy), 5.0 * s, 2.5 * s, pal().acento);
                     }
                     // La tarjeta.
                     let fondo = if corrigiendo {
-                        hex(0x23324A)
+                        pal().contenedor
                     } else if encima {
-                        hex(0x313134)
+                        pal().tarjeta_encima
                     } else {
-                        TARJETA
+                        pal().tarjeta
                     };
                     p.rellenar_redondeado(tarjeta, 12.0 * s, fondo);
                     let tx = tarjeta.x + PAD * s;
@@ -2676,7 +2684,7 @@ fn pintar_linea(e: &mut Estado, p: &Pintor, area: RectF, s: f32, textos: &Catalo
                     ty += md.titulo;
                     if md.desc > 0.0 {
                         ty += 4.0 * s;
-                        p.texto_ajustado(&mo.descripcion, tx, ty, 14.0 * s, dw, CUERPO);
+                        p.texto_ajustado(&mo.descripcion, tx, ty, 14.0 * s, dw, pal().cuerpo);
                         ty += md.desc;
                     }
                     if md.filas_de_fotos > 0 {
@@ -2721,10 +2729,14 @@ fn pintar_linea(e: &mut Estado, p: &Pintor, area: RectF, s: f32, textos: &Catalo
                             (
                                 Accion::Leccion(cm),
                                 &mi::LIGHTBULB,
-                                if marcado { ui::v2::AMARILLO } else { CUERPO },
+                                if marcado {
+                                    ui::v2::amarillo()
+                                } else {
+                                    pal().cuerpo
+                                },
                                 marcado.then_some(Color {
                                     a: 0.22,
-                                    ..ui::v2::AMARILLO
+                                    ..ui::v2::amarillo()
                                 }),
                             ),
                             (
@@ -2735,25 +2747,30 @@ fn pintar_linea(e: &mut Estado, p: &Pintor, area: RectF, s: f32, textos: &Catalo
                                     &mi::BOOKMARK_ADD
                                 },
                                 if mo.en_momentos {
-                                    ui::v2::AMARILLO
+                                    ui::v2::amarillo()
                                 } else {
-                                    CUERPO
+                                    pal().cuerpo
                                 },
                                 mo.en_momentos.then_some(Color {
                                     a: 0.22,
-                                    ..ui::v2::AMARILLO
+                                    ..ui::v2::amarillo()
                                 }),
                             ),
                             (
                                 Accion::MenuCompartirMomento(cm),
                                 &mi::IOS_SHARE,
-                                CUERPO,
+                                pal().cuerpo,
                                 None,
                             ),
                         ];
                         if modo != Modo::Buscar {
-                            acciones.push((Accion::Corregir(cm), &mi::EDIT, CUERPO, None));
-                            acciones.push((Accion::Borrar(cm), &mi::DELETE, hex(0xFF6961), None));
+                            acciones.push((Accion::Corregir(cm), &mi::EDIT, pal().cuerpo, None));
+                            acciones.push((
+                                Accion::Borrar(cm),
+                                &mi::DELETE,
+                                pal().rojo_texto,
+                                None,
+                            ));
                         }
                         let n = acciones.len() as f32;
                         let fondo_b = RectF {
@@ -2762,7 +2779,7 @@ fn pintar_linea(e: &mut Estado, p: &Pintor, area: RectF, s: f32, textos: &Catalo
                             ancho: n * l + 4.0 * s,
                             alto: l,
                         };
-                        p.rellenar_redondeado(fondo_b, l / 2.0, hex(0x3A3A3D));
+                        p.rellenar_redondeado(fondo_b, l / 2.0, pal().caja_encima);
                         for (k, (a, icono, tinta, fondo)) in acciones.into_iter().enumerate() {
                             let b = RectF {
                                 x: fondo_b.x + 2.0 * s + k as f32 * l,
@@ -2775,9 +2792,12 @@ fn pintar_linea(e: &mut Estado, p: &Pintor, area: RectF, s: f32, textos: &Catalo
                             }
                             if dentro(b, raton) {
                                 let c = if matches!(a, Accion::Borrar(_)) {
-                                    Color { a: 0.25, ..ROJO }
+                                    Color {
+                                        a: 0.25,
+                                        ..pal().rojo
+                                    }
                                 } else {
-                                    blanco(0.1)
+                                    velo(0.1)
                                 };
                                 p.rellenar_redondeado(b, l / 2.0, c);
                             }
@@ -2814,7 +2834,7 @@ fn pintar_foto(
     r: RectF,
     s: f32,
 ) {
-    p.rellenar_redondeado(r, 10.0 * s, hex(0x3A3A3D));
+    p.rellenar_redondeado(r, 10.0 * s, pal().caja_encima);
     if let Some((b, w, h)) = minis.ya(ruta) {
         if p.empujar_recorte_redondeado(r, 10.0 * s) {
             crate::miniaturas::pintar_recortado(p, b, r, w, h);
@@ -2831,7 +2851,7 @@ fn pintar_foto(
                 ancho: 28.0 * s,
                 alto: 28.0 * s,
             },
-            GRIS,
+            pal().gris,
         );
     }
 }
@@ -2861,8 +2881,8 @@ fn alto_de_la_caja(e: &Estado, p: &Pintor, w: f32, s: f32, tope: f32) -> f32 {
 
 fn pintar_caja(e: &mut Estado, p: &Pintor, zona: RectF, s: f32, tope: f32, textos: &Catalogo) {
     let m = MARGEN * s;
-    p.rellenar(zona, FONDO_V);
-    p.linea((0.0, zona.y), (zona.ancho, zona.y), 1.0 * s, blanco(0.06));
+    p.rellenar(zona, pal().fondo);
+    p.linea((0.0, zona.y), (zona.ancho, zona.y), 1.0 * s, velo(0.06));
     let mut y = zona.y + 12.0 * s;
     // La fila de lo que espera: el estado del microfono o la correccion.
     let estado = e
@@ -2888,12 +2908,12 @@ fn pintar_caja(e: &mut Estado, p: &Pintor, zona: RectF, s: f32, tope: f32, texto
         });
     if let Some(t) = estado {
         let color = if e.dictado.grabando() {
-            ROJO
+            pal().rojo
         } else {
-            ui::v2::CIAN
+            ui::v2::cian()
         };
         if e.dictado.grabando() {
-            p.circulo((m + 5.0 * s, y + 9.0 * s), 5.0 * s, ROJO);
+            p.circulo((m + 5.0 * s, y + 9.0 * s), 5.0 * s, pal().rojo);
             p.texto_linea(&t, m + 16.0 * s, y, 13.5 * s, zona.ancho - 2.0 * m, color);
         } else {
             p.texto_linea(&t, m, y, 13.5 * s, zona.ancho - 2.0 * m, color);
@@ -2933,8 +2953,12 @@ fn pintar_caja(e: &mut Estado, p: &Pintor, zona: RectF, s: f32, tope: f32, texto
                 ancho: 24.0 * s,
                 alto: 24.0 * s,
             };
-            p.circulo((x.x + 12.0 * s, x.y + 12.0 * s), 11.0 * s, hex(0x48484A));
-            p.icono(&mi::CLOSE, encoger(x, 6.0 * s), TEXTO_V);
+            p.circulo(
+                (x.x + 12.0 * s, x.y + 12.0 * s),
+                11.0 * s,
+                pal().caja_encima,
+            );
+            p.icono(&mi::CLOSE, encoger(x, 6.0 * s), pal().texto);
             e.botones.zona(x, Accion::QuitarPegada(k));
         }
         y += lado + 8.0 * s;
@@ -2952,8 +2976,8 @@ fn pintar_caja(e: &mut Estado, p: &Pintor, zona: RectF, s: f32, tope: f32, texto
         ancho: zona.ancho - 2.0 * m,
         alto,
     };
-    p.rellenar_redondeado(caja, 14.0 * s, ACENTO);
-    p.rellenar_redondeado(encoger(caja, 1.5 * s), 13.0 * s, hex(0x2A2A2D));
+    p.rellenar_redondeado(caja, 14.0 * s, pal().acento);
+    p.rellenar_redondeado(encoger(caja, 1.5 * s), 13.0 * s, pal().tarjeta);
     let pista = textos.t("timeline-pista");
     let texto = RectF {
         x: caja.x + 4.0 * s,
@@ -2997,8 +3021,8 @@ fn pintar_caja(e: &mut Estado, p: &Pintor, zona: RectF, s: f32, tope: f32, texto
         },
         Accion::Enviar,
         &mi::SEND,
-        if hay { ui::v2::BLANCO } else { GRIS },
-        hay.then_some(ui::v2::AZUL),
+        if hay { ui::v2::BLANCO } else { pal().gris },
+        hay.then_some(ui::v2::azul()),
         s,
     );
     bx -= lado + 4.0 * s;
@@ -3014,8 +3038,12 @@ fn pintar_caja(e: &mut Estado, p: &Pintor, zona: RectF, s: f32, tope: f32, texto
         },
         Accion::Microfono,
         if grabando { &mi::STOP } else { &mi::MIC },
-        if grabando { ui::v2::BLANCO } else { CUERPO },
-        grabando.then_some(ROJO),
+        if grabando {
+            ui::v2::BLANCO
+        } else {
+            pal().cuerpo
+        },
+        grabando.then_some(pal().rojo),
         s,
     );
     bx -= lado + 4.0 * s;
@@ -3030,7 +3058,7 @@ fn pintar_caja(e: &mut Estado, p: &Pintor, zona: RectF, s: f32, tope: f32, texto
         },
         Accion::Imagen,
         &mi::IMAGE,
-        CUERPO,
+        pal().cuerpo,
         None,
         s,
     );
@@ -3043,7 +3071,7 @@ fn pintar_caja(e: &mut Estado, p: &Pintor, zona: RectF, s: f32, tope: f32, texto
             ancho: l,
             alto: l,
         };
-        p.icono(&mi::CLOSE, encoger(r, 3.0 * s), GRIS);
+        p.icono(&mi::CLOSE, encoger(r, 3.0 * s), pal().gris);
         e.botones.zona(r, Accion::DejarDeCorregir);
     }
 }
@@ -3087,8 +3115,8 @@ fn pintar_menu(
         ancho,
         alto: 30.0 * s + 2.0 * fila + 8.0 * s,
     };
-    p.rellenar_redondeado(caja, 12.0 * s, blanco(0.12));
-    p.rellenar_redondeado(encoger(caja, 1.0 * s), 11.0 * s, hex(0x2C2C2E));
+    p.rellenar_redondeado(caja, 12.0 * s, velo(0.12));
+    p.rellenar_redondeado(encoger(caja, 1.0 * s), 11.0 * s, pal().caja);
     e.botones.zona(caja, Accion::Fondo);
     p.texto_linea(
         &que,
@@ -3096,7 +3124,7 @@ fn pintar_menu(
         caja.y + 9.0 * s,
         12.5 * s,
         ancho - 28.0 * s,
-        GRIS,
+        pal().gris,
     );
     for (k, (f, clave)) in [
         (Formato::Html, "timeline-exportar-html"),
@@ -3112,7 +3140,7 @@ fn pintar_menu(
             alto: fila,
         };
         if dentro(r, e.botones.raton) {
-            p.rellenar_redondeado(r, 8.0 * s, blanco(0.08));
+            p.rellenar_redondeado(r, 8.0 * s, velo(0.08));
         }
         p.icono(
             if f == Formato::Html {
@@ -3126,7 +3154,7 @@ fn pintar_menu(
                 ancho: 20.0 * s,
                 alto: 20.0 * s,
             },
-            ui::v2::CIAN,
+            ui::v2::cian(),
         );
         let t = textos.t(clave);
         let (_, th) = p.medir_texto(&t, 14.5 * s);
@@ -3135,7 +3163,7 @@ fn pintar_menu(
             r.x + 42.0 * s,
             r.y + (fila - th) / 2.0,
             14.5 * s,
-            TEXTO_V,
+            pal().texto,
         );
         e.botones.zona(r, Accion::Formato(f));
     }
@@ -3193,7 +3221,7 @@ fn pintar_aviso(e: &mut Estado, p: &Pintor, w: f32, base: f32, s: f32, textos: &
         caja.y + (alto - th) / 2.0,
         tam,
         tw + 2.0,
-        TEXTO,
+        crate::v2::TINTA_CRISTAL,
     );
     if let Some((a, rot, k, icono)) = accion {
         let bw = ui::ancho_de_boton(p, true, &rot, k, s);
@@ -3212,7 +3240,7 @@ fn pintar_aviso(e: &mut Estado, p: &Pintor, w: f32, base: f32, s: f32, textos: &
             &rot,
             k,
             None,
-            hex(0x64D2FF),
+            crate::v2::ENLACE_CRISTAL,
             s,
         );
     }
@@ -3248,7 +3276,11 @@ fn pintar_chapa_voz(
     p.rellenar_redondeado(
         chapa,
         chapa.alto / 2.0,
-        if sobre { hex(0x1F3B63) } else { hex(0x182B47) },
+        if sobre {
+            crate::v2::color::con_alfa(pal().acento, 0.26)
+        } else {
+            crate::v2::color::con_alfa(pal().acento, 0.16)
+        },
     );
     p.icono(
         &mi::PLAY_ARROW,
@@ -3258,14 +3290,14 @@ fn pintar_chapa_voz(
             ancho: 20.0 * s,
             alto: 20.0 * s,
         },
-        ui::v2::CIAN,
+        ui::v2::cian(),
     );
     p.texto(
         &rot,
         chapa.x + 34.0 * s,
         chapa.y + (chapa.alto - rh) / 2.0,
         13.0 * s,
-        ui::v2::CIAN,
+        ui::v2::cian(),
     );
     chapa
 }

@@ -42,9 +42,7 @@ use pindesk_store::ajustes::{
     NivelPdf, PreferenciaAhorro, PreferenciaIdioma, PreferenciaNivel, Suavizado,
 };
 use pindesk_store::comandos::{CATALOGO, Comando, Enlaces};
-use pindesk_store::funciones_que_uso::{
-    Eleccion, Funcion, FuncionesQueUso, Inicio, Preset, preset_de,
-};
+use pindesk_store::funciones_que_uso::{Eleccion, Funcion, Inicio, Preset, preset_de};
 use pindesk_store::herramientas::SITIOS;
 use pindesk_store::{Catalogo, Idioma, Ubicacion};
 #[cfg(test)]
@@ -55,6 +53,10 @@ use pindesk_ui::ajustes::{
     Cabecera, Control, Estado, FILA_ALTO, Fila, Foco, Golpe, NAV_ANCHO, Parte, Recta,
     ancho_de_textos, contenido_dentro, limitar_desplazamiento, numero_tras, partes_de_fila,
     punto_logico, rect_de_fila, zona_de_textos,
+};
+use pindesk_ui::ajustes::{
+    ImagenDeTarjeta, TARJETA_MARCA, TARJETA_MARCA_MARGEN, TARJETA_TAM_DETALLE, TARJETA_TAM_NOMBRE,
+    TARJETA_TAM_TITULO, alto_de_tarjetas, piezas_de_tarjeta,
 };
 
 /// Medidas de la ventana en pixeles logicos (se encogen si el monitor no
@@ -69,8 +71,10 @@ const MEDIDAS: Medidas = Medidas {
     alto: ALTO,
     e: 1.0,
 };
-/// Cuantos pixeles baja la lista por cada muesca de la rueda.
-const PASO_RUEDA: i32 = 60;
+/// Cuantos pixeles baja la lista por cada muesca de la rueda (y flecha).
+use pindesk_ui::ajustes::PASO_RUEDA;
+/// Ctrl, que con la rueda corre mas deprisa (como en el chat).
+const VK_CONTROL: u32 = 0x11;
 /// Cuantos pasos guarda «Deshacer».
 const HISTORIAL: usize = 100;
 
@@ -705,9 +709,81 @@ enum Clave {
     CorteMinimo,
     Beta,
     Fichero,
+    /// **«Opciones avanzadas»** al final de una seccion (19-dic-2026): el
+    /// interruptor que despliega lo poco usado ([`Clave::es_avanzada`]).
+    /// No es un ajuste: vive en `Estado::avanzado`.
+    VerAvanzado,
 }
 
 impl Clave {
+    /// **Si es de las poco usadas**, que van plegadas al final de su seccion
+    /// bajo «Opciones avanzadas» (19-dic-2026, el dueño: «pasar lo avanzado
+    /// o poco usado a un apartado plegado», como Android). No se quita
+    /// nada: el buscador las sigue encontrando y lleva a ellas desplegando.
+    fn es_avanzada(self) -> bool {
+        matches!(
+            self,
+            // General
+            Clave::GruposVentanas
+                | Clave::RendEquipo
+                | Clave::RendOptimizacion(_)
+                | Clave::RendAvisar
+                | Clave::RendInercia
+                | Clave::RendRecomendado
+                | Clave::PdfNivel
+                | Clave::FquFuncion(_)
+                | Clave::PrivDestino(_)
+                | Clave::PrivNadaMas
+                | Clave::PrivCarpeta
+                | Clave::PrivReportes
+                // Captura
+                | Clave::LimiteScroll
+                | Clave::GifRitmo
+                | Clave::GifRetardo
+                | Clave::Esquina
+                | Clave::IconoSegundos
+                | Clave::OcrLicencia
+                | Clave::OcrCorregir
+                | Clave::OcrVocabulario
+                | Clave::OcrBorrar
+                | Clave::Ignorado(_)
+                | Clave::AnadirIgnorado
+                | Clave::Region(_)
+                // Lienzo
+                | Clave::ImanEsquinas
+                | Clave::ImanMedios
+                | Clave::ImanCentros
+                | Clave::ImanRadio
+                | Clave::PredecirArrastre
+                | Clave::CursorDibujado
+                // Voz
+                | Clave::VozQwen3Licencia
+                | Clave::VozQwen3Borrar
+                | Clave::VozVoskBorrar
+                | Clave::LlamadaDosIdiomas
+                | Clave::LlamadaSensibilidad
+                | Clave::LlamadaTurnos
+                | Clave::LlamadaAdelantar
+                | Clave::LlamadaMuletillas
+                // Asistente
+                | Clave::JevFuncion(_)
+                | Clave::AsistentePensar
+                | Clave::AsistenteDocsNube
+                | Clave::AsistenteRevisarVoz
+                | Clave::AsistenteBorrarLocales
+                | Clave::ClienteConexion(_)
+                | Clave::Conexion(_)
+                // Sincronizar, Integraciones, Pinear, Tareas
+                | Clave::LoMioManda
+                | Clave::IntegracionPixAgentFijar
+                | Clave::IntegracionPagina(_)
+                | Clave::PalabrasFabrica
+                | Clave::AvisoAntes(_)
+                | Clave::AvisoNoMolestar
+                | Clave::AvisoSonido
+        ) || self == Clave::Cuenta(crate::ajustes_cuenta::BORRAR)
+    }
+
     /// Si tiene valor de fabrica al que volver. Las acciones (abrir algo) y
     /// lo que es una lista del usuario (sus programas, sus regiones) no.
     fn restablecible(self) -> bool {
@@ -724,6 +800,7 @@ impl Clave {
                 | Clave::Region(_)
                 | Clave::Predeterminada
                 | Clave::Fichero
+                | Clave::VerAvanzado
                 | Clave::PalabrasFabrica
                 | Clave::ClaveNube(_)
                 | Clave::BorrarClave(_)
@@ -1387,7 +1464,8 @@ fn muestras_del_tema(a: &Ajustes, t: &Catalogo) -> Control {
 /// Pone lo elegido en «Funciones que uso» (la copia de la ventana; vale ya
 /// en las demas ventanas porque `Copia::cambiar` lo publica).
 fn poner_funciones_que_uso(a: &mut Ajustes, e: &Eleccion) {
-    a.funciones_que_uso = FuncionesQueUso::de(e);
+    // A proposito: tambien la pantalla al abrir se respeta desde ahora.
+    a.funciones_que_uso.elegir(e);
 }
 
 /// **«Funciones que uso»** (Android 0.278, `FuncionesQueUso`): los atajos
@@ -3223,7 +3301,12 @@ fn filas_de_seccion(s: Seccion, a: &Ajustes, cx: &Contexto) -> Vec<(Clave, Fila)
 fn filas_actuales(estado: &Estado, a: &Ajustes, cx: &Contexto) -> Vec<(Clave, Fila)> {
     if !estado.buscando() {
         let s = SECCIONES[estado.seccion.min(SECCIONES.len() - 1)];
-        return filas_de_seccion(s, a, cx);
+        let filas = filas_de_seccion(s, a, cx);
+        // La seccion «Avanzado» ya es toda de lo poco usado: no se pliega.
+        if s == Seccion::Avanzado {
+            return filas;
+        }
+        return con_lo_avanzado_plegado(filas, estado.avanzado_abierto(), cx.t);
     }
     // **El buscador** (`pindesk_ui::buscador_ajustes`, Android 2dcc3d7f):
     // sin tildes, en plural, con erratas y sinonimos, en el idioma puesto.
@@ -3265,6 +3348,50 @@ fn filas_actuales(estado: &Estado, a: &Ajustes, cx: &Contexto) -> Vec<(Clave, Fi
         halladas.sort_by_key(|(p, _, _)| std::cmp::Reverse(*p));
         v.push((Clave::Grupo, Fila::grupo(SECCIONES[k].titulo(cx.t))));
         v.extend(halladas.into_iter().map(|(_, c, f)| (c, f)));
+    }
+    v
+}
+
+/// **Lo poco usado, plegado al final** (19-dic-2026): las filas de siempre,
+/// el interruptor «Opciones avanzadas» con cuantas esconde y, si esta
+/// puesto, las avanzadas detras con sus titulos de grupo
+/// ([`pindesk_ui::ajustes::repartir_avanzadas`]). Una seccion sin ninguna
+/// avanzada se queda como esta, sin interruptor.
+fn con_lo_avanzado_plegado(
+    filas: Vec<(Clave, Fila)>,
+    abierto: bool,
+    t: &Catalogo,
+) -> Vec<(Clave, Fila)> {
+    let (mut v, avanzadas) = pindesk_ui::ajustes::repartir_avanzadas(
+        filas,
+        |c| c.es_avanzada(),
+        // Las filas de informacion de un grupo (los formatos, «nada que
+        // ensenar») no son opciones: van con su grupo.
+        |c| *c == Clave::Grupo,
+    );
+    let cuantas = avanzadas
+        .iter()
+        .filter(|(c, f)| !f.es_grupo() && *c != Clave::Grupo)
+        .count();
+    if cuantas == 0 {
+        return v;
+    }
+    let mut n = FluentArgs::new();
+    n.set("n", cuantas);
+    v.push((
+        Clave::VerAvanzado,
+        Fila {
+            etiqueta: t.t("ajustes2-ver-avanzado"),
+            ayuda: t.t_args("ajustes2-ver-avanzado-ayuda", &n),
+            control: Control::Interruptor(abierto),
+            cambiado: false,
+            quitar: false,
+            alto_de_textos: 0,
+            anchos_de_control: Vec::new(),
+        },
+    ));
+    if abierto {
+        v.extend(avanzadas);
     }
     v
 }
@@ -3379,6 +3506,11 @@ fn medir_filas(
         };
         fila.alto_de_textos = if fila.es_grupo() {
             0
+        } else if matches!(fila.control, Control::Tarjetas { .. }) {
+            // Lo que pide la tarjeta mas alta, con su nombre partido a su
+            // ancho (`piezas_de_tarjeta`, la cuenta con la que se pinta).
+            let imagen = imagen_de_tarjeta(*clave);
+            alto_de_tarjetas(fila, r, imagen, &medir_de_tarjeta(medir, e, imagen))
         } else {
             (textos_de_fila(medir, fila, r, e).total / e).ceil() as u32
         };
@@ -3591,7 +3723,8 @@ fn restablecer(clave: Clave, a: &mut Ajustes) {
         | Clave::IntegracionPromax
         | Clave::RendEquipo
         | Clave::RendRecomendado
-        | Clave::Cuenta(_) => {}
+        | Clave::Cuenta(_)
+        | Clave::VerAvanzado => {}
     }
 }
 
@@ -4590,6 +4723,17 @@ pub fn ir_a_seccion(nombre: &str) -> bool {
     true
 }
 
+/// **Pide abrir una seccion por su indice**, con lo que tuviera escrito en
+/// su buscador (volver atras a ella en una [`Sesion`] nueva).
+pub(crate) fn pedir_lugar(seccion: usize, busqueda: &str) {
+    if seccion < SECCIONES.len() {
+        SECCION_PEDIDA.store(seccion, Ordering::SeqCst);
+    }
+    if !busqueda.trim().is_empty() {
+        buscar(busqueda);
+    }
+}
+
 /// Si hay pedida una seccion o una busqueda (quien hospeda abre entonces
 /// una [`Sesion`] en vez de la lista).
 pub(crate) fn hay_algo_pedido() -> bool {
@@ -4693,6 +4837,8 @@ pub(crate) struct Sesion<'a> {
     /// conector) y la que se despierta al acabar algo en otro hilo.
     hwnd: HWND,
     despertar: std::sync::Arc<dyn Fn() + Send + Sync>,
+    /// Los decimales que va dejando la rueda de un panel tactil.
+    rueda: pindesk_ui::paso_de_rueda::PasoDeRueda,
 }
 
 /// La suma de las novedades de lo que acaba en otro hilo (probar una clave,
@@ -4775,6 +4921,7 @@ impl<'a> Sesion<'a> {
             aspecto_puesto,
             hwnd,
             despertar,
+            rueda: Default::default(),
         };
         s.rehacer_filas(medir);
         s
@@ -4861,9 +5008,20 @@ impl<'a> Sesion<'a> {
                 }
             }
             EventoOverlay::Rueda(delta) => {
-                // Rueda hacia arriba es delta positivo, y subir la lista es
-                // RESTAR desplazamiento.
-                self.correr(-(delta / 120) * PASO_RUEDA, zona);
+                // Como en el chat: una muesca corre su paso y un panel
+                // tactil, cada trocito en proporcion (`delta / 120` en
+                // enteros dejaba los trocitos en 0). Con Ctrl, mas deprisa.
+                let rapido = pindesk_shell::entrada::tecla_pulsada_ahora(VK_CONTROL);
+                let solo: Vec<Fila> = self.filas.iter().map(|(_, f)| f.clone()).collect();
+                self.estado.desplazamiento = pindesk_ui::ajustes::desplazamiento_tras_rueda(
+                    self.estado.desplazamiento,
+                    &mut self.rueda,
+                    delta,
+                    rapido,
+                    &solo,
+                    zona,
+                );
+                self.version += 1;
             }
             EventoOverlay::Caracter(c) => {
                 // En la caja con el foco (la comun de la app).
@@ -5206,6 +5364,13 @@ impl<'a> Sesion<'a> {
                 self.cx.escala = escala_tras(escala_guardada(ubicacion), parte == Parte::Mas);
                 crate::ventana_chat::poner_escala_interfaz(ubicacion, self.cx.escala);
             }
+            // «Opciones avanzadas» no es un ajuste: despliega o pliega lo
+            // poco usado de esta seccion.
+            Parte::Alternar if clave == Clave::VerAvanzado => {
+                self.estado.avanzado =
+                    (!self.estado.avanzado_abierto()).then_some(self.estado.seccion);
+                self.version += 1;
+            }
             Parte::Alternar => copia.cambiar(|a| aplicar_interruptor(a, clave)),
             Parte::Elegir(c) => copia.cambiar(|a| aplicar_opcion(a, clave, c)),
             Parte::Menos | Parte::Mas => {
@@ -5326,6 +5491,11 @@ impl<'a> Sesion<'a> {
         // fila que aparece) se recoge aqui, justo antes de pintar, y entra
         // en la clave: si las filas cambian, se repintan YA, y el siguiente
         // clic se reparte con estas mismas.
+        // Si el ajuste de un resultado del buscador es de los plegados, se
+        // despliega antes de rehacer las filas, para que este.
+        if self.ir_al_ajuste.is_some_and(Clave::es_avanzada) {
+            self.estado.avanzado = Some(self.estado.seccion);
+        }
         self.rehacer_filas(medir);
         let zona = self.zona();
         // El ajuste de un resultado del buscador: su fila, a la vista (un
@@ -5356,6 +5526,30 @@ impl<'a> Sesion<'a> {
         }
         self.pintado = Some(clave);
         true
+    }
+
+    /// **Donde esta**: la seccion y lo escrito en su buscador (para volver
+    /// aqui con «atras», `pindesk_ui::ajustes_en_el_chat::Camino`).
+    pub(crate) fn lugar(&self) -> (usize, String) {
+        (self.estado.seccion, self.estado.busqueda.clone())
+    }
+
+    /// **Vuelve a un sitio** de antes (atras): su seccion, arriba del todo,
+    /// con lo que hubiera escrito en su buscador.
+    pub(crate) fn ir_a(&mut self, seccion: usize, busqueda: &str) {
+        self.estado.seccion = seccion.min(SECCIONES.len() - 1);
+        self.estado.busqueda = busqueda.to_string();
+        self.estado.desplazamiento = 0;
+        self.estado.foco = Foco::Nada;
+        self.estado.capturando = None;
+        self.cajas.traer(&self.estado);
+        self.version += 1;
+    }
+
+    /// Si esta grabando un atajo: entonces Alt+← es el atajo que se graba,
+    /// no «atras».
+    pub(crate) fn grabando(&self) -> bool {
+        self.estado.capturando.is_some()
     }
 
     /// Cuando volver a mirar sin que pase nada (el resaltado que se apaga).
@@ -5664,11 +5858,48 @@ fn marca_de_tarjeta(clave: Clave, k: usize) -> (Option<&'static Icono>, Color) {
     }
 }
 
-/// **Una tarjeta grande** (`Control::Tarjetas`): el logo en su color y el
-/// nombre arriba, de que va debajo, y la elegida con el borde de su color,
-/// el fondo tenido y su marca arriba a la derecha. Se ve igual de clara con
-/// el tema claro, el oscuro y Aurora: el tinte va sobre el fondo del tema y
-/// el texto queda en su color.
+/// **Lo que lleva arriba cada tarjeta grande**: el dibujo de «Tomar»
+/// (grande, con el nombre debajo) o el logo de quien contesta.
+fn imagen_de_tarjeta(clave: Clave) -> ImagenDeTarjeta {
+    if clave == Clave::PdfIconoTomar {
+        ImagenDeTarjeta::Dibujo
+    } else {
+        ImagenDeTarjeta::Logo
+    }
+}
+
+/// **Como se mide un texto de una tarjeta** a partir de lo que mide el
+/// pintor (`medir`, fisicos) a la escala `e`, en logicos. El nombre al
+/// lado de un logo va en negrita: se cuenta un 10 % mas ancho, para que
+/// la cuenta de la fila (con la letra normal) y la del pintado digan lo
+/// mismo y la negrita quepa siempre en lo contado.
+fn medir_de_tarjeta(
+    medir: &impl Fn(&str, f32, f32) -> (f32, f32),
+    e: f32,
+    imagen: ImagenDeTarjeta,
+) -> impl Fn(&str, f32, f32) -> (f32, f32) + '_ {
+    move |texto: &str, tam: f32, ancho: f32| {
+        if texto.is_empty() {
+            return (0.0, 0.0);
+        }
+        let negrita = imagen == ImagenDeTarjeta::Logo && tam == TARJETA_TAM_TITULO;
+        let factor = if negrita { 1.1 } else { 1.0 };
+        let a = if ancho.is_finite() {
+            ancho * e / factor
+        } else {
+            SIN_PARTIR
+        };
+        let (w, h) = medir(texto, tam * e, a);
+        (w * factor / e, h / e)
+    }
+}
+
+/// **Una tarjeta grande** (`Control::Tarjetas`): el logo o el dibujo, el
+/// nombre y de que va, repartidos con [`piezas_de_tarjeta`] (la misma
+/// cuenta que da su alto a la fila), y la elegida con el borde de su
+/// color, el fondo tenido y su marca arriba a la derecha. Se ve igual de
+/// clara con el tema claro, el oscuro y Aurora: el tinte va sobre el fondo
+/// del tema y el texto queda en su color. `c` en logicos.
 #[allow(clippy::too_many_arguments)] // lo que se ve depende de todo esto
 fn dibujar_tarjeta(
     p: &Pintor,
@@ -5678,8 +5909,9 @@ fn dibujar_tarjeta(
     tarjeta: &pindesk_ui::ajustes::Tarjeta,
     elegida: bool,
     sobre: bool,
-    caja: RectF,
+    c: Recta,
 ) {
+    let caja = rf(c, e);
     let (logo, marca) = marca_de_tarjeta(clave, k);
     let radio = 16.0 * e;
     let fondo = if elegida {
@@ -5695,81 +5927,70 @@ fn dibujar_tarjeta(
     } else {
         caja_con_borde(p, caja, radio, fondo, pal().borde, e);
     }
-    let relleno = 16.0 * e;
-    let lado = 36.0 * e;
-    let x = caja.x + relleno;
-    let y = caja.y + relleno;
-    let mut x_nombre = x;
-    if let Some(icono) = logo {
-        p.icono(
-            icono,
-            RectF {
-                x,
-                y,
-                ancho: lado,
-                alto: lado,
-            },
-            marca,
-        );
-        x_nombre += lado + 12.0 * e;
-    } else if clave == Clave::PdfIconoTomar
-        && let Some(i) = pindesk_store::ajustes::IconoDeTomar::TODOS.get(k)
-    {
-        // El dibujo de «Tomar», con sus colores (sin el tinte de un logo), y
-        // su nombre, que es largo, partido a su derecha.
-        let grande = 56.0 * e;
-        let arriba = caja.y + (caja.alto - grande) / 2.0;
-        crate::icono_de_tomar::pintar(
-            p,
-            *i,
-            RectF {
-                x,
-                y: arriba,
-                ancho: grande,
-                alto: grande,
-            },
-        );
-        let xn = x + grande + 10.0 * e;
-        let ancho = (caja.x + caja.ancho - relleno - 20.0 * e - xn).max(1.0);
-        let tam = 14.0 * e;
-        let (_, h) = p.medir_texto_ajustado(&tarjeta.titulo, tam, ancho);
-        p.texto_ajustado(
-            &tarjeta.titulo,
-            xn,
-            caja.y + (caja.alto - h) / 2.0,
-            tam,
-            ancho,
-            pal().tinta,
-        );
+    let imagen = imagen_de_tarjeta(clave);
+    let del_pintor = |texto: &str, tam: f32, ancho: f32| p.medir_texto_ajustado(texto, tam, ancho);
+    let medir = medir_de_tarjeta(&del_pintor, e, imagen);
+    let tam_titulo = match imagen {
+        ImagenDeTarjeta::Logo => TARJETA_TAM_TITULO,
+        ImagenDeTarjeta::Dibujo => TARJETA_TAM_NOMBRE,
+    };
+    let piezas = piezas_de_tarjeta(
+        c,
+        imagen,
+        |w| medir(&tarjeta.titulo, tam_titulo, w),
+        |w| medir(&tarjeta.detalle, TARJETA_TAM_DETALLE, w),
+    );
+    let img = rf(piezas.imagen, e);
+    let tit = rf(piezas.titulo, e);
+    match imagen {
+        ImagenDeTarjeta::Dibujo => {
+            if let Some(i) = pindesk_store::ajustes::IconoDeTomar::TODOS.get(k) {
+                // El dibujo de «Tomar», con sus colores (sin el tinte de un
+                // logo), y debajo su nombre, que es largo, partido a lo
+                // ancho de la tarjeta y centrado.
+                crate::icono_de_tomar::pintar(p, *i, img);
+            }
+            let tam = tam_titulo * e;
+            let (w, _) = p.medir_texto_ajustado(&tarjeta.titulo, tam, tit.ancho);
+            p.texto_ajustado(
+                &tarjeta.titulo,
+                tit.x + (tit.ancho - w).max(0.0) / 2.0,
+                tit.y,
+                tam,
+                tit.ancho,
+                pal().tinta,
+            );
+        }
+        ImagenDeTarjeta::Logo => {
+            if let Some(icono) = logo {
+                p.icono(icono, img, marca);
+            }
+            p.texto_con_letra(
+                &tarjeta.titulo,
+                tit.x,
+                tit.y,
+                tam_titulo * e,
+                tit.ancho,
+                &negrita(),
+                pal().tinta,
+            );
+        }
     }
-    if clave != Clave::PdfIconoTomar {
-        let tam = 17.0 * e;
-        let (_, h) = p.medir_con_letra(&tarjeta.titulo, tam, SIN_PARTIR, &negrita());
-        p.texto_con_letra(
-            &tarjeta.titulo,
-            x_nombre,
-            y + (lado - h) / 2.0,
-            tam,
-            SIN_PARTIR,
-            &negrita(),
-            pal().tinta,
-        );
-        let ancho = (caja.ancho - 2.0 * relleno).max(1.0);
+    if !tarjeta.detalle.is_empty() {
+        let d = rf(piezas.detalle, e);
         p.texto_ajustado(
             &tarjeta.detalle,
-            x,
-            y + lado + 10.0 * e,
-            12.5 * e,
-            ancho,
+            d.x,
+            d.y,
+            TARJETA_TAM_DETALLE * e,
+            d.ancho,
             pal().tenue,
         );
     }
     if elegida {
-        let d = 24.0 * e;
-        let c = (
-            caja.x + caja.ancho - 12.0 * e - d / 2.0,
-            caja.y + 12.0 * e + d / 2.0,
-        );
+        let d = TARJETA_MARCA * e;
+        let m = TARJETA_MARCA_MARGEN * e;
+        let c = (caja.x + caja.ancho - m - d / 2.0, caja.y + m + d / 2.0);
         p.circulo(c, d / 2.0, marca);
         p.icono(
             &mi::CHECK_CIRCLE,
@@ -6382,16 +6603,7 @@ fn dibujar_fila(
                 if let Control::Tarjetas { opciones, elegida } = &fila.control
                     && let Some(tarjeta) = opciones.get(*k)
                 {
-                    dibujar_tarjeta(
-                        p,
-                        e,
-                        clave,
-                        *k,
-                        tarjeta,
-                        *k == *elegida,
-                        sobre(*parte),
-                        caja,
-                    );
+                    dibujar_tarjeta(p, e, clave, *k, tarjeta, *k == *elegida, sobre(*parte), *c);
                 }
             }
             Parte::Elegir(k) => {
@@ -6747,6 +6959,7 @@ mod pruebas {
                 for e in [1.0f32, 1.5, 2.0] {
                     let estado0 = Estado {
                         seccion: s,
+                        avanzado: Some(s),
                         ..Estado::default()
                     };
                     let filas = filas_medidas(&estado0, &a, &cx, zona, e, &medir_sin_gpu);
@@ -6869,6 +7082,7 @@ mod pruebas {
                 for (s, seccion) in SECCIONES.iter().enumerate() {
                     let estado = Estado {
                         seccion: s,
+                        avanzado: Some(s),
                         ..Estado::default()
                     };
                     let que = format!("{seccion:?} a {visible} y {e}");
@@ -6945,6 +7159,78 @@ mod pruebas {
                 }
             }
         }
+    }
+
+    /// **Ningun texto de ninguna fila de ninguna seccion se pinta con un
+    /// ancho de nada** (11-dic-2026, el dueno: los nombres del icono de
+    /// «Tomar» salian en columnas de una letra encima de todo): a 360, 650
+    /// y 860 de panel y a 100, 125 y 150 %, cada texto que se parte en
+    /// renglones tiene al menos `TEXTO_ANCHO_MINIMO` (40) o le basta un
+    /// renglon, y cada rotulo de un renglon (una opcion, un boton, un
+    /// atajo, un numero) cabe entero en su caja. Con la misma cuenta con la
+    /// que se pinta (`huecos_de_texto`, `piezas_de_tarjeta`).
+    #[test]
+    fn ningun_texto_de_ninguna_seccion_se_queda_sin_ancho() {
+        let t = textos();
+        let cx = cx(&t);
+        let mut con_indra = Ajustes::default();
+        con_indra.ocr.motor = MotorOcr::Indra;
+        let mut vistas = 0;
+        for a in [Ajustes::default(), con_indra] {
+            for visible in [360.0f32, 650.0, 860.0] {
+                let ancho = NAV_ANCHO + visible;
+                for e in [1.0f32, 1.25, 1.5] {
+                    let m = Medidas {
+                        ancho,
+                        alto: ALTO,
+                        e,
+                    };
+                    for (s, seccion) in SECCIONES.iter().enumerate() {
+                        let estado = Estado {
+                            seccion: s,
+                            avanzado: Some(s),
+                            ..Estado::default()
+                        };
+                        let filas = filas_medidas(
+                            &estado,
+                            &a,
+                            &cx,
+                            contenido(ancho, ALTO),
+                            e,
+                            &medir_sin_gpu,
+                        );
+                        let cab = cabecera_de(&estado, &filas, m, &t, &medir_sin_gpu);
+                        let zona = contenido_dentro(ancho, ALTO, &cab);
+                        let solo: Vec<Fila> = filas.iter().map(|(_, f)| f.clone()).collect();
+                        for (i, (clave, fila)) in filas.iter().enumerate() {
+                            let r = rect_de_fila(&solo, i, 0, zona);
+                            let imagen = imagen_de_tarjeta(*clave);
+                            let medir = medir_de_tarjeta(&medir_sin_gpu, e, imagen);
+                            for h in pindesk_ui::ajustes::huecos_de_texto(fila, r, imagen, &medir) {
+                                vistas += 1;
+                                let natural = medir(&h.texto, h.tam, f32::INFINITY).0;
+                                assert!(
+                                    !h.sin_sitio(natural),
+                                    "{seccion:?} a {visible} y {e}: «{}» en {:?} (mide {natural})",
+                                    h.texto,
+                                    h.caja
+                                );
+                                if h.partido {
+                                    // Y lo partido, dentro de su fila.
+                                    let (_, alto) = medir(&h.texto, h.tam, h.caja.ancho);
+                                    assert!(
+                                        h.caja.y + alto.min(h.caja.alto) <= r.y + r.alto + 0.5,
+                                        "{seccion:?} a {visible} y {e}: «{}» se sale",
+                                        h.texto
+                                    );
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+        assert!(vistas > 1000, "se miraron {vistas} textos");
     }
 
     /// **Las muestras estrechas**: General, Cuenta y Asistente a 360, 650 y
@@ -7390,6 +7676,79 @@ mod pruebas {
         // Caso negativo: cero no es 0 Hz, es «lo del motor».
         aplicar_numero(&mut a, Clave::CorteMinimo, 0);
         assert_eq!(a.tinta.corte_minimo, None);
+    }
+
+    #[test]
+    fn lo_avanzado_va_plegado_al_final_y_no_se_pierde_nada() {
+        let t = textos();
+        let cx = cx(&t);
+        let a = Ajustes::default();
+        let opciones = |v: &[(Clave, Fila)]| -> Vec<Clave> {
+            let mut c: Vec<Clave> = v
+                .iter()
+                .map(|(c, _)| *c)
+                .filter(|c| !matches!(c, Clave::Grupo | Clave::VerAvanzado))
+                .collect();
+            c.sort_by_key(|c| format!("{c:?}"));
+            c
+        };
+        let mut alguna = false;
+        for (s, seccion) in SECCIONES.iter().enumerate() {
+            let todas = filas_de_seccion(*seccion, &a, &cx);
+            let plegado = Estado {
+                seccion: s,
+                ..Estado::default()
+            };
+            let cerradas = filas_actuales(&plegado, &a, &cx);
+            let abierto = Estado {
+                avanzado: Some(s),
+                ..plegado.clone()
+            };
+            let abiertas = filas_actuales(&abierto, &a, &cx);
+            let hay = *seccion != Seccion::Avanzado && todas.iter().any(|(c, _)| c.es_avanzada());
+            alguna |= hay;
+            // Plegado: nada avanzado a la vista, y el interruptor al final
+            // de lo de siempre.
+            assert!(
+                !cerradas.iter().any(|(c, _)| c.es_avanzada()) || !hay,
+                "{seccion:?}"
+            );
+            assert_eq!(
+                cerradas.last().map(|(c, _)| *c) == Some(Clave::VerAvanzado),
+                hay,
+                "{seccion:?}"
+            );
+            // Desplegado: estan todas las opciones, ni una de menos ni de mas.
+            assert_eq!(opciones(&abiertas), opciones(&todas), "{seccion:?}");
+            // En otra seccion se vuelve a ver plegado.
+            let otra = Estado {
+                seccion: (s + 1) % SECCIONES.len(),
+                ..abierto.clone()
+            };
+            assert!(!otra.avanzado_abierto());
+        }
+        assert!(alguna);
+        // El buscador las sigue encontrando aunque esten plegadas.
+        let estado = Estado {
+            busqueda: "imán esquinas".into(),
+            ..Estado::default()
+        };
+        assert!(
+            filas_actuales(&estado, &a, &cx)
+                .iter()
+                .any(|(c, _)| *c == Clave::ImanEsquinas)
+        );
+        // Cuenta ya no repite la politica de privacidad (sigue en General).
+        assert!(
+            !filas_de_seccion(Seccion::Cuenta, &a, &cx)
+                .iter()
+                .any(|(c, _)| *c == Clave::Cuenta(crate::ajustes_cuenta::POLITICA))
+        );
+        assert!(
+            filas_de_seccion(Seccion::General, &a, &cx)
+                .iter()
+                .any(|(c, _)| *c == Clave::PrivPolitica)
+        );
     }
 
     #[test]

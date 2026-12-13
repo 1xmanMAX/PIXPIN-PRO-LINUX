@@ -46,6 +46,34 @@ pub struct Medidas {
     /// Lo que guarda una columna vacia (sin pendientes ni hechas) para su
     /// «Suelta aquí».
     pub vacia: f32,
+    /// Pixeles por dp: las cuentas de [`una_sola`] van en dp, como en
+    /// Android.
+    pub escala: f32,
+}
+
+/// El margen minimo a cada lado de una columna sola, en dp (Android
+/// `Kanban.anchoDeColumna`, 9-dic-2026).
+pub const MARGEN_DE_UNA: f32 = 28.0;
+/// Lo que mas mide una columna sola, en dp: una tarea se lee en un renglon
+/// comodo.
+pub const TOPE_DE_UNA: f32 = 600.0;
+/// Lo que menos mide una columna sola, en dp (si la ventana da para ello).
+pub const MINIMO_DE_UNA: f32 = 200.0;
+
+/// **La regla del ancho de Android para una columna sola** (una lista, o una
+/// ventana donde solo cabe una): un margen a cada lado del mayor de
+/// [`MARGEN_DE_UNA`] y el 6 % del ancho, la columna con tope de
+/// [`TOPE_DE_UNA`] y centrada. Devuelve `(x, ancho)`. En el PC no hay
+/// vecinas que asomen (las columnas que no caben bajan a otra banda), pero
+/// la medida es la misma, asi que la columna se lee igual en los dos.
+pub fn una_sola(m: &Medidas) -> (f32, f32) {
+    let e = m.escala.max(0.01);
+    let margen = (MARGEN_DE_UNA * e).max(0.06 * m.ancho);
+    let ancho = (m.ancho - 2.0 * margen)
+        .min(TOPE_DE_UNA * e)
+        .max((MINIMO_DE_UNA * e).min(m.ancho))
+        .max(1.0);
+    (((m.ancho - ancho) / 2.0).max(0.0), ancho)
 }
 
 /// Una columna: de que lista es y su caja entera (del encabezado al pie de
@@ -77,6 +105,12 @@ pub fn disponer(
     m: &Medidas,
 ) -> (Vec<Celda>, Vec<Columna>, f32) {
     let (k, ancho_col) = reparto(m, grupos.len());
+    // Una sola columna por banda: la regla de Android, centrada.
+    let (x_inicio, ancho_col) = if k == 1 {
+        una_sola(m)
+    } else {
+        (0.0, ancho_col)
+    };
     let dentro = (ancho_col - 2.0 * m.relleno).max(1.0);
     let mut celdas = Vec::new();
     let mut columnas = Vec::new();
@@ -88,7 +122,7 @@ pub fn disponer(
         let primera = columnas.len();
         let mut alto_banda = 0.0f32;
         for (c, g) in banda.iter().enumerate() {
-            let x0 = c as f32 * (ancho_col + m.hueco);
+            let x0 = x_inicio + c as f32 * (ancho_col + m.hueco);
             let x = x0 + m.relleno;
             let mut y = y_banda;
             celdas.push(Celda {
@@ -282,6 +316,7 @@ mod pruebas {
             pliegue: 40.0,
             entre_bandas: 18.0,
             vacia: 56.0,
+            escala: 1.0,
         }
     }
 
@@ -383,6 +418,38 @@ mod pruebas {
         assert!(a > 0.0);
         // Y una muy ancha con una lista no la estira mas de la cuenta.
         assert_eq!(reparto(&medidas(2000.0), 1), (1, 360.0));
+    }
+
+    #[test]
+    fn una_columna_sola_sigue_la_regla_de_android_centrada_y_con_tope() {
+        // La tabla de docs/tareas-kanban-android.md (dp).
+        for (v, ancho, margen) in [
+            (360.0, 304.0, 28.0),
+            (411.0, 355.0, 28.0),
+            (600.0, 528.0, 36.0),
+            (840.0, 600.0, 120.0),
+            (1280.0, 600.0, 340.0),
+        ] {
+            let (x, a) = una_sola(&medidas(v));
+            assert!((a - ancho).abs() < 0.01, "{v}: {a}");
+            assert!((x - margen).abs() < 0.01, "{v}: {x}");
+        }
+        // Con escala 2 (200 %) las mismas cuentas, en pixeles.
+        let mut m = medidas(1680.0);
+        m.escala = 2.0;
+        assert_eq!(una_sola(&m), (240.0, 1200.0));
+        // Una lista sola en una ventana ancha: centrada y con tope.
+        let (_, columnas, _) = disponer(
+            &[grupo(0, &[0], &[])],
+            &|_| false,
+            &mut |_, _, _| 100.0,
+            &medidas(1280.0),
+        );
+        assert_eq!((columnas[0].caja.x, columnas[0].caja.ancho), (340.0, 600.0));
+        // Caso negativo: una ventana diminuta no da anchos negativos ni se
+        // sale.
+        let (x, a) = una_sola(&medidas(120.0));
+        assert!(a > 0.0 && x >= 0.0 && x + a <= 120.0);
     }
 
     #[test]

@@ -670,7 +670,7 @@ apps/pindesk/src/asistente/planos.rs	En el chat hay: {}.
 apps/pindesk/src/asistente/planos.rs	Pidele al usuario que adjunte el plano o lo abra en el visor.
 apps/pindesk/src/asistente/planos.rs	Va adjunta {que} de «{nombre}».
 apps/pindesk/src/asistente/planos.rs	el plano esta vacio
-apps/pindesk/src/asistente/planos.rs	el usuario no eligio ninguna zona de este plano: que use «Preguntar al asistente sobre esta zona» en el menu del visor, o da tu una «zona» o «centrar_en»
+apps/pindesk/src/asistente/planos.rs	el visor no comparte ninguna zona de este plano: da tu una «zona» o «centrar_en»
 apps/pindesk/src/asistente/planos.rs	la hoja {pagina} de {}, de ({:.2}, {:.2}) a ({:.2}, {:.2}) en fracciones de la hoja
 apps/pindesk/src/asistente/planos.rs	la «zona» no tiene ancho o alto
 apps/pindesk/src/asistente/planos.rs	mirar un modelo 3D aun no se puede en Windows: preguntale con preguntar_al_plano (categorias, niveles, elementos) o pide al usuario que lo abra en el visor 3D
@@ -1060,7 +1060,6 @@ apps/pindesk/src/ventana_chat/paginas.rs	el proyecto no tiene su PDF en este equ
 apps/pindesk/src/ventana_chat/paginas.rs	esa hoja no es una pagina
 apps/pindesk/src/ventana_chat/paginas.rs	esa hoja ya no esta
 apps/pindesk/src/ventana_editor/latencia.rs	sin datos
-apps/pindesk/src/visor.rs	sin pagina
 apps/pindesk/src/visor/como_texto.rs	Hoja
 apps/pindesk/src/visor/como_texto.rs	Page
 apps/pindesk/src/visor/maqueta_movil.rs	Caveat

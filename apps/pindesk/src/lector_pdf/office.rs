@@ -109,8 +109,6 @@ pub(crate) struct HojasOffice {
     pub(super) seleccion: Option<Seleccion>,
     pub(super) pulsado: Option<Pulsado>,
     pub(super) cursor: Option<FormaCursorWin>,
-    /// Pedidos que necesitan la ventana y los atiende el bucle.
-    pub(super) pedir_imprimir: bool,
     /// **Cada hoja pintada a un mapa de bits**, para copiarla en vez de
     /// pintar sus vectores en cada fotograma.
     mapas: MapasDeHojas<ID2D1Bitmap1>,
@@ -158,7 +156,6 @@ impl HojasOffice {
             seleccion: None,
             pulsado: None,
             cursor: None,
-            pedir_imprimir: false,
             mapas: MapasDeHojas::nueva(pindesk_render::memoria::presupuesto(
                 PRESUPUESTO_MAPAS_OFFICE,
             )),

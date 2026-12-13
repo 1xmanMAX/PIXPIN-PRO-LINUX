@@ -2,6 +2,7 @@
 //! `pxn_…` del aparato (se guarda cifrada) y «Probar», que dice en que
 //! espacio entra y con que persona. Lo de la red esta en [`super::nube`].
 
+use crate::v2::pal;
 use std::path::PathBuf;
 use std::sync::Arc;
 use std::sync::atomic::{AtomicBool, Ordering};
@@ -10,7 +11,7 @@ use pindesk_render::icono::material;
 use pindesk_store::Catalogo;
 
 use super::compartidos_ui::campo_linea;
-use super::{Accion, ERROR, Lienzo, SUAVE, TEXTO, Tecla, VERDE, caja, rect};
+use super::{Accion, Lienzo, Tecla, caja, rect};
 use crate::caja_texto::CajaLinea;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -158,11 +159,11 @@ pub(super) fn pintar(
         y + 16.0 * e,
         w - 32.0 * e,
         14.0 * e,
-        TEXTO,
+        pal().texto,
     );
     y += h + 20.0 * e;
 
-    p.texto(&textos.t("nube-direccion"), x, y, 12.0 * e, SUAVE);
+    p.texto(&textos.t("nube-direccion"), x, y, 12.0 * e, pal().suave);
     y += 20.0 * e;
     campo_linea(
         l,
@@ -172,7 +173,7 @@ pub(super) fn pintar(
         t(Toque::CampoDireccion),
     );
     y += 48.0 * e + 16.0 * e;
-    p.texto(&textos.t("nube-llave"), x, y, 12.0 * e, SUAVE);
+    p.texto(&textos.t("nube-llave"), x, y, 12.0 * e, pal().suave);
     y += 20.0 * e;
     campo_linea(
         l,
@@ -184,12 +185,12 @@ pub(super) fn pintar(
     y += 48.0 * e + 6.0 * e;
     if let Some(g) = &s.guardada {
         let dicho = format!("{} {g}", textos.t("nube-llave-guardada"));
-        p.texto_linea(&dicho, x, y, 12.0 * e, w - 100.0 * e, SUAVE);
+        p.texto_linea(&dicho, x, y, 12.0 * e, w - 100.0 * e, pal().suave);
         l.boton_texto(
             x + w - 100.0 * e,
             y - 12.0 * e,
             &textos.t("nube-olvidar"),
-            ERROR,
+            pal().rojo_texto,
             t(Toque::OlvidarLlave),
         );
     }
@@ -220,7 +221,14 @@ pub(super) fn pintar(
         } else {
             textos.t(clave)
         };
-        y += l.parrafo_centrado(&a, x, y, w, 14.0 * e, if *bien { VERDE } else { ERROR });
+        y += l.parrafo_centrado(
+            &a,
+            x,
+            y,
+            w,
+            14.0 * e,
+            if *bien { pal().verde } else { pal().rojo_texto },
+        );
     } else if let Some(r) = super::nube::ultimo_saludo() {
         let (texto, bien) = match r {
             Ok(espacio) => {
@@ -230,10 +238,17 @@ pub(super) fn pintar(
             }
             Err(e) => (format!("{} {e}", textos.t("nube-no-contesta")), false),
         };
-        y += l.parrafo_centrado(&texto, x, y, w, 14.0 * e, if bien { VERDE } else { ERROR });
+        y += l.parrafo_centrado(
+            &texto,
+            x,
+            y,
+            w,
+            14.0 * e,
+            if bien { pal().verde } else { pal().rojo_texto },
+        );
     }
     y += 16.0 * e;
     let pie = textos.t("nube-que-va");
-    y += l.parrafo(&pie, x, y, w, 12.0 * e, SUAVE);
+    y += l.parrafo(&pie, x, y, w, 12.0 * e, pal().suave);
     y
 }

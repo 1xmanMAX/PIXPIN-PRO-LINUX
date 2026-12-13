@@ -36,9 +36,8 @@ use pindesk_store::{Catalogo, Idioma};
 use windows::Win32::Graphics::Direct2D::ID2D1Bitmap1;
 
 use crate::overlay::Recursos;
-use crate::ventanita::{
-    APAGADO, Botones, CRISTAL, DORADO, FONDO, ROJO, TEXTO, centrado, centrado_en, dentro,
-};
+use crate::v2::pal;
+use crate::ventanita::{Botones, centrado, centrado_en, dentro};
 
 const VK_ESCAPE: u32 = 0x1B;
 const VK_ESPACIO: u32 = 0x20;
@@ -315,7 +314,14 @@ fn abrir(
     };
     let mut vivo = true;
     let mut pintar = true;
+    // El dia o la noche y el color del tema, los del chat: si cambian con la
+    // ventana abierta, se repinta entera (y Ajustes la despierta).
+    let mut tema_visto = crate::v2::tema::huella();
+    let _despertador = crate::v2::tema::Despertador::nuevo(ventana.handle().0 as isize);
     while vivo {
+        if crate::v2::tema::cambio(&mut tema_visto) {
+            pintar = true;
+        }
         pindesk_shell::overlay::bombear_pendientes();
         // Donde esta la ventana AHORA: si otro la movio (AltSnap, Win+flecha),
         // los clics se reparten desde ahi y no desde donde se abrio
@@ -825,7 +831,7 @@ fn pintar_todo(
     ahora: u64,
 ) {
     let (w, h) = (marco.ancho as f32, marco.alto as f32);
-    p.limpiar(FONDO);
+    p.limpiar(pal().fondo);
     e.botones.vaciar();
 
     // Arriba: volver, el titulo, A-/A+ y «Oir el texto» con texto, y Guia.
@@ -837,7 +843,7 @@ fn pintar_todo(
             ancho: w,
             alto: barra,
         },
-        CRISTAL,
+        pal().caja,
     );
     let alto_b = 36.0 * escala;
     let yb = (barra - alto_b) / 2.0;
@@ -860,7 +866,7 @@ fn pintar_todo(
         64.0 * escala,
         yb + 8.0 * escala,
         17.0 * escala,
-        TEXTO,
+        pal().texto,
     );
     let mut x = w - 10.0 * escala;
     let mut a_la_izquierda = |ancho: f32| {
@@ -902,7 +908,7 @@ fn pintar_todo(
         14.0 * escala,
         y_idiomas,
         12.0 * escala,
-        APAGADO,
+        pal().gris,
     );
     let mut xi = 14.0 * escala;
     let yi = y_idiomas + 18.0 * escala;
@@ -924,9 +930,9 @@ fn pintar_todo(
             c,
             14.0 * escala,
             if elegido {
-                crate::ventanita::AZUL
+                crate::v2::pal().relleno
             } else {
-                CRISTAL
+                pal().caja
             },
         );
         p.texto(
@@ -934,7 +940,7 @@ fn pintar_todo(
             c.x + 12.0 * escala,
             c.y + 6.0 * escala,
             13.0 * escala,
-            TEXTO,
+            pal().texto,
         );
         e.botones.zona(c, Accion::Idioma(i));
         xi += ancho + 6.0 * escala;
@@ -979,7 +985,7 @@ fn pintar_todo(
             c1,
             Accion::Repetir,
             &textos.t("pronunciar-repetir"),
-            Some(crate::ventanita::AZUL),
+            Some(crate::v2::pal().relleno),
             escala,
         );
         let guardar = if e.guardada {
@@ -998,7 +1004,7 @@ fn pintar_todo(
             medio,
             y,
             12.0 * escala,
-            APAGADO,
+            pal().gris,
         );
     }
     let estado = if grabando {
@@ -1014,7 +1020,7 @@ fn pintar_todo(
         medio,
         y0 + 76.0 * escala,
         15.0 * escala,
-        if grabando { ROJO } else { APAGADO },
+        if grabando { pal().rojo } else { pal().gris },
     );
     // El reloj de lo hablado: dice que el microfono esta cogiendo algo.
     if grabando {
@@ -1026,7 +1032,7 @@ fn pintar_todo(
             medio,
             y0 + 98.0 * escala,
             20.0 * escala,
-            ROJO,
+            pal().rojo,
         );
     }
     let radio = if grabando { 54.0 } else { 46.0 } * escala;
@@ -1035,9 +1041,9 @@ fn pintar_todo(
         centro,
         radio,
         if grabando {
-            ROJO
+            pal().rojo
         } else {
-            crate::ventanita::AZUL
+            crate::v2::pal().relleno
         },
     );
     let icono = 40.0 * escala;
@@ -1049,7 +1055,7 @@ fn pintar_todo(
             ancho: icono,
             alto: icono,
         },
-        TEXTO,
+        pal().texto,
     );
     e.botones.zona(
         RectF {
@@ -1066,7 +1072,7 @@ fn pintar_todo(
             16.0 * escala,
             y0 - 24.0 * escala,
             14.0 * escala,
-            DORADO,
+            pal().amarillo_texto,
         );
     }
 }
@@ -1080,7 +1086,7 @@ fn pintar_guia(e: &mut Estado, p: &Pintor, r: RectF, escala: f32, textos: &Catal
                 r,
                 r.y + r.alto / 2.0 - 20.0 * escala,
                 15.0 * escala,
-                APAGADO,
+                pal().gris,
             );
             let ancho = 160.0 * escala;
             let c = RectF {
@@ -1103,7 +1109,9 @@ fn pintar_guia(e: &mut Estado, p: &Pintor, r: RectF, escala: f32, textos: &Catal
             let (_, alto) = p.medir_texto_ajustado(t, tam, r.ancho);
             e.scroll = e.scroll.min((alto - r.alto).max(0.0));
             let y = r.y - e.scroll;
-            p.con_recorte(r, |p| p.texto_ajustado(t, r.x, y, tam, r.ancho, TEXTO));
+            p.con_recorte(r, |p| {
+                p.texto_ajustado(t, r.x, y, tam, r.ancho, pal().texto)
+            });
         }
         Guia::Lamina {
             mapa,
@@ -1142,7 +1150,7 @@ fn pintar_guia(e: &mut Estado, p: &Pintor, r: RectF, escala: f32, textos: &Catal
                     sitio,
                     sitio.y + sitio.alto / 2.0,
                     24.0 * escala,
-                    APAGADO,
+                    pal().gris,
                 );
             }
             if let Some((_, pagina, paginas)) = pdf {
@@ -1185,7 +1193,7 @@ fn pintar_guia(e: &mut Estado, p: &Pintor, r: RectF, escala: f32, textos: &Catal
                     r,
                     y + 9.0 * escala,
                     13.0 * escala,
-                    APAGADO,
+                    pal().gris,
                 );
             }
         }

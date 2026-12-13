@@ -1013,15 +1013,8 @@ pub(crate) fn menu(
             id: 0,
             texto: String::new(),
         },
-        // El «Fondo del lienzo» del menu de Excalidraw (`interfaz.md` §1.3).
-        // No es una `Peticion`: no exporta nada, solo ensena el selector del
-        // papel en el panel. Se atiende aqui mismo y el editor recibe `None`
-        // y repinta: asi el bucle del editor, que reescribe otro trabajo,
-        // no necesita una rama mas.
-        EntradaMenu {
-            id: 4,
-            texto: t.t("fondo-lienzo-menu"),
-        },
+        // El «Fondo del lienzo» ya no va aqui (Android 0.286): es el boton
+        // de los ajustes de la barra de arriba, siempre a la vista.
         // «Referencias → Imagen de referencia» de los ajustes del movil: la
         // foto que se copia, flotando encima (`referencia.rs`). La misma
         // entrada la quita si ya esta puesta.
@@ -1087,6 +1080,9 @@ pub(crate) fn menu(
         9 => pedir_hoja(PedidoHoja::Mover(id_hoja?, -1)),
         10 => pedir_hoja(PedidoHoja::Mover(id_hoja?, 1)),
         11 => pedir_hoja(PedidoHoja::Quitar(id_hoja?)),
+        // En el modo de solo hojas, el selector del papel como en el movil
+        // (`elegir_papel`: pauta, tamano, orientacion y color).
+        12 if super::cuaderno::activo() => pedir_hoja(PedidoHoja::PapelConSelector(id_hoja?)),
         12 => {
             let id = id_hoja?;
             let tipos = pindesk_motor2d::pautas_de_hoja::TipoPauta::TODAS;
@@ -1112,10 +1108,6 @@ pub(crate) fn menu(
             Some(Peticion::Imprimir)
         }
         5 => Some(Peticion::Compartir),
-        4 => {
-            crate::panel_dibujo::pedir_papel();
-            None
-        }
         6 => {
             super::referencia::pedir();
             None
@@ -1138,6 +1130,8 @@ pub(crate) enum PedidoHoja {
     Quitar(u64),
     /// Otra de las 28 pautas para esta hoja.
     Papel(u64, pindesk_motor2d::pautas_de_hoja::TipoPauta),
+    /// El selector del papel (`elegir_papel`) para esta hoja, en un cuaderno.
+    PapelConSelector(u64),
 }
 
 /// La clave del nombre de una pauta en los catalogos: `lienzo-pauta-<clave>`.

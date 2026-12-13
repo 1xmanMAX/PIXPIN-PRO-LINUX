@@ -189,7 +189,6 @@ pub(super) fn escuchar(e: &mut Estado, textos: &Catalogo, ruta: &Path, m: Marco)
     lector.leer(desde);
     e.voz = Some(VozDelPdf { lector, trozos });
     e.poniendo_marca = false;
-    e.panel = false;
     al_sonar(e, desde, ruta, m, true);
 }
 

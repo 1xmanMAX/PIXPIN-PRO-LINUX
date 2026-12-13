@@ -167,6 +167,10 @@ pub struct Hoja {
     pub no: Zona,
     /// Cerrar la hoja.
     pub cerrar: Zona,
+    /// **«Marcar zona»** (Android 0.280, asistente de estudio): elegir con
+    /// el recorte de la captura la zona por la que se pregunta; marcada, la
+    /// quita.
+    pub zona: Zona,
     pub caja: Zona,
     /// El microfono de una frase (mantener para hablar).
     pub hablar: Zona,
@@ -245,6 +249,10 @@ pub fn zonas(hoja: bool, activa: bool) -> Zonas {
             ancho: 26.0,
             alto: 26.0,
         };
+        let zona = Zona {
+            x: cerrar.x - 4.0 - cerrar.ancho,
+            ..cerrar
+        };
         let texto = Zona {
             x: marco.x + r,
             y: marco.y + 34.0,
@@ -257,6 +265,7 @@ pub fn zonas(hoja: bool, activa: bool) -> Zonas {
             si,
             no,
             cerrar,
+            zona,
             caja,
             hablar,
             enviar,
@@ -446,6 +455,9 @@ mod pruebas {
                 assert!(o.hablar.x + o.hablar.ancho <= o.enviar.x);
                 assert!(o.si.x + o.si.ancho <= o.no.x);
                 assert!(o.texto.y + o.texto.alto <= o.si.y);
+                // «Marcar zona», arriba junto a cerrar, sin pisarlo.
+                assert!(o.zona.x + o.zona.ancho <= o.cerrar.x);
+                assert!(o.zona.x > o.marco.x + o.marco.ancho / 2.0);
             }
         }
     }

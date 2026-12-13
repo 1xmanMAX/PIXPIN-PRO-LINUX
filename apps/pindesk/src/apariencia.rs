@@ -73,6 +73,9 @@ pub fn aplicar(config: &Ajustes) {
     // Las ventanas que duermen hasta que algo las despierta: el chat y los
     // visores (que miran sus colores al pintar).
     crate::ventana_chat::repintar_por_el_aspecto();
+    // Y las de las funciones (Tareas, Timeline, la galeria…), que pintan con
+    // los mismos colores (`v2::tema`).
+    crate::v2::tema::despertar_todas();
     crate::timbre::tocar();
 }
 

@@ -146,6 +146,9 @@ pub(super) struct BuscarEnChats {
     miniaturas: crate::miniaturas::Miniaturas,
     /// Lo que hay que abrir al llegar a su chat: `(chat, codigo)`.
     abrir_al_llegar: Option<(String, String)>,
+    /// El asistente esta en un hueco de la barra inferior: sin buscar, su
+    /// chat no sale en la lista (12-dic-2026).
+    asistente_en_la_barra: bool,
 }
 
 impl BuscarEnChats {
@@ -167,6 +170,7 @@ impl BuscarEnChats {
             resultado: None,
             miniaturas: crate::miniaturas::Miniaturas::nuevo(),
             abrir_al_llegar: None,
+            asistente_en_la_barra: false,
         }
     }
 
@@ -276,7 +280,16 @@ impl BuscarEnChats {
         if self.pestana != Pestana::Todo {
             return Vec::new();
         }
-        super::filtrar(fichas, escrito)
+        super::filtrar(fichas, escrito, self.asistente_en_la_barra)
+    }
+
+    /// **El asistente esta (o no) en un hueco de la barra inferior**: sin
+    /// buscar, su chat no sale en la lista. Devuelve si cambio (y entonces
+    /// hay que volver a [`Self::filtrar`]).
+    pub fn poner_asistente_en_la_barra(&mut self, si: bool) -> bool {
+        let cambio = self.asistente_en_la_barra != si;
+        self.asistente_en_la_barra = si;
+        cambio
     }
 
     fn pedir(&mut self) {

@@ -14,9 +14,10 @@
 //! o el pin de Office: del tamano de un pin, se estira por los bordes, la
 //! barra va fuera con el asa, el nombre con el recuadro del tipo, la
 //! luna/sol, pantalla completa (F11; Esc vuelve), el pin y cerrar. Lo propio
-//! de una pagina va en sus botones ([`botones`]): **recargar**, **exportar**
-//! (el componente comun) y **abrir en el navegador**. El nombre, como en el
-//! pin de Office, es «Abrir con…».
+//! de una pagina va en sus botones ([`botones`]): **recargar** y
+//! **exportar** (el componente comun). «Abrir con…» es el ↗ de la barra
+//! comun (12-dic-2026: sin el boton del navegador ni el nombre, que hacian
+//! lo mismo).
 //!
 //! Va en su propio hilo ([`lanzar`]): antes corria en el del chat y lo
 //! dejaba quieto mientras la pagina estaba abierta.
@@ -86,12 +87,12 @@ pub fn se_abre(nombre: &str) -> bool {
 /// Los botones propios de la barra.
 pub const RECARGAR: u8 = 0;
 pub const EXPORTAR: u8 = 1;
-pub const NAVEGADOR: u8 = 2;
 
 /// **Lo que lleva la barra de una pagina**, entre el nombre y la luna/sol:
-/// recargar (lo que otro programa cambio en el fichero), exportar (HTML, PDF,
-/// el original, `.pindesk`) y abrir en el navegador. Sin «Copiar»: Ctrl+C
-/// copia dentro de la pagina.
+/// recargar (lo que otro programa cambio en el fichero) y exportar (HTML,
+/// PDF, el original, `.pindesk`). Sin «Copiar»: Ctrl+C copia dentro de la
+/// pagina. Sin «Abrir en el navegador» (12-dic-2026): el ↗ «Abrir con…» de
+/// la barra comun ya ofrece el navegador.
 pub fn botones() -> Vec<BotonLector> {
     vec![
         BotonLector {
@@ -104,11 +105,6 @@ pub fn botones() -> Vec<BotonLector> {
             icono: &material::IOS_SHARE,
             encendido: false,
         },
-        BotonLector {
-            id: NAVEGADOR,
-            icono: &material::PUBLIC,
-            encendido: false,
-        },
     ]
 }
 
@@ -117,7 +113,6 @@ pub fn pistas(textos: &Catalogo) -> Vec<(u8, String)> {
     vec![
         (RECARGAR, textos.t("web-recargar")),
         (EXPORTAR, textos.t("web-exportar")),
-        (NAVEGADOR, textos.t("web-navegador")),
     ]
 }
 
@@ -203,8 +198,15 @@ pub fn abrir(textos: &Catalogo, ruta: &Path) -> Result<bool> {
     let mut pin = PinLector::nuevo(area_pin, e)
         .con_extension(&pindesk_docs::extension(&nombre_fichero))
         .con_guardar(de_paso)
-        // Y la pastilla de arriba («Abrir con otra aplicación»...).
+        // Y «Abrir con…» (↗) en la barra.
         .con_paso(Some(&original));
+    // Sin el lapiz «Editar en…» en una pagina (12-dic-2026): su programa de
+    // editar es un navegador o el Bloc de notas, lo mismo que el ↗. Un
+    // cronograma o un presupuesto lo conservan (su programa: Project,
+    // Primavera, Presto...).
+    if se_abre(&nombre_fichero) {
+        pin = pin.sin_editar();
+    }
     // Llana y no «normal»: la normal lleva `WS_EX_NOREDIRECTIONBITMAP`, que
     // es lo que quiere Direct2D y lo que ESTORBA a un WebView2 metido dentro.
     // Con ella el desplazamiento de la pagina iba a tirones.
@@ -389,21 +391,16 @@ pub fn abrir(textos: &Catalogo, ruta: &Path) -> Result<bool> {
             }
             if pin.es_de_la_barra(h) {
                 let (accion, _) = pin.evento_barra(&evento, &mut ventana);
+                // «Abrir con…» de la barra comun: elegida la app, el pin
+                // se cierra, como con el nombre.
+                if pin.tomar_abierto_fuera() {
+                    vivo = false;
+                }
                 match accion {
                     Some(AccionPin::Propio(RECARGAR)) => visor.recargar(),
                     Some(AccionPin::Propio(EXPORTAR)) => exportar(ruta, &original),
-                    // Se abre fuera y el pin sigue: es una mirada en el
-                    // navegador, no un cambio de visor.
-                    Some(AccionPin::Propio(NAVEGADOR)) => abrir_fuera(ruta),
-                    Some(AccionPin::Propio(_)) => {}
-                    // «Abrir con…», como el pin de Office: elegida la app,
-                    // el pin se cierra.
-                    Some(AccionPin::Nombre) => {
-                        if crate::abrir_con::abrir_con_o_avisar(ventana.handle(), &original, textos)
-                        {
-                            vivo = false;
-                        }
-                    }
+                    // El nombre no hace nada: «Abrir con…» es el ↗.
+                    Some(AccionPin::Propio(_)) | Some(AccionPin::Nombre) => {}
                     Some(AccionPin::Guardar) => {
                         if let Some(u) = crate::oscuro::ubicacion()
                             && crate::guardar_de_paso::preguntar_y_guardar(
@@ -442,15 +439,16 @@ pub fn abrir(textos: &Catalogo, ruta: &Path) -> Result<bool> {
                     alt: false,
                     ..
                 } => exportar(ruta, &original),
-                // Ctrl+P con el teclado en la ventana: los marcos.
+                // Ctrl+P con el teclado en la ventana: con marcos, que
+                // imprimir; sin ellos, la pagina entera.
                 EventoOverlay::Tecla {
                     vk: 0x50,
                     ctrl: true,
                     alt: false,
                     ..
-                } if riel.as_ref().is_some_and(|r| r.hay_marcos()) => {
+                } if riel.is_some() => {
                     if let Some(r) = riel.as_mut() {
-                        r.imprimir_marcos(Some(&visor));
+                        r.imprimir_con_ctrl_p(Some(&visor));
                     }
                 }
                 // El teclado lo tenia la ventana (se toco su borde): la
@@ -485,10 +483,10 @@ pub fn abrir(textos: &Catalogo, ruta: &Path) -> Result<bool> {
         // Esc y F11, vengan de la ventana o de la pagina: como en los demas
         // visores (`lector_pin::tecla`).
         for vk in teclas {
-            // Ctrl+P con marcos, dentro de la pagina: imprimirlos en grupo.
+            // Ctrl+P dentro de la pagina: como en la ventana.
             if vk == pindesk_web::CTRL_P {
                 if let Some(r) = riel.as_mut() {
-                    r.imprimir_marcos(Some(&visor));
+                    r.imprimir_con_ctrl_p(Some(&visor));
                 }
                 continue;
             }
@@ -706,15 +704,14 @@ mod pruebas {
     }
 
     #[test]
-    fn la_barra_de_una_pagina_es_la_comun_con_recargar_exportar_y_navegador() {
+    fn la_barra_de_una_pagina_es_la_comun_con_recargar_y_exportar() {
         let ids: Vec<u8> = botones().iter().map(|b| b.id).collect();
-        assert_eq!(ids, vec![RECARGAR, EXPORTAR, NAVEGADOR]);
+        assert_eq!(ids, vec![RECARGAR, EXPORTAR]);
         // La disposicion entera: la de todos los visores, con luna/sol.
         assert_eq!(
             crate::lector_pin::disposicion("informe", "html", &botones(), true),
             [
-                "asa", "nombre", "propio:0", "propio:1", "propio:2", "oscuro", "pantalla", "fijar",
-                "cerrar"
+                "asa", "nombre", "propio:0", "propio:1", "oscuro", "pantalla", "fijar", "cerrar"
             ]
         );
         // Casos negativos: nada encendido al abrir, y ni editar ni copiar

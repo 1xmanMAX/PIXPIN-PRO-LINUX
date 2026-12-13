@@ -219,6 +219,19 @@ pub enum Pedido {
         indice: usize,
         texto: String,
     },
+    /// Anadir la subtarea `texto` dentro de la tarea (o subtarea) numero
+    /// `indice` (desde 0, en el orden del documento: cuenta tambien las
+    /// subtareas) de la lista `codigo`, como «Añadir subtarea» de la ventana
+    /// de tareas (`tareas::cambiar_sub`). `crudo`, si llega, es lo que decia
+    /// esa linea cuando se leyo: si ya no lo dice, no se toca nada. Lo pide
+    /// el Inicio de rustyfiles (11-dic-2026).
+    AnadirSubtarea {
+        proyecto: Option<String>,
+        codigo: String,
+        indice: usize,
+        texto: String,
+        crudo: Option<String>,
+    },
     /// Borrar la lista `codigo` entera: su mensaje sale del chat como al
     /// borrarlo alli, con su marca para que el movil tambien lo quite.
     BorrarLista {
@@ -1325,6 +1338,22 @@ fn hacer(p: Pedido, cx: &Contexto) -> Result<Hecho, Fallo> {
             let (visible, _) = mini::partir(&texto);
             let (visible, _) = mini::imagenes_de(&crate::tareas::sin_hora(visible));
             return Ok(aviso("pedido-tarea-corregida", &[("tarea", visible)]));
+        }
+        Pedido::AnadirSubtarea {
+            proyecto,
+            codigo,
+            indice,
+            texto,
+            crudo,
+        } => {
+            let lista = lista_pedida(raiz, proyecto.as_deref(), &codigo, cx.aparato, ahora)?;
+            anadir_subtarea(raiz, &lista, indice, &texto, crudo.as_deref())?;
+            crate::ventana_chat::refrescar();
+            let (visible, _) = mini::partir(&texto);
+            return Ok(aviso(
+                "pedido-subtarea-anadida",
+                &[("tarea", visible.to_string())],
+            ));
         }
         Pedido::BorrarLista { proyecto, codigo } => {
             let f = ficha_de(raiz, proyecto.as_deref(), cx.aparato, ahora)?;
@@ -2683,6 +2712,31 @@ pub(crate) fn marcar_tarea(
     })
 }
 
+/// Anade la subtarea `texto` dentro de la linea `indice` (desde 0, en el
+/// orden del documento, subtareas incluidas) de `lista`, con
+/// `tareas::cambiar_sub`, lo mismo que «Añadir subtarea» de la ventana de
+/// tareas. `crudo`: lo que decia esa linea al leerla; sin el, la linea tal
+/// como esta. Si ya no lo dice, no se toca nada: [`Fallo::TareaCambio`].
+pub(crate) fn anadir_subtarea(
+    raiz: &Path,
+    lista: &crate::tareas::Lista,
+    indice: usize,
+    texto: &str,
+    crudo: Option<&str>,
+) -> Result<(), Fallo> {
+    let m = mensaje_de(raiz, &lista.proyecto, &lista.codigo)?;
+    let tareas = mini::leer_tareas(&m.texto);
+    let Some(madre) = tareas.get(indice) else {
+        return Err(Fallo::SinTarea(indice));
+    };
+    let crudo = crudo.unwrap_or(&madre.texto);
+    let cambio = crate::tareas::CambioDeSub::Anadir(texto.to_string());
+    if !crate::tareas::cambiar_sub(raiz, lista, indice, crudo, &cambio)? {
+        return Err(Fallo::TareaCambio);
+    }
+    Ok(())
+}
+
 /// Quita la tarea numero `indice` (desde 0, en el orden del documento) con
 /// `mini::quitar` (`Tareas.borrar` del movil) y reescribe la lista. Devuelve
 /// la tarea quitada, tal cual estaba (con su fecha), para decirla y para
@@ -3565,6 +3619,66 @@ mod pruebas {
         ] {
             assert!(matches!(leer(json), Err(Fallo::Roto(_))), "{json}");
         }
+    }
+
+    #[test]
+    fn anadir_subtarea_se_lee() {
+        assert_eq!(
+            leer(r#"{"pindesk":1,"accion":"anadir_subtarea","codigo":"1","indice":0,"texto":"harina"}"#)
+                .unwrap(),
+            Pedido::AnadirSubtarea {
+                proyecto: None,
+                codigo: "1".into(),
+                indice: 0,
+                texto: "harina".into(),
+                crudo: None,
+            }
+        );
+        // Casos negativos: sin texto o sin la tarea donde va.
+        for json in [
+            r#"{"pindesk":1,"accion":"anadir_subtarea","codigo":"1","indice":0}"#,
+            r#"{"pindesk":1,"accion":"anadir_subtarea","codigo":"1","texto":"x"}"#,
+        ] {
+            assert!(matches!(leer(json), Err(Fallo::Roto(_))), "{json}");
+        }
+    }
+
+    #[test]
+    fn anadir_subtarea_va_dentro_de_su_tarea() {
+        let (raiz, f) = almacen_de_prueba("subtarea");
+        let l = anadir_tarea(&raiz, &f.id, "PC01", None, "pan", "Tareas").unwrap();
+        anadir_tarea(&raiz, &f.id, "PC01", None, "sal", "Tareas").unwrap();
+        let lista = crate::tareas::lista_de(&f, &mensaje_de(&raiz, &f.id, &l.id).unwrap()).unwrap();
+        anadir_subtarea(&raiz, &lista, 0, "harina", None).unwrap();
+        // Dentro de la subtarea (linea 1), un nivel mas.
+        anadir_subtarea(&raiz, &lista, 1, "trigo", None).unwrap();
+        let doc = mensaje_de(&raiz, &f.id, &l.id).unwrap().texto;
+        // Como `sin_fechas`, pero con la sangria de cada linea.
+        let leido = doc
+            .split('\n')
+            .map(|l| {
+                let sangria = l.len() - l.trim_start().len();
+                format!("{}{}", &l[..sangria], mini::partir(l).0)
+            })
+            .collect::<Vec<_>>()
+            .join("\n");
+        assert_eq!(
+            leido,
+            "# Tareas\n\n- [ ] pan\n  - [ ] harina\n    - [ ] trigo\n- [ ] sal"
+        );
+        // Casos negativos: la linea ya no dice lo que se vio, no existe o
+        // el texto esta vacio: no se toca nada.
+        assert!(matches!(
+            anadir_subtarea(&raiz, &lista, 0, "x", Some("otra cosa")),
+            Err(Fallo::TareaCambio)
+        ));
+        assert!(matches!(
+            anadir_subtarea(&raiz, &lista, 9, "x", None),
+            Err(Fallo::SinTarea(9))
+        ));
+        assert!(anadir_subtarea(&raiz, &lista, 0, "  ", None).is_err());
+        assert_eq!(mensaje_de(&raiz, &f.id, &l.id).unwrap().texto, doc);
+        let _ = std::fs::remove_dir_all(&raiz);
     }
 
     #[test]

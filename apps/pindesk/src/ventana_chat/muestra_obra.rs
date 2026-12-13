@@ -457,6 +457,7 @@ fn muestra_del_chat_de_la_obra() {
             sincro_fallo: false,
             en_chats: None,
             sobre_mensaje: None,
+            archivados: 0,
         };
         motor
             .dibujar(&destino.destino, |p| {

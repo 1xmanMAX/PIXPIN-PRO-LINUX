@@ -750,4 +750,33 @@ mod pruebas {
         assert_eq!(x, 1920 - 8 - 44);
         assert_eq!(y, 0, "nunca por encima del area de trabajo");
     }
+
+    /// El punto del panel del pin va al lado contrario del riel con la
+    /// cuenta de `pindesk_ui::panel_del_pin::riel_del_pin`: tiene que dar
+    /// lo mismo que `colocar`, a cualquier escala y en cualquier sitio.
+    #[test]
+    fn el_riel_de_panel_del_pin_es_este() {
+        for escala in [100u32, 150, 200] {
+            let e = escala as f32 / 100.0;
+            let d = disponer(e, true);
+            let (ancho, alto) = tamano(&d);
+            for x in (-100..1900).step_by(150) {
+                for y in [-20, 0, 300, 1000] {
+                    let pin = Rect {
+                        x,
+                        y,
+                        ancho: 300,
+                        alto: 200,
+                    };
+                    let (rx, ry) = colocar(pin, TRABAJO, ancho, alto, (SEPARACION * e) as i32);
+                    let r = pindesk_ui::panel_del_pin::riel_del_pin(pin, TRABAJO, escala);
+                    assert_eq!(
+                        (r.x, r.y, r.ancho, r.alto),
+                        (rx, ry, ancho, alto),
+                        "{escala} {pin:?}"
+                    );
+                }
+            }
+        }
+    }
 }

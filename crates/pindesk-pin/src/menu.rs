@@ -65,9 +65,9 @@ pub const CMD_SIN_PEGATINA: u32 = 23;
 pub const CMD_NOTA_SEGUIDA: u32 = 24;
 /// «Exportar…»: el componente comun (PDF, HTML, .pindesk, imagen, original).
 pub const CMD_EXPORTAR: u32 = 25;
-/// Los marcos numerados de una foto (`marcos_pin`): imprimirlos en grupo y
-/// borrarlos todos. Solo salen si la foto tiene marcos.
-pub const CMD_IMPRIMIR_MARCOS: u32 = 26;
+/// Borrar todos los marcos numerados de una foto (`marcos_pin`). Solo sale
+/// si la foto tiene marcos; imprimirlos es Ctrl+P (12-dic-2026: sin
+/// «Imprimir…» en los menus).
 pub const CMD_BORRAR_MARCOS: u32 = 27;
 /// «Atenuar y dejar pasar el clic» (6-dic-2026): el pin tenue y que el
 /// raton lo atraviese, de calco encima de otra ventana.
@@ -114,6 +114,8 @@ pub struct TextosV2 {
     pub aviso_pasante: String,
     pub pines_abiertos: String,
     pub abrir: String,
+    /// «Abrir con…» (↗ de la barra de una foto o un video con fichero).
+    pub abrir_con: String,
     pub pinear_pagina: String,
     pub pinear_todas: String,
     pub cerrar_pin: String,
@@ -151,8 +153,8 @@ pub struct TextosV2 {
     pub tipo_herramienta: String,
     /// La barra de marcar el texto reconocido (8-oct-2026), en el orden de
     /// `barra_marcas::BOTONES`: copiar, resaltar, ondulada, subrayar, tachar,
-    /// tapar; y el del circulo tachado, quitar la marca.
-    pub marcas: [String; 6],
+    /// tapar, rodear; y el del circulo tachado, quitar la marca.
+    pub marcas: [String; 7],
     pub quitar_marca: String,
     /// El boton T de la barra: entrar o salir del modo texto.
     pub modo_texto: String,
@@ -169,9 +171,7 @@ pub struct TextosV2 {
     pub pagina: String,
     /// «min», tras los minutos de una pegatina de tiempo.
     pub minutos: String,
-    /// «Imprimir los marcos (Ctrl+P)» y «Borrar los marcos» (`marcos-imprimir`,
-    /// `marcos-borrar`).
-    pub imprimir_marcos: String,
+    /// «Borrar los marcos» (`marcos-borrar`).
     pub borrar_marcos: String,
     /// Los globos del riel del pin (nombre y tecla): el lapiz, los marcos de
     /// una foto y el marco de imprimir una zona (`riel-anotar`,
@@ -302,8 +302,13 @@ pub struct EstadoMenu {
     pub nota_paginas: u32,
     /// La pagina de la nota que se ve, o `None` si se lee seguida.
     pub nota_pagina: Option<u32>,
-    /// La foto lleva marcos numerados: salen imprimirlos y borrarlos.
+    /// La foto lleva marcos numerados: sale borrarlos.
     pub con_marcos: bool,
+    /// **Lo abre el «⋮» de la barra** (12-dic-2026, el dueño: nada repetido
+    /// en el «⋮»): sin lo que la barra o el riel ya tienen (el control
+    /// propio, Copiar, Compartir, Anotar, Cerrar) y con lo de «Mas» suelto.
+    /// El clic derecho lo trae todo.
+    pub desde_barra: bool,
 }
 
 /// Si a este contenido se le puede anotar encima: lo mismo que decide el
@@ -472,6 +477,7 @@ pub fn entradas_del_menu(
         nota_paginas,
         nota_pagina,
         con_marcos,
+        desde_barra,
     } = estado;
     let mut v = Vec::new();
     let es_vivo = matches!(contenido, Contenido::Vivo { .. });
@@ -488,8 +494,11 @@ pub fn entradas_del_menu(
     };
 
     // 1. El control propio, arriba: es lo que se busca al abrir el menu de
-    //    un video, un PDF o un pin en vivo (D68). El mismo que abre la barra.
+    //    un video, un PDF o un pin en vivo (D68). El mismo que abre la barra:
+    //    desde su «⋮», no se repite (el «Pinear todas» de un PDF, si, que no
+    //    tiene boton).
     match contenido {
+        _ if desde_barra => {}
         Contenido::Vivo { .. } => {
             v.push(reproducir());
             v.push(accion(CMD_CONGELAR, &t.congelar, None));
@@ -515,7 +524,7 @@ pub fn entradas_del_menu(
         }
         _ => {}
     }
-    if let Some(cuantas) = paginas.filter(|c| *c > 1) {
+    if let Some(cuantas) = paginas.filter(|c| *c > 1 && !desde_barra) {
         if pagina + 1 < cuantas {
             v.push(accion(
                 CMD_PAGINA_SIGUIENTE,
@@ -533,7 +542,8 @@ pub fn entradas_del_menu(
     }
     // Pinear se ofrece aunque solo haya una pagina: sacarla como imagen
     // propia para anotarla o copiarla es util igual.
-    if paginas.is_some() {
+    if desde_barra {
+    } else if paginas.is_some() {
         v.push(accion(CMD_EXTRAER_PAGINA, &t.v2.pinear_pagina, None));
     } else if matches!(contenido, Contenido::Documento { .. }) {
         v.push(accion(CMD_ABRIR, &t.v2.abrir, None));
@@ -544,13 +554,15 @@ pub fn entradas_del_menu(
 
     // 2. Lo comun, en el orden de la barra. El pin en vivo copia el
     //    fotograma que se ve.
-    v.push(accion(CMD_COPIAR, &t.copiar, Some("Ctrl+C")));
-    if anotable(contenido) {
-        v.push(accion(CMD_ANOTAR, &t.v2.anotar, Some("A")));
+    if !desde_barra {
+        v.push(accion(CMD_COPIAR, &t.copiar, Some("Ctrl+C")));
+        if anotable(contenido) {
+            v.push(accion(CMD_ANOTAR, &t.v2.anotar, Some("A")));
+        }
     }
     // Los marcos numerados de una foto, al lado de anotar: solo si tiene.
+    // Imprimirlos es Ctrl+P; borrarlos todos, solo aqui.
     if con_marcos && matches!(contenido, Contenido::Imagen(_)) {
-        v.push(accion(CMD_IMPRIMIR_MARCOS, &t.v2.imprimir_marcos, None));
         v.push(accion(CMD_BORRAR_MARCOS, &t.v2.borrar_marcos, None));
     }
     // Leer el texto: solo en lo que ES una imagen —en una nota el texto ya
@@ -565,7 +577,8 @@ pub fn entradas_del_menu(
             Contenido::Nota { .. } | Contenido::Herramienta { .. }
         )
     {
-        v.push(accion(CMD_TEXTO, &t.copiar_texto, Some("T")));
+        // Sin tecla: la T entra en el modo texto (el boton T de la barra).
+        v.push(accion(CMD_TEXTO, &t.copiar_texto, None));
     }
     // «Dejar pasar el clic» solo se ofrece si NO lo esta ya: estando
     // pasante, este menu ni siquiera se abre, porque el clic derecho pasa
@@ -614,8 +627,10 @@ pub fn entradas_del_menu(
             _ => mas.push(accion(CMD_GUARDAR_COMO, &t.guardar_como, None)),
         }
         // Exportar a todo (PDF, HTML, .pindesk, imagen, original), con el
-        // componente comun de la app.
-        mas.push(accion(CMD_EXPORTAR, &t.exportar, None));
+        // componente comun de la app: desde el «⋮», es el boton Compartir.
+        if !desde_barra {
+            mas.push(accion(CMD_EXPORTAR, &t.exportar, None));
+        }
         // Abrir en el lienzo va con las acciones de la imagen: dibujar sin
         // el borde del pin. El doble clic sigue anotando dentro del pin.
         if matches!(contenido, Contenido::Imagen(_)) {
@@ -650,6 +665,13 @@ pub fn entradas_del_menu(
     if !es_vivo {
         mas.push(EntradaMenu::Separador);
         mas.push(accion(CMD_ELIMINAR, &t.eliminar, None));
+    }
+    // Desde el «⋮», lo de «Mas» va suelto (un «Mas» dentro de «Mas» seria
+    // un escalon de mas) y sin Cerrar, que es la X de la barra.
+    if desde_barra {
+        v.push(EntradaMenu::Separador);
+        v.extend(mas);
+        return v;
     }
     v.push(EntradaMenu::Submenu {
         etiqueta: t.v2.mas.clone(),
@@ -844,6 +866,7 @@ pub(crate) mod pruebas {
                 aviso_pasante: "Deja pasar el clic".into(),
                 pines_abiertos: "Pines abiertos…".into(),
                 abrir: "Abrir".into(),
+                abrir_con: "Abrir con…".into(),
                 pinear_pagina: "Pinear esta página".into(),
                 pinear_todas: "Pinear todas las páginas".into(),
                 cerrar_pin: "Cerrar el pin".into(),
@@ -970,13 +993,48 @@ pub(crate) mod pruebas {
     }
 
     #[test]
-    fn una_foto_con_marcos_ofrece_imprimirlos_y_borrarlos() {
+    fn una_foto_con_marcos_ofrece_borrarlos() {
         let con = EstadoMenu {
             con_marcos: true,
             ..Default::default()
         };
         let v = ids(&entradas_del_menu(&imagen(), con, &textos()));
-        assert!(v.contains(&CMD_IMPRIMIR_MARCOS) && v.contains(&CMD_BORRAR_MARCOS));
+        assert!(v.contains(&CMD_BORRAR_MARCOS));
+    }
+
+    /// **El «⋮» de la barra** (12-dic-2026): sin lo que la barra o el riel ya
+    /// tienen, con lo de «Mas» suelto y sin Cerrar; el clic derecho, todo.
+    #[test]
+    fn el_mas_de_la_barra_no_repite_la_barra() {
+        let desde = EstadoMenu {
+            desde_barra: true,
+            ..con_ocr()
+        };
+        for c in [imagen(), video(), archivo()] {
+            let v = entradas_del_menu(&c, desde, &textos());
+            let n = ids(&v);
+            for repetido in [
+                CMD_COPIAR,
+                CMD_ANOTAR,
+                CMD_CERRAR,
+                CMD_EXPORTAR,
+                CMD_REPRODUCIR,
+                CMD_SONIDO,
+                CMD_ABRIR,
+            ] {
+                assert!(!n.contains(&repetido), "{repetido}");
+            }
+            assert!(
+                !v.iter().any(
+                    |e| matches!(e, EntradaMenu::Submenu { etiqueta, .. } if etiqueta == "Más")
+                )
+            );
+            assert!(n.contains(&CMD_PINES_ABIERTOS));
+        }
+        // Caso negativo: el clic derecho lo trae todo.
+        let todo = ids(&entradas_del_menu(&video(), con_ocr(), &textos()));
+        assert!(todo.contains(&CMD_COPIAR) && todo.contains(&CMD_REPRODUCIR));
+        assert!(todo.contains(&CMD_EXPORTAR) && todo.contains(&CMD_CERRAR));
     }
 
     #[test]
@@ -986,7 +1044,7 @@ pub(crate) mod pruebas {
             EstadoMenu::default(),
             &textos(),
         ));
-        assert!(!v.contains(&CMD_IMPRIMIR_MARCOS) && !v.contains(&CMD_BORRAR_MARCOS));
+        assert!(!v.contains(&CMD_BORRAR_MARCOS));
         let nota = Contenido::Nota {
             texto: "hola".into(),
         };
@@ -994,7 +1052,7 @@ pub(crate) mod pruebas {
             con_marcos: true,
             ..Default::default()
         };
-        assert!(!ids(&entradas_del_menu(&nota, con, &textos())).contains(&CMD_IMPRIMIR_MARCOS));
+        assert!(!ids(&entradas_del_menu(&nota, con, &textos())).contains(&CMD_BORRAR_MARCOS));
     }
 
     #[test]
@@ -1027,7 +1085,8 @@ pub(crate) mod pruebas {
         let v = entradas_del_menu(&imagen(), con_ocr(), &textos());
         assert_eq!(atajo_de(&v, CMD_COPIAR).as_deref(), Some("Ctrl+C"));
         assert_eq!(atajo_de(&v, CMD_ANOTAR).as_deref(), Some("A"));
-        assert_eq!(atajo_de(&v, CMD_TEXTO).as_deref(), Some("T"));
+        // «Copiar el texto» no lleva la T: la T es el modo texto.
+        assert_eq!(atajo_de(&v, CMD_TEXTO), None);
         assert_eq!(atajo_de(&v, CMD_TAMANO_ORIGINAL).as_deref(), Some("Ctrl+0"));
         // Caso negativo: lo de «Mas» no tiene tecla y no se inventa una.
         assert_eq!(atajo_de(&v, CMD_GUARDAR_COMO), None);

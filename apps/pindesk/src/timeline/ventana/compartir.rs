@@ -315,8 +315,8 @@ pub(super) fn pintar_menu(e: &mut Estado, p: &Pintor, w: f32, h: f32, s: f32, te
         ancho,
         alto,
     };
-    p.rellenar_redondeado(caja, 12.0 * s, blanco(0.12));
-    p.rellenar_redondeado(encoger(caja, 1.0 * s), 11.0 * s, hex(0x2C2C2E));
+    p.rellenar_redondeado(caja, 12.0 * s, velo(0.12));
+    p.rellenar_redondeado(encoger(caja, 1.0 * s), 11.0 * s, pal().caja);
     e.botones.zona(caja, Accion::Fondo);
     for (k, (d, icono, clave)) in filas.into_iter().enumerate() {
         let r = RectF {
@@ -326,7 +326,7 @@ pub(super) fn pintar_menu(e: &mut Estado, p: &Pintor, w: f32, h: f32, s: f32, te
             alto: fila,
         };
         if dentro(r, e.botones.raton) {
-            p.rellenar_redondeado(r, 8.0 * s, blanco(0.08));
+            p.rellenar_redondeado(r, 8.0 * s, velo(0.08));
         }
         p.icono(
             icono,
@@ -336,7 +336,7 @@ pub(super) fn pintar_menu(e: &mut Estado, p: &Pintor, w: f32, h: f32, s: f32, te
                 ancho: 20.0 * s,
                 alto: 20.0 * s,
             },
-            ui::v2::CIAN,
+            ui::v2::cian(),
         );
         let t = textos.t(clave);
         let (_, th) = p.medir_texto(&t, 14.5 * s);
@@ -345,7 +345,7 @@ pub(super) fn pintar_menu(e: &mut Estado, p: &Pintor, w: f32, h: f32, s: f32, te
             r.x + 42.0 * s,
             r.y + (fila - th) / 2.0,
             14.5 * s,
-            TEXTO_V,
+            pal().texto,
         );
         e.botones.zona(r, Accion::Compartir(d));
     }

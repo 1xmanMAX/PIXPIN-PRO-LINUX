@@ -301,11 +301,11 @@ fn filtros(
         };
         let activo = e.filtro_gravedad == g;
         let fondo = if activo {
-            ACENTO
+            pal().acento
         } else if dentro(r, e.botones.raton) {
-            hex(0x3A3A3D)
+            pal().caja_encima
         } else {
-            hex(0x2C2C2E)
+            pal().caja
         };
         p.rellenar_redondeado(r, alto / 2.0, fondo);
         super::historia::pintar_trozos(
@@ -315,7 +315,7 @@ fn filtros(
             r.y + (alto - tam * 1.33) / 2.0,
             tam,
             false,
-            TEXTO_V,
+            pal().texto,
             false,
         );
         zonas.push((r, Accion::FiltroGravedad(g)));
@@ -344,7 +344,7 @@ fn filtros(
         alto,
     };
     if caja.x > x {
-        p.rellenar_redondeado(caja, alto / 2.0, hex(0x2C2C2E));
+        p.rellenar_redondeado(caja, alto / 2.0, pal().caja);
         let mut ox = caja.x + 3.0 * s;
         for ((t, o), w) in rot.iter().zip(anchos) {
             let r = RectF {
@@ -354,7 +354,7 @@ fn filtros(
                 alto: alto - 6.0 * s,
             };
             if e.orden_lecciones == *o {
-                p.rellenar_redondeado(r, r.alto / 2.0, hex(0x48484A));
+                p.rellenar_redondeado(r, r.alto / 2.0, pal().borde);
             }
             let (tw, th) = p.medir_texto(t, tam);
             p.texto(
@@ -362,7 +362,7 @@ fn filtros(
                 r.x + (w - tw) / 2.0,
                 r.y + (r.alto - th) / 2.0,
                 tam,
-                TEXTO_V,
+                pal().texto,
             );
             zonas.push((
                 r,
@@ -454,17 +454,21 @@ fn tarjeta(
     // Varias fotos: los bordes de detras, como un monton.
     for (n, c) in pt.pila.iter().enumerate() {
         let color = if n + 1 == pt.pila.len() {
-            hex(0x48484A)
+            pal().borde
         } else {
-            hex(0x3A3A3D)
+            pal().caja_encima
         };
         p.rellenar_redondeado(*c, radio, color);
     }
     let caja = pt.tarjeta;
     if elegida {
-        p.rellenar_redondeado(encoger(caja, -3.0 * s), radio + 3.0 * s, ACENTO);
+        p.rellenar_redondeado(encoger(caja, -3.0 * s), radio + 3.0 * s, pal().acento);
     }
-    let base = if encima { hex(0x313134) } else { TARJETA };
+    let base = if encima {
+        pal().tarjeta_encima
+    } else {
+        pal().tarjeta
+    };
     p.rellenar_redondeado(caja, radio, base);
     let foto = t.fotos.first().and_then(|f| e.minis.ya(f));
     if p.empujar_recorte_redondeado(caja, radio) {
@@ -550,7 +554,7 @@ fn tarjeta(
         p.icono(
             &mi::CHECK_CIRCLE,
             crate::v2::geom::centrado(c, 2.0 * r),
-            ACENTO,
+            pal().acento,
         );
     }
     // El texto, desde arriba: el titulo (dos renglones) y «la proxima vez»
@@ -579,7 +583,7 @@ fn tarjeta(
             tx.y + n as f32 * lh,
             tam_t,
             true,
-            TEXTO_V,
+            pal().texto,
             false,
         );
     }
@@ -598,12 +602,12 @@ fn tarjeta(
                 textos.t("timeline-leccion-proxima"),
                 l.proxima.trim()
             ),
-            ui::v2::VERDE,
+            ui::v2::verde(),
         )
     } else {
         (
             l.que_paso.trim().to_string(),
-            if con_foto { blanco(0.85) } else { CUERPO },
+            if con_foto { velo(0.85) } else { pal().cuerpo },
         )
     };
     if resto.alto > 10.0 * s && !texto.is_empty() {
@@ -621,11 +625,11 @@ fn tarjeta(
         rot_otra,
         None,
         Some(if dentro(b, raton) {
-            hex(0x3A3A3D)
+            pal().caja_encima
         } else {
-            hex(0x2F2F32)
+            pal().caja
         }),
-        CUERPO,
+        pal().cuerpo,
         s,
     );
     let mut x = b.x + b.ancho + 10.0 * s;
@@ -653,7 +657,7 @@ fn tarjeta(
                 ancho: 18.0 * s,
                 alto: 18.0 * s,
             },
-            ui::v2::CIAN,
+            ui::v2::cian(),
         );
     }
 }
@@ -675,14 +679,14 @@ pub(super) fn franja_buscadas(
         ancho: zona.ancho - 2.0 * m,
         alto: zona.alto - 12.0 * s,
     };
-    p.rellenar(zona, FONDO_V);
+    p.rellenar(zona, pal().fondo);
     let encima = dentro(caja, e.botones.raton);
     p.rellenar_redondeado(
         caja,
         10.0 * s,
         Color {
             a: if encima { 0.22 } else { 0.14 },
-            ..ui::v2::AMARILLO
+            ..ui::v2::amarillo()
         },
     );
     p.icono(
@@ -693,7 +697,7 @@ pub(super) fn franja_buscadas(
             ancho: 20.0 * s,
             alto: 20.0 * s,
         },
-        ui::v2::AMARILLO,
+        ui::v2::amarillo(),
     );
     let t = con_n(textos, "timeline-tambien-lecciones", n);
     let (_, th) = p.medir_texto(&t, 14.0 * s);
@@ -703,7 +707,7 @@ pub(super) fn franja_buscadas(
         caja.y + (caja.alto - th) / 2.0,
         14.0 * s,
         caja.ancho - 60.0 * s,
-        TEXTO_V,
+        pal().texto,
     );
     e.botones.zona(caja, Accion::VerLeccionesBuscadas);
 }

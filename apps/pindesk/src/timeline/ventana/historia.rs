@@ -398,7 +398,7 @@ pub(super) fn pintar(e: &mut Estado, p: &Pintor, w: f32, h: f32, s: f32, textos:
                 ancho: 48.0 * s,
                 alto: 48.0 * s,
             },
-            GRIS,
+            hex(0x98989D),
         );
     }
     // Pasar: los tercios, antes que todo lo demas (que les gana).
@@ -472,7 +472,7 @@ pub(super) fn pintar(e: &mut Estado, p: &Pintor, w: f32, h: f32, s: f32, textos:
             d.leccion,
             Accion::LeccionDetalle,
             &mi::LIGHTBULB,
-            c.marca.map(|_| ui::v2::AMARILLO),
+            c.marca.map(|_| ui::v2::amarillo()),
             raton,
         );
     }
@@ -562,7 +562,11 @@ fn boton_redondo(
     if let Some(t) = tinta {
         p.circulo(c, r.ancho / 2.0, Color { a: 0.22, ..t });
     }
-    p.icono(icono, encoger(r, r.ancho * 0.24), tinta.unwrap_or(TEXTO_V));
+    p.icono(
+        icono,
+        encoger(r, r.ancho * 0.24),
+        tinta.unwrap_or(hex(0xF5F5F7)),
+    );
     botones.zona(r, a);
 }
 

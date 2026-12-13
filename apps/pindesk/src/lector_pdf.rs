@@ -63,8 +63,10 @@
 //! lados, abajo, como en el movil): espacio para anotar a cada lado. `L`
 //! escuchar en voz alta (`voz`).
 //! `M` marcador, Ctrl+1..9 ir, clic derecho en su punto: quitar. `A`
-//! anotar (P lapiz, R resaltador, E goma, 1-5 color, Ctrl+Z/Ctrl+Y). `G`
-//! ajustes. Esc salir.
+//! anotar (P lapiz, R resaltador, E goma, 1-5 color, Ctrl+Z/Ctrl+Y).
+//! Ctrl+P imprimir (con marcos, los marcos; si no, el PDF entero). El libro
+//! abierto de la barra: solo el texto, como un libro (`solo_texto`). Clic
+//! derecho en el boton de escuchar: las voces. Esc salir.
 //!
 //! # Word y PowerPoint
 //!
@@ -106,12 +108,15 @@ use pindesk_pdf::rapido::teselas as teselas_rapido;
 mod adelanto;
 /// Lo que otro escribe en las capas con el lector abierto, a la vista.
 mod al_dia;
+/// La apertura por tramos al registro y la primera hoja sin esperar a Windows.
+mod apertura;
 mod cola;
 /// Las pegatinas de comentario (`crate::comentarios`) sobre sus paginas.
 mod comentar;
 pub(crate) mod elegir;
 pub(crate) mod encajes;
-/// Imprimir el PDF entero (el clic derecho en el boton del marco).
+/// Imprimir el PDF entero (Ctrl+P sin marcos, o el clic derecho en el
+/// boton del marco).
 mod entero;
 /// Marcar el texto leyendo: resaltar, subrayar, tachar, tapar.
 mod marcar;
@@ -120,6 +125,10 @@ mod medir;
 /// Los niveles de optimizacion (Android `2becaa6d`): medir, empezar y aprender.
 mod niveles;
 pub(crate) mod office;
+/// La barra lateral de los marcos: sus miniaturas, ir, ordenar y sacarlas.
+mod panel_de_marcos;
+/// Solo el texto, refluido como un libro (el libro abierto de la barra).
+mod solo_texto;
 /// De cerca, las teselas nitidas del motor propio encima de la hoja base.
 mod teselas;
 /// La tinta de cada hoja en una imagen mientras se mueve (Android `daafe173`).
@@ -191,7 +200,6 @@ const VK_DOWN: u32 = 0x28;
 const VK_0: u32 = 0x30;
 const VK_A: u32 = 0x41;
 const VK_D: u32 = 0x44;
-const VK_G: u32 = 0x47;
 const VK_F: u32 = 0x46;
 const VK_F2: u32 = 0x71;
 const VK_F3: u32 = 0x72;
@@ -518,8 +526,17 @@ fn hilo_de_hojas(
     let _ = pindesk_shell::prioridad::hilo_por_debajo_de_lo_normal();
     // Las medidas del propio PDF, a la vez que Windows lo abre (`adelanto`).
     let adelanto = adelanto::medir(&ruta, &salida, ventana);
+    let abriendo = std::time::Instant::now();
     let documento = match pindesk_pdf::Documento::abrir(&ruta) {
-        Ok(d) => d,
+        Ok(d) => {
+            // En frio (la primera vez en el proceso) es lo que mas tarda:
+            // por eso la primera hoja no lo espera (`apertura`).
+            tracing::info!(
+                ms = abriendo.elapsed().as_millis() as u64,
+                "lector-pdf: Windows abrio el PDF"
+            );
+            d
+        }
         Err(e) => {
             // Con contrasena o danado son cosas distintas (Android 0.210).
             avisar(match e {
@@ -798,49 +815,35 @@ fn exportar(
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 enum Accion {
-    Engranaje,
-    /// Escuchar en voz alta (`voz`).
+    /// Escuchar en voz alta (`voz`); con el clic derecho, las voces.
     Escuchar,
     /// Un boton de la barra de escuchar.
     Voz(crate::leer_en_voz::BotonVoz),
-    /// Lo de la voz en el engranaje (las voces de Microsoft).
-    AjusteVoz(crate::leer_en_voz::AjusteVoz),
     /// Un boton de los mandos de los lados.
     Lado(lector::BotonLado),
     #[allow(dead_code)]
     Exportar,
     /// La hoja de compartir de toda la aplicacion, con este PDF.
     Compartir,
-    AbrirCarpeta,
-    QuitarMarcas,
-    QuitarTinta,
-    /// «Al proyecto» (`LectorPdfActivity`): el PDF pasa a ser un proyecto con
-    /// lo anotado en sus hojas, que asi viaja al sincronizar.
-    AlProyecto,
     /// Pulsar el nombre: cambiarlo (D5).
     Renombrar,
     /// Pantalla completa o de vuelta a pin (`lector_pin`).
     PantallaCompleta,
     /// Un boton de la caja de buscar (D9).
     Buscar(crate::buscador::Boton),
-    /// Office: el dialogo de imprimir (Ctrl+P).
+    /// PDF: el dialogo de imprimir con el PDF entero (Ctrl+P sin marcos).
     Imprimir,
     /// PowerPoint: presentar desde la que se mira (F5).
     Presentar,
-    /// Word: el documento reflujado en el lector de documentos.
-    ModoLectura,
     /// Luna/sol en pantalla completa (en pin va en su barra).
     Oscuro,
     /// **Que suba sola** (el boton de las dos flechas, o D).
     Auto,
     /// Un boton de la barra de la pagina que sube sola.
     AutoBoton(lector::BotonAuto),
-    /// Los marcos numerados: imprimirlos todos y quitarlos todos (el menu
-    /// del plano).
-    ImprimirMarcos,
-    BorrarMarcos,
-    /// PDF: «Ver como texto», en el lector de Word (`visor::como_texto`).
-    ComoTexto,
+    /// **El libro abierto**: un PDF, solo su texto refluido (`solo_texto`);
+    /// un Word, el lector de documentos con el texto reflujado.
+    SoloTexto,
     /// Un boton de la barrita de marcar lo elegido (`marcar`).
     Marcar(pindesk_ui::barra_marcar::BotonMarcar),
     /// El cristal de la barrita, entre dos botones: no hace nada.
@@ -954,8 +957,7 @@ struct Estado {
     /// El ultimo clic sin arrastrar fuera del texto (cuando y donde), para
     /// el doble clic que acerca (`doble_clic_en`).
     clic_suelto: Option<(u64, (f32, f32))>,
-    panel: bool,
-    /// La ventana del lector: duena del menu «⋯».
+    /// La ventana del lector: duena de los menus (el de las voces).
     hwnd: isize,
     /// Los marcos numerados (`marcos_doc`), con la logica del plano.
     marcos: crate::marcos_doc::Marcos,
@@ -964,6 +966,8 @@ struct Estado {
     vistas: crate::marcos_doc::Vistas,
     /// Fotografiando los marcos para imprimirlos en grupo.
     fotos: Option<FotosDeMarcos>,
+    /// La barra lateral de los marcos y sus miniaturas (`panel_de_marcos`).
+    panel_marcos: panel_de_marcos::PanelDelLector,
     /// Pintar solo las hojas, sin interfaz (para esas fotos).
     fotografiando: bool,
     poniendo_marca: bool,
@@ -1018,8 +1022,9 @@ struct Estado {
     palabras: Option<usize>,
     /// Donde se recuerda la velocidad (`lector::ppm_guardadas`).
     ubicacion: Ubicacion,
-    /// «Ver como texto» en marcha: lo que dira su hilo.
-    como_texto: Option<mpsc::Receiver<Result<PathBuf, crate::visor::como_texto::NoSale>>>,
+    /// **Solo texto** (el libro abierto de la barra): los parrafos y por
+    /// donde se lee.
+    solo_texto: solo_texto::SoloTexto,
 }
 
 pub fn abrir(
@@ -1040,6 +1045,8 @@ fn abrir_con(
     ruta: &Path,
     de_office: Option<DeOffice>,
 ) -> Result<()> {
+    // Lo que tarda en verse la primera hoja, por tramos (`apertura`).
+    let mut medida_apertura = apertura::Apertura::nueva();
     // Las hojas de Office se pintan con el motor de esta ventana: el pintor,
     // antes que la ventana, y si no se puede (sin letras del sistema), como
     // antes.
@@ -1078,6 +1085,11 @@ fn abrir_con(
         .con_paso(Some(
             &pindesk_proyecto::anotado::original_de(ruta).unwrap_or_else(|| ruta.to_path_buf()),
         ));
+    // Sin el lapiz «Editar en…» en un PDF (12-dic-2026, el dueño: no
+    // pertenece a esta barra); un Word o un PowerPoint lo conservan.
+    if office.is_none() {
+        pin = pin.sin_editar();
+    }
     let mut area = pin.area;
     let mut marco = Marco {
         ancho: area.ancho as f32,
@@ -1115,12 +1127,15 @@ fn abrir_con(
     pin.crear_barra(&motor, &recursos.d3d(), &ventana);
     // El nombre y el atajo de sus botones, para el globo de la barra.
     pin.poner_pistas(vec![
-        (1, textos.t("lector-escuchar")),
+        (1, textos.t("lector-escuchar-voces")),
         (4, textos.t("lector-auto")),
         (5, textos.t("compartir-lector")),
-        (2, textos.t("lector-mas")),
+        (2, textos.t(clave_del_libro(office.is_some()))),
         (3, textos.t("lector-presentar")),
     ]);
+    medida_apertura.ventana();
+    // La bandeja temporal de la barra lateral: soltar encima la guarda.
+    crate::bandeja_temporal::en_el_visor(ventana.handle());
 
     let (tx_pedidos, rx_pedidos) = mpsc::channel::<Pedido>();
     let (tx_llega, rx_llega) = mpsc::channel::<Llega>();
@@ -1131,6 +1146,13 @@ fn abrir_con(
     let ruta_hilo = donde.documento(ruta);
     // Las teselas leen el mismo PDF que el hilo de las hojas.
     let ruta_teselas = ruta_hilo.clone();
+    // Y la primera hoja sin esperar a Windows (`apertura`), tambien.
+    let ruta_primera = ruta_hilo.clone();
+    let tx_primera = tx_llega.clone();
+    // Se pide una vez, con la primera lista de lo que se ve.
+    let mut primera_pedida = false;
+    // Las veces que llegaron las medidas (dos: Windows conto otras hojas).
+    let mut medidas_llegadas = 0u32;
     // Un Office no tiene hilo de hojas: se maquetan y pintan aqui.
     let hilo = if office.is_none() {
         Some(
@@ -1197,10 +1219,10 @@ fn abrir_con(
         clic_suelto: None,
         hwnd,
         marcos: crate::marcos_doc::Marcos::de(Some(ruta)),
+        panel_marcos: Default::default(),
         vistas: crate::marcos_doc::Vistas::de_documento(Some(ruta)),
         fotos: None,
         fotografiando: false,
-        panel: false,
         poniendo_marca: false,
         en_negativo: false,
         oscuro: false,
@@ -1227,7 +1249,7 @@ fn abrir_con(
         auto: None,
         palabras: None,
         ubicacion: ubicacion.clone(),
-        como_texto: None,
+        solo_texto: solo_texto::SoloTexto::default(),
     };
 
     // El nombre de la pastilla: el del mensaje del chat si es de uno.
@@ -1337,7 +1359,7 @@ fn abrir_con(
         if subir_sola(&mut e, marco) {
             hay_que_pintar = true;
         }
-        if recoger_como_texto(&mut e, textos, ubicacion) {
+        if solo_texto::recoger(&mut e, textos) {
             hay_que_pintar = true;
         }
         // «Tomar» en un Office: su PDF en vectores, hecho en otro hilo.
@@ -1347,6 +1369,26 @@ fn abrir_con(
         while let Ok(l) = rx_llega.try_recv() {
             hay_que_pintar = true;
             let son_las_hojas = matches!(l, Llega::Medidas(_));
+            match &l {
+                Llega::Medidas(_) => {
+                    medida_apertura.medidas();
+                    medidas_llegadas += 1;
+                }
+                // Lo de sin esperar a Windows se pinto con las medidas del
+                // vistazo: si Windows conto otras hojas, ya no vale.
+                Llega::Hecho { serie, .. }
+                    if *serie == apertura::SERIE_SIN_WINDOWS && medidas_llegadas > 1 =>
+                {
+                    continue;
+                }
+                Llega::Hecho {
+                    serie,
+                    trabajo: cola::Trabajo::Hoja { .. },
+                    img: Some(_),
+                    ..
+                } => medida_apertura.hoja(*serie == apertura::SERIE_SIN_WINDOWS),
+                _ => {}
+            }
             recibir(&mut e, l, &motor, textos);
             if son_las_hojas {
                 al_saber_las_hojas(&e, ruta);
@@ -1365,6 +1407,10 @@ fn abrir_con(
         for (h, evento) in pindesk_shell::overlay::tomar_eventos_pendientes() {
             if pin.es_de_la_barra(h) {
                 let (accion, _) = pin.evento_barra(&evento, &mut ventana);
+                // El clic derecho en escuchar: las voces.
+                if pin.tomar_derecho() == Some(1) {
+                    menu_de_voz(&mut e, textos);
+                }
                 match accion {
                     Some(crate::lector_pin::AccionPin::Propio(id)) => {
                         if let Some(a) = accion_del_pin(id) {
@@ -1414,6 +1460,18 @@ fn abrir_con(
                 continue;
             }
             hay_que_pintar = true;
+            // **Solo el texto** puesto: lo suyo (leer, la letra, salir) y
+            // los botones de la pastilla; lo de las hojas no, que no se ve.
+            if e.solo_texto.activo {
+                match solo_texto::evento(&mut e, &evento, marco) {
+                    solo_texto::Hecho::Suyo => continue,
+                    solo_texto::Hecho::Accion(a) => {
+                        hacer(&mut e, a, textos, ruta, ubicacion, &tx_pedidos, marco);
+                        continue;
+                    }
+                    solo_texto::Hecho::NoEsSuyo => {}
+                }
+            }
             // El «Deshacer» de la ventanita de los marcos se va a su rato.
             e.marcos.caducar();
             let local = |p: pindesk_geom::Punto| ((p.x - area.x) as f32, (p.y - area.y) as f32);
@@ -1561,6 +1619,44 @@ fn abrir_con(
             }
             match evento {
                 EventoOverlay::Cerrar => vivo = false,
+                // La barra lateral de los marcos (`panel_de_marcos`): ir,
+                // ordenar y, saliendo de la ventana, soltarlo en otra app.
+                EventoOverlay::BotonPulsado(p)
+                    if panel_de_marcos::pulsar(&mut e, marco, local(p)) =>
+                {
+                    e.raton = local(p);
+                    ventana.capturar_raton();
+                }
+                EventoOverlay::RatonMovido(p) if panel_de_marcos::pulsada(&e) => {
+                    e.raton = local(p);
+                    if let Some(pedido) = panel_de_marcos::mover(&mut e, marco, local(p)) {
+                        ventana.soltar_raton();
+                        panel_de_marcos::sacar(&mut e, pedido, ruta, textos);
+                    }
+                }
+                EventoOverlay::BotonSoltado(p) if panel_de_marcos::pulsada(&e) => {
+                    e.raton = local(p);
+                    ventana.soltar_raton();
+                    panel_de_marcos::soltar(&mut e, marco, local(p), ruta, textos);
+                }
+                // Lo que se suelta encima desde fuera va a la bandeja
+                // temporal de la barra (`crate::bandeja_temporal`).
+                EventoOverlay::FicherosEncima(_) => {
+                    panel_de_marcos::soltando(&mut e, true);
+                    hay_que_pintar = true;
+                }
+                EventoOverlay::FicherosFuera => {
+                    panel_de_marcos::soltando(&mut e, false);
+                    hay_que_pintar = true;
+                }
+                EventoOverlay::FicherosSoltados => {
+                    panel_de_marcos::soltado(&mut e, textos);
+                    hay_que_pintar = true;
+                }
+                EventoOverlay::BotonDerechoPulsado(p)
+                    if panel_de_marcos::menu(&mut e, marco, local(p), ruta, textos) => {}
+                EventoOverlay::Rueda(delta)
+                    if panel_de_marcos::rueda(&mut e, marco, crate::lector::muescas(delta)) => {}
                 // Los marcos numerados (`marcos_doc`), como en el plano: con el
                 // modo puesto, arrastrar en el documento pone uno; los botones y
                 // el riel siguen siendo suyos.
@@ -1612,7 +1708,8 @@ fn abrir_con(
                     ventana.soltar_raton();
                     hay_que_pintar = true;
                 }
-                // I: el modo; Supr: quitar el ultimo; Ctrl+P con marcos: todos.
+                // I: el modo; Supr: quitar el ultimo; Ctrl+P con marcos: que
+                // imprimir, los marcos o entero.
                 EventoOverlay::Tecla {
                     vk,
                     ctrl,
@@ -1624,8 +1721,10 @@ fn abrir_con(
                         || (vk == VK_P && ctrl && !e.marcos.lista.is_empty())) =>
                 {
                     match e.marcos.tecla(vk, ctrl) {
+                        // Con marcos, Ctrl+P pregunta: los marcos o entero
+                        // (12-dic-2026, el dueño); sin marcos, entero (abajo).
                         Some(crate::marcos_doc::Pedido::Imprimir) => {
-                            imprimir_marcos(&mut e, ruta);
+                            menu_del_marco(&mut e, ruta, textos);
                         }
                         Some(crate::marcos_doc::Pedido::Alternado) if e.marcos.activo => {
                             e.poniendo_marca = false;
@@ -1655,15 +1754,28 @@ fn abrir_con(
                         }
                     }
                 }
-                // Office: imprimir y presentar, que necesitan la ventana o
-                // donde viven los datos.
+                // **Ctrl+P sin marcos**: imprimir el documento entero (un
+                // Office con su imprimir, que necesita la ventana; un PDF con
+                // lo anotado). Con marcos, se pregunta (arriba).
                 EventoOverlay::Tecla {
                     vk: VK_P,
                     ctrl: true,
                     shift: false,
                     ..
-                } if e.office.is_some() => {
-                    office::imprimir(&mut e, ventana.handle().0 as isize, ruta, textos)
+                } => {
+                    if e.office.is_some() {
+                        office::imprimir(&mut e, ventana.handle().0 as isize, ruta, textos)
+                    } else {
+                        hacer(
+                            &mut e,
+                            Accion::Imprimir,
+                            textos,
+                            ruta,
+                            ubicacion,
+                            &tx_pedidos,
+                            marco,
+                        )
+                    }
                 }
                 EventoOverlay::Tecla { vk: VK_F5, .. }
                     if e.office.is_some() && !escribiendo(&e) =>
@@ -1775,19 +1887,6 @@ fn abrir_con(
                     if !suya && !tecla(&mut e, vk, shift, ctrl, ruta, marco) {
                         vivo = false;
                     }
-                    // G: el menu «⋯» (la tecla solo lo pide; se abre aqui,
-                    // donde estan los textos).
-                    if std::mem::take(&mut e.panel) {
-                        hacer(
-                            &mut e,
-                            Accion::Engranaje,
-                            textos,
-                            ruta,
-                            ubicacion,
-                            &tx_pedidos,
-                            marco,
-                        );
-                    }
                 }
                 // Llevar a la guarda una llamada que cambia `e` la esconderia.
                 #[allow(clippy::collapsible_match)]
@@ -1812,21 +1911,13 @@ fn abrir_con(
             e.pedir_pantalla_completa = false;
             pin.alternar_pantalla_completa(&mut ventana);
         }
-        // «Voz de Microsoft» en el engranaje: el menu de las voces.
+        // «Voz de Microsoft» (el clic derecho en escuchar): el menu de las voces.
         if std::mem::take(&mut e.elegir_voz) {
             if let Some(aviso) =
                 crate::leer_en_voz::elegir_voz(ventana.handle(), textos, e.ubicacion.raiz())
             {
                 e.aviso = Some((aviso, ahora_ms() + 4000));
             }
-            hay_que_pintar = true;
-        }
-        // Imprimir pedido desde el panel (necesita la ventana).
-        if e.office
-            .as_mut()
-            .is_some_and(|o| std::mem::take(&mut o.pedir_imprimir))
-        {
-            office::imprimir(&mut e, ventana.handle().0 as isize, ruta, textos);
             hay_que_pintar = true;
         }
         // Movida o estirada desde fuera (AltSnap, Win+flecha): el pin la sigue.
@@ -1872,8 +1963,7 @@ fn abrir_con(
                 && !e.poniendo_marca
                 && e.renombre.editando.is_none(),
             pulsado: e.arrastre.is_some(),
-            retener: e.panel
-                || e.hallar.caja.abierto
+            retener: e.hallar.caja.abierto
                 || comentarios.retiene()
                 || riel_de(&e, marco).contiene(lector::punto(e.raton.0, e.raton.1)),
         };
@@ -1881,6 +1971,12 @@ fn abrir_con(
         comentarios.apartar(apartadas);
         if apartadas != e.apartadas {
             e.apartadas = apartadas;
+            hay_que_pintar = true;
+        }
+        // La caja de buscar, por debajo de la pastilla de paso.
+        let bajar = pin.bajar_la_busqueda();
+        if (bajar - e.hallar.caja.bajar).abs() > f32::EPSILON {
+            e.hallar.caja.bajar = bajar;
             hay_que_pintar = true;
         }
         // El riel se va y vuelve con la barra del pin.
@@ -1952,6 +2048,10 @@ fn abrir_con(
         if comentarios.al_dia() {
             hay_que_pintar = true;
         }
+        // Las miniaturas de la barra de los marcos.
+        if panel_de_marcos::recoger(&mut e, &motor, ruta) {
+            hay_que_pintar = true;
+        }
         // **Guardar con espera** (Android `246201d8`): 1,2 s despues del
         // ultimo cambio, una vez, y no en cada gesto.
         let sucias = e.capas.values().any(|c| c.sucia);
@@ -1988,6 +2088,22 @@ fn abrir_con(
                 let vista = vista_de(&e);
                 e.niveles.fotograma(ahora_ms(), vista, e.arrastre.is_some());
                 pedir_hojas(&mut e, &tx_pedidos, marco);
+                // **La primera hoja no espera a Windows** (`apertura`): con
+                // las medidas ya sabidas y nada pintado, lo que se ve, con
+                // el motor propio en su hilo, mientras el de las hojas abre
+                // `Windows.Data.Pdf`.
+                if !primera_pedida && e.hojas.cuantas() > 0 {
+                    primera_pedida = true;
+                    if e.pintadas.is_empty() {
+                        apertura::primeras_sin_windows(
+                            ruta_primera.clone(),
+                            e.medidas.clone(),
+                            apertura::hojas_que_se_ven(&e.ultima_lista),
+                            tx_primera.clone(),
+                            hwnd,
+                        );
+                    }
+                }
             }
             cargar_capas_visibles(&mut e, ruta, marco);
             al_dia::apuntar(&mut e, ruta);
@@ -2009,7 +2125,7 @@ fn abrir_con(
             if let Ok(destino) = superficie.empezar(&motor) {
                 let dibujado = motor.dibujar(&destino, |p: &Pintor| {
                     pintar(&mut e, p, marco, textos);
-                    if !e.fotografiando {
+                    if !e.fotografiando && !e.solo_texto.activo {
                         let ubicar = comentar::UbicarPdf { e: &e, m: marco };
                         comentarios.pintar_pegatinas(p, &ubicar, marco.e);
                         comentarios.pintar_interfaz(
@@ -2035,6 +2151,8 @@ fn abrir_con(
                     primer_fotograma_dicho = true;
                     crate::medir_apertura::primer_fotograma("lector-pdf", ruta);
                 }
+                medida_apertura.fotograma();
+                medida_apertura.pintado(e.pintadas.len());
                 // Lo que se movio al pintar (los topes, el sitio de al
                 // abrir) no es la mano: no aparta las barras.
                 e.al_mover.asentar(vista_de(&e));
@@ -2078,6 +2196,7 @@ fn abrir_con(
     }
 
     let ruta: &Path = &ruta_viva;
+    crate::bandeja_temporal::fuera_del_visor(ventana.handle());
     encajes::olvidar(e.hwnd);
     // Lo que fue bien con este PDF, aprendido (y al registro).
     e.niveles.al_cerrar();
@@ -2164,6 +2283,10 @@ fn recibir(e: &mut Estado, l: Llega, motor: &pindesk_render::MotorRender, textos
             let sitio = if e.medidas.is_empty() {
                 e.ajustes.pagina
             } else {
+                // Lo pintado con las primeras (tambien lo de sin esperar a
+                // Windows, `apertura`) era de otro recuento: fuera.
+                e.pintadas.clear();
+                e.trozos.clear();
                 e.hojas.sitio(e.y)
             };
             e.medidas = medidas;
@@ -2955,7 +3078,6 @@ fn a_la_tinta(e: &mut Estado, ev: &EventoOverlay, ruta: &Path, m: Marco) -> lect
 fn el_lector_primero(e: &Estado, m: Marco) -> bool {
     !matches!(destino_del_riel(e, m), DestinoRiel::Fuera)
         || que_hay_debajo(e).is_some()
-        || e.panel
         || e.poniendo_marca
 }
 
@@ -3026,6 +3148,11 @@ fn pintar(e: &mut Estado, p: &Pintor, m: Marco, textos: &Catalogo) {
             FONDO_PDF
         },
     );
+    if e.solo_texto.activo {
+        solo_texto::pintar(e, p, m, &mut botones, textos);
+        e.botones = botones;
+        return;
+    }
     if let Some(err) = &e.error {
         let texto = format!("{} — {err}", textos.t("lector-pdf-no-se-abre"));
         let (w, _) = p.medir_texto(&texto, 15.0 * m.e);
@@ -3285,7 +3412,6 @@ fn pintar(e: &mut Estado, p: &Pintor, m: Marco, textos: &Catalogo) {
             botones.push((r, Accion::AutoBoton(b)));
         }
     } else if !e.anotando
-        && !e.panel
         && !e.poniendo_marca
         && e.hojas.cuantas() > 0
         // Solo con el raton abajo: al abrir no salen solos (queja del usuario:
@@ -3320,10 +3446,7 @@ fn pintar(e: &mut Estado, p: &Pintor, m: Marco, textos: &Catalogo) {
         e.tinta
             .pintar_interfaz(p, activa, m.area, m.escala_por_cien);
     } else if e.renombre.editando.is_some()
-        || (!e.en_pin
-            && !e.hallar.caja.abierto
-            && !e.apartadas
-            && (e.pastilla_hasta > ahora_ms() || e.panel))
+        || (!e.en_pin && !e.hallar.caja.abierto && !e.apartadas && e.pastilla_hasta > ahora_ms())
     {
         pastilla(e, p, m, &mut botones, textos);
     }
@@ -3346,6 +3469,7 @@ fn pintar(e: &mut Estado, p: &Pintor, m: Marco, textos: &Catalogo) {
         lector::pintar_tira_de_marcas(p, riel, &emojis, e.encima, &textos.t("marca-elige"));
     }
     vivo::pintar_asas(e, p, m);
+    panel_de_marcos::pintar(e, p, m, textos);
     e.marcos.pintar_barra(p, m.alto, m.e, e.raton);
     marcar::pintar_barrita(e, p, m, textos, &mut botones);
     if let Some((texto, _)) = &e.aviso {
@@ -3379,9 +3503,10 @@ fn barra_de_avance(e: &Estado, p: &Pintor, m: Marco) {
 /// lo principal a la vista como en la de Android (21-nov-2026, el dueño:
 /// «los botones de las funciones principales deben aparecer claramente; las
 /// menos usadas se ocultan como en Android, pero siguen ahi»): presentar en
-/// un PowerPoint, escuchar, que suba sola, compartir y el ⋮ con lo demas;
-/// luego luna/sol y volver a pin. Cada uno con su globo, como en la barra
-/// del pin.
+/// un PowerPoint, escuchar (con el clic derecho, las voces), que suba sola,
+/// compartir y el libro abierto (solo el texto; sin el «⋮» de antes, 12-dic-
+/// 2026); luego luna/sol y volver a pin. Cada uno con su globo, como en la
+/// barra del pin.
 fn pastilla(
     e: &Estado,
     p: &Pintor,
@@ -3426,7 +3551,14 @@ fn pastilla(
         Some((&lector::DOBLE_FLECHA_ABAJO, e.auto.is_some(), Accion::Auto)),
         // **Compartir**, a la vista como en Android (antes, en el ⋮).
         Some((&material::IOS_SHARE, false, Accion::Compartir)),
-        Some((&material::MORE_VERT, false, Accion::Engranaje)),
+        // **Solo el texto** (el libro abierto): en un PDF, el modo de leer
+        // como un libro; en un Word, su texto reflujado. Va donde estaba
+        // el «⋮» (12-dic-2026): la barra no crece.
+        (!es_presentacion).then_some((
+            &material::MENU_BOOK,
+            e.solo_texto.activo,
+            Accion::SoloTexto,
+        )),
         // Sol/luna: el modo oscuro de los visores (en pin, en su barra). Lo
         // pinta el boton redondo de `boton_dia_noche`.
         (!e.en_pin).then_some((&material::LIGHT_MODE, false, Accion::Oscuro)),
@@ -3472,7 +3604,7 @@ fn pastilla(
             alto: caja.alto,
         };
         if dentro(&zona, e.raton.0, e.raton.1) {
-            globo = pista_de_la_pastilla(que, textos).map(|t| (zona, t));
+            globo = pista_de_la_pastilla(e, que, textos).map(|t| (zona, t));
         }
         // El ☀/☾ redondo del movil (2-nov-2026): dice el modo puesto.
         if matches!(que, Accion::Oscuro) {
@@ -3511,13 +3643,13 @@ fn pastilla(
 
 /// El globo de un boton de la [`pastilla`]: su nombre y su tecla, los de la
 /// barra del pin.
-fn pista_de_la_pastilla(a: Accion, textos: &Catalogo) -> Option<String> {
+fn pista_de_la_pastilla(e: &Estado, a: Accion, textos: &Catalogo) -> Option<String> {
     let clave = match a {
         Accion::Presentar => "lector-presentar",
-        Accion::Escuchar => "lector-escuchar",
+        Accion::Escuchar => "lector-escuchar-voces",
         Accion::Auto => "lector-auto",
         Accion::Compartir => "compartir-lector",
-        Accion::Engranaje => "lector-mas",
+        Accion::SoloTexto => clave_del_libro(e.office.is_some()),
         Accion::Oscuro => "barra-oscuro",
         Accion::PantallaCompleta => "barra-pantalla",
         _ => return None,
@@ -3525,62 +3657,37 @@ fn pista_de_la_pastilla(a: Accion, textos: &Catalogo) -> Option<String> {
     Some(textos.t(clave))
 }
 
-/// **Lo que va en el «⋯»** (19-oct-2026, el usuario: «muchas son repetidas»):
-/// solo lo que NO tiene ya su boton. Escuchar, desplazar sola, compartir
-/// (a la vista desde el 21-nov-2026, como en Android) y guardar el PDF con
-/// lo anotado se quedan en la barra, no aqui otra vez. Lo que solo estaba en
-/// el clic derecho del boton del marco (imprimir el PDF entero) tambien va
-/// aqui: nada queda solo en el clic derecho.
-fn filas_del_panel(e: &Estado, textos: &Catalogo) -> Vec<(String, Accion)> {
-    let mut filas = Vec::new();
-    // Un Word o un PowerPoint: imprimir, y lo suyo (presentar, o leerlo
-    // reflujado).
-    if let Some(o) = &e.office {
-        if o.tipo != pindesk_office::Tipo::PowerPoint {
-            filas.push((textos.t("lector-modo-lectura"), Accion::ModoLectura));
-        }
-        filas.push((textos.t("lector-imprimir"), Accion::Imprimir));
+/// El globo del libro abierto: en un PDF, solo el texto; en un Word, su
+/// lector de documentos.
+fn clave_del_libro(office: bool) -> &'static str {
+    if office {
+        "lector-modo-lectura"
     } else {
-        // «Ver como texto» va primero, en «Vista», como en el engranaje del movil.
-        filas.push((textos.t("lector-ver-como-texto"), Accion::ComoTexto));
-        filas.push((textos.t("marcos-menu-entero-pdf"), Accion::Imprimir));
-        filas.push((textos.t("visor-abrir-carpeta"), Accion::AbrirCarpeta));
+        "lector-solo-texto"
     }
-    // Sin «⚡ Lectura veloz» (29-oct-2026, como el movil 442eadf; el
-    // usuario: «Lectura veloz se abre solo desde el menu del mensaje»).
-    if !e.marcas.is_empty() {
-        filas.push((textos.t("visor-quitar-marcadores"), Accion::QuitarMarcas));
-    }
-    if !e.marcos.lista.is_empty() {
-        filas.push((textos.t("marcos-imprimir"), Accion::ImprimirMarcos));
-        filas.push((textos.t("marcos-borrar"), Accion::BorrarMarcos));
-    }
-    filas.push((textos.t("lector-quitar-tinta"), Accion::QuitarTinta));
-    // Solo si no lo es ya: como en el movil, anotar no crea ningun proyecto.
-    if e.office.is_none() && !e.donde.es_de_un_proyecto() {
-        filas.push((textos.t("lector-al-proyecto"), Accion::AlProyecto));
-    }
-    // El apartado «Voz» del movil: las voces de Microsoft y cual.
-    filas.extend(
-        crate::leer_en_voz::filas(textos, e.ubicacion.raiz())
-            .into_iter()
-            .map(|(t, a)| (t, Accion::AjusteVoz(a))),
-    );
-    filas
 }
 
-/// **El menu «⋯»**: el desplegable de siempre de la app (el de los pines y
-/// las tarjetas), no un panel abajo. Devuelve lo elegido.
-fn menu(e: &Estado, textos: &Catalogo) -> Option<Accion> {
-    let filas = filas_del_panel(e, textos);
+/// **El menu de las voces** (el clic derecho en el boton de escuchar, en la
+/// pastilla o en la barra del pin; antes estaba en el «⋮»): las voces de
+/// Microsoft y cual.
+fn menu_de_voz(e: &mut Estado, textos: &Catalogo) {
+    use crate::leer_en_voz::AjusteVoz;
+    let filas = crate::leer_en_voz::filas(textos, e.ubicacion.raiz());
     let entradas: Vec<(u32, String)> = filas
         .iter()
         .enumerate()
         .map(|(i, (t, _))| (i as u32 + 1, t.clone()))
         .collect();
     let hwnd = windows::Win32::Foundation::HWND(e.hwnd as *mut core::ffi::c_void);
-    let k = pindesk_shell::menu_llano(hwnd, &entradas)?;
-    filas.get(k as usize - 1).map(|(_, a)| *a)
+    let Some(k) = pindesk_shell::menu_llano(hwnd, &entradas) else {
+        return;
+    };
+    match filas.get(k as usize - 1).map(|(_, a)| *a) {
+        Some(AjusteVoz::Microsoft) => crate::leer_en_voz::alternar_microsoft(e.ubicacion.raiz()),
+        // El menu de las voces necesita la ventana: lo saca el bucle.
+        Some(AjusteVoz::ElegirVoz) => e.elegir_voz = true,
+        None => {}
+    }
 }
 
 // ---------------------------------------------------------------------------
@@ -3614,8 +3721,7 @@ fn riel_a_la_vista(e: &Estado, m: Marco) -> bool {
     let barras = if e.en_pin {
         e.barra_del_pin
     } else {
-        e.renombre.editando.is_some()
-            || (!e.hallar.caja.abierto && (e.pastilla_hasta > ahora_ms() || e.panel))
+        e.renombre.editando.is_some() || (!e.hallar.caja.abierto && e.pastilla_hasta > ahora_ms())
     };
     lector::riel_a_la_vista(
         barras,
@@ -3745,8 +3851,7 @@ fn pulsar(
     // Un clic fuera de la barrita suelta la marca elegida (al soltar se
     // vuelve a mirar si cae en otra).
     e.marcar.de_marca = None;
-    if e.panel || e.poniendo_marca {
-        e.panel = false;
+    if e.poniendo_marca {
         e.poniendo_marca = false;
         return false;
     }
@@ -3815,6 +3920,11 @@ fn soltar(e: &mut Estado, m: Marco) {
 }
 
 fn pulsar_derecho(e: &mut Estado, ruta: &Path, m: Marco, textos: &Catalogo) {
+    // El boton de escuchar de la pastilla: las voces.
+    if que_hay_debajo(e) == Some(Accion::Escuchar) {
+        menu_de_voz(e, textos);
+        return;
+    }
     // El boton del marco: que imprimir (el clic izquierdo sigue poniendo y
     // quitando el modo).
     if destino_del_riel(e, m) == DestinoRiel::Imprimir {
@@ -3973,9 +4083,8 @@ fn tecla(e: &mut Estado, vk: u32, shift: bool, ctrl: bool, ruta: &Path, m: Marco
         (VK_ESCAPE, _) => {
             if marcar::soltar_lo_elegido(e) {
                 // La primera Esc quita lo elegido (y la marca elegida).
-            } else if e.poniendo_marca || e.panel {
+            } else if e.poniendo_marca {
                 e.poniendo_marca = false;
-                e.panel = false;
             } else if e.voz.is_some() {
                 // La primera Esc cierra la barra de escuchar.
                 voz::dejar(e);
@@ -4033,13 +4142,9 @@ fn tecla(e: &mut Estado, vk: u32, shift: bool, ctrl: bool, ruta: &Path, m: Marco
         }
         (VK_Y, true) => rehacer(e),
         (VK_S, true) => guardar_capas(e, ruta),
-        (VK_M, _) => {
-            e.poniendo_marca = !e.poniendo_marca;
-            e.panel = false;
-        }
+        (VK_M, _) => e.poniendo_marca = !e.poniendo_marca,
         (VK_A, false) => alternar_anotar(e, ruta),
         (VK_D, false) => alternar_auto(e, ruta),
-        (VK_G, false) => e.panel = true,
         // N: las hojas en negativo y vuelta, como en los pines.
         (VK_N, false) => e.en_negativo = !e.en_negativo,
         (v, true) if (0x31..=0x39).contains(&v) => ir_a_la_marca(e, (v - 0x31) as usize),
@@ -4146,65 +4251,6 @@ fn boton_de_auto(e: &mut Estado, b: lector::BotonAuto) {
         lector::BotonAuto::Alternar => a.alternar(),
         lector::BotonAuto::Cerrar => e.auto = None,
     }
-}
-
-/// **«Ver como texto»** (`VisorHtmlActivity.abrirPdfComoTexto`): el PDF se
-/// pasa a texto en un hilo (la segunda vez sale de la cache) y se abre en el
-/// lector de Word. Un escaneo o un PDF cifrado lo dicen aqui.
-fn ver_como_texto(e: &mut Estado, textos: &Catalogo, ruta: &Path) {
-    if e.como_texto.is_some() || e.office.is_some() {
-        return;
-    }
-    let (tx, rx) = mpsc::channel();
-    let raiz = e.ubicacion.raiz().to_path_buf();
-    let pdf = ruta.to_path_buf();
-    let del_aparato = crate::leer_en_voz::idioma_de_la_app(textos);
-    let hoja = textos.t("lector-hoja");
-    let hwnd = e.hwnd;
-    let lanzado = std::thread::Builder::new()
-        .name("pdf-como-texto".into())
-        .spawn(move || {
-            let _ = tx.send(crate::visor::como_texto::preparar(
-                &raiz,
-                &pdf,
-                &del_aparato,
-                &hoja,
-            ));
-            // El bucle duerme sin plazo: que lo recoja ya.
-            pindesk_shell::overlay::despertar(hwnd);
-        });
-    match lanzado {
-        Ok(_) => {
-            e.como_texto = Some(rx);
-            e.aviso = Some((textos.t("lector-pasando-a-texto"), ahora_ms() + 3000));
-        }
-        Err(err) => tracing::warn!(?err, "sin hilo para pasar el PDF a texto"),
-    }
-}
-
-/// Lo que dice el hilo de «Ver como texto»: abrir la pagina o el aviso.
-fn recoger_como_texto(e: &mut Estado, textos: &Catalogo, ubicacion: &Ubicacion) -> bool {
-    let Some(rx) = &e.como_texto else {
-        return false;
-    };
-    let hecho = match rx.try_recv() {
-        Ok(h) => h,
-        Err(mpsc::TryRecvError::Empty) => return false,
-        Err(mpsc::TryRecvError::Disconnected) => Err(crate::visor::como_texto::NoSale::NoSeLee),
-    };
-    e.como_texto = None;
-    match hecho {
-        Ok(pagina) => {
-            e.aviso = None;
-            crate::visor::lanzar(
-                crate::compartir::idioma_de(ubicacion),
-                ubicacion.clone(),
-                &pagina,
-            );
-        }
-        Err(n) => e.aviso = Some((textos.t(n.clave()), ahora_ms() + 5000)),
-    }
-    true
 }
 
 // ---------------------------------------------------------------------------
@@ -4433,7 +4479,6 @@ fn alternar_anotar(e: &mut Estado, ruta: &Path) {
     } else {
         e.anotando = true;
         e.poniendo_marca = false;
-        e.panel = false;
         tomar::dejar(e);
     }
 }
@@ -4644,10 +4689,8 @@ fn hacer(
 ) {
     // **Con contrasena** (Android 0.210): no se imprime, ni se pasa a
     // texto, ni se exporta lo descifrado; el original sigue cifrado.
-    if matches!(
-        a,
-        Accion::Imprimir | Accion::ImprimirMarcos | Accion::ComoTexto | Accion::Exportar
-    ) && pindesk_conclave::archivos::esta(ruta)
+    if matches!(a, Accion::Imprimir | Accion::SoloTexto | Accion::Exportar)
+        && pindesk_conclave::archivos::esta(ruta)
     {
         e.aviso = Some((textos.t("clave-no-disponible"), ahora_ms() + 4000));
         return;
@@ -4655,66 +4698,44 @@ fn hacer(
     match a {
         Accion::Marcar(b) => marcar::boton(e, b, ruta, textos),
         Accion::FondoBarrita => {}
-        Accion::Imprimir => {
-            e.panel = false;
-            if let Some(o) = e.office.as_mut() {
-                o.pedir_imprimir = true;
-            } else {
-                // El PDF entero, como el clic derecho en el boton del marco.
-                entero::imprimir(e, ruta, textos);
-            }
-        }
+        // El PDF entero, como el clic derecho en el boton del marco.
+        Accion::Imprimir => entero::imprimir(e, ruta, textos),
         Accion::Presentar => {
-            e.panel = false;
+            e.solo_texto.activo = false;
             office::presentar(e, ubicacion, ruta, m);
         }
-        Accion::ModoLectura => {
-            e.panel = false;
-            office::modo_lectura(e, ubicacion, ruta);
+        Accion::SoloTexto => {
+            if e.office.is_some() {
+                office::modo_lectura(e, ubicacion, ruta);
+            } else {
+                solo_texto::alternar(e, textos, ruta, m);
+            }
         }
         // Pulsar el nombre ya no lo cambia (19-oct-2026, el usuario: «puede
         // pasar que se cambie por accidente»).
         Accion::Renombrar => {}
         // Para toda la app; el lector se repinta en la vuelta (`lector_pin`).
-        Accion::ImprimirMarcos => {
-            imprimir_marcos(e, ruta);
-        }
-        Accion::BorrarMarcos => e.marcos.borrar(),
         Accion::Oscuro => {
             crate::oscuro::alternar();
         }
         Accion::PantallaCompleta => e.pedir_pantalla_completa = true,
-        Accion::AlProyecto => al_proyecto(e, textos, ruta, ubicacion),
         Accion::Buscar(b) => {
             let h = e.hallar.caja.boton(b);
             hecho_de_buscar(e, h, ruta);
         }
-        Accion::Engranaje => {
-            e.panel = false;
-            if let Some(a) = menu(e, textos) {
-                hacer(e, a, textos, ruta, ubicacion, tx, m);
-            }
-        }
         Accion::Escuchar => {
-            // Escuchar cierra la pagina que sube sola (`dejarDeAutoDesplazar`).
+            // Escuchar cierra la pagina que sube sola (`dejarDeAutoDesplazar`)
+            // y vuelve a las hojas: lo que suena se resalta en ellas.
             e.auto = None;
+            e.solo_texto.activo = false;
             voz::escuchar(e, textos, ruta, m)
         }
         Accion::Voz(b) => voz::boton(e, b, ruta, m),
-        Accion::AjusteVoz(crate::leer_en_voz::AjusteVoz::Microsoft) => {
-            crate::leer_en_voz::alternar_microsoft(e.ubicacion.raiz());
-        }
-        // El menu necesita la ventana: lo saca el bucle.
-        Accion::AjusteVoz(crate::leer_en_voz::AjusteVoz::ElegirVoz) => e.elegir_voz = true,
         Accion::Auto => {
-            e.panel = false;
+            e.solo_texto.activo = false;
             alternar_auto(e, ruta);
         }
         Accion::AutoBoton(b) => boton_de_auto(e, b),
-        Accion::ComoTexto => {
-            e.panel = false;
-            ver_como_texto(e, textos, ruta);
-        }
         // Los mandos de abajo: en un PDF cada lado tiene un paso (esta o no).
         Accion::Lado(b) => match b {
             lector::BotonLado::Izquierda(mas) => {
@@ -4758,14 +4779,12 @@ fn hacer(
             };
             if tx.send(pedido).is_ok() {
                 e.exportando = true;
-                e.panel = false;
             }
         }
         // Lo anotado, a disco antes (solo las hojas tocadas): la hoja lo lee
         // de alli, en su hilo, y prepara todo lo demas alli.
         Accion::Compartir => {
             guardar_capas(e, ruta);
-            e.panel = false;
             // Un PowerPoint (o lo que no es un Word): sus hojas impresas, con
             // el «Exportar» comun; se pintan en el hilo de la hoja.
             let cosa = match e.office.as_ref().map(|o| o.tipo) {
@@ -4779,72 +4798,7 @@ fn hacer(
                 cosa,
             );
         }
-        Accion::AbrirCarpeta => {
-            let _ = pindesk_shell::abrir_ubicacion(&ubicacion.raiz().join("exportado"));
-        }
-        Accion::QuitarMarcas => {
-            e.marcas.clear();
-            guardar_ajustes(e, ruta);
-        }
-        Accion::QuitarTinta => {
-            for i in 0..e.hojas.cuantas() {
-                let de_aqui = e.donde.para_leer(ruta, i);
-                if de_aqui.is_file() || e.capas.contains_key(&i) {
-                    let (donde, espacios, alto) =
-                        (&e.donde, e.ajustes.espacios, alto_de(&e.hojas, i));
-                    let capa = e
-                        .capas
-                        .entry(i)
-                        .or_insert_with(|| donde.leer_capa(ruta, i, espacios, alto));
-                    capa.vaciar();
-                    e.hechos.push(i);
-                }
-            }
-            guardar_capas(e, ruta);
-            e.aviso = Some((textos.t("lector-tinta-quitada"), ahora_ms() + 4000));
-        }
     }
-}
-
-/// **«Al proyecto»** (`LectorPdfActivity.alProyecto`): lo anotado a disco,
-/// el PDF pasa a ser un proyecto (`capas_del_pdf::al_proyecto`) y desde ese
-/// momento la tinta de cada hoja es la de su hoja del proyecto, la que viaja
-/// al sincronizar.
-fn al_proyecto(e: &mut Estado, textos: &Catalogo, ruta: &Path, ubicacion: &Ubicacion) {
-    guardar_capas(e, ruta);
-    let paginas = u32::try_from(e.hojas.cuantas()).unwrap_or(0);
-    // Lo anotado hasta ahora, de donde este (con el codigo del mensaje si
-    // es un adjunto del chat), pasa a las hojas del proyecto nuevo.
-    let donde = e.donde.clone();
-    let hecho = pindesk_proyecto::capas_del_pdf::al_proyecto(
-        ubicacion.raiz(),
-        ruta,
-        &e.nombre,
-        paginas,
-        ahora_ms() as i64,
-        &|i| donde.para_leer(ruta, i as usize),
-    );
-    let aviso = match hecho {
-        Ok(ficha) => {
-            tracing::info!(%ficha, "PDF del lector pasado a proyecto");
-            // Lo abierto se vuelve a leer de las hojas del proyecto.
-            e.donde =
-                crate::lector_pdf_proyecto::DondeVa::de(ubicacion.raiz(), ruta, ahora_ms() as i64);
-            e.capas.clear();
-            e.al_dia.olvidar();
-            e.hechos.clear();
-            e.deshechos.clear();
-            e.tinta.olvidar_lo_calculado();
-            e.panel = false;
-            crate::ventana_chat::refrescar();
-            textos.t("lector-al-proyecto-hecho")
-        }
-        Err(err) => {
-            tracing::warn!(?err, "no se pudo pasar el PDF a proyecto");
-            textos.t("lector-al-proyecto-fallo")
-        }
-    };
-    e.aviso = Some((aviso, ahora_ms() + 4000));
 }
 
 /// Lo anotado en cada hoja que tiene algo, como ordenes del motor: lo que
@@ -5201,17 +5155,21 @@ fn botones_del_pin(e: &Estado) -> Vec<crate::lector_pin::BotonLector> {
             icono: &material::IOS_SHARE,
             encendido: false,
         },
-        BotonLector {
-            id: 2,
-            icono: &material::MORE_VERT,
-            encendido: false,
-        },
     ];
-    // Un PowerPoint: presentar, a mano en la barra.
-    if e.office
+    let es_presentacion = e
+        .office
         .as_ref()
-        .is_some_and(|o| o.tipo == pindesk_office::Tipo::PowerPoint)
-    {
+        .is_some_and(|o| o.tipo == pindesk_office::Tipo::PowerPoint);
+    // El libro abierto, donde estaba el «⋮» (12-dic-2026): solo el texto.
+    if !es_presentacion {
+        v.push(BotonLector {
+            id: 2,
+            icono: &material::MENU_BOOK,
+            encendido: e.solo_texto.activo,
+        });
+    }
+    // Un PowerPoint: presentar, a mano en la barra.
+    if es_presentacion {
         v.insert(
             0,
             BotonLector {
@@ -5227,7 +5185,7 @@ fn botones_del_pin(e: &Estado) -> Vec<crate::lector_pin::BotonLector> {
 fn accion_del_pin(id: u8) -> Option<Accion> {
     Some(match id {
         1 => Accion::Escuchar,
-        2 => Accion::Engranaje,
+        2 => Accion::SoloTexto,
         3 => Accion::Presentar,
         4 => Accion::Auto,
         5 => Accion::Compartir,
@@ -5320,8 +5278,8 @@ mod pruebas {
             marcos: Default::default(),
             vistas: Default::default(),
             fotos: None,
+            panel_marcos: Default::default(),
             fotografiando: false,
-            panel: false,
             poniendo_marca: false,
             en_negativo: false,
             oscuro: false,
@@ -5349,7 +5307,7 @@ mod pruebas {
                 raiz: std::env::temp_dir()
                     .join(format!("pixpin-lector-pdf-prueba-{}", std::process::id())),
             },
-            como_texto: None,
+            solo_texto: solo_texto::SoloTexto::default(),
         }
     }
 
@@ -5478,12 +5436,8 @@ mod pruebas {
     }
 
     #[test]
-    fn lectura_veloz_ya_no_esta_en_el_menu_pero_lo_que_llega_mueve_el_verde() {
-        let textos = Catalogo::nuevo(pindesk_store::Idioma::Espanol);
+    fn lo_que_llega_de_lectura_veloz_mueve_el_verde() {
         let mut e = estado(5);
-        // Se abre desde el menu del mensaje del chat (29-oct-2026).
-        let lv = crate::lectura_veloz::rotulo(&textos, None);
-        assert!(!filas_del_panel(&e, &textos).iter().any(|(t, _)| *t == lv));
         e.marcas = marcas::de_texto("1:0.5:0.2:⭐|2:0.5:1.5:🟢");
         let campos = [
             ("doc", "uid-1"),
@@ -5511,70 +5465,37 @@ mod pruebas {
         assert_eq!(e.ajustes.marcas, marcas::a_texto(&e.marcas));
     }
 
+    /// **Sin el «⋮»** (12-dic-2026): la barra del PDF lleva escuchar, que
+    /// suba sola, compartir y el libro abierto (solo el texto), y nada mas.
     #[test]
-    fn ver_como_texto_se_ofrece_en_un_pdf_y_un_escaneo_lo_dice() {
+    fn la_barra_del_pdf_lleva_el_libro_abierto_y_no_el_menu() {
         let textos = Catalogo::nuevo(pindesk_store::Idioma::Espanol);
         let mut e = estado(1);
-        assert!(
-            filas_del_panel(&e, &textos)
-                .iter()
-                .any(|(_, a)| *a == Accion::ComoTexto)
-        );
-        // Lo que ya tiene su boton en la barra no se repite en el «⋮»; lo
-        // que solo estaba en el clic derecho (el PDF entero), si.
-        assert!(
-            filas_del_panel(&e, &textos)
-                .iter()
-                .any(|(_, a)| *a == Accion::Imprimir)
-        );
-        assert!(
-            botones_del_pin(&e)
-                .iter()
-                .any(|b| accion_del_pin(b.id) == Some(Accion::Compartir))
-        );
-        for repetida in [
-            Accion::Auto,
-            Accion::Escuchar,
-            Accion::Exportar,
-            Accion::Compartir,
-        ] {
-            assert!(
-                !filas_del_panel(&e, &textos)
-                    .iter()
-                    .any(|(_, a)| *a == repetida),
-                "{repetida:?}"
-            );
-        }
-        // Un PDF que es una foto: el hilo contesta y el lector lo avisa.
-        let dir =
-            std::env::temp_dir().join(format!("pixpin-como-texto-lector-{}", std::process::id()));
-        std::fs::create_dir_all(&dir).unwrap();
-        let foto = dir.join("foto.pdf");
-        std::fs::write(&foto, b"%PDF-1.4\n1 0 obj << /Type /Catalog /Pages 2 0 R >> endobj\n2 0 obj << /Type /Pages /Kids [3 0 R] /Count 1 >> endobj\n3 0 obj << /Type /Page /Parent 2 0 R /MediaBox [0 0 100 100] >> endobj\ntrailer << /Root 1 0 R >>\n%%EOF\n").unwrap();
-        e.ubicacion = Ubicacion::Portable {
-            raiz: dir.join("raiz"),
-        };
-        ver_como_texto(&mut e, &textos, &foto);
+        let acciones: Vec<_> = botones_del_pin(&e)
+            .iter()
+            .filter_map(|b| accion_del_pin(b.id))
+            .collect();
         assert_eq!(
-            e.aviso.as_ref().map(|a| a.0.clone()),
-            Some(textos.t("lector-pasando-a-texto"))
+            acciones,
+            [
+                Accion::Escuchar,
+                Accion::Auto,
+                Accion::Compartir,
+                Accion::SoloTexto
+            ]
         );
-        let u = e.ubicacion.clone();
-        let mut llego = false;
-        for _ in 0..200 {
-            if recoger_como_texto(&mut e, &textos, &u) {
-                llego = true;
-                break;
-            }
-            std::thread::sleep(std::time::Duration::from_millis(10));
-        }
-        assert!(llego);
+        assert!(
+            !botones_del_pin(&e)
+                .iter()
+                .any(|b| std::ptr::eq(b.icono, &material::MORE_VERT))
+        );
         assert_eq!(
-            e.aviso.as_ref().map(|a| a.0.clone()),
-            Some(textos.t("lector-texto-escaneo"))
+            pista_de_la_pastilla(&e, Accion::SoloTexto, &textos),
+            Some(textos.t("lector-solo-texto"))
         );
-        assert!(e.como_texto.is_none());
-        let _ = std::fs::remove_dir_all(&dir);
+        // Encendido mientras se lee asi.
+        e.solo_texto.activo = true;
+        assert!(botones_del_pin(&e).iter().any(|b| b.id == 2 && b.encendido));
     }
 
     fn pagina_con(texto: &str, v: f32) -> pindesk_pdf::texto::PaginaDeTexto {
@@ -5697,38 +5618,6 @@ mod pruebas {
         assert!(!office::tecla_de_diapositivas(
             &mut e, VK_NEXT, false, false, m
         ));
-    }
-
-    #[test]
-    fn al_proyecto_se_ofrece_solo_si_el_pdf_no_es_ya_de_uno() {
-        let textos = Catalogo::nuevo(pindesk_store::Idioma::Espanol);
-        let tiene = |e: &Estado| {
-            filas_del_panel(e, &textos)
-                .iter()
-                .any(|(_, a)| matches!(a, Accion::AlProyecto))
-        };
-        let mut e = estado(3);
-        assert!(tiene(&e), "un PDF suelto puede pasar a proyecto");
-        // Caso negativo: el documento de un proyecto ya lo es.
-        let raiz =
-            std::env::temp_dir().join(format!("pixpin-lector-al-proyecto-{}", std::process::id()));
-        let _ = std::fs::remove_dir_all(&raiz);
-        let pdf = raiz.join("fuera/plano.pdf");
-        std::fs::create_dir_all(pdf.parent().unwrap()).unwrap();
-        std::fs::write(&pdf, b"%PDF-1.4").unwrap();
-        pindesk_proyecto::capas_del_pdf::al_proyecto(&raiz, &pdf, "plano", 3, 1, &|_| {
-            raiz.join("no")
-        })
-        .unwrap();
-        let doc = std::fs::read_dir(raiz.join("proyectos"))
-            .unwrap()
-            .flatten()
-            .map(|d| d.path().join("archivos/doc-1.pdf"))
-            .find(|p| p.is_file())
-            .unwrap();
-        e.donde = crate::lector_pdf_proyecto::DondeVa::de(&raiz, &doc, 2);
-        assert!(!tiene(&e));
-        let _ = std::fs::remove_dir_all(&raiz);
     }
 
     #[test]

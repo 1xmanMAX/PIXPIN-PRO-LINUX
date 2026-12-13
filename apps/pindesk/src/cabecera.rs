@@ -16,23 +16,19 @@ use pindesk_render::icono::Icono;
 use pindesk_render::icono::material as mi;
 use pindesk_render::{Color, Pintor, RectF};
 
-use crate::caja_dibujo::hex;
 use crate::ventanita::{Botones, dentro};
 
 /// Alto de la barra, en pixeles logicos.
 pub const ALTO: f32 = 64.0;
 
 /// **Los colores de la barra** (Android 0.249, `CabeceraDePantalla`: los del
-/// tema, no escritos a mano). Las ventanas que la llevan son oscuras de dia y
-/// de noche, asi que con Aurora (o un color del tema) salen del juego de
-/// noche: el papel de lo que flota, sus botones, la tinta y el acento del
-/// tema. Sin Aurora, los de siempre.
+/// tema, no escritos a mano): los de las ventanas que la llevan
+/// (`crate::v2::pal`), con el dia o la noche y el color del tema del chat.
 #[derive(Debug, Clone, Copy)]
 struct Paleta {
     fondo: Color,
     caja: Color,
     boton: Color,
-    elegido: Color,
     texto: Color,
     gris: Color,
     azul: Color,
@@ -41,42 +37,26 @@ struct Paleta {
     segmento: Color,
     chapa_tinta: Color,
     chapa_fondo: Color,
+    /// La tinta de los velos (pasar el raton, la raya de abajo).
+    velo: Color,
 }
-
-const DE_SIEMPRE: Paleta = Paleta {
-    fondo: hex(0x1C1C1E),
-    caja: hex(0x2A2A2D),
-    boton: hex(0x2C2C2E),
-    elegido: hex(0x3A3A3C),
-    texto: hex(0xF5F5F7),
-    gris: hex(0x98989D),
-    azul: hex(0x0A84FF),
-    azul_lleno: hex(0x0060DF),
-    segmento: hex(0x0A84FF),
-    chapa_tinta: hex(0xD1D1D6),
-    chapa_fondo: hex(0x2E2E31),
-};
 
 /// La de ahora (se mira en cada pintada: es barato y sigue al tema al
 /// momento).
 fn paleta() -> Paleta {
-    if !pindesk_ui::aurora::activo() {
-        return DE_SIEMPRE;
-    }
-    let a = pindesk_ui::aurora::juego(true);
-    let e = &a.esquema;
+    let t = crate::v2::pal();
     Paleta {
-        fondo: hex(e.surface_container),
-        caja: hex(e.surface_container_high),
-        boton: hex(e.surface_container_high),
-        elegido: hex(e.surface_container_highest),
-        texto: hex(e.on_surface),
-        gris: hex(e.on_surface_variant),
-        azul: hex(e.primary),
-        azul_lleno: hex(a.acento_noche),
-        segmento: hex(a.acento_noche),
-        chapa_tinta: hex(e.on_surface_variant),
-        chapa_fondo: hex(e.surface_container_highest),
+        fondo: t.panel,
+        caja: t.caja,
+        boton: t.caja,
+        texto: t.texto,
+        gris: t.gris,
+        azul: t.acento,
+        azul_lleno: t.relleno,
+        segmento: t.relleno,
+        chapa_tinta: t.suave,
+        chapa_fondo: t.caja_encima,
+        velo: t.tinta,
     }
 }
 
@@ -112,8 +92,9 @@ pub struct Segmento<'a, A> {
     pub accion: A,
 }
 
-/// Una parte de un **conmutador de iconos** (la vista Tarjetas / Kanban /
-/// Horario de tareas): una sola pastilla gris con la elegida mas clara.
+/// Una parte de un **conmutador de iconos** (la vista Kanban / Horario de
+/// tareas): una sola pastilla gris con la elegida en el acento, como el
+/// `Conmutador` de Android.
 ///
 /// POR QUE no son botones propios: dos botones sueltos, con el elegido en
 /// azul lleno, parecian dos acciones distintas y el azul gritaba mas que la
@@ -175,13 +156,18 @@ pub fn pintar_con_segmentos<A: Copy>(
     c: &Cabecera<'_, A>,
     segmentos: &[Segmento<'_, A>],
 ) -> f32 {
-    pintar_todo(p, botones, w, s, c, segmentos, &[])
+    pintar_todo(p, botones, w, s, c, segmentos, &[], None)
 }
 
-/// Como [`pintar`], con un **conmutador de iconos** a la izquierda de los
-/// botones propios: una pastilla de fondo 2C2C2E, la mitad elegida en
-/// 3A3A3C y su icono en blanco (la otra, en gris). Con el raton encima de
-/// una mitad, su pista debajo.
+/// **La cabecera de Tareas, la de Android** (`CabeceraDePantalla` con las
+/// acciones de `TodasLasTareasActivity`, 11-dic-2026; el dueño: «en Android
+/// no tiene tantos botones como acá»). De derecha a izquierda: la ✕, el
+/// **conmutador de iconos** pegado a ella (una pastilla gris con la mitad
+/// elegida en el color de acento y su icono en blanco, como `Cristal.puesto`)
+/// y, a su izquierda, los botones propios **solo icono y sin fondo**, como
+/// los `IconButton` de Android (un circulo tenue con el raton encima). En
+/// pantalla, por tanto: lupa, campana, Kanban · Horario. Con el raton encima
+/// de una mitad del conmutador, su pista debajo.
 pub fn pintar_con_iconos<A: Copy>(
     p: &Pintor,
     botones: &mut Botones<A>,
@@ -190,10 +176,24 @@ pub fn pintar_con_iconos<A: Copy>(
     c: &Cabecera<'_, A>,
     iconos: &[SegmentoIcono<'_, A>],
 ) -> f32 {
-    pintar_todo(p, botones, w, s, c, &[], iconos)
+    pintar_todo(p, botones, w, s, c, &[], iconos, None)
 }
 
-#[allow(clippy::too_many_arguments)] // pintor, botones, ancho, escala, barra y sus dos controles
+/// **Una pantalla dentro de la ventana** (la `CabeceraDePantalla` de Android
+/// con su flecha de volver, 12-dic-2026: Programadas dentro de Tareas): como
+/// [`pintar`], con la flecha ← a la izquierda del titulo, que hace `volver`.
+pub fn pintar_con_volver<A: Copy>(
+    p: &Pintor,
+    botones: &mut Botones<A>,
+    w: f32,
+    s: f32,
+    c: &Cabecera<'_, A>,
+    volver: A,
+) -> f32 {
+    pintar_todo(p, botones, w, s, c, &[], &[], Some(volver))
+}
+
+#[allow(clippy::too_many_arguments)] // pintor, botones, ancho, escala, barra, sus dos controles y la flecha
 fn pintar_todo<A: Copy>(
     p: &Pintor,
     botones: &mut Botones<A>,
@@ -202,6 +202,7 @@ fn pintar_todo<A: Copy>(
     c: &Cabecera<'_, A>,
     segmentos: &[Segmento<'_, A>],
     iconos: &[SegmentoIcono<'_, A>],
+    volver: Option<A>,
 ) -> f32 {
     let pal = paleta();
     let alto = ALTO * s;
@@ -221,16 +222,40 @@ fn pintar_todo<A: Copy>(
         },
         Color {
             a: 0.07,
-            ..Color::BLANCO
+            ..pal.velo
         },
     );
     botones.zona(caja, c.mover);
 
-    let x0 = 20.0 * s;
-    let col = ANCHO_TITULO * s;
-    crate::lecciones::ui::negrita(p, c.titulo, x0, 12.0 * s, 17.0 * s, col, pal.texto);
-    p.texto_linea(c.subtitulo, x0, 36.0 * s, 12.0 * s, col, pal.gris);
-    let fin_titulo = x0 + col;
+    // La flecha de volver, redonda y sin fondo (un `IconButton` de Android),
+    // y el titulo detras de ella.
+    let x0 = match volver {
+        Some(a) => {
+            let lado = 40.0 * s;
+            let r = RectF {
+                x: 10.0 * s,
+                y: (alto - lado) / 2.0,
+                ancho: lado,
+                alto: lado,
+            };
+            if botones.encima(r) {
+                p.rellenar_redondeado(
+                    r,
+                    lado / 2.0,
+                    Color {
+                        a: 0.08,
+                        ..pal.velo
+                    },
+                );
+            }
+            p.icono(&mi::ARROW_BACK, encoger(r, 9.0 * s), pal.texto);
+            botones.zona(r, a);
+            r.x + lado + 8.0 * s
+        }
+        None => 20.0 * s,
+    };
+    // Con el conmutador de iconos, la de Android (ver `pintar_con_iconos`).
+    let android = !iconos.is_empty();
 
     // A la derecha, de fuera adentro: la ✕ y los botones propios.
     let lado = 40.0 * s;
@@ -265,19 +290,49 @@ fn pintar_todo<A: Copy>(
         );
         botones.zona(r, d.accion);
     }
+    // El conmutador de iconos de Tareas: pegado a la ✕, como en Android.
+    let mut pista: Option<(RectF, &str)> = None;
+    if android {
+        let (izquierda, encima) =
+            pintar_conmutador(p, botones, x - 8.0 * s, yb, lado, s, &pal, iconos);
+        x = izquierda;
+        pista = encima;
+    }
     for b in c.botones.iter().rev() {
         let ancho =
             crate::lecciones::ui::ancho_de_boton(p, b.icono.is_some(), b.rotulo, b.chapa, s);
         // Un boton solo de icono es cuadrado.
         let ancho = if b.rotulo.is_empty() { lado } else { ancho };
-        x -= 10.0 * s + ancho;
+        // Los de Android, sin fondo, van mas juntos (como sus `IconButton`).
+        let hueco = if android && b.rotulo.is_empty() {
+            4.0 * s
+        } else {
+            10.0 * s
+        };
+        x -= hueco + ancho;
         let r = RectF {
             x,
             y: yb,
             ancho,
             alto: lado,
         };
-        if b.rotulo.is_empty() {
+        if android && b.rotulo.is_empty() {
+            // Sin fondo: solo un circulo tenue con el raton encima.
+            if dentro(r, botones.raton) {
+                p.rellenar_redondeado(
+                    r,
+                    lado / 2.0,
+                    Color {
+                        a: 0.08,
+                        ..pal.velo
+                    },
+                );
+            }
+            if let Some(i) = b.icono {
+                p.icono(i, encoger(r, 9.0 * s), pal.texto);
+            }
+            botones.zona(r, b.accion);
+        } else if b.rotulo.is_empty() {
             let fondo = if b.activo { pal.azul_lleno } else { pal.boton };
             let fondo = if dentro(r, botones.raton) {
                 crate::lecciones::ui::aclarar(fondo, 0.07)
@@ -342,7 +397,7 @@ fn pintar_todo<A: Copy>(
                     r.alto / 2.0,
                     Color {
                         a: 0.08,
-                        ..Color::BLANCO
+                        ..pal.velo
                     },
                 );
             }
@@ -359,62 +414,24 @@ fn pintar_todo<A: Copy>(
         }
     }
 
-    // El conmutador de iconos, igual: 12 px a la izquierda de los botones.
-    let mut pista: Option<(RectF, &str)> = None;
-    if !iconos.is_empty() {
-        let pad = 3.0 * s;
-        let mitad = 40.0 * s;
-        let total = iconos.len() as f32 * mitad + 2.0 * pad;
-        x -= 12.0 * s + total;
-        let caja = RectF {
-            x,
-            y: yb,
-            ancho: total,
-            alto: lado,
-        };
-        p.rellenar_redondeado(caja, lado / 2.0, pal.boton);
-        for (k, g) in iconos.iter().enumerate() {
-            let r = RectF {
-                x: caja.x + pad + k as f32 * mitad,
-                y: caja.y + pad,
-                ancho: mitad,
-                alto: lado - 2.0 * pad,
-            };
-            let encima = dentro(r, botones.raton);
-            if g.activo {
-                p.rellenar_redondeado(r, r.alto / 2.0, pal.elegido);
-            } else if encima {
-                p.rellenar_redondeado(
-                    r,
-                    r.alto / 2.0,
-                    Color {
-                        a: 0.06,
-                        ..Color::BLANCO
-                    },
-                );
-            }
-            let li = 20.0 * s;
-            let tinta = if g.activo || encima {
-                Color::BLANCO
-            } else {
-                pal.gris
-            };
-            p.icono(
-                g.icono,
-                RectF {
-                    x: r.x + (r.ancho - li) / 2.0,
-                    y: r.y + (r.alto - li) / 2.0,
-                    ancho: li,
-                    alto: li,
-                },
-                tinta,
-            );
-            botones.zona(r, g.accion);
-            if encima && !g.pista.is_empty() {
-                pista = Some((r, g.pista));
-            }
-        }
-    }
+    // **El titulo y su subtitulo**, con el sitio que dejan los botones: sin
+    // pisarlos a ningun ancho (en una ventana estrecha el subtitulo acaba
+    // en «…» y el titulo se recorta antes que montarse en la lupa).
+    let col = (ANCHO_TITULO * s).min((x - 12.0 * s - x0).max(0.0));
+    p.con_recorte(
+        RectF {
+            x: x0,
+            y: 0.0,
+            ancho: col,
+            alto,
+        },
+        |p| {
+            crate::lecciones::ui::negrita(p, c.titulo, x0, 12.0 * s, 17.0 * s, 10_000.0, pal.texto);
+        },
+    );
+    p.texto_linea(c.subtitulo, x0, 36.0 * s, 12.0 * s, col, pal.gris);
+    let fin_titulo = x0 + col;
+
     // La pista, lo ultimo de la barra: encima del buscador si se cruza.
     let pintar_pista = |p: &Pintor| {
         if let Some((r, t)) = pista {
@@ -448,15 +465,9 @@ fn pintar_todo<A: Copy>(
     let borde = if bus.foco {
         pal.azul
     } else if dentro(caja_b, botones.raton) {
-        Color {
-            a: 0.2,
-            ..Color::BLANCO
-        }
+        Color { a: 0.2, ..pal.velo }
     } else {
-        Color {
-            a: 0.1,
-            ..Color::BLANCO
-        }
+        Color { a: 0.1, ..pal.velo }
     };
     p.rellenar_redondeado(caja_b, 10.0 * s, borde);
     p.rellenar_redondeado(encoger(caja_b, 1.0 * s), 9.0 * s, pal.caja);
@@ -540,6 +551,90 @@ fn pintar_todo<A: Copy>(
     alto
 }
 
+/// **El conmutador de iconos** con su borde derecho en `derecha`: una
+/// pastilla gris con la mitad elegida en el acento y su icono en blanco
+/// (`Cristal.puesto` / `tintaPuesta` de Android), la otra en gris. Devuelve
+/// su borde izquierdo y, si el raton esta encima de una mitad, su pista.
+#[allow(clippy::too_many_arguments)] // pintor, botones, sitio, escala, colores y los iconos
+fn pintar_conmutador<'a, A: Copy>(
+    p: &Pintor,
+    botones: &mut Botones<A>,
+    derecha: f32,
+    yb: f32,
+    lado: f32,
+    s: f32,
+    pal: &Paleta,
+    iconos: &[SegmentoIcono<'a, A>],
+) -> (f32, Option<(RectF, &'a str)>) {
+    let pad = 3.0 * s;
+    let mitad = 40.0 * s;
+    let total = iconos.len() as f32 * mitad + 2.0 * pad;
+    let caja = RectF {
+        x: derecha - total,
+        y: yb,
+        ancho: total,
+        alto: lado,
+    };
+    p.rellenar_redondeado(caja, lado / 2.0, pal.boton);
+    let mut pista = None;
+    for (k, g) in iconos.iter().enumerate() {
+        let r = RectF {
+            x: caja.x + pad + k as f32 * mitad,
+            y: caja.y + pad,
+            ancho: mitad,
+            alto: lado - 2.0 * pad,
+        };
+        let encima = dentro(r, botones.raton);
+        if g.activo {
+            p.rellenar_redondeado(r, r.alto / 2.0, pal.azul_lleno);
+        } else if encima {
+            p.rellenar_redondeado(
+                r,
+                r.alto / 2.0,
+                Color {
+                    a: 0.06,
+                    ..pal.velo
+                },
+            );
+        }
+        let li = 20.0 * s;
+        let tinta = if g.activo {
+            Color::BLANCO
+        } else if encima {
+            pal.texto
+        } else {
+            pal.gris
+        };
+        p.icono(
+            g.icono,
+            RectF {
+                x: r.x + (r.ancho - li) / 2.0,
+                y: r.y + (r.alto - li) / 2.0,
+                ancho: li,
+                alto: li,
+            },
+            tinta,
+        );
+        botones.zona(r, g.accion);
+        if encima && !g.pista.is_empty() {
+            pista = Some((r, g.pista));
+        }
+    }
+    (caja.x, pista)
+}
+
+/// **Lo que necesita la barra a la derecha del titulo** con `botones`
+/// propios solo de icono y un conmutador de `mitades` (la de Tareas, ver
+/// [`pintar_con_iconos`]): la ✕ y su margen, el conmutador y los botones.
+/// Lo usan las pruebas para ver que el titulo cabe a cualquier ancho.
+#[cfg(test)]
+pub fn ancho_de_la_derecha_android(botones: usize, mitades: usize, s: f32) -> f32 {
+    let lado = 40.0 * s;
+    let cerrar = 16.0 * s + lado;
+    let conmutador = 8.0 * s + mitades as f32 * 40.0 * s + 6.0 * s;
+    cerrar + conmutador + botones as f32 * (4.0 * s + lado)
+}
+
 fn encoger(r: RectF, m: f32) -> RectF {
     RectF {
         x: r.x + m,
@@ -560,6 +655,30 @@ pub fn cabe_la_chapa(ancho: f32, pista: f32, chapa: f32, s: f32) -> bool {
 #[cfg(test)]
 mod pruebas_buscador {
     use super::*;
+
+    #[test]
+    fn la_cabecera_de_tareas_deja_sitio_al_titulo_de_360_a_1600_y_a_cualquier_escala() {
+        // Lupa y campana (Kanban) o solo la campana (Horario), con el
+        // conmutador Kanban · Horario: a la izquierda tiene que quedar el
+        // titulo «Tareas» (unos 60 de ancho) con su margen de 20 y 12.
+        for escala in [1.0_f32, 1.25, 1.5, 1.75, 2.0, 2.5] {
+            for logico in (360..=1600).step_by(20) {
+                let w = logico as f32 * escala;
+                for botones in [1, 2] {
+                    let derecha = ancho_de_la_derecha_android(botones, 2, escala);
+                    let sitio = w - derecha - 12.0 * escala - 20.0 * escala;
+                    assert!(
+                        sitio >= 60.0 * escala,
+                        "a {logico} x{escala} con {botones} botones solo quedan {sitio}"
+                    );
+                }
+            }
+        }
+        // Caso negativo: la cuenta si ve cuando no cabe (300, por debajo de
+        // lo que se prueba, o tres botones mas como los de antes a 360).
+        assert!(300.0 - ancho_de_la_derecha_android(2, 2, 1.0) - 32.0 < 60.0);
+        assert!(360.0 - ancho_de_la_derecha_android(5, 2, 1.0) - 32.0 < 60.0);
+    }
 
     #[test]
     fn con_la_barra_llena_la_chapa_del_atajo_deja_sitio_a_la_pista() {

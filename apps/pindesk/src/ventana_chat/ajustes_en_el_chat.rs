@@ -4,9 +4,12 @@
 //! buena separación; tu usuario arriba, luego todos los puntos de
 //! configuración con iconos grandes, claros, alusivos al tema»).
 //!
-//! - **El engranaje** va en la fila del buscador de la lista de chats
-//!   (9-dic-2026, como en Android: buscador, ajustes, los puntitos de las
-//!   IA, la cuenta y sincronizar en una recta), y abre y cierra el panel.
+//! - **El engranaje** va en la barra inferior de la lista (o, sin ella, en
+//!   la fila del buscador), y abre y cierra el panel.
+//! - **La cuenta solo esta aqui** (Android 0.286, 12-dic-2026, el usuario:
+//!   «el usuario tiene que estar dentro de Ajustes»): la cabecera de arriba
+//!   es lo primero; sin sesion, «Iniciar sesión» abre la ventana de entrar;
+//!   con ella, Ajustes › Cuenta (con «Cerrar sesión»).
 //! - **El panel** tapa todo lo de debajo de la barra, con una columna
 //!   centrada: «←» y «Ajustes»; el buscador (lo que se teclee va siempre a
 //!   el); la cabecera con el usuario (circulo con la inicial, nombre y
@@ -28,6 +31,10 @@
 //! - **Teclado**: flechas arriba y abajo recorren, Intro abre (sin nada
 //!   elegido, lo primero que se ve), Esc vacia lo escrito y, vacio, vuelve
 //!   al chat; «←» tambien.
+//! - **Atras por el mismo camino** (11-dic-2026, `ui::Camino`): lo abierto
+//!   directamente desde el chat (Sincronizar, la cuenta) vuelve al chat;
+//!   lo abierto desde la lista, a la lista; y lo de en medio, en orden. Con
+//!   «←», Esc, el boton de atras del raton y Alt+←.
 //!
 //! Las cuentas (las entradas, sus grupos, colores, el buscador, donde cae
 //! cada cosa y la rueda) son de `pindesk_ui::ajustes_en_el_chat`, con sus
@@ -41,7 +48,9 @@ use pindesk_render::icono::Icono;
 use pindesk_render::{Color, Pintor, RectF};
 use pindesk_shell::overlay::EventoOverlay;
 use pindesk_store::{Catalogo, Ubicacion};
-use pindesk_ui::ajustes_en_el_chat::{self as ui, Contenido, Entrada, Hueco, Panel, Que};
+use pindesk_ui::ajustes_en_el_chat::{
+    self as ui, Camino, Contenido, Entrada, Hueco, Lugar, Panel, Que,
+};
 use pindesk_ui::chat::Disposicion;
 use pindesk_ui::cuenta_en_la_barra::{self as cuenta_ui, Boton};
 use windows::Win32::Foundation::HWND;
@@ -185,6 +194,17 @@ pub(super) struct AjustesEnElChat<'a> {
     /// lo pulsable al pintarse).
     dentro: RefCell<Option<Hospedado<'a>>>,
     por_abrir: Option<PorAbrir>,
+    /// **Entrada directa** (11-dic-2026, el titulo del chat «Asistente»):
+    /// la seccion se abrio sin pasar por la lista, y «atras» vuelve al chat.
+    directo: bool,
+    /// Los decimales que va dejando la rueda de un panel tactil.
+    rueda: pindesk_ui::paso_de_rueda::PasoDeRueda,
+    /// **Por donde se llego** a lo de ahora: atras vuelve por el (y con
+    /// nada detras, al chat).
+    camino: Camino,
+    /// Donde estaba la seccion abierta la ultima vez que se miro: si ella
+    /// misma pasa a otra (un «ir a» de dentro), la de antes va al camino.
+    visto: Option<(usize, String)>,
 }
 
 impl Default for AjustesEnElChat<'_> {
@@ -200,6 +220,10 @@ impl Default for AjustesEnElChat<'_> {
             sobre_engranaje: false,
             dentro: RefCell::new(None),
             por_abrir: None,
+            directo: false,
+            rueda: Default::default(),
+            camino: Camino::default(),
+            visto: None,
         }
     }
 }
@@ -263,6 +287,7 @@ impl<'a> AjustesEnElChat<'a> {
     fn poner(&mut self) {
         if !self.abierto {
             self.abierto = true;
+            self.camino.vaciar();
             self.consulta.vaciar();
             self.consulta.despertar();
             self.scroll = 0;
@@ -272,24 +297,123 @@ impl<'a> AjustesEnElChat<'a> {
         self.sucio = true;
     }
 
+    /// **Solo los ajustes del asistente** (11-dic-2026, el dueno: «en
+    /// Android, cuando entras al asistente y le das clic al titulo, te
+    /// aparece la configuracion del asistente, aparte de la del resto del
+    /// sistema»). Pulsar el titulo del chat «Asistente» abre aqui mismo la
+    /// seccion «Asistente» de siempre (las mismas filas de
+    /// `ventana_ajustes`), sin la portada ni las demas secciones; «←» y Esc
+    /// vuelven al chat, no a la lista.
+    pub(super) fn abrir_solo_asistente(&mut self) {
+        self.poner();
+        self.soltar_dentro();
+        ventana_ajustes::ir_a_las_claves();
+        self.por_abrir = Some(PorAbrir::Seccion);
+        // Sin nada detras: atras vuelve al chat del asistente.
+        self.camino.vaciar();
+        self.directo = true;
+    }
+
     /// **Lo pedido desde fuera** (la bandeja, «Ajustes…» de cualquier
     /// sitio, Sincronizar): el panel, y dentro lo pedido si lo hay.
+    ///
+    /// **Atras por el mismo camino**: con el panel cerrado (el boton de
+    /// Sincronizar o el de la cuenta del chat), lo pedido no tiene nada
+    /// detras y atras sale al chat; con algo ya abierto (una seccion que
+    /// pide Sincronizar), atras vuelve a ello.
     pub(super) fn pedido(&mut self, que: super::Dentro) {
+        let antes = self.abierto.then(|| self.lugar_de_ahora());
         self.poner();
+        self.directo = false;
         match que {
             super::Dentro::Ajustes if ventana_ajustes::hay_algo_pedido() => {
                 // Con una seccion ya abierta, ella misma se cambia a la
-                // pedida en su vuelta.
+                // pedida en su vuelta (y el cambio se apunta al verlo).
                 if !matches!(*self.dentro.borrow(), Some(Hospedado::Seccion(_))) {
+                    if let Some(l) = antes {
+                        self.camino.ir(l);
+                    }
                     self.soltar_dentro();
                     self.por_abrir = Some(PorAbrir::Seccion);
                 }
             }
-            super::Dentro::Ajustes => self.soltar_dentro(),
+            super::Dentro::Ajustes => {
+                // La portada: nada detras.
+                self.soltar_dentro();
+                self.camino.vaciar();
+            }
             super::Dentro::Sincronizar => {
                 if !matches!(*self.dentro.borrow(), Some(Hospedado::Sincro(_))) {
+                    if let Some(l) = antes {
+                        self.camino.ir(l);
+                    }
                     self.soltar_dentro();
                     self.por_abrir = Some(PorAbrir::Sincro);
+                }
+            }
+        }
+    }
+
+    /// Lo que se ve ahora en el panel, como sitio al que volver.
+    fn lugar_de_ahora(&self) -> Lugar {
+        match &*self.dentro.borrow() {
+            Some(Hospedado::Seccion(s)) => {
+                let (seccion, busqueda) = s.lugar();
+                Lugar::Seccion { seccion, busqueda }
+            }
+            Some(Hospedado::Sincro(_)) => Lugar::Sincro,
+            None => match self.por_abrir {
+                Some(PorAbrir::Sincro) => Lugar::Sincro,
+                _ => Lugar::Lista,
+            },
+        }
+    }
+
+    /// **Si la seccion abierta paso por su cuenta a otra** (un «ir a» de
+    /// dentro, un resultado del buscador en otra seccion): la de antes va al
+    /// camino, para volver a ella con atras.
+    fn notar_el_lugar(&mut self) {
+        let ahora = match &*self.dentro.borrow() {
+            Some(Hospedado::Seccion(s)) => Some(s.lugar()),
+            _ => None,
+        };
+        if let (Some((antes, busqueda)), Some((seccion, _))) = (self.visto.as_ref(), ahora.as_ref())
+            && antes != seccion
+        {
+            self.camino.ir(Lugar::Seccion {
+                seccion: *antes,
+                busqueda: busqueda.clone(),
+            });
+        }
+        self.visto = ahora;
+    }
+
+    /// **Atras**: a lo de antes por el mismo camino; sin nada detras, al
+    /// chat.
+    fn atras(&mut self) {
+        self.sucio = true;
+        match self.camino.atras() {
+            None => self.cerrar(),
+            Some(Lugar::Lista) => {
+                self.soltar_dentro();
+                self.consulta.despertar();
+            }
+            Some(Lugar::Sincro) => {
+                self.soltar_dentro();
+                self.por_abrir = Some(PorAbrir::Sincro);
+            }
+            Some(Lugar::Seccion { seccion, busqueda }) => {
+                let mut dentro = self.dentro.borrow_mut();
+                if let Some(Hospedado::Seccion(s)) = dentro.as_mut() {
+                    // La misma sesion, en la seccion de antes (sin apuntar
+                    // el cambio: es volver, no ir).
+                    s.ir_a(seccion, &busqueda);
+                    self.visto = Some(s.lugar());
+                } else {
+                    drop(dentro);
+                    self.soltar_dentro();
+                    ventana_ajustes::pedir_lugar(seccion, &busqueda);
+                    self.por_abrir = Some(PorAbrir::Seccion);
                 }
             }
         }
@@ -299,6 +423,7 @@ impl<'a> AjustesEnElChat<'a> {
     /// lo cambiado al soltarse).
     fn soltar_dentro(&mut self) {
         self.por_abrir = None;
+        self.visto = None;
         if self.dentro.borrow_mut().take().is_some() {
             self.sucio = true;
         }
@@ -307,6 +432,8 @@ impl<'a> AjustesEnElChat<'a> {
     /// De vuelta al chat («←», Esc, el engranaje otra vez).
     pub(super) fn cerrar(&mut self) {
         self.soltar_dentro();
+        self.directo = false;
+        self.camino.vaciar();
         if self.abierto {
             self.abierto = false;
             self.consulta.vaciar();
@@ -384,17 +511,22 @@ impl<'a> AjustesEnElChat<'a> {
                 // entrar con Google o con el codigo por correo).
                 Some(Boton::Cuenta) => {
                     ventana_ajustes::ir_a_seccion("cuenta");
+                    self.camino.ir(Lugar::Lista);
                     self.por_abrir = Some(PorAbrir::Seccion);
                 }
-                Some(b) => super::cuenta_en_la_barra::pulsar(b),
+                // Sin sesion, la ventana de entrar de siempre (Google o el
+                // codigo por correo).
+                Some(Boton::IniciarSesion | Boton::Entrando) => crate::hoja_pro::iniciar_sesion(),
                 None => {}
             },
             Que::Entrada(e) => {
                 ventana_ajustes::ir_a_seccion(e.seccion());
+                self.camino.ir(Lugar::Lista);
                 self.por_abrir = Some(PorAbrir::Seccion);
             }
             Que::BuscarEnTodo => {
                 ventana_ajustes::buscar(self.consulta.trim());
+                self.camino.ir(Lugar::Lista);
                 self.por_abrir = Some(PorAbrir::Seccion);
             }
         }
@@ -428,6 +560,8 @@ impl<'a> AjustesEnElChat<'a> {
             },
         };
         self.dentro.replace(Some(nuevo));
+        self.visto = None;
+        self.notar_el_lugar();
     }
 
     /// **Un evento con el panel puesto** (`l`, sus puntos ya en la ventana;
@@ -509,11 +643,16 @@ impl<'a> AjustesEnElChat<'a> {
             }
             EventoOverlay::RuedaHorizontal(_) if panel.zona.contiene(cursor) => Respuesta::Tragado,
             EventoOverlay::Rueda(delta) if panel.zona.contiene(cursor) => {
-                let nuevo = panel.con_rueda(delta, escala);
+                let nuevo = panel.con_rueda(&mut self.rueda, delta, escala);
                 if nuevo != self.scroll {
                     self.scroll = nuevo;
                     self.sucio = true;
                 }
+                Respuesta::Tragado
+            }
+            // Atras desde la portada: al chat.
+            EventoOverlay::Tecla { vk, alt, .. } if ui::es_atras(vk, alt) => {
+                self.cerrar();
                 Respuesta::Tragado
             }
             EventoOverlay::Tecla {
@@ -563,21 +702,42 @@ impl<'a> AjustesEnElChat<'a> {
             return;
         }
         let local = |p: Punto| columna.local(l(p));
+        // «Atras» de navegador: la tecla de atras, el boton de atras del
+        // raton (llega como ella) o Alt+←.
+        let atras = matches!(*ev, EventoOverlay::Tecla { vk, alt, .. } if ui::es_atras(vk, alt));
+        // Ctrl+F en una seccion lleva al buscador de la lista, no atras.
+        let al_buscador =
+            matches!(*ev, EventoOverlay::Tecla { vk, ctrl: true, .. } if vk == u32::from(b'F'));
         let volver = match h {
+            // Grabando un atajo, Alt+← es el atajo que se graba.
+            Hospedado::Seccion(s) if atras && !s.grabando() => true,
             Hospedado::Seccion(s) => {
                 s.poner_medidas(medidas(&columna, an.escala), &an.medir());
                 s.evento(ev, local, &an.medir()) == ventana_ajustes::Salida::Cerrar
             }
             Hospedado::Sincro(s) => {
+                // Sincronizar tiene sus propias pantallas: atras es su Esc,
+                // que cierra antes lo de encima (una caja, un paso).
+                let esc = EventoOverlay::Tecla {
+                    vk: VK_ESCAPE,
+                    shift: false,
+                    ctrl: false,
+                    alt: false,
+                };
+                let ev = if atras { &esc } else { ev };
                 s.evento(ev, local, columna.columna.alto as f32, an.escala, an.hwnd)
                     == sincronizar::Salida::Cerrar
             }
         };
-        if volver {
-            // Soltarla aqui guarda lo cambiado (`Drop` de la sesion).
-            *dentro = None;
-            drop(dentro);
+        drop(dentro);
+        self.notar_el_lugar();
+        if volver && al_buscador {
+            // Soltarla guarda lo cambiado (`Drop` de la sesion).
+            self.soltar_dentro();
+            self.camino.vaciar();
             self.consulta.despertar();
+        } else if volver {
+            self.atras();
         }
     }
 
@@ -637,7 +797,8 @@ impl<'a> AjustesEnElChat<'a> {
             return (None, std::mem::take(&mut self.sucio));
         }
         self.abrir_lo_pedido(an);
-        if let Some(h) = self.dentro.borrow_mut().as_mut() {
+        let mut dentro = self.dentro.borrow_mut();
+        if let Some(h) = dentro.as_mut() {
             let volver_en = match h {
                 Hospedado::Seccion(s) => {
                     let medir = an.medir();
@@ -660,8 +821,13 @@ impl<'a> AjustesEnElChat<'a> {
                     Some(if s.animando() { 33 } else { 100 })
                 }
             };
+            drop(dentro);
+            // Una seccion pedida desde fuera con otra abierta cambia en su
+            // vuelta: la de antes, al camino.
+            self.notar_el_lugar();
             return (volver_en, std::mem::take(&mut self.sucio));
         }
+        drop(dentro);
         let t = Instant::now();
         if self.consulta.rayita_visible(t) != self.rayita.get() {
             self.sucio = true;
@@ -710,7 +876,9 @@ impl<'a> AjustesEnElChat<'a> {
         escala: u32,
         textos: &Catalogo,
     ) {
-        if self.pintar_dentro(p, d, tema, escala, textos) {
+        // Con la entrada directa, nunca la portada (ni un instante, antes
+        // de que se abra la seccion).
+        if self.pintar_dentro(p, d, tema, escala, textos) || self.directo {
             return;
         }
         let Some(panel) = self.colocar(d, escala, textos) else {
@@ -791,7 +959,7 @@ impl<'a> AjustesEnElChat<'a> {
                 });
             }
             Hospedado::Sincro(s) => {
-                p.rellenar(rf(zona), sincronizar::FONDO_DE_LA_PANTALLA);
+                p.rellenar(rf(zona), crate::v2::pal().fondo);
                 let hueco = hueco_de_sincro(d, escala);
                 p.con_recorte(rf(hueco.columna), |p| {
                     p.con_vista_encima(1.0, (hueco.origen.x as f32, hueco.origen.y as f32), |p| {
@@ -1158,6 +1326,38 @@ mod pruebas {
         assert!(!a.abierto());
     }
 
+    /// El titulo del chat «Asistente» (11-dic-2026): su seccion, sin la
+    /// portada, y Esc (o «←») de vuelta al chat, no a la lista.
+    #[test]
+    fn el_titulo_del_asistente_abre_su_seccion_y_atras_vuelve_al_chat() {
+        let textos = Catalogo::nuevo(pindesk_store::Idioma::Espanol);
+        let mut a = AjustesEnElChat::default();
+        a.abrir_solo_asistente();
+        assert!(a.abierto() && a.directo);
+        assert_eq!(a.por_abrir, Some(PorAbrir::Seccion));
+        let u = ubicacion();
+        let d = disposicion();
+        let local = |p: Punto| p;
+        let esc = EventoOverlay::Tecla {
+            vk: VK_ESCAPE,
+            shift: false,
+            ctrl: false,
+            alt: false,
+        };
+        a.evento(
+            &esc,
+            local,
+            Punto { x: 0, y: 0 },
+            &anfitrion(&d, &textos, &u),
+            false,
+        );
+        assert!(!a.abierto(), "atras vuelve al chat");
+        assert!(!a.directo && !a.con_algo_dentro());
+        // Por el engranaje, como siempre: la portada, sin entrada directa.
+        a.alternar();
+        assert!(a.abierto() && !a.directo && !a.con_algo_dentro());
+    }
+
     #[test]
     fn la_barra_de_titulo_sigue_siendo_de_la_ventana() {
         let textos = Catalogo::nuevo(pindesk_store::Idioma::Espanol);
@@ -1250,5 +1450,71 @@ mod pruebas {
             false,
         );
         assert_eq!(a.scroll, 0);
+    }
+
+    /// **Atras por el mismo camino** (11-dic-2026): una seccion abierta
+    /// directamente desde el chat vuelve al chat con atras (la tecla, el
+    /// boton del raton, Alt+←); abierta desde la lista, vuelve a la lista.
+    #[test]
+    fn atras_vuelve_al_chat_si_se_entro_directo_y_a_la_lista_si_por_ella() {
+        let textos = Catalogo::nuevo(pindesk_store::Idioma::Espanol);
+        let u = ubicacion();
+        let d = disposicion();
+        let local = |p: Punto| p;
+        let alt_izquierda = EventoOverlay::Tecla {
+            vk: 0x25,
+            shift: false,
+            ctrl: false,
+            alt: true,
+        };
+        let raton_atras = EventoOverlay::Tecla {
+            vk: ui::VK_ATRAS,
+            shift: false,
+            ctrl: false,
+            alt: false,
+        };
+        // Directo: el panel cerrado, se pide una seccion (el boton de la
+        // cuenta del chat hace esto mismo).
+        let mut a = AjustesEnElChat::default();
+        ventana_ajustes::ir_a_seccion("general");
+        a.pedido(super::super::Dentro::Ajustes);
+        a.abrir_lo_pedido(&anfitrion(&d, &textos, &u));
+        assert!(a.con_algo_dentro());
+        a.evento(
+            &raton_atras,
+            local,
+            Punto { x: 0, y: 0 },
+            &anfitrion(&d, &textos, &u),
+            false,
+        );
+        assert!(!a.abierto(), "directo: atras sale al chat");
+        // Por la lista: Intro abre la primera; atras vuelve a la lista, y
+        // otra vez atras, al chat.
+        let mut a = AjustesEnElChat::default();
+        a.alternar();
+        let intro = EventoOverlay::Tecla {
+            vk: VK_ENTRAR,
+            shift: false,
+            ctrl: false,
+            alt: false,
+        };
+        for ev in [&intro, &alt_izquierda] {
+            a.evento(
+                ev,
+                local,
+                Punto { x: 0, y: 0 },
+                &anfitrion(&d, &textos, &u),
+                false,
+            );
+        }
+        assert!(a.abierto() && !a.con_algo_dentro(), "por la lista: a ella");
+        a.evento(
+            &alt_izquierda,
+            local,
+            Punto { x: 0, y: 0 },
+            &anfitrion(&d, &textos, &u),
+            false,
+        );
+        assert!(!a.abierto(), "y desde ella, al chat");
     }
 }

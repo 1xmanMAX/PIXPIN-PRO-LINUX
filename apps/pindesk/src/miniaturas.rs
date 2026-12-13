@@ -45,11 +45,28 @@
 //!
 //! 8. **Con poca memoria, a la mitad o fuera** ([`Miniaturas::recortar`],
 //!    con el aviso de `pindesk_nivel::presion`): lo que se ve se queda.
+//!
+//! 9. **Lo que aun llega por trozos** (10-dic-2026, Android 0.282
+//!    `ImagenesEnLaSincro`): si la foto aun no esta en este equipo, el hilo
+//!    le dice a la sincronizacion que la pase delante (solo si se ve),
+//!    entrega la previa que vino en su manifiesto y lo que lleva llegado
+//!    ([`Miniaturas::llegando`]), y la vuelve a mirar cada poco
+//!    (`pindesk_sincro::trozos::en_pantalla::Esperas`): al llegar, la lee
+//!    como cualquier otra y despierta a la ventana.
+//!
+//! 10. **Los GIF animados se mueven** (10-dic-2026, Android 0.282
+//!     `PrevisualizacionAnimada`): tras la previa quieta, el hilo lee sus
+//!     fotogramas (`pindesk_ui::gif_animado`, reducidos a su lado) y
+//!     [`Miniaturas::ya`] da el que toca por el reloj. Pocos a la vez
+//!     ([`ANIMADAS`], la menos vista fuera); quietos al deslizar, fuera de
+//!     la vista y con el ahorro de animaciones (Ajustes › Ahorro de energia,
+//!     el «Modo ligero» del movil): entonces, el primer fotograma.
 
 use std::collections::{HashMap, HashSet, VecDeque};
 use std::path::{Path, PathBuf};
 use std::sync::{Arc, Condvar, Mutex};
 
+use pindesk_sincro::trozos::en_pantalla::{self, Esperas};
 use pindesk_store::cache_previas::{self, Borroso, CachePrevias, Firma};
 use pindesk_ui::cupo::Cupo;
 
@@ -79,14 +96,28 @@ const POR_FOTOGRAMA: usize = 4;
 pub const CUPO_BYTES: usize = 48 * 1024 * 1024;
 
 /// **Lo que pueden ocupar en disco las previas guardadas**
-/// (`cache_previas`), dividido en los equipos justos: unas seiscientas
-/// previas de burbuja en uno con memoria de sobra, ciento cincuenta en el
-/// minimo. Pasado, se tiran las que hace mas que no se leen.
-pub const TOPE_DISCO: usize = 512 * 1024 * 1024;
+/// (`cache_previas`), dividido en los equipos justos. 150 MB como en Android
+/// (`CacheEnDisco`, 10-dic-2026; antes 512): con la escalera de tamanos
+/// (`cache_previas::PELDANOS`) y la galeria en la misma cache ya no hay una
+/// previa por cada tamano de cada vista. Pasado, se tiran las que hace mas
+/// que no se leen; y una vez al dia, lo que no se ha mirado en un mes.
+pub const TOPE_DISCO: usize = 150 * 1024 * 1024;
 
 /// **El tope del pool de bitmaps** para volver a usar (el de Android): unas
 /// cinco vistas previas del chat de 520 px, dividido en los equipos justos.
 pub const POOL_BYTES: usize = 4 * 1024 * 1024;
+
+/// **Cuantos GIF animados se tienen a la vez** con todos sus fotogramas.
+/// Lo que se ve en una pantalla del chat; el que hace mas que no se ve se
+/// suelta (se queda su previa quieta) y se vuelve a leer si se vuelve a ver.
+pub const ANIMADAS: usize = 3;
+
+/// Lo que pueden pesar los fotogramas de un GIF (los pixeles reducidos).
+const BYTES_DE_UNA_ANIMADA: usize = 16 * 1024 * 1024;
+
+/// Pasado esto sin pedirse en `asegurar`, un GIF deja de despertar a la
+/// ventana: ya no se ve.
+const VISTA_RECIENTE: std::time::Duration = std::time::Duration::from_millis(1000);
 
 /// Cuantas veces se amplia el borroso de 16 pixeles antes de subirlo: lo
 /// justo para que, suavizado, no se vean cuadros al estirarlo.
@@ -115,6 +146,34 @@ impl Miniatura {
     }
 }
 
+/// Los fotogramas de un GIF animado y su reloj.
+struct Animada {
+    fotogramas: Vec<Miniatura>,
+    /// Para el reloj de la animacion (`pindesk_ui::gif_animado`).
+    reloj: pindesk_ui::gif_animado::Animacion,
+    desde: std::time::Instant,
+    /// Cuando se pidio por ultima vez en `asegurar` (se ve).
+    visto: std::time::Instant,
+    /// El fotograma que se subio para el ultimo pintado.
+    pintado: usize,
+}
+
+impl Animada {
+    fn ms(&self) -> u64 {
+        self.desde.elapsed().as_millis() as u64
+    }
+
+    fn se_ve(&self) -> bool {
+        self.visto.elapsed() < VISTA_RECIENTE
+    }
+}
+
+/// Si las animaciones van: ni con el ahorro de animaciones (el «Modo
+/// ligero» del movil) ni deslizando.
+fn se_anima(deslizando: bool) -> bool {
+    !deslizando && !pindesk_ui::ahorro::ahorra(pindesk_ui::ahorro::Ahorro::ANIMACIONES)
+}
+
 /// Lo que se sabe de una ruta.
 enum Estado {
     /// Cargada y lista (o a falta de subirla).
@@ -126,6 +185,13 @@ enum Estado {
     /// Pedida a su hilo, que avisara al tenerla. Con el borroso de la foto
     /// si ya llego: es lo que se ensena mientras tanto.
     EnCamino(Option<Miniatura>),
+    /// **Aun no esta en este equipo** (llega de otro aparato): la previa
+    /// que vino en su manifiesto, si la hay, y cuanto lleva llegado. Su hilo
+    /// la sigue mirando y la entrega al llegar; no se vuelve a pedir.
+    Llegando {
+        previa: Option<Miniatura>,
+        fraccion: Option<f32>,
+    },
 }
 
 /// Lo que deja el hilo para una ruta.
@@ -134,6 +200,14 @@ enum Llegada {
     Borrosa(Leida),
     /// La previa (`None`: no se pudo).
     Hecha(Option<Leida>),
+    /// Los fotogramas de un GIF animado (tras su `Hecha`), con lo que dura
+    /// cada uno.
+    Animada(Vec<(Leida, u32)>),
+    /// Aun no esta: su previa de la sincronizacion y cuanto llego.
+    Falta {
+        previa: Option<Leida>,
+        fraccion: Option<f32>,
+    },
 }
 
 /// Lo que el hilo de lectura comparte con la ventana.
@@ -192,6 +266,8 @@ pub struct Miniaturas {
     subidas: usize,
     /// Quedaron previas sin subir por deslizar: hace falta otro fotograma.
     aplazadas: bool,
+    /// Los GIF animados que se tienen, como mucho [`ANIMADAS`].
+    animadas: HashMap<PathBuf, Animada>,
 }
 
 impl Miniaturas {
@@ -201,7 +277,13 @@ impl Miniaturas {
 
     /// Con otro tamano de guardado: la vista previa de una foto en su
     /// burbuja mide 260 px y con 164 se veria pastosa.
+    ///
+    /// El lado pedido sube al peldano de la escalera que llega
+    /// (`cache_previas::peldano_para`, Android `EscaleraDeTamanos`): las
+    /// vistas de tamanos parecidos comparten sus previas en disco. Mas que
+    /// el peldano mas alto, a su medida.
     pub fn con_lado(lado: u32) -> Self {
+        let lado = cache_previas::peldano_para(lado).unwrap_or(lado);
         Self {
             por_ruta: HashMap::new(),
             lado,
@@ -214,6 +296,7 @@ impl Miniaturas {
             deslizando: false,
             subidas: 0,
             aplazadas: false,
+            animadas: HashMap::new(),
         }
     }
 
@@ -239,16 +322,14 @@ impl Miniaturas {
         let cola: Arc<(Mutex<Cola>, Condvar)> = Arc::default();
         let suya = cola.clone();
         let lado = self.lado;
-        let cache = crate::oscuro::ubicacion().map(|u| {
-            CachePrevias::en(
-                u.raiz(),
-                pindesk_render::memoria::presupuesto(TOPE_DISCO) as u64,
-            )
-        });
+        let raiz = crate::oscuro::ubicacion().map(|u| u.raiz().to_path_buf());
+        let cache = raiz
+            .as_deref()
+            .map(|r| CachePrevias::en(r, pindesk_render::memoria::presupuesto(TOPE_DISCO) as u64));
         self.hwnd = hwnd;
         let hecho = std::thread::Builder::new()
             .name("vistas-previas".into())
-            .spawn(move || hilo_de_lectura(&suya, lado, hwnd, cache));
+            .spawn(move || hilo_de_lectura(&suya, lado, hwnd, cache, raiz));
         match hecho {
             Ok(_) => self.hilo = Some(Hilo { cola }),
             // Sin hilo se sigue leyendo aqui, como siempre: peor, pero se ve.
@@ -293,7 +374,7 @@ impl Miniaturas {
             for ruta in rutas {
                 match self.por_ruta.get(ruta) {
                     Some(Estado::Hecha(_)) => self.cupo.usar(ruta),
-                    Some(Estado::Imposible) => {}
+                    Some(Estado::Imposible) | Some(Estado::Llegando { .. }) => {}
                     // En camino: sigue en su cola si estaba en esta; si no,
                     // es urgente o ya la tiene el hilo.
                     Some(Estado::EnCamino(_)) => {
@@ -338,6 +419,12 @@ impl Miniaturas {
             std::mem::take(&mut c.listas)
         };
         let llego = !listas.is_empty();
+        // Un GIF que se ve y le toca otro fotograma: hay que pintar.
+        let anima = se_anima(self.deslizando)
+            && self
+                .animadas
+                .values()
+                .any(|a| a.se_ve() && a.reloj.indice_en(a.ms()) != a.pintado);
         for (ruta, llegada) in listas {
             let miniatura = |l: Leida| Miniatura {
                 pixeles: l.pixeles,
@@ -354,9 +441,97 @@ impl Miniaturas {
                 }
                 Llegada::Hecha(Some(l)) => self.guardar(ruta, Estado::Hecha(miniatura(l))),
                 Llegada::Hecha(None) => self.guardar(ruta, Estado::Imposible),
+                Llegada::Animada(v) => self.poner_animada(ruta, v),
+                // Lo que aun llega: con su previa nueva, o con la que ya
+                // tenia (o con su borroso, si lo habia).
+                Llegada::Falta { previa, fraccion } => {
+                    let antes = match self.por_ruta.remove(&ruta) {
+                        Some(Estado::Hecha(m)) => {
+                            // Ya la tiene (llego por otro camino): se queda.
+                            self.por_ruta.insert(ruta, Estado::Hecha(m));
+                            continue;
+                        }
+                        Some(Estado::EnCamino(b)) => b,
+                        Some(Estado::Llegando { previa, .. }) => previa,
+                        _ => None,
+                    };
+                    let previa = previa.map(miniatura).or(antes);
+                    self.por_ruta
+                        .insert(ruta, Estado::Llegando { previa, fraccion });
+                }
             }
         }
-        llego || aplazadas
+        llego || aplazadas || anima
+    }
+
+    /// Guarda los fotogramas de un GIF; pasado [`ANIMADAS`], suelta el que
+    /// hace mas que no se ve.
+    fn poner_animada(&mut self, ruta: PathBuf, v: Vec<(Leida, u32)>) {
+        if v.len() < 2 {
+            return;
+        }
+        let ahora = std::time::Instant::now();
+        let reloj = pindesk_ui::gif_animado::Animacion {
+            ancho: v[0].0.ancho,
+            alto: v[0].0.alto,
+            fotogramas: v
+                .iter()
+                .map(|(_, ms)| pindesk_ui::gif_animado::Fotograma {
+                    imagen: pindesk_ui::gif_animado::ImagenRgba {
+                        ancho: 0,
+                        alto: 0,
+                        pixeles: Vec::new(),
+                    },
+                    ms: *ms,
+                })
+                .collect(),
+            recortada: false,
+        };
+        let fotogramas = v
+            .into_iter()
+            .map(|(l, _)| Miniatura {
+                pixeles: l.pixeles,
+                ancho: l.ancho,
+                alto: l.alto,
+                bitmap: None,
+            })
+            .collect();
+        self.animadas.insert(
+            ruta,
+            Animada {
+                fotogramas,
+                reloj,
+                desde: ahora,
+                visto: ahora,
+                pintado: 0,
+            },
+        );
+        while self.animadas.len() > ANIMADAS {
+            let Some(vieja) = self
+                .animadas
+                .iter()
+                .min_by_key(|(_, a)| a.visto)
+                .map(|(r, _)| r.clone())
+            else {
+                break;
+            };
+            self.animadas.remove(&vieja);
+        }
+    }
+
+    /// **Cuantos ms faltan para el siguiente fotograma** de algun GIF que
+    /// se ve: para dormir la ventana justo hasta entonces. `None` si no hay
+    /// ninguno animandose (o no se anima: ahorro, deslizando).
+    pub fn ms_hasta_el_fotograma(&self) -> Option<u32> {
+        if !se_anima(self.deslizando) {
+            return None;
+        }
+        self.animadas
+            .values()
+            .filter(|a| a.se_ve())
+            .filter_map(|a| a.reloj.ms_hasta_el_siguiente(a.ms()))
+            .min()
+            .map(|ms| ms.clamp(1, u32::MAX as u64) as u32)
     }
 
     /// Apunta lo leido y, si ya no cabe, suelta lo que hace mas que no se ve.
@@ -390,6 +565,7 @@ impl Miniaturas {
             }
             Recorte::Todo => {
                 self.pool.vaciar();
+                self.animadas.clear();
                 self.cupo.lo_que_no_se_ve()
             }
         };
@@ -449,8 +625,25 @@ impl Miniaturas {
     pub fn asegurar(&mut self, rutas: &[PathBuf], motor: &MotorRender) -> bool {
         let mut cupo = POR_FOTOGRAMA;
         let mut faltan = false;
+        let anima = se_anima(self.deslizando);
         for ruta in rutas {
             self.cupo.usar(ruta);
+            // Un GIF animado: el fotograma que toca, subido si aun no lo
+            // esta (cada uno una vez; luego se sueltan sus pixeles).
+            if let Some(a) = self.animadas.get_mut(ruta) {
+                a.visto = std::time::Instant::now();
+                let i = if anima { a.reloj.indice_en(a.ms()) } else { 0 };
+                a.pintado = i;
+                if let Some(f) = a.fotogramas.get_mut(i)
+                    && f.bitmap.is_none()
+                    && !f.pixeles.is_empty()
+                {
+                    if let Ok(b) = motor.bitmap_premultiplicando(f.ancho, f.alto, &mut f.pixeles) {
+                        f.bitmap = Some(b);
+                        f.pixeles = Vec::new();
+                    }
+                }
+            }
             if self.hilo.is_some() {
                 if matches!(self.por_ruta.get(ruta), None | Some(Estado::EnCamino(_))) {
                     self.pedir_urgente(ruta);
@@ -469,9 +662,16 @@ impl Miniaturas {
                 };
                 self.guardar(ruta.clone(), estado);
             }
-            // El borroso mientras llega: diminuto, se sube siempre (y se
-            // quedan sus pixeles, que son nada).
-            if let Some(Estado::EnCamino(Some(b))) = self.por_ruta.get_mut(ruta) {
+            // El borroso mientras llega (o la previa de la sincronizacion):
+            // diminuto, se sube siempre (y se quedan sus pixeles, que son
+            // nada).
+            if let Some(
+                Estado::EnCamino(Some(b))
+                | Estado::Llegando {
+                    previa: Some(b), ..
+                },
+            ) = self.por_ruta.get_mut(ruta)
+            {
                 if b.bitmap.is_none() {
                     b.bitmap = motor
                         .bitmap_desde_pixeles_premultiplicado(b.ancho, b.alto, &b.pixeles)
@@ -535,9 +735,39 @@ impl Miniaturas {
     /// pequenas pero de la misma proporcion): quien pinta lo estira a la
     /// caja de la foto como estiraria la previa.
     pub fn ya(&self, ruta: &Path) -> Option<(&ID2D1Bitmap1, u32, u32)> {
+        // El fotograma de un GIF animado que se subio para este pintado.
+        if let Some(a) = self.animadas.get(ruta)
+            && let Some(f) = a.fotogramas.get(a.pintado)
+            && let Some(b) = f.bitmap.as_ref()
+        {
+            return Some((b, f.ancho, f.alto));
+        }
         match self.por_ruta.get(ruta) {
-            Some(Estado::Hecha(m)) | Some(Estado::EnCamino(Some(m))) => {
-                Some((m.bitmap.as_ref()?, m.ancho, m.alto))
+            Some(Estado::Hecha(m))
+            | Some(Estado::EnCamino(Some(m)))
+            | Some(Estado::Llegando {
+                previa: Some(m), ..
+            }) => Some((m.bitmap.as_ref()?, m.ancho, m.alto)),
+            _ => None,
+        }
+    }
+
+    /// Si de `ruta` se tienen los fotogramas de un GIF que se mueve.
+    pub fn animada(&self, ruta: &Path) -> bool {
+        self.animadas.contains_key(ruta)
+    }
+
+    /// **Si `ruta` esta llegando de otro aparato** (por trozos): `None` si
+    /// no se sabe (no falta, o falta sin previa ni nada a medias: puede que
+    /// no llegue nunca); `Some(None)` con su previa pero aun sin empezar, y
+    /// `Some(Some(f))` con lo que lleva, de 0 a 1. Para el «Llegando (40 %)»
+    /// de encima.
+    pub fn llegando(&self, ruta: &Path) -> Option<Option<f32>> {
+        match self.por_ruta.get(ruta) {
+            Some(Estado::Llegando { fraccion, previa })
+                if fraccion.is_some() || previa.is_some() =>
+            {
+                Some(*fraccion)
             }
             _ => None,
         }
@@ -556,8 +786,13 @@ impl Miniaturas {
     /// pixeles, asi que se olvida y se vuelve a leer del disco al pedirlo
     /// (en su hilo, si lo tiene); lo que aun esperaba a subir se queda.
     pub fn soltar(&mut self) {
-        // Los del pool tampoco valen ya.
+        // Los del pool tampoco valen ya; ni los de los GIF (sin sus
+        // pixeles, se vuelven a leer al pedirlos).
         self.pool.vaciar();
+        for r in self.animadas.drain().map(|(r, _)| r).collect::<Vec<_>>() {
+            self.por_ruta.remove(&r);
+            self.cupo.quitar(&r);
+        }
         let mut olvidar = Vec::new();
         for (ruta, estado) in self.por_ruta.iter_mut() {
             match estado {
@@ -568,7 +803,10 @@ impl Miniaturas {
                     }
                 }
                 // El borroso guarda sus pixeles: se vuelve a subir.
-                Estado::EnCamino(Some(b)) => b.bitmap = None,
+                Estado::EnCamino(Some(b))
+                | Estado::Llegando {
+                    previa: Some(b), ..
+                } => b.bitmap = None,
                 _ => {}
             }
         }
@@ -576,6 +814,32 @@ impl Miniaturas {
             self.por_ruta.remove(&ruta);
             self.cupo.quitar(&ruta);
         }
+    }
+
+    /// **Olvida `ruta`** (se llevo a la papelera, se edito): si se vuelve a
+    /// pedir, se lee otra vez.
+    pub fn olvidar(&mut self, ruta: &Path) {
+        self.animadas.remove(ruta);
+        if let Some(Estado::Hecha(m)) = self.por_ruta.remove(ruta) {
+            self.cupo.quitar(&ruta.to_path_buf());
+            if let Some(b) = m.bitmap {
+                self.pool.soltar(m.ancho, m.alto, b);
+            }
+        }
+    }
+
+    /// Pone una ya leida (las muestras de las pantallas, sin disco).
+    #[cfg(test)]
+    pub fn poner(&mut self, ruta: PathBuf, imagen: pindesk_codec::ImagenRgba) {
+        self.guardar(
+            ruta,
+            Estado::Hecha(Miniatura {
+                pixeles: imagen.pixeles,
+                ancho: imagen.ancho,
+                alto: imagen.alto,
+                bitmap: None,
+            }),
+        );
     }
 
     /// Cuantas rutas se conocen, buenas y malas. Solo lo miran las pruebas.
@@ -667,6 +931,7 @@ fn hilo_de_lectura(
     lado: u32,
     hwnd: isize,
     cache: Option<CachePrevias>,
+    raiz: Option<PathBuf>,
 ) {
     // Cede la CPU a la ventana: esto es trabajo por adelantado.
     pindesk_shell::prioridad::hilo_por_debajo_de_lo_normal();
@@ -704,13 +969,16 @@ fn hilo_de_lectura(
             })
             .collect::<Vec<_>>()
     };
+    // Las fotos que aun llegan de otro aparato, para volver a mirarlas.
+    let mut esperas: Esperas<PathBuf> = Esperas::nuevas();
     loop {
-        let (ruta, detras) = {
+        let siguiente = {
             let Ok(mut c) = m.lock() else { return };
             loop {
                 if c.cerrar {
                     return;
                 }
+                let urgente = !c.urgentes.is_empty();
                 if let Some(r) = c.urgentes.pop_front().or_else(|| c.luego.pop_front()) {
                     let detras: Vec<PathBuf> = if cache.is_some() {
                         c.urgentes
@@ -721,17 +989,70 @@ fn hilo_de_lectura(
                     } else {
                         Vec::new()
                     };
-                    break (r, detras);
+                    break Some((r, urgente, detras));
                 }
-                c = match cv.wait(c) {
-                    Ok(c) => c,
-                    Err(_) => return,
-                };
+                // Sin nada pedido: dormir hasta que pidan algo o toque
+                // volver a mirar lo que llega.
+                match esperas.proxima(ahora_ms()) {
+                    Some(0) => break None,
+                    Some(ms) => {
+                        c = match cv.wait_timeout(c, std::time::Duration::from_millis(ms as u64)) {
+                            Ok((c, _)) => c,
+                            Err(_) => return,
+                        }
+                    }
+                    None => {
+                        c = match cv.wait(c) {
+                            Ok(c) => c,
+                            Err(_) => return,
+                        }
+                    }
+                }
             }
+        };
+        let Some((ruta, urgente, detras)) = siguiente else {
+            // Lo que llega: lo que ya esta se lee; de lo demas, solo lo que
+            // cambio despierta a la ventana.
+            let raiz = raiz.as_deref().unwrap_or(Path::new(""));
+            for (r, rel) in esperas.tocan(ahora_ms()) {
+                if r.is_file() {
+                    esperas.quitar(&r);
+                    let (leida, pendiente) = leer_a_la_medida(&r, lado, cache.as_ref(), || false);
+                    if !entregar(vec![(r.clone(), Llegada::Hecha(leida))]) {
+                        return;
+                    }
+                    if let (Some(c), Some(p)) = (&cache, pendiente) {
+                        p.escribir(c, &r, lado);
+                    }
+                    continue;
+                }
+                let l = en_pantalla::mirar(raiz, &rel);
+                if esperas.cambio(&r, &l) && !entregar(vec![(r, falta(&l))]) {
+                    return;
+                }
+            }
+            continue;
         };
         let delante = borrosas(detras, &mut avisadas);
         if !delante.is_empty() && !entregar(delante) {
             return;
+        }
+        // Aun no esta aqui: si llega de otro aparato, su previa y a esperar.
+        if let Some(raiz) = raiz.as_deref()
+            && !ruta.exists()
+            && let Some(rel) = rel_de_la_sincro(raiz, &ruta)
+        {
+            let l = if urgente {
+                en_pantalla::pedir(raiz, &rel)
+            } else {
+                en_pantalla::mirar(raiz, &rel)
+            };
+            esperas.apuntar(ruta.clone(), &rel, &l, ahora_ms());
+            avisadas.remove(&ruta);
+            if !entregar(vec![(ruta, falta(&l))]) {
+                return;
+            }
+            continue;
         }
         let (leida, pendiente) = leer_a_la_medida(&ruta, lado, cache.as_ref(), || {
             // No estaba guardada: su borroso mientras se descomprime.
@@ -742,6 +1063,7 @@ fn hilo_de_lectura(
         if avisadas.len() > 4096 {
             avisadas.clear();
         }
+        let bien = leida.is_some();
         if !entregar(vec![(ruta.clone(), Llegada::Hecha(leida))]) {
             return;
         }
@@ -749,6 +1071,85 @@ fn hilo_de_lectura(
         if let (Some(c), Some(p)) = (&cache, pendiente) {
             p.escribir(c, &ruta, lado);
         }
+        // Y si es un GIF que se mueve y se ve, sus fotogramas.
+        if bien
+            && urgente
+            && se_anima(false)
+            && let Some(v) = fotogramas_del_gif(&ruta, lado)
+            && !entregar(vec![(ruta, Llegada::Animada(v))])
+        {
+            return;
+        }
+    }
+}
+
+/// **Los fotogramas de un GIF animado** a `lado`, con lo que dura cada uno;
+/// `None` si no es un GIF, no se mueve o no se puede leer.
+fn fotogramas_del_gif(ruta: &Path, lado: u32) -> Option<Vec<(Leida, u32)>> {
+    use pindesk_ui::gif_animado;
+    let ext = ruta.extension()?.to_str()?.to_ascii_lowercase();
+    if ext != "gif" {
+        return None;
+    }
+    let bytes = std::fs::read(ruta).ok()?;
+    if !gif_animado::es_animado(&bytes) {
+        return None;
+    }
+    let a = gif_animado::leer(
+        &bytes,
+        gif_animado::Topes {
+            lado,
+            fotogramas: 300,
+            bytes: BYTES_DE_UNA_ANIMADA,
+        },
+    )
+    .inspect_err(|e| tracing::info!(?e, ruta = %ruta.display(), "GIF que no se pudo animar"))
+    .ok()?;
+    Some(
+        a.fotogramas
+            .into_iter()
+            .map(|f| {
+                (
+                    Leida {
+                        pixeles: f.imagen.pixeles,
+                        ancho: f.imagen.ancho,
+                        alto: f.imagen.alto,
+                    },
+                    f.ms,
+                )
+            })
+            .collect(),
+    )
+}
+
+fn ahora_ms() -> i64 {
+    pindesk_shell::entorno::ahora_utc_ms()
+}
+
+/// La ruta con que la sincronizacion nombra `ruta` (`guardados/…`), si es
+/// de la carpeta de algun chat; `None` si no viaja (y entonces no va a
+/// llegar de ningun sitio).
+fn rel_de_la_sincro(raiz: &Path, ruta: &Path) -> Option<String> {
+    let portatil = pindesk_proyecto::vista::portatil_de_ruta(raiz, ruta)?;
+    en_pantalla::rel_de_portatil(&portatil).map(str::to_string)
+}
+
+/// Lo que se entrega de una foto que aun llega: su previa leida (es un JPEG
+/// pequeno) y cuanto lleva.
+fn falta(l: &en_pantalla::Llegando) -> Llegada {
+    let previa = l
+        .previa
+        .as_deref()
+        .and_then(|b| pindesk_codec::imagen::cargar_bytes(b).ok())
+        .filter(|i| i.ancho > 0 && i.alto > 0)
+        .map(|i| Leida {
+            pixeles: i.pixeles,
+            ancho: i.ancho,
+            alto: i.alto,
+        });
+    Llegada::Falta {
+        previa,
+        fraccion: l.fraccion(),
     }
 }
 

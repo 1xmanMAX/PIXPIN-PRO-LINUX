@@ -43,9 +43,8 @@ use pindesk_typesafe::preguntas::repaso::POR_PETICION;
 use pindesk_typesafe::repaso::{self, Estado as EstadoPunto, Repaso, SenalPunto};
 
 use crate::overlay::Recursos;
-use crate::ventanita::{
-    APAGADO, AZUL, Botones, CRISTAL, DORADO, FONDO, ROJO, TEXTO, VERDE, centrado, centrado_en,
-};
+use crate::v2::pal;
+use crate::ventanita::{Botones, centrado, centrado_en};
 
 /// Lo que se espera a Jev por peticion.
 const TIEMPO: Duration = Duration::from_secs(6);
@@ -411,7 +410,14 @@ fn ventana(recursos: &Recursos, pedido: &Pedido) -> Result<()> {
     let mut e = Estado::nuevo(pedido);
     let mut vivo = true;
     let mut pintar = true;
+    // El dia o la noche y el color del tema, los del chat: si cambian con la
+    // ventana abierta, se repinta entera (y Ajustes la despierta).
+    let mut tema_visto = crate::v2::tema::huella();
+    let _despertador = crate::v2::tema::Despertador::nuevo(ventana.handle().0 as isize);
     while vivo {
+        if crate::v2::tema::cambio(&mut tema_visto) {
+            pintar = true;
+        }
         pindesk_shell::overlay::bombear_pendientes();
         // Donde esta la ventana AHORA: si otro la movio (AltSnap, Win+flecha),
         // los clics se reparten desde ahi y no desde donde se abrio
@@ -565,10 +571,10 @@ fn ventana(recursos: &Recursos, pedido: &Pedido) -> Result<()> {
 /// El simbolo y el color de cada estado.
 fn marca(estado: EstadoPunto) -> (&'static str, Color) {
     match estado {
-        EstadoPunto::Cubierto => ("✓", VERDE),
-        EstadoPunto::Mal => ("✗", ROJO),
-        EstadoPunto::Falta => ("·", APAGADO),
-        EstadoPunto::Dudoso => ("?", DORADO),
+        EstadoPunto::Cubierto => ("✓", pal().verde),
+        EstadoPunto::Mal => ("✗", pal().rojo),
+        EstadoPunto::Falta => ("·", pal().gris),
+        EstadoPunto::Dudoso => ("?", pal().amarillo_texto),
     }
 }
 
@@ -586,7 +592,7 @@ fn lo_ultimo(texto: &str, largo: usize) -> String {
 fn pintar_todo(e: &mut Estado, p: &Pintor, marco: Rect, escala: f32, textos: &Catalogo) {
     let (w, h) = (marco.ancho as f32, marco.alto as f32);
     let s = escala;
-    p.limpiar(FONDO);
+    p.limpiar(pal().fondo);
     e.botones.vaciar();
     let todo = RectF {
         x: 0.0,
@@ -604,7 +610,7 @@ fn pintar_todo(e: &mut Estado, p: &Pintor, marco: Rect, escala: f32, textos: &Ca
         todo,
         22.0 * s,
         19.0 * s,
-        TEXTO,
+        pal().texto,
     );
     let (_, alto_ayuda) = p.medir_texto_ajustado(&textos.t("repaso-explicacion"), 13.0 * s, ancho);
     p.parrafo(
@@ -614,7 +620,7 @@ fn pintar_todo(e: &mut Estado, p: &Pintor, marco: Rect, escala: f32, textos: &Ca
         13.0 * s,
         ancho,
         &[],
-        APAGADO,
+        pal().gris,
     );
     let mut y = 54.0 * s + alto_ayuda + 18.0 * s;
 
@@ -626,7 +632,7 @@ fn pintar_todo(e: &mut Estado, p: &Pintor, marco: Rect, escala: f32, textos: &Ca
             14.0 * s,
             ancho,
             &[],
-            TEXTO,
+            pal().texto,
         );
     }
     // Los puntos, uno por fila: su marca, su texto y, si esta mal o falta,
@@ -658,7 +664,7 @@ fn pintar_todo(e: &mut Estado, p: &Pintor, marco: Rect, escala: f32, textos: &Ca
             ancho,
             alto,
         };
-        p.rellenar_redondeado(fila, 10.0 * s, CRISTAL);
+        p.rellenar_redondeado(fila, 10.0 * s, pal().caja);
         let (simbolo, color) = marca(estado);
         let centro = (fila.x + 22.0 * s, fila.y + alto / 2.0);
         p.circulo(centro, 11.0 * s, color);
@@ -668,7 +674,7 @@ fn pintar_todo(e: &mut Estado, p: &Pintor, marco: Rect, escala: f32, textos: &Ca
             centro.0 - sw / 2.0,
             centro.1 - sh / 2.0,
             14.0 * s,
-            FONDO,
+            pal().fondo,
         );
         p.parrafo(
             texto,
@@ -678,9 +684,9 @@ fn pintar_todo(e: &mut Estado, p: &Pintor, marco: Rect, escala: f32, textos: &Ca
             ancho_texto.max(1.0),
             &[],
             if estado == EstadoPunto::Falta {
-                APAGADO
+                pal().gris
             } else {
-                TEXTO
+                pal().texto
             },
         );
         if let Some(r) = rotulo_ir {
@@ -710,7 +716,7 @@ fn pintar_todo(e: &mut Estado, p: &Pintor, marco: Rect, escala: f32, textos: &Ca
             todo,
             h - 172.0 * s,
             13.0 * s,
-            APAGADO,
+            pal().gris,
         );
     }
     let mut dicho = lo_ultimo(&e.repaso.explicacion, LARGO_DICHO);
@@ -721,13 +727,13 @@ fn pintar_todo(e: &mut Estado, p: &Pintor, marco: Rect, escala: f32, textos: &Ca
         dicho.push_str(&e.provisional);
     }
     let (dicho, color) = if !dicho.is_empty() {
-        (dicho, TEXTO)
+        (dicho, pal().texto)
     } else if e.dictado.is_some() && !e.oyendo {
-        (textos.t("repaso-preparando"), APAGADO)
+        (textos.t("repaso-preparando"), pal().gris)
     } else if e.dictado.is_some() {
-        (textos.t("repaso-te-escucho"), APAGADO)
+        (textos.t("repaso-te-escucho"), pal().gris)
     } else {
-        (textos.t("repaso-pulsa-hablar"), APAGADO)
+        (textos.t("repaso-pulsa-hablar"), pal().gris)
     };
     let caja_dicho = RectF {
         x: margen,
@@ -735,7 +741,7 @@ fn pintar_todo(e: &mut Estado, p: &Pintor, marco: Rect, escala: f32, textos: &Ca
         ancho,
         alto: 62.0 * s,
     };
-    p.rellenar_redondeado(caja_dicho, 10.0 * s, CRISTAL);
+    p.rellenar_redondeado(caja_dicho, 10.0 * s, pal().caja);
     p.parrafo(
         &dicho,
         caja_dicho.x + 12.0 * s,
@@ -764,7 +770,7 @@ fn pintar_todo(e: &mut Estado, p: &Pintor, marco: Rect, escala: f32, textos: &Ca
             } else {
                 "repaso-hablar"
             }),
-            Some(if hablando { ROJO } else { AZUL }),
+            Some(if hablando { pal().rojo } else { pal().relleno }),
             s,
         );
     }
@@ -796,7 +802,7 @@ fn pintar_todo(e: &mut Estado, p: &Pintor, marco: Rect, escala: f32, textos: &Ca
         s,
     );
     if let Some((t, _)) = &e.aviso {
-        centrado_en(p, t, todo, h - 20.0 * s, 12.5 * s, DORADO);
+        centrado_en(p, t, todo, h - 20.0 * s, 12.5 * s, pal().amarillo_texto);
     }
 }
 

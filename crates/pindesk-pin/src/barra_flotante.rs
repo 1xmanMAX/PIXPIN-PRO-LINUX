@@ -413,7 +413,9 @@ fn texto_de(t: &TextosPin, a: AccionBarra, datos: &DatosBarra) -> Option<(String
         ),
         AccionBarra::Congelar => (&t.congelar, None),
         AccionBarra::Abrir => (&v.abrir, None),
+        AccionBarra::AbrirCon => (&v.abrir_con, None),
         AccionBarra::Copiar => (&t.copiar, Some("Ctrl C")),
+        AccionBarra::Compartir => (&t.exportar, None),
         AccionBarra::Anotar => (&v.anotar, Some("A")),
         AccionBarra::Mas => (&v.mas, None),
         AccionBarra::Cerrar => (&v.cerrar_pin, Some("Esc")),
@@ -474,7 +476,7 @@ fn tres_puntos(p: &Pintor, r: RectF, color: Color, e: f32) {
 
 fn pintar_barra(p: &Pintor, i: &Interno) {
     use pindesk_render::icono::material::{
-        CLOSE, CONTENT_COPY, EDIT, OPEN_IN_NEW, PAUSE, PLAY_ARROW, PUSH_PIN, VOLUME_UP,
+        CLOSE, CONTENT_COPY, EDIT, IOS_SHARE, OPEN_IN_NEW, PAUSE, PLAY_ARROW, PUSH_PIN, VOLUME_UP,
     };
     let e = i.escala;
     let claro = i.tema_claro;
@@ -723,8 +725,11 @@ fn pintar_barra(p: &Pintor, i: &Interno) {
                             );
                         }
                     }
-                    AccionBarra::Abrir => p.icono(&OPEN_IN_NEW, icono_en(r), color),
+                    AccionBarra::Abrir | AccionBarra::AbrirCon => {
+                        p.icono(&OPEN_IN_NEW, icono_en(r), color)
+                    }
                     AccionBarra::Copiar => p.icono(&CONTENT_COPY, icono_en(r), color),
+                    AccionBarra::Compartir => p.icono(&IOS_SHARE, icono_en(r), color),
                     AccionBarra::Anotar => p.icono(&EDIT, icono_en(r), color),
                     AccionBarra::Mas => tres_puntos(p, r, color, e),
                     AccionBarra::Cerrar => p.icono(&CLOSE, icono_en(r), color),

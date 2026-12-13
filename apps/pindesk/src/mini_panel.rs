@@ -67,6 +67,12 @@ pub enum Orden {
     Quitar(usize),
     /// Meter lo tecleado en la caja de abajo.
     Anadir(String),
+    /// Tareas: lo tecleado, como ultima subtarea de la linea `madre` del
+    /// documento (la tarea elegida en la hoja del chat, Android 0.286).
+    AnadirSub {
+        madre: usize,
+        texto: String,
+    },
     /// Tareas: tirar las que ya estan hechas.
     LimpiarHechas,
     /// Tareas: esconder o volver a ensenar las hechas. **No toca el
@@ -150,6 +156,11 @@ pub struct FilaLista {
     /// dentro del texto (`mini::imagenes_de`) y se pintan en pequeno detras
     /// de el. `texto` ya va sin ellos.
     pub imagenes: Vec<String>,
+    /// Sus acciones van en el menu del boton derecho y la fila no pinta
+    /// iconos (la hoja de Tareas del chat, Android 0.286): el texto se
+    /// queda con todo el ancho. La pone [`vista_con`] con
+    /// [`Teclado::acciones_en_menu`].
+    pub en_menu: bool,
 }
 
 /// Todo lo que el panel ensena de una mini-app en este instante.
@@ -324,6 +335,7 @@ fn de_tareas(documento: &str, ahora: i64) -> Vista {
                     indice: n,
                     edad: creada.zip(hoy).map(|(c, h)| mini::dias_desde(c, h)),
                     se_corrige: true,
+                    en_menu: false,
                 }
             })
             .collect(),
@@ -352,6 +364,17 @@ fn tareas(documento: &str, orden: &Orden, ahora: i64) -> String {
                 .filter(|t| !t.hecha)
                 .collect();
             mini::escribir_tareas(&mini::titulo(documento), &v)
+        }
+        // Sin la fecha de creacion, como «Añadir subtarea» en Tareas.
+        Orden::AnadirSub { madre, texto } => {
+            let v = mini::leer_tareas(documento);
+            if *madre >= v.len() {
+                return documento.to_string();
+            }
+            mini::escribir_tareas(
+                &mini::titulo(documento),
+                &mini::subtareas::anadir(&v, *madre, texto),
+            )
         }
         Orden::Cambiar(n, t) => mini::renombrar(documento, *n, t),
         Orden::Mover { desde, hasta } => mini::mover(documento, *desde, *hasta),
@@ -973,6 +996,13 @@ pub struct Teclado {
     /// clic, la de debajo subiria bajo el raton y el siguiente clic
     /// tacharia otra.
     pub tachadas: Vec<String>,
+    /// Tareas en la hoja del chat (Android 0.286): las filas no llevan
+    /// iconos, sus acciones van en el menu del boton derecho
+    /// ([`acciones_de_fila`]), tocar la elegida la suelta en vez de
+    /// corregirla y, con una pendiente elegida, lo que se escribe entra
+    /// como subtarea suya ([`madre_de_lo_escrito`]). El pin de una lista
+    /// sigue con sus iconos: su boton derecho es el menu del pin.
+    pub acciones_en_menu: bool,
 }
 
 /// Una tecla pulsada, con lo que habia mantenido.
@@ -1059,6 +1089,11 @@ pub fn vista_con(
         && let Some(f) = v.lista.get_mut(n)
     {
         f.marcada = true;
+    }
+    if cual == mini::TAREAS && t.acciones_en_menu {
+        for f in &mut v.lista {
+            f.en_menu = true;
+        }
     }
     match t.edicion {
         Edicion::Anadir => {}
@@ -1176,6 +1211,9 @@ pub enum ToqueDeFila {
 /// lista es el texto.
 pub fn iconos_de_fila(f: &FilaLista, n: usize, cuantas: usize) -> [Option<ToqueDeFila>; 4] {
     let mut iconos = [None; 4];
+    if f.en_menu {
+        return iconos;
+    }
     if f.se_borra {
         iconos[0] = Some(ToqueDeFila::Borrar(n));
     }
@@ -1228,11 +1266,24 @@ pub fn cumplir_toque(
     let indice = |n: usize| v.lista.get(n).map(|f| f.indice);
     match toque {
         ToqueDeFila::Marcar(n) => {
-            clic_en_fila(t, n);
+            // En la hoja del chat la casilla solo tacha: elegir es decir de
+            // quien es lo que se escriba, y eso es otro toque.
+            if !v.lista.get(n).is_some_and(|f| f.en_menu) {
+                clic_en_fila(t, n);
+            }
             indice(n).map_or(Efecto::Nada, |i| {
                 anotar_tachada(documento, t, i);
                 Efecto::Hacer(Orden::Alternar(i))
             })
+        }
+        // En la hoja del chat, tocar la elegida la suelta (deja de ser la
+        // madre de lo que se escriba), como en Tareas y en el movil.
+        ToqueDeFila::Elegir(n) if v.lista.get(n).is_some_and(|f| f.en_menu) => {
+            if matches!(t.edicion, Edicion::Fila(_)) {
+                soltar_caja(t);
+            }
+            t.marcada = (t.marcada != Some(n)).then_some(n);
+            Efecto::Repintar
         }
         ToqueDeFila::Elegir(n) => {
             let ya = t.marcada == Some(n);
@@ -1266,6 +1317,115 @@ pub fn cumplir_toque(
                 }
                 _ => Efecto::Nada,
             }
+        }
+    }
+}
+
+/// La madre de lo que se escriba en la hoja del chat: la linea del
+/// documento de la tarea elegida y lo que se lee de ella (sin fecha ni
+/// imagenes), si esta pendiente y no se esta corrigiendo nada.
+fn madre_en(
+    cual: &str,
+    documento: &str,
+    t: &Teclado,
+    indices: &[usize],
+) -> Option<(usize, String)> {
+    if cual != mini::TAREAS || !t.acciones_en_menu || t.edicion != Edicion::Anadir {
+        return None;
+    }
+    let i = *indices.get(t.marcada?)?;
+    let tarea = mini::leer_tareas(documento).into_iter().nth(i)?;
+    if tarea.hecha {
+        return None;
+    }
+    let (visible, _) = mini::partir(&tarea.texto);
+    Some((i, mini::imagenes_de(visible).0.trim().to_string()))
+}
+
+/// **A que tarea va lo que se escriba** (Android 0.286, `PadreDeSubtarea`):
+/// su texto, para la guia de la caja («Subtarea de …»), o `None` si va
+/// como tarea nueva.
+pub fn madre_de_lo_escrito(
+    cual: &str,
+    documento: &str,
+    moneda: &gastos::Moneda,
+    t: &Teclado,
+) -> Option<String> {
+    let indices = indices_visibles(cual, documento, moneda, t);
+    madre_en(cual, documento, t, &indices).map(|(_, texto)| texto)
+}
+
+/// Las acciones del menu del boton derecho sobre la fila `n` de la lista
+/// que se ve, o ninguna si la fila no lo lleva ([`FilaLista::en_menu`]).
+pub fn acciones_de_fila(
+    documento: &str,
+    v: &Vista,
+    n: usize,
+) -> Vec<pindesk_ui::mini::AccionDeTarea> {
+    let Some(f) = v.lista.get(n).filter(|f| f.en_menu) else {
+        return Vec::new();
+    };
+    let con_hora = mini::leer_tareas(documento)
+        .get(f.indice)
+        .is_some_and(|x| crate::tareas::hora_de_tarea(&x.texto).is_some());
+    pindesk_ui::mini::acciones_de_tarea(f.hecha, con_hora, n > 0, n + 1 < v.lista.len())
+}
+
+/// La orden que deja la tarea de la linea `i` del documento con la hora
+/// `local_ms`, o sin ella (`None`). Va por [`Orden::Cambiar`], que guarda
+/// la fecha en que se creo.
+pub fn con_hora_en(documento: &str, i: usize, local_ms: Option<i64>) -> Option<Orden> {
+    let tarea = mini::leer_tareas(documento).into_iter().nth(i)?;
+    let (visible, _) = mini::partir(&tarea.texto);
+    Some(Orden::Cambiar(
+        i,
+        crate::tareas::con_hora_o_sin(visible, local_ms),
+    ))
+}
+
+/// Lo que hace una accion del menu de la fila `n` (lista que se ve).
+/// «Recordar» no: pide la hora en una hoja, y eso lo hace la ventana, que
+/// luego cumple [`con_hora_en`].
+pub fn cumplir_accion(
+    cual: &str,
+    documento: &str,
+    moneda: &gastos::Moneda,
+    v: &Vista,
+    t: &mut Teclado,
+    n: usize,
+    accion: pindesk_ui::mini::AccionDeTarea,
+) -> Efecto {
+    use pindesk_ui::mini::AccionDeTarea as A;
+    let Some(i) = v.lista.get(n).map(|f| f.indice) else {
+        return Efecto::Nada;
+    };
+    match accion {
+        A::Corregir => cumplir_toque(cual, documento, moneda, v, t, ToqueDeFila::Corregir(n)),
+        A::Recordar => Efecto::Nada,
+        A::NoRecordar => con_hora_en(documento, i, None).map_or(Efecto::Nada, Efecto::Hacer),
+        A::Subir | A::Bajar => {
+            let h = if accion == A::Subir {
+                n.checked_sub(1)
+            } else {
+                Some(n + 1)
+            };
+            let Some((h, a)) = h.and_then(|h| v.lista.get(h).map(|f| (h, f.indice))) else {
+                return Efecto::Nada;
+            };
+            // La elegida sigue siendo la misma tarea, se mueva ella o la
+            // de al lado.
+            t.marcada = match t.marcada {
+                Some(m) if m == n => Some(h),
+                Some(m) if m == h => Some(n),
+                otra => otra,
+            };
+            Efecto::Hacer(Orden::Mover { desde: i, hasta: a })
+        }
+        A::Quitar => {
+            // Una elegida por debajo cambiaria de sitio (y con ella la madre
+            // de lo que se escriba): mejor soltarla.
+            t.marcada = t.marcada.filter(|m| *m < n);
+            Efecto::Hacer(Orden::Quitar(i))
         }
     }
 }
@@ -1383,6 +1543,18 @@ fn entrar(cual: &str, documento: &str, t: &mut Teclado, indices: &[usize]) -> Ef
             _ if lista_editable(cual) => Some(Orden::Anadir(escrito)),
             _ => None,
         };
+        // Con una pendiente elegida en la hoja del chat, dentro de ella; la
+        // elegida sigue siendolo, para apuntarle varias seguidas.
+        if let (Some(Orden::Anadir(texto)), Some((madre, _))) =
+            (&orden, madre_en(cual, documento, t, indices))
+        {
+            let o = Orden::AnadirSub {
+                madre,
+                texto: texto.clone(),
+            };
+            soltar_caja(t);
+            return Efecto::Hacer(o);
+        }
         return match orden {
             Some(o) => {
                 soltar_caja(t);
@@ -2020,6 +2192,7 @@ mod pruebas {
             marcada: Some(0),
             ocultar_hechas: false,
             tachadas: Vec::new(),
+            acciones_en_menu: false,
         };
         let d = aplicar(
             mini::TAREAS,
@@ -2651,5 +2824,152 @@ mod pruebas {
         assert_eq!(dime(&en, 0), "today");
         assert_eq!(dime(&en, 1), "1 day ago");
         assert_eq!(dime(&en, 12), "12 days ago");
+    }
+
+    // --- La hoja de Tareas del chat (Android 0.286) ----------------------
+
+    fn hoja_del_chat() -> Teclado {
+        Teclado {
+            acciones_en_menu: true,
+            ..Teclado::default()
+        }
+    }
+
+    fn con_tareas(t: &mut Teclado, cosas: &[&str]) -> String {
+        let mut d = nueva(mini::TAREAS);
+        for cosa in cosas {
+            d = teclear(mini::TAREAS, &d, t, cosa);
+            d = pulsar(mini::TAREAS, &d, t, k(VK_ENTRAR));
+        }
+        d
+    }
+
+    #[test]
+    fn en_la_hoja_del_chat_las_filas_no_llevan_iconos_y_el_pin_si() {
+        let mut t = hoja_del_chat();
+        let d = con_tareas(&mut t, &["pan", "leche"]);
+        t.marcada = Some(0);
+        let v = vista_con(mini::TAREAS, &d, &euro(), 0, &t).unwrap();
+        assert!(v.lista.iter().all(|f| f.en_menu));
+        assert_eq!(iconos_de_fila(&v.lista[0], 0, 2), [None; 4]);
+        // El pin (sin menu propio en la fila) sigue con aspa y lapiz.
+        let pin = Teclado {
+            marcada: Some(0),
+            ..Teclado::default()
+        };
+        let v = vista_con(mini::TAREAS, &d, &euro(), 0, &pin).unwrap();
+        assert!(iconos_de_fila(&v.lista[0], 0, 2)[0].is_some());
+    }
+
+    #[test]
+    fn tocar_la_elegida_la_suelta_y_la_casilla_no_elige() {
+        let mut t = hoja_del_chat();
+        let d = con_tareas(&mut t, &["pan", "leche"]);
+        let v = vista_con(mini::TAREAS, &d, &euro(), 0, &t).unwrap();
+        cumplir_toque(
+            mini::TAREAS,
+            &d,
+            &euro(),
+            &v,
+            &mut t,
+            ToqueDeFila::Elegir(1),
+        );
+        assert_eq!(t.marcada, Some(1));
+        let e = cumplir_toque(
+            mini::TAREAS,
+            &d,
+            &euro(),
+            &v,
+            &mut t,
+            ToqueDeFila::Elegir(1),
+        );
+        assert_eq!(e, Efecto::Repintar);
+        assert_eq!(t.marcada, None, "el segundo toque la suelta, no la corrige");
+        assert_eq!(t.edicion, Edicion::Anadir);
+        let e = cumplir_toque(
+            mini::TAREAS,
+            &d,
+            &euro(),
+            &v,
+            &mut t,
+            ToqueDeFila::Marcar(0),
+        );
+        assert_eq!(e, Efecto::Hacer(Orden::Alternar(0)));
+        assert_eq!(t.marcada, None, "tachar no la hace madre de nada");
+    }
+
+    #[test]
+    fn con_una_pendiente_elegida_lo_escrito_es_subtarea_suya() {
+        let mut t = hoja_del_chat();
+        let mut d = con_tareas(&mut t, &["mudanza", "pan"]);
+        t.marcada = Some(0);
+        assert_eq!(
+            madre_de_lo_escrito(mini::TAREAS, &d, &euro(), &t).as_deref(),
+            Some("mudanza")
+        );
+        d = teclear(mini::TAREAS, &d, &mut t, "cajas");
+        d = pulsar(mini::TAREAS, &d, &mut t, k(VK_ENTRAR));
+        let l = mini::leer_tareas(&d);
+        assert_eq!(l.len(), 3);
+        assert_eq!((l[1].texto.as_str(), l[1].nivel), ("cajas", 1));
+        assert_eq!(t.marcada, Some(0), "sigue elegida para apuntar mas");
+        // Esc la suelta y lo siguiente va como tarea nueva, al final.
+        pulsar(mini::TAREAS, &d, &mut t, k(VK_ESCAPE));
+        assert_eq!(madre_de_lo_escrito(mini::TAREAS, &d, &euro(), &t), None);
+        d = teclear(mini::TAREAS, &d, &mut t, "sal");
+        d = pulsar(mini::TAREAS, &d, &mut t, k(VK_ENTRAR));
+        assert_eq!(mini::leer_tareas(&d)[3].nivel, 0);
+    }
+
+    #[test]
+    fn una_hecha_elegida_no_recibe_subtareas_ni_el_pin_tampoco() {
+        let mut t = hoja_del_chat();
+        let d = con_tareas(&mut t, &["pan"]);
+        let d = aplicar(mini::TAREAS, &d, &euro(), &Orden::Alternar(0), 0);
+        t.marcada = Some(0);
+        assert_eq!(madre_de_lo_escrito(mini::TAREAS, &d, &euro(), &t), None);
+        let pin = Teclado {
+            marcada: Some(0),
+            ..Teclado::default()
+        };
+        let d = aplicar(mini::TAREAS, &d, &euro(), &Orden::Alternar(0), 0);
+        assert_eq!(madre_de_lo_escrito(mini::TAREAS, &d, &euro(), &pin), None);
+    }
+
+    #[test]
+    fn el_menu_de_la_fila_mueve_quita_y_quita_la_hora() {
+        use pindesk_ui::mini::AccionDeTarea as A;
+        let mut t = hoja_del_chat();
+        let d = con_tareas(&mut t, &["pan", "leche", "sal"]);
+        let v = vista_con(mini::TAREAS, &d, &euro(), 0, &t).unwrap();
+        assert_eq!(
+            acciones_de_fila(&d, &v, 0),
+            vec![A::Corregir, A::Recordar, A::Bajar, A::Quitar]
+        );
+        // Bajar la primera con la segunda elegida: la elegida sigue siendo
+        // la misma tarea, que ahora esta arriba.
+        t.marcada = Some(1);
+        let e = cumplir_accion(mini::TAREAS, &d, &euro(), &v, &mut t, 0, A::Bajar);
+        assert_eq!(e, Efecto::Hacer(Orden::Mover { desde: 0, hasta: 1 }));
+        assert_eq!(t.marcada, Some(0));
+        // Quitar una de encima de la elegida la suelta.
+        t.marcada = Some(2);
+        let e = cumplir_accion(mini::TAREAS, &d, &euro(), &v, &mut t, 1, A::Quitar);
+        assert_eq!(e, Efecto::Hacer(Orden::Quitar(1)));
+        assert_eq!(t.marcada, None);
+        // Con hora sale «No recordar», y quitarla deja el texto limpio.
+        let ms = 1_765_530_000_000;
+        let Some(o) = con_hora_en(&d, 0, Some(ms)) else {
+            panic!("la tarea existe");
+        };
+        let con = aplicar(mini::TAREAS, &d, &euro(), &o, 0);
+        let v = vista_con(mini::TAREAS, &con, &euro(), 0, &t).unwrap();
+        assert!(acciones_de_fila(&con, &v, 0).contains(&A::NoRecordar));
+        let e = cumplir_accion(mini::TAREAS, &con, &euro(), &v, &mut t, 0, A::NoRecordar);
+        let Efecto::Hacer(o) = e else {
+            panic!("{e:?}");
+        };
+        let sin = aplicar(mini::TAREAS, &con, &euro(), &o, 0);
+        assert_eq!(mini::leer_tareas(&sin)[0].texto, "pan");
     }
 }

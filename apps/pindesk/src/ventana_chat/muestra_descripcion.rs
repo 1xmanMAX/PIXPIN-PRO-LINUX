@@ -132,6 +132,7 @@ fn muestra_de_la_foto_con_descripcion() {
             sincro_fallo: false,
             en_chats: None,
             sobre_mensaje: None,
+            archivados: 0,
         };
         motor
             .dibujar(&destino.destino, |p| {

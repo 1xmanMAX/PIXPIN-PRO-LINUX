@@ -7,30 +7,46 @@
 //!   pagina no puede hablar con PinDesk), sin las herramientas de
 //!   desarrollo, solo `http(s)` (lo demas se para y se avisa,
 //!   [`SucesoNav::Bloqueado`]); una ventana nueva se abre en la misma vista;
-//!   **las descargas se paran siempre** y se avisan ([`SucesoNav::Descarga`])
-//!   para que quien lo lleva pregunte.
+//!   **las descargas se paran** y se avisan ([`SucesoNav::Descarga`])
+//!   para que quien lo lleva pregunte, salvo las que quien lo lleva desvia a
+//!   un fichero suyo ([`NavegadorWeb::desviar_descargas`]: los PDF, al
+//!   lector).
 //! - **Para el agente**: [`NavegadorWeb::ejecutar`] (los guiones de la foto y
 //!   de cada accion, `ExecuteScript`), [`NavegadorWeb::captura`] (el
 //!   protocolo de DevTools, `Page.captureScreenshot` en JPEG) y
 //!   [`NavegadorWeb::devtools`] para lo demas.
 //! - **Para el usuario**: atras, adelante, recargar, parar y el esquema de
-//!   color (la luna/sol, `prefers-color-scheme`).
+//!   color (la luna/sol, `prefers-color-scheme`); el video a pantalla
+//!   completa de la pagina ([`SucesoNav::PantallaCompleta`]); el bloqueo de
+//!   anuncios ([`NavegadorWeb::filtrar`]: lo que el filtro dice se contesta
+//!   vacio) y la pagina en PDF ([`NavegadorWeb::guardar_pdf`],
+//!   `PrintToPdf`) (Android 0.282).
 //!
 //! Todo en el hilo de la ventana: los avisos llegan al bombear sus mensajes
 //! y se recogen con [`NavegadorWeb::tomar_sucesos`].
 
 use std::cell::RefCell;
 use std::collections::VecDeque;
+use std::path::Path;
 use std::rc::Rc;
 
 use pindesk_geom::Rect;
 use webview2_com::Microsoft::Web::WebView2::Win32::{
-    ICoreWebView2, ICoreWebView2_4, ICoreWebView2Controller, ICoreWebView2Settings2,
+    COREWEBVIEW2_DOWNLOAD_STATE_COMPLETED, COREWEBVIEW2_DOWNLOAD_STATE_IN_PROGRESS,
+    COREWEBVIEW2_PERMISSION_KIND_CAMERA, COREWEBVIEW2_PERMISSION_KIND_MICROPHONE,
+    COREWEBVIEW2_PERMISSION_KIND_UNKNOWN_PERMISSION, COREWEBVIEW2_PERMISSION_STATE_ALLOW,
+    COREWEBVIEW2_PERMISSION_STATE_DENY, COREWEBVIEW2_PRINT_ORIENTATION_PORTRAIT,
+    COREWEBVIEW2_WEB_RESOURCE_CONTEXT, COREWEBVIEW2_WEB_RESOURCE_CONTEXT_ALL,
+    COREWEBVIEW2_WEB_RESOURCE_CONTEXT_DOCUMENT, ICoreWebView2, ICoreWebView2_4, ICoreWebView2_7,
+    ICoreWebView2Controller, ICoreWebView2Environment, ICoreWebView2Environment6,
+    ICoreWebView2PermissionRequestedEventArgs3, ICoreWebView2Settings2,
 };
 use webview2_com::{
-    CallDevToolsProtocolMethodCompletedHandler, CoTaskMemPWSTR, DocumentTitleChangedEventHandler,
+    CallDevToolsProtocolMethodCompletedHandler, CoTaskMemPWSTR,
+    ContainsFullScreenElementChangedEventHandler, DocumentTitleChangedEventHandler,
     DownloadStartingEventHandler, NavigationCompletedEventHandler, NavigationStartingEventHandler,
-    NewWindowRequestedEventHandler, take_pwstr,
+    NewWindowRequestedEventHandler, PrintToPdfCompletedHandler, WebResourceRequestedEventHandler,
+    take_pwstr,
 };
 use windows::Win32::Foundation::HWND;
 use windows::core::{Interface, PWSTR};
@@ -39,6 +55,8 @@ use crate::ErrorWeb;
 
 /// Lo que va pasando en el navegador, para quien lo lleva.
 type Sucesos = Rc<RefCell<VecDeque<SucesoNav>>>;
+/// El [`Desvio`] de ahora (se cambia con el navegador ya hecho).
+type ElDesvio = Rc<RefCell<Option<Desvio>>>;
 
 /// Lo que paso en el navegador desde la ultima vez.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -51,11 +69,45 @@ pub enum SucesoNav {
     Titulo(String),
     /// La pagina quiso bajar un archivo: se paro.
     Descarga(String),
+    /// Una descarga desviada ([`NavegadorWeb::desviar_descargas`]) ya esta
+    /// en `ruta`.
+    Bajada {
+        descarga: Descarga,
+        ruta: std::path::PathBuf,
+    },
     /// La pagina quiso ir a algo que no es `http(s)`: se paro.
     Bloqueado(String),
     /// Esc o F11 dentro de la pagina.
     Tecla(u32),
+    /// Un elemento de la pagina (el video) entro o salio de pantalla
+    /// completa.
+    PantallaCompleta(bool),
+    /// La pagina se quiere cerrar (`window.close()`).
+    Cerrar,
 }
+
+/// **Una descarga que empieza**, con lo que dice de si misma.
+#[derive(Debug, Clone, Default, PartialEq, Eq)]
+pub struct Descarga {
+    pub uri: String,
+    /// `Content-Type`, tal cual.
+    pub tipo: String,
+    /// `Content-Disposition`, tal cual.
+    pub disposicion: String,
+    /// La ruta que propone el navegador (de ahi el nombre).
+    pub sugerida: String,
+    /// Lo que dice que mide, si lo dice.
+    pub bytes: Option<u64>,
+}
+
+/// **Quien decide si una descarga se desvia**: la ruta (temporal, propia)
+/// donde la deja el navegador, o `None` para pararla y avisar
+/// ([`SucesoNav::Descarga`]).
+pub type Desvio = Rc<dyn Fn(&Descarga) -> Option<std::path::PathBuf>>;
+
+/// **El filtro de lo que pide la pagina**: `(recurso, pagina, principal)`;
+/// `true` se contesta vacio (204) sin salir a la red.
+pub type Filtro = Rc<dyn Fn(&str, &str, bool) -> bool>;
 
 /// Si se deja ir a esta direccion.
 pub fn se_puede_abrir(uri: &str) -> bool {
@@ -67,7 +119,120 @@ pub fn se_puede_abrir(uri: &str) -> bool {
 pub struct NavegadorWeb {
     controlador: ICoreWebView2Controller,
     vista: ICoreWebView2,
+    entorno: ICoreWebView2Environment,
     sucesos: Rc<RefCell<VecDeque<SucesoNav>>>,
+    filtro: Rc<RefCell<Option<Filtro>>>,
+    desvio: ElDesvio,
+    pedidos: Pedidos,
+}
+
+/// **Quien decide si una ventana nueva** (`window.open`, `target=_blank`)
+/// va a una ventana propia: `(direccion, pedida con un toque, con medidas
+/// propias)` (un `window.open(…, "width=…")` es una emergente; un enlace
+/// `target=_blank`, no). Si no, se abre en la misma vista.
+pub type Emergente = Rc<dyn Fn(&str, bool, bool) -> bool>;
+
+/// Lo que la pagina pide y espera respuesta (de quien lleva el navegador).
+#[derive(Clone, Default)]
+struct Pedidos {
+    emergente: Rc<RefCell<Option<Emergente>>>,
+    ventanas: Rc<RefCell<VecDeque<VentanaPedida>>>,
+    micros: Rc<RefCell<VecDeque<MicroPedido>>>,
+}
+
+/// **Una ventana emergente pedida** (el «Continuar con Microsoft…» de un
+/// inicio de sesion): espera a que quien lleva el navegador le de una vista
+/// nueva ([`VentanaPedida::poner_en`]) o la deje en la misma
+/// ([`VentanaPedida::en_la_misma`]). Soltarla sin mas es lo segundo.
+pub struct VentanaPedida {
+    args: webview2_com::Microsoft::Web::WebView2::Win32::ICoreWebView2NewWindowRequestedEventArgs,
+    aplazado: webview2_com::Microsoft::Web::WebView2::Win32::ICoreWebView2Deferral,
+    vista: ICoreWebView2,
+    pub uri: String,
+    /// Las medidas que pidio la pagina (pixeles), si las pidio.
+    pub medidas: Option<(u32, u32)>,
+    hecha: bool,
+}
+
+impl VentanaPedida {
+    /// La ventana se abre en `nav` (recien hecho, sin haber navegado).
+    pub fn poner_en(mut self, nav: &NavegadorWeb) -> bool {
+        // SAFETY: los argumentos y su aplazamiento siguen vivos (los
+        // retenemos); la vista nueva es del mismo entorno.
+        let bien = unsafe {
+            self.args
+                .SetNewWindow(&nav.vista)
+                .and_then(|()| self.args.SetHandled(true))
+                .and_then(|()| self.aplazado.Complete())
+        };
+        self.hecha = bien.is_ok();
+        if let Err(e) = bien {
+            tracing::warn!(error = %e, "navegador: la ventana nueva no se pudo poner");
+        }
+        self.hecha
+    }
+
+    /// Como antes: la direccion, en la misma vista.
+    pub fn en_la_misma(self) {}
+}
+
+impl Drop for VentanaPedida {
+    fn drop(&mut self) {
+        if self.hecha {
+            return;
+        }
+        // SAFETY: como en `poner_en`; `Handled` evita la ventana de serie
+        // de WebView2 (sin endurecer).
+        unsafe {
+            let _ = self.args.SetHandled(true);
+            let _ = self.aplazado.Complete();
+        }
+        if se_puede_abrir(&self.uri) {
+            let u = CoTaskMemPWSTR::from(self.uri.as_str());
+            // SAFETY: la vista vive; `u` durante la llamada.
+            let _ = unsafe { self.vista.Navigate(*u.as_ref().as_pcwstr()) };
+        }
+    }
+}
+
+/// **La pagina pide el microfono**: espera [`MicroPedido::contestar`].
+/// Soltarlo sin contestar es negarlo.
+pub struct MicroPedido {
+    args: webview2_com::Microsoft::Web::WebView2::Win32::ICoreWebView2PermissionRequestedEventArgs,
+    aplazado: webview2_com::Microsoft::Web::WebView2::Win32::ICoreWebView2Deferral,
+    pub uri: String,
+    pub con_un_toque: bool,
+    contestado: bool,
+}
+
+impl MicroPedido {
+    pub fn contestar(mut self, si: bool) {
+        self.responder(si);
+    }
+
+    fn responder(&mut self, si: bool) {
+        if self.contestado {
+            return;
+        }
+        self.contestado = true;
+        let estado = if si {
+            COREWEBVIEW2_PERMISSION_STATE_ALLOW
+        } else {
+            COREWEBVIEW2_PERMISSION_STATE_DENY
+        };
+        // SAFETY: los argumentos y su aplazamiento siguen vivos (los
+        // retenemos hasta aqui).
+        unsafe {
+            let _ = self.args.SetState(estado);
+            let _ = self.aplazado.Complete();
+        }
+    }
+}
+
+impl Drop for MicroPedido {
+    fn drop(&mut self) {
+        self.responder(false);
+    }
 }
 
 fn error(e: windows::core::Error) -> ErrorWeb {
@@ -82,12 +247,16 @@ impl NavegadorWeb {
             return Err(ErrorWeb::SinRuntime);
         }
         let t0 = std::time::Instant::now();
-        let (_entorno, controlador) = crate::entorno_y_controlador(padre)?;
+        let (entorno, controlador) = crate::entorno_y_controlador(padre)?;
         match Self::montar(&controlador, area, t0) {
-            Ok((vista, sucesos)) => Ok(NavegadorWeb {
+            Ok((vista, sucesos, desvio, pedidos)) => Ok(NavegadorWeb {
                 controlador,
                 vista,
+                entorno,
                 sucesos,
+                filtro: Rc::default(),
+                desvio,
+                pedidos,
             }),
             Err(e) => {
                 crate::cerrar_tras_fallo(&controlador, &e);
@@ -101,7 +270,7 @@ impl NavegadorWeb {
         controlador: &ICoreWebView2Controller,
         area: Rect,
         t0: std::time::Instant,
-    ) -> Result<(ICoreWebView2, Sucesos), ErrorWeb> {
+    ) -> Result<(ICoreWebView2, Sucesos, ElDesvio, Pedidos), ErrorWeb> {
         // SAFETY: `controlador` acaba de llegar de WebView2 y es valido; el
         // RECT se construye aqui.
         let vista = unsafe {
@@ -124,8 +293,16 @@ impl NavegadorWeb {
             let _ = a.SetAreDefaultContextMenusEnabled(true);
         }
         let sucesos: Rc<RefCell<VecDeque<SucesoNav>>> = Rc::default();
-        escuchar(&vista, controlador, sucesos.clone())?;
-        Ok((vista, sucesos))
+        let desvio: ElDesvio = Rc::default();
+        let pedidos = Pedidos::default();
+        escuchar(
+            &vista,
+            controlador,
+            sucesos.clone(),
+            desvio.clone(),
+            pedidos.clone(),
+        )?;
+        Ok((vista, sucesos, desvio, pedidos))
     }
 
     /// **Va a `url`** (solo `http(s)`; lo demas no se abre).
@@ -291,6 +468,142 @@ impl NavegadorWeb {
         crate::pedir_memoria(&self.controlador, poca)
     }
 
+    /// **Filtra lo que pide la pagina** (el bloqueo de anuncios): desde
+    /// ahora, lo que `filtro` diga se contesta vacio. Se escucha la primera
+    /// vez; despues solo se cambia el filtro (`None`: nada se para).
+    pub fn filtrar(&self, filtro: Option<Filtro>) -> Result<(), ErrorWeb> {
+        let ya = self.filtro.borrow().is_some();
+        *self.filtro.borrow_mut() = filtro;
+        if ya || self.filtro.borrow().is_none() {
+            return Ok(());
+        }
+        let f = self.filtro.clone();
+        let entorno = self.entorno.clone();
+        let manejador = WebResourceRequestedEventHandler::create(Box::new(move |v, args| {
+            let (Some(v), Some(args)) = (v, args) else {
+                return Ok(());
+            };
+            let Some(filtro) = f.borrow().clone() else {
+                return Ok(());
+            };
+            let mut uri = PWSTR::null();
+            let mut pagina = PWSTR::null();
+            let mut contexto = COREWEBVIEW2_WEB_RESOURCE_CONTEXT::default();
+            // SAFETY: `args` y la vista viven durante el evento; las cadenas
+            // se liberan con `take_pwstr`.
+            let (uri, pagina) = unsafe {
+                args.Request()?.Uri(&mut uri)?;
+                let _ = v.Source(&mut pagina);
+                let _ = args.ResourceContext(&mut contexto);
+                (take_pwstr(uri), take_pwstr(pagina))
+            };
+            let principal = contexto == COREWEBVIEW2_WEB_RESOURCE_CONTEXT_DOCUMENT;
+            if filtro(&uri, &pagina, principal) {
+                // SAFETY: el entorno vive; la respuesta es nueva y la toma
+                // la peticion.
+                unsafe {
+                    let r = entorno.CreateWebResourceResponse(
+                        None,
+                        204,
+                        windows::core::w!("No Content"),
+                        windows::core::w!(""),
+                    )?;
+                    args.SetResponse(&r)?;
+                }
+            }
+            Ok(())
+        }));
+        let mut token = 0i64;
+        // SAFETY: vista viva; el manejador queda referenciado por WebView2.
+        unsafe {
+            self.vista
+                .add_WebResourceRequested(&manejador, &mut token)
+                .map_err(error)?;
+            self.vista
+                .AddWebResourceRequestedFilter(
+                    windows::core::w!("*"),
+                    COREWEBVIEW2_WEB_RESOURCE_CONTEXT_ALL,
+                )
+                .map_err(error)?;
+        }
+        Ok(())
+    }
+
+    /// **La pagina en PDF** (A4, con fondos, sin cabecera ni pie), como
+    /// «Imprimir → Guardar como PDF» sin el dialogo. `al_volver` llega en el
+    /// hilo de la ventana con si quedo escrito.
+    pub fn guardar_pdf(&self, destino: &Path, al_volver: Box<dyn FnOnce(bool) + 'static>) {
+        let viejo =
+            || ErrorWeb::Creacion("el WebView2 de este equipo es viejo para hacer PDF".into());
+        let preparado = (|| -> Result<_, ErrorWeb> {
+            let e6 = self
+                .entorno
+                .cast::<ICoreWebView2Environment6>()
+                .map_err(|_| viejo())?;
+            let v7 = self.vista.cast::<ICoreWebView2_7>().map_err(|_| viejo())?;
+            // SAFETY: el entorno vive; los ajustes son un objeto nuevo.
+            let a = unsafe { e6.CreatePrintSettings() }.map_err(error)?;
+            // SAFETY: llamadas sobre los ajustes recien creados.
+            unsafe {
+                a.SetOrientation(COREWEBVIEW2_PRINT_ORIENTATION_PORTRAIT)
+                    .map_err(error)?;
+                // A4 en pulgadas.
+                a.SetPageWidth(8.27).map_err(error)?;
+                a.SetPageHeight(11.69).map_err(error)?;
+                a.SetShouldPrintBackgrounds(true).map_err(error)?;
+                a.SetShouldPrintHeaderAndFooter(false).map_err(error)?;
+            }
+            Ok((v7, a))
+        })();
+        let (v7, ajustes) = match preparado {
+            Ok(x) => x,
+            Err(e) => {
+                tracing::warn!(%e, "navegador: sin PDF");
+                al_volver(false);
+                return;
+            }
+        };
+        let destino_ = destino.to_path_buf();
+        let mut al_volver = Some(al_volver);
+        let al_acabar = PrintToPdfCompletedHandler::create(Box::new(move |codigo, bien| {
+            let escrito = std::fs::metadata(&destino_).is_ok_and(|m| m.len() > 0);
+            if let Some(f) = al_volver.take() {
+                f(codigo.is_ok() && bien && escrito);
+            }
+            Ok(())
+        }));
+        let ruta = CoTaskMemPWSTR::from(destino.to_string_lossy().as_ref());
+        // SAFETY: `ruta` vive durante la llamada y WebView2 la copia; los
+        // ajustes y el manejador son nuestros.
+        if let Err(e) = unsafe { v7.PrintToPdf(*ruta.as_ref().as_pcwstr(), &ajustes, &al_acabar) } {
+            tracing::warn!(error = %e, "navegador: PrintToPdf no empezo");
+        }
+    }
+
+    /// **Las descargas que se quedan**: `desvio` dice a que fichero propio
+    /// va cada una (el PDF de una web, al lector de PinDesk); las demas se
+    /// siguen parando.
+    pub fn desviar_descargas(&self, desvio: Option<Desvio>) {
+        *self.desvio.borrow_mut() = desvio;
+    }
+
+    /// **Las ventanas emergentes** que van a una ventana propia
+    /// ([`NavegadorWeb::tomar_ventanas`]); sin esto, todas en la misma vista.
+    pub fn ventanas_propias(&self, emergente: Option<Emergente>) {
+        *self.pedidos.emergente.borrow_mut() = emergente;
+    }
+
+    /// Las ventanas emergentes que esperan su vista.
+    pub fn tomar_ventanas(&self) -> Vec<VentanaPedida> {
+        self.pedidos.ventanas.borrow_mut().drain(..).collect()
+    }
+
+    /// Lo que espera respuesta sobre el microfono (la camara y lo demas que
+    /// no sea de serie se niega solo).
+    pub fn tomar_micros(&self) -> Vec<MicroPedido> {
+        self.pedidos.micros.borrow_mut().drain(..).collect()
+    }
+
     /// Lo que paso desde la ultima vez.
     pub fn tomar_sucesos(&self) -> Vec<SucesoNav> {
         self.sucesos.borrow_mut().drain(..).collect()
@@ -311,6 +624,8 @@ fn escuchar(
     vista: &ICoreWebView2,
     controlador: &ICoreWebView2Controller,
     sucesos: Rc<RefCell<VecDeque<SucesoNav>>>,
+    desvio: ElDesvio,
+    pedidos: Pedidos,
 ) -> Result<(), ErrorWeb> {
     let s1 = sucesos.clone();
     let empieza = NavigationStartingEventHandler::create(Box::new(move |_v, args| {
@@ -350,16 +665,57 @@ fn escuchar(
         }
         Ok(())
     }));
-    // Una ventana nueva (target=_blank, window.open): en la misma vista.
+    // Una ventana nueva (target=_blank, window.open): en la misma vista,
+    // salvo las que quien lo lleva quiere en una ventana propia (el inicio
+    // de sesion de «Continuar con...», que vuelve a su pagina).
+    let p1 = pedidos.clone();
     let nueva = NewWindowRequestedEventHandler::create(Box::new(move |v, args| {
         let Some(args) = args else { return Ok(()) };
         let mut uri = PWSTR::null();
-        // SAFETY: `args` vive durante el evento; la cadena se libera abajo.
+        let mut toque = windows::core::BOOL::default();
+        let mut medidas = None;
+        // SAFETY: `args` vive durante el evento; la cadena se libera abajo;
+        // lo demas son valores locales.
         unsafe {
             args.Uri(&mut uri)?;
-            args.SetHandled(true)?;
+            let _ = args.IsUserInitiated(&mut toque);
+            if let Ok(f) = args.WindowFeatures() {
+                let mut con = windows::core::BOOL::default();
+                let (mut ancho, mut alto) = (0u32, 0u32);
+                if f.HasSize(&mut con).is_ok()
+                    && con.as_bool()
+                    && f.Width(&mut ancho).is_ok()
+                    && f.Height(&mut alto).is_ok()
+                {
+                    medidas = Some((ancho, alto));
+                }
+            }
         }
         let uri = take_pwstr(uri);
+        let propia = se_puede_abrir(&uri)
+            && p1
+                .emergente
+                .borrow()
+                .as_ref()
+                .is_some_and(|f| f(&uri, toque.as_bool(), medidas.is_some()));
+        if propia
+            && let Some(v) = v.clone()
+            // SAFETY: `args` vive durante el evento; el aplazamiento lo
+            // retenemos hasta contestar.
+            && let Ok(aplazado) = unsafe { args.GetDeferral() }
+        {
+            p1.ventanas.borrow_mut().push_back(VentanaPedida {
+                args: args.clone(),
+                aplazado,
+                vista: v,
+                uri,
+                medidas,
+                hecha: false,
+            });
+            return Ok(());
+        }
+        // SAFETY: propiedad del propio evento.
+        unsafe { args.SetHandled(true)? };
         if let Some(v) = v
             && se_puede_abrir(&uri)
         {
@@ -369,10 +725,77 @@ fn escuchar(
         }
         Ok(())
     }));
+    // `window.close()` de la pagina (la ventana del inicio de sesion, al
+    // acabar).
+    let s7 = sucesos.clone();
+    let cierra = webview2_com::WindowCloseRequestedEventHandler::create(Box::new(move |_v, _| {
+        s7.borrow_mut().push_back(SucesoNav::Cerrar);
+        Ok(())
+    }));
+    // **Los permisos** (Android ee125307): el microfono se pregunta (lo
+    // lleva quien tiene el navegador, recordado por sitio); la camara, no;
+    // lo demas, como siempre.
+    let p2 = pedidos;
+    let permiso =
+        webview2_com::PermissionRequestedEventHandler::create(Box::new(move |_v, args| {
+            let Some(args) = args else { return Ok(()) };
+            let mut tipo = COREWEBVIEW2_PERMISSION_KIND_UNKNOWN_PERMISSION;
+            // SAFETY: `args` vive durante el evento; `tipo` es local.
+            unsafe { args.PermissionKind(&mut tipo)? };
+            if tipo == COREWEBVIEW2_PERMISSION_KIND_CAMERA {
+                // SAFETY: propiedad del propio evento.
+                unsafe { args.SetState(COREWEBVIEW2_PERMISSION_STATE_DENY)? };
+                return Ok(());
+            }
+            if tipo != COREWEBVIEW2_PERMISSION_KIND_MICROPHONE {
+                return Ok(());
+            }
+            let mut uri = PWSTR::null();
+            let mut toque = windows::core::BOOL::default();
+            // SAFETY: `args` vive durante el evento; la cadena se libera abajo.
+            // Lo decidido no se guarda en el perfil: lo recuerda PinDesk.
+            let aplazado = unsafe {
+                args.Uri(&mut uri)?;
+                let _ = args.IsUserInitiated(&mut toque);
+                if let Ok(a3) = args.cast::<ICoreWebView2PermissionRequestedEventArgs3>() {
+                    let _ = a3.SetSavesInProfile(false);
+                }
+                args.GetDeferral()
+            };
+            let uri = take_pwstr(uri);
+            match aplazado {
+                Ok(aplazado) => p2.micros.borrow_mut().push_back(MicroPedido {
+                    args: args.clone(),
+                    aplazado,
+                    uri,
+                    con_un_toque: toque.as_bool(),
+                    contestado: false,
+                }),
+                // SAFETY: propiedad del propio evento.
+                Err(_) => unsafe { args.SetState(COREWEBVIEW2_PERMISSION_STATE_DENY)? },
+            }
+            Ok(())
+        }));
+    // El video (u otro elemento) a pantalla completa: la ventana lo sigue.
+    let s6 = sucesos.clone();
+    let completa = ContainsFullScreenElementChangedEventHandler::create(Box::new(move |v, _| {
+        if let Some(v) = v {
+            let mut si = windows::core::BOOL::default();
+            // SAFETY: la vista vive durante el evento; `si` es local.
+            if unsafe { v.ContainsFullScreenElement(&mut si) }.is_ok() {
+                s6.borrow_mut()
+                    .push_back(SucesoNav::PantallaCompleta(si.as_bool()));
+            }
+        }
+        Ok(())
+    }));
     let mut token = 0i64;
     // SAFETY: `token` es local; los manejadores quedan referenciados por
     // WebView2.
     unsafe {
+        vista
+            .add_ContainsFullScreenElementChanged(&completa, &mut token)
+            .map_err(error)?;
         vista
             .add_NavigationStarting(&empieza, &mut token)
             .map_err(error)?;
@@ -385,24 +808,30 @@ fn escuchar(
         vista
             .add_NewWindowRequested(&nueva, &mut token)
             .map_err(error)?;
+        vista
+            .add_WindowCloseRequested(&cierra, &mut token)
+            .map_err(error)?;
+        vista
+            .add_PermissionRequested(&permiso, &mut token)
+            .map_err(error)?;
     }
     // Las descargas: siempre paradas, y se avisa.
     if let Ok(v4) = vista.cast::<ICoreWebView2_4>() {
         let s4 = sucesos.clone();
         let descarga = DownloadStartingEventHandler::create(Box::new(move |_v, args| {
             let Some(args) = args else { return Ok(()) };
-            let mut uri = PWSTR::null();
-            // SAFETY: `args` vive durante el evento; la operacion y su cadena
-            // tambien (la cadena se libera con `take_pwstr`).
-            unsafe {
-                args.SetCancel(true)?;
-                if let Ok(op) = args.DownloadOperation()
-                    && op.Uri(&mut uri).is_ok()
-                {
-                    s4.borrow_mut()
-                        .push_back(SucesoNav::Descarga(take_pwstr(uri)));
-                }
+            // SAFETY: `args` vive durante el evento, y su operacion tambien.
+            let op = unsafe { args.DownloadOperation() }?;
+            let d = leer_descarga(&op, &args);
+            let destino = desvio.borrow().as_ref().and_then(|f| f(&d));
+            if let Some(destino) = destino
+                && desviar(&args, &op, &destino, d.clone(), s4.clone())
+            {
+                return Ok(());
             }
+            // SAFETY: propiedad del propio evento.
+            unsafe { args.SetCancel(true)? };
+            s4.borrow_mut().push_back(SucesoNav::Descarga(d.uri));
             Ok(())
         }));
         // SAFETY: como arriba.
@@ -416,6 +845,86 @@ fn escuchar(
         Rc::new(std::cell::Cell::new(false)),
     )?;
     Ok(())
+}
+
+type Operacion = webview2_com::Microsoft::Web::WebView2::Win32::ICoreWebView2DownloadOperation;
+type ArgsDescarga =
+    webview2_com::Microsoft::Web::WebView2::Win32::ICoreWebView2DownloadStartingEventArgs;
+
+/// Lo que dice de si misma una descarga.
+fn leer_descarga(op: &Operacion, args: &ArgsDescarga) -> Descarga {
+    let cadena = |f: &dyn Fn(*mut PWSTR) -> windows::core::Result<()>| {
+        let mut p = PWSTR::null();
+        if f(&mut p).is_ok() {
+            take_pwstr(p)
+        } else {
+            String::new()
+        }
+    };
+    let mut total = -1i64;
+    // SAFETY: `op` y `args` viven durante el evento; cada cadena se escribe
+    // en un puntero local y se libera con `take_pwstr`.
+    unsafe {
+        let _ = op.TotalBytesToReceive(&mut total);
+        Descarga {
+            uri: cadena(&|p| op.Uri(p)),
+            tipo: cadena(&|p| op.MimeType(p)),
+            disposicion: cadena(&|p| op.ContentDisposition(p)),
+            sugerida: cadena(&|p| args.ResultFilePath(p)),
+            bytes: u64::try_from(total).ok(),
+        }
+    }
+}
+
+/// La descarga, al fichero `destino` sin la barra de descargas; al acabar,
+/// [`SucesoNav::Bajada`] (o, si se corta, [`SucesoNav::Descarga`]).
+fn desviar(
+    args: &ArgsDescarga,
+    op: &Operacion,
+    destino: &Path,
+    d: Descarga,
+    sucesos: Sucesos,
+) -> bool {
+    let ruta = CoTaskMemPWSTR::from(destino.to_string_lossy().as_ref());
+    // SAFETY: `args` vive durante el evento; `ruta` durante la llamada y
+    // WebView2 la copia.
+    let puesto = unsafe {
+        args.SetResultFilePath(*ruta.as_ref().as_pcwstr())
+            .and_then(|()| args.SetHandled(true))
+    };
+    if let Err(e) = puesto {
+        tracing::warn!(error = %e, "navegador: no se pudo desviar la descarga");
+        return false;
+    }
+    let destino = destino.to_path_buf();
+    let mut d = Some(d);
+    let cambio = webview2_com::StateChangedEventHandler::create(Box::new(move |op, _| {
+        let Some(op) = op else { return Ok(()) };
+        let mut estado = COREWEBVIEW2_DOWNLOAD_STATE_IN_PROGRESS;
+        // SAFETY: la operacion vive durante el evento; `estado` es local.
+        unsafe { op.State(&mut estado)? };
+        if estado == COREWEBVIEW2_DOWNLOAD_STATE_IN_PROGRESS {
+            return Ok(());
+        }
+        let Some(d) = d.take() else { return Ok(()) };
+        if estado == COREWEBVIEW2_DOWNLOAD_STATE_COMPLETED {
+            sucesos.borrow_mut().push_back(SucesoNav::Bajada {
+                descarga: d,
+                ruta: destino.clone(),
+            });
+        } else {
+            let _ = std::fs::remove_file(&destino);
+            sucesos.borrow_mut().push_back(SucesoNav::Descarga(d.uri));
+        }
+        Ok(())
+    }));
+    let mut token = 0i64;
+    // SAFETY: la operacion la mantiene viva WebView2 mientras exista la
+    // descarga; el manejador queda referenciado por ella.
+    if let Err(e) = unsafe { op.add_StateChanged(&cambio, &mut token) } {
+        tracing::warn!(error = %e, "navegador: sin el final de la descarga");
+    }
+    true
 }
 
 #[cfg(test)]

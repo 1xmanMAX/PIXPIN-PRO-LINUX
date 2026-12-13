@@ -98,6 +98,9 @@ pub enum CambioPin {
     AbrirPedido,
     /// Menu de una ficha: abrir el Explorador con el fichero seleccionado.
     AbrirUbicacionPedido,
+    /// El ↗ de la barra de una foto o un video con fichero en disco: el
+    /// cuadro «Abrir con» de Windows para ese fichero ([`Pin::ruta_origen`]).
+    AbrirConPedido,
     /// Menu: `None` quita el grupo; `Some(i)` es el indice 0-7 en la paleta.
     GrupoPedido(Option<u8>),
     /// Menu: ocultar en bloque el grupo de este pin (D24).
@@ -1443,6 +1446,12 @@ impl Pin {
         })
     }
 
+    /// El fichero al que apunta el pin, si apunta a uno (una foto abierta
+    /// de fuera, un video, una ficha).
+    pub fn ruta_origen(&self) -> Option<std::path::PathBuf> {
+        interno_de(self.hwnd).and_then(|i| i.ruta_origen.clone())
+    }
+
     pub fn poner_ruta(&self, ruta: Option<std::path::PathBuf>) {
         if let Some(i) = interno_de(self.hwnd) {
             i.ruta_origen = ruta;
@@ -1844,10 +1853,20 @@ fn tipo_barra(i: &PinInterno) -> crate::barra::TipoBarra {
         propio,
         anotable: crate::menu::anotable(&i.contenido),
         copiable: true,
+        compartible: !matches!(i.contenido, Contenido::Vivo { .. }),
         texto: i.con_ocr && matches!(i.contenido, Contenido::Imagen(_)),
         marcando: i.modo_texto && !i.seleccion_texto.is_empty(),
         leyendo: leyendo_texto(i.modo_texto, i.ocr_pedido, i.texto_ocr.is_some()),
+        abrir_con: con_abrir_con(&i.contenido, i.ruta_origen.as_deref()),
     }
+}
+
+/// **Si la barra lleva «Abrir con…»** (↗): una foto o un video que tienen
+/// su fichero en disco. Una captura o lo pegado del portapapeles no tienen
+/// fichero (`ruta` es `None`); la ficha y el documento ya llevan su «Abrir».
+fn con_abrir_con(contenido: &Contenido, ruta: Option<&std::path::Path>) -> bool {
+    matches!(contenido, Contenido::Imagen(_) | Contenido::Video { .. })
+        && ruta.is_some_and(std::path::Path::is_file)
 }
 
 /// Si la barra dice «Leyendo…»: en modo texto, pedido y aun sin respuesta.
@@ -2140,6 +2159,10 @@ pub(crate) fn accion_de_barra(hwnd: HWND, evento: crate::barra_flotante::EventoB
             A::Manejar => alternar_remoto(hwnd, i),
             A::Congelar => (i.al_cambiar)(CambioPin::CongelarPedido),
             A::Abrir => (i.al_cambiar)(CambioPin::AbrirPedido),
+            A::AbrirCon => {
+                esconder_barra(hwnd);
+                (i.al_cambiar)(CambioPin::AbrirConPedido)
+            }
             A::ModoTexto | A::ColorMarca(_) | A::Marcar(_) | A::QuitarMarca => {
                 accion_de_marcas(i, accion)
             }
@@ -2148,6 +2171,10 @@ pub(crate) fn accion_de_barra(hwnd: HWND, evento: crate::barra_flotante::EventoB
                 if !copiar_seleccion(i) {
                     (i.al_cambiar)(CambioPin::CopiarPedido);
                 }
+            }
+            A::Compartir => {
+                esconder_barra(hwnd);
+                (i.al_cambiar)(CambioPin::ExportarPedido);
             }
             A::Anotar => {
                 esconder_barra(hwnd);
@@ -4707,6 +4734,9 @@ fn abrir_menu(hwnd: HWND, punto: Option<(i32, i32)>) {
         },
         nota_pagina: i.nota_pagina.map(|n| n as u32),
         con_marcos: admite_marcos(i) && !i.marcos.is_empty(),
+        // Con `punto` lo abre el «⋮» de la barra (colgando de el); sin el,
+        // el clic derecho.
+        desde_barra: punto.is_some(),
     };
     match crate::menu::mostrar(hwnd, &i.contenido, estado, &t, punto) {
         None => {}
@@ -4788,9 +4818,6 @@ fn abrir_menu(hwnd: HWND, punto: Option<(i32, i32)>) {
                 crate::menu::CMD_COPIAR => Some(CambioPin::CopiarPedido),
                 crate::menu::CMD_GUARDAR_COMO => Some(CambioPin::GuardarComoPedido),
                 crate::menu::CMD_EXPORTAR => Some(CambioPin::ExportarPedido),
-                crate::menu::CMD_IMPRIMIR_MARCOS => Some(CambioPin::MarcoPedido(
-                    crate::marcos_pin::PedidoMarco::Imprimir,
-                )),
                 crate::menu::CMD_BORRAR_MARCOS => Some(CambioPin::MarcoPedido(
                     crate::marcos_pin::PedidoMarco::Borrar,
                 )),
@@ -6483,6 +6510,39 @@ extern "system" fn procedimiento_pin(
             // SAFETY: delegacion estandar.
             unsafe { DefWindowProcW(hwnd, mensaje, wparam, lparam) }
         }
+    }
+}
+
+#[cfg(test)]
+mod pruebas_abrir_con {
+    use super::{Contenido, con_abrir_con};
+    use pindesk_codec::ImagenRgba;
+
+    #[test]
+    fn el_abrir_con_sale_en_una_foto_con_fichero_y_no_en_una_captura() {
+        let carpeta = std::env::temp_dir().join("pindesk-pin-abrir-con");
+        std::fs::create_dir_all(&carpeta).unwrap();
+        let foto = carpeta.join("foto.png");
+        std::fs::write(&foto, b"x").unwrap();
+        let imagen = Contenido::de_imagen(ImagenRgba {
+            ancho: 1,
+            alto: 1,
+            pixeles: vec![255; 4],
+        });
+        assert!(con_abrir_con(&imagen, Some(&foto)));
+        // Caso negativo: una captura o lo pegado (sin fichero).
+        assert!(!con_abrir_con(&imagen, None));
+        // Caso negativo: el fichero ya no esta.
+        assert!(!con_abrir_con(&imagen, Some(&carpeta.join("no-esta.png"))));
+        // Caso negativo: la ficha ya lleva su «Abrir».
+        let ficha = Contenido::Archivo {
+            nombre: "a.zip".into(),
+            detalle: String::new(),
+            icono: None,
+            existe: true,
+        };
+        assert!(!con_abrir_con(&ficha, Some(&foto)));
+        let _ = std::fs::remove_dir_all(&carpeta);
     }
 }
 

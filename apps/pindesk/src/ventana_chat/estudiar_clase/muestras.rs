@@ -16,6 +16,7 @@ use std::time::{Duration, Instant};
 
 use pindesk_render::fuera_de_pantalla::FueraDePantalla;
 
+use super::super::tema_de;
 use super::*;
 
 const MIN: i64 = 60_000;
@@ -215,7 +216,15 @@ fn muestra_de_estudiar_la_clase() {
     for _ in 0..2 {
         motor
             .dibujar(&fuera.destino, |p| {
-                pintar_todo(p, &mut v, ancho as f32, alto as f32, &CLARO, e, &textos)
+                pintar_todo(
+                    p,
+                    &mut v,
+                    ancho as f32,
+                    alto as f32,
+                    tema_de(false),
+                    e,
+                    &textos,
+                )
             })
             .expect("pintar");
         fuera.esperar_gpu().expect("esperar");

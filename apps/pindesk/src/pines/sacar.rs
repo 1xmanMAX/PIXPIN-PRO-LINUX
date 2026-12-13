@@ -905,37 +905,35 @@ impl Pines {
         Ok(panel)
     }
 
-    /// El `area` del panel para el pin que se anota, en el escritorio.
-    fn area_del_panel(&self) -> Option<(Rect, u32)> {
+    /// Donde van el punto y el panel del pin que se anota, en el
+    /// escritorio, con la escala y el rect del pin.
+    fn area_del_panel(&self) -> Option<(pindesk_ui::panel_del_pin::JuntoAlPin, u32, Rect)> {
         let a = self.anotacion.as_ref()?;
-        let pin = self.vivos.get(&a.id)?;
-        let trabajo = a.trabajo;
-        let area = super::panel::area_para(pin.rect_contenido(), trabajo, a.escala_por_cien);
-        // Su boton de quitarlo va encima: bajo la barra si le cae encima.
-        let barra = super::caja_del_pin(trabajo, a.escala_por_cien).marco;
-        Some((
-            pindesk_ui::panel_lateral::area_del_panel(area, barra, a.escala_por_cien),
-            a.escala_por_cien,
-        ))
+        let pin = self.vivos.get(&a.id)?.rect_contenido();
+        let junto = super::panel::junto_al_pin(pin, a.trabajo, a.caja.marco, a.escala_por_cien);
+        Some((junto, a.escala_por_cien, pin))
     }
 
     /// Vuelve a montar el panel con lo de ahora (la herramienta, lo elegido)
     /// y lo pone donde toca, o lo esconde si no hay nada que ajustar.
     pub(super) fn repintar_panel(&self) {
-        let Some((area, escala)) = self.area_del_panel() else {
+        let Some((junto, escala, pin)) = self.area_del_panel() else {
             return;
         };
         let Some(a) = &self.anotacion else {
             return;
         };
-        // Con el boton del lienzo para quitarlo y sacarlo (22-nov-2026).
+        // Con el boton del lienzo para quitarlo y sacarlo (22-nov-2026),
+        // pegado al borde del pin (12-dic-2026).
         let panel = crate::panel_dibujo::con_el_boton_de(crate::panel_dibujo::tipo::PIN, || {
-            crate::panel_dibujo::panel_para(&a.gesto, &a.escena, area, escala)
+            crate::panel_dibujo::con_el_punto_en(junto.punto, || {
+                crate::panel_dibujo::panel_para(&a.gesto, &a.escena, junto.area_panel, escala)
+            })
         });
         match panel {
             None => a.panel.recolocar(None),
             Some(panel) => {
-                let marco = super::panel::marco_de(&panel, escala);
+                let marco = super::panel::marco_de(&panel, escala, pin, &junto);
                 a.panel.recolocar(Some(marco));
                 a.panel.poner_pintor(Box::new(move |p| {
                     p.desplazar(-(marco.x as f32), -(marco.y as f32));
@@ -950,37 +948,40 @@ impl Pines {
     /// mismo camino que el lienzo (`panel_dibujo::atender_clic`), pulsar y
     /// soltar, porque la ventanita solo avisa al soltar.
     fn panel_pulsado(&mut self, id: u64, p: Punto) -> Result<()> {
-        let Some((area, escala)) = self.area_del_panel() else {
+        let Some((junto, escala, pin)) = self.area_del_panel() else {
             return Ok(());
         };
+        let area = junto.area_panel;
         let Some(a) = self.anotacion.as_mut().filter(|a| a.id == id) else {
             return Ok(());
         };
         use crate::panel_dibujo::ClicPanel;
         let pulsado = crate::panel_dibujo::con_el_boton_de(crate::panel_dibujo::tipo::PIN, || {
-            let panel = crate::panel_dibujo::panel_para(&a.gesto, &a.escena, area, escala)?;
-            let marco = super::panel::marco_de(&panel, escala);
-            let global = Punto {
-                x: p.x + marco.x,
-                y: p.y + marco.y,
-            };
-            let pulsado = crate::panel_dibujo::atender_clic(
-                global,
-                true,
-                &mut a.gesto,
-                &mut a.escena,
-                area,
-                escala,
-            );
-            let _ = crate::panel_dibujo::atender_clic(
-                global,
-                false,
-                &mut a.gesto,
-                &mut a.escena,
-                area,
-                escala,
-            );
-            Some(pulsado)
+            crate::panel_dibujo::con_el_punto_en(junto.punto, || {
+                let panel = crate::panel_dibujo::panel_para(&a.gesto, &a.escena, area, escala)?;
+                let marco = super::panel::marco_de(&panel, escala, pin, &junto);
+                let global = Punto {
+                    x: p.x + marco.x,
+                    y: p.y + marco.y,
+                };
+                let pulsado = crate::panel_dibujo::atender_clic(
+                    global,
+                    true,
+                    &mut a.gesto,
+                    &mut a.escena,
+                    area,
+                    escala,
+                );
+                let _ = crate::panel_dibujo::atender_clic(
+                    global,
+                    false,
+                    &mut a.gesto,
+                    &mut a.escena,
+                    area,
+                    escala,
+                );
+                Some(pulsado)
+            })
         });
         let Some(pulsado) = pulsado else {
             return Ok(());

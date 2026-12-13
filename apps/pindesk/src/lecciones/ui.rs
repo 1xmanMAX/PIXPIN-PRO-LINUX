@@ -13,7 +13,8 @@ use pindesk_render::{Color, Pintor, RectF};
 use crate::caja_texto::CajaLinea;
 
 use crate::caja_dibujo::hex;
-use crate::ventanita::{APAGADO, Botones, CRISTAL, TEXTO};
+use crate::v2::pal;
+use crate::ventanita::Botones;
 
 // Solo las pruebas de `Campo` la usan ya: las teclas las atiende la caja comun.
 #[cfg_attr(not(test), allow(dead_code))]
@@ -31,10 +32,37 @@ pub const VK_IZQUIERDA: u32 = 0x25;
 #[cfg_attr(not(test), allow(dead_code))]
 pub const VK_SUPRIMIR: u32 = 0x2E;
 
-/// El acento de las lecciones: el amarillo de la bombilla.
-pub const PUESTO: Color = hex(0xffca28);
-pub const PUESTO_FONDO: Color = hex(0x3d3520);
-pub const FICHA: Color = hex(0x2c2c34);
+/// El acento de las lecciones: el amarillo de la bombilla (de dia, el mismo
+/// tinte mas hondo, que se lea sobre el papel claro).
+pub fn puesto() -> Color {
+    if pal().noche {
+        hex(0xffca28)
+    } else {
+        pal().amarillo_texto
+    }
+}
+/// El fondo de una ficha puesta: el amarillo aguado sobre el papel.
+pub fn puesto_fondo() -> Color {
+    if pal().noche {
+        hex(0x3d3520)
+    } else {
+        hex(0xfbebc0)
+    }
+}
+/// Una ficha sin poner.
+pub fn ficha_fondo() -> Color {
+    pal().caja
+}
+
+/// El fondo con el raton encima: un poco mas claro de noche y un poco mas
+/// oscuro de dia (aclarar un gris claro no se notaria).
+pub fn al_pasar(c: Color, d: f32) -> Color {
+    if pal().noche {
+        aclarar(c, d)
+    } else {
+        crate::v2::color::oscurecer(c, d * 0.8)
+    }
+}
 
 pub fn con_alfa(c: Color, a: f32) -> Color {
     Color { a, ..c }
@@ -130,9 +158,9 @@ impl Campo {
         reserva: f32,
         e: f32,
     ) {
-        let fondo = if foco { hex(0x30303a) } else { CRISTAL };
+        let fondo = if foco { pal().tarjeta } else { pal().caja };
         if foco {
-            p.rellenar_redondeado(caja, 12.0 * e, con_alfa(PUESTO, 0.65));
+            p.rellenar_redondeado(caja, 12.0 * e, con_alfa(puesto(), 0.65));
             p.rellenar_redondeado(encoger(caja, 1.5 * e), 11.0 * e, fondo);
         } else {
             p.rellenar_redondeado(caja, 12.0 * e, fondo);
@@ -203,10 +231,10 @@ impl Campo {
             tam,
             pista,
             &crate::caja_texto::Colores {
-                texto: TEXTO,
-                invitacion: APAGADO,
-                seleccion: con_alfa(PUESTO, 0.30),
-                rayita: PUESTO,
+                texto: pal().texto,
+                invitacion: pal().gris,
+                seleccion: con_alfa(puesto(), 0.30),
+                rayita: puesto(),
             },
             foco,
             std::time::Instant::now(),
@@ -274,13 +302,17 @@ pub fn ficha<A: Copy>(
     let encima = crate::ventanita::dentro(caja, botones.raton);
     let radio = 8.0 * e;
     if puesta {
-        p.rellenar_redondeado(caja, radio, PUESTO_FONDO);
+        p.rellenar_redondeado(caja, radio, puesto_fondo());
     } else {
-        p.rellenar_redondeado(caja, radio, hex(0x4a4a52));
+        p.rellenar_redondeado(caja, radio, pal().borde);
         p.rellenar_redondeado(
             encoger(caja, 1.0 * e),
             radio - 1.0,
-            if encima { hex(0x34343c) } else { FICHA },
+            if encima {
+                pal().caja_encima
+            } else {
+                ficha_fondo()
+            },
         );
     }
     let (_, th) = p.medir_texto(rotulo, tam);
@@ -294,13 +326,13 @@ pub fn ficha<A: Copy>(
         tx,
         caja.y + (caja.alto - th) / 2.0,
         tam,
-        if puesta { PUESTO } else { TEXTO },
+        if puesta { puesto() } else { pal().texto },
     );
     if con_x {
         let x = caja.x + caja.ancho - 18.0 * e;
         let cy = caja.y + caja.alto / 2.0;
         let l = 4.0 * e;
-        let c = if puesta { PUESTO } else { APAGADO };
+        let c = if puesta { puesto() } else { pal().gris };
         p.linea((x - l, cy - l), (x + l, cy + l), 1.4 * e, c);
         p.linea((x - l, cy + l), (x + l, cy - l), 1.4 * e, c);
     }
@@ -384,16 +416,7 @@ pub fn boton<A: Copy>(
     e: f32,
 ) {
     let encima = crate::ventanita::dentro(caja, botones.raton);
-    let f = if encima {
-        Color {
-            r: (fondo.r + 0.06).min(1.0),
-            g: (fondo.g + 0.06).min(1.0),
-            b: (fondo.b + 0.06).min(1.0),
-            a: fondo.a,
-        }
-    } else {
-        fondo
-    };
+    let f = if encima { al_pasar(fondo, 0.06) } else { fondo };
     p.rellenar_redondeado(caja, 10.0 * e, f);
     let (w, h) = p.medir_texto(rotulo, tam);
     p.texto_color(
@@ -430,7 +453,7 @@ pub fn aviso(p: &Pintor, texto: &str, ancho: f32, alto: f32, e: f32) {
         caja.y + 8.0 * e,
         tam,
         tw + 2.0,
-        TEXTO,
+        crate::v2::TINTA_CRISTAL,
     );
 }
 
@@ -476,21 +499,37 @@ mod pruebas {
 
 // ------------------------------------------------------------------ v2
 
-/// Los colores del rediseno v2 (maqueta `Lecciones2.dc.html`): el oscuro de
-/// siempre de las lecciones, con el azul de la accion principal y el rojo
-/// de borrar como en el resto de la app.
+/// Los colores del rediseno v2 (maqueta `Lecciones2.dc.html`), ya con el
+/// tema de ahora (`crate::v2::pal`): la accion principal, el enlace y los
+/// colores con significado.
 pub mod v2 {
     use crate::caja_dibujo::hex;
+    use crate::v2::pal;
     use pindesk_render::Color;
 
-    pub const SUAVE: Color = hex(0xc7c7cc);
+    pub fn suave() -> Color {
+        pal().suave
+    }
     /// La accion principal (Guardar, Siguiente).
-    pub const AZUL: Color = hex(0x0060df);
-    pub const CIAN: Color = hex(0x64d2ff);
-    pub const NARANJA: Color = hex(0xff9f0a);
-    pub const VERDE: Color = hex(0x30d158);
-    pub const ROJO: Color = hex(0xff453a);
-    pub const AMARILLO: Color = hex(0xffd60a);
+    pub fn azul() -> Color {
+        pal().relleno
+    }
+    pub fn cian() -> Color {
+        pal().enlace
+    }
+    pub fn naranja() -> Color {
+        pal().naranja
+    }
+    pub fn verde() -> Color {
+        pal().verde
+    }
+    pub fn rojo() -> Color {
+        pal().rojo
+    }
+    pub fn amarillo() -> Color {
+        pal().amarillo
+    }
+    /// La letra sobre lo lleno (la accion principal, un color vivo).
     pub const BLANCO: Color = hex(0xffffff);
 }
 
@@ -530,7 +569,7 @@ pub fn chapa(p: &Pintor, tecla: &str, x: f32, cy: f32, tinta: Color, fondo: Colo
         ancho: w,
         alto: h,
     };
-    p.rellenar_redondeado(caja, 5.0 * e, con_alfa(v2::BLANCO, 0.12));
+    p.rellenar_redondeado(caja, 5.0 * e, crate::v2::velo(0.12));
     p.rellenar_redondeado(encoger(caja, 1.0 * e), 4.0 * e, fondo);
     let (tw, th) = p.medir_texto(tecla, tam);
     p.texto(tecla, x + (w - tw) / 2.0, cy - th / 2.0, tam, tinta);
@@ -567,9 +606,9 @@ pub fn boton_v2<A: Copy>(
 ) {
     let encima = crate::ventanita::dentro(caja, botones.raton);
     match (fondo, encima) {
-        (Some(c), true) => p.rellenar_redondeado(caja, 10.0 * e, aclarar(c, 0.07)),
+        (Some(c), true) => p.rellenar_redondeado(caja, 10.0 * e, al_pasar(c, 0.07)),
         (Some(c), false) => p.rellenar_redondeado(caja, 10.0 * e, c),
-        (None, true) => p.rellenar_redondeado(caja, 10.0 * e, con_alfa(v2::BLANCO, 0.08)),
+        (None, true) => p.rellenar_redondeado(caja, 10.0 * e, crate::v2::velo(0.08)),
         (None, false) => {}
     }
     let ancho = ancho_de_boton(p, icono.is_some(), rotulo, tecla, e);
@@ -592,13 +631,13 @@ pub fn boton_v2<A: Copy>(
     p.texto(rotulo, x, cy - th / 2.0, 14.0 * e, tinta);
     x += tw + 8.0 * e;
     if let Some(t) = tecla {
-        let azul = fondo.is_some_and(|c| c == v2::AZUL);
+        let azul = fondo.is_some_and(|c| c == v2::azul());
         let fondo_chapa = if azul {
-            aclarar(v2::AZUL, 0.12)
+            aclarar(v2::azul(), 0.12)
         } else {
-            hex(0x2a2a2d)
+            pal().tarjeta
         };
-        let tinta_chapa = if azul { v2::BLANCO } else { v2::SUAVE };
+        let tinta_chapa = if azul { v2::BLANCO } else { v2::suave() };
         chapa(p, t, x, cy, tinta_chapa, fondo_chapa, e);
     }
     botones.zona(caja, que);

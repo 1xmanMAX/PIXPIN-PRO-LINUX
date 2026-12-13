@@ -597,6 +597,25 @@ pub fn botones_de(r: &Resultado, hay_menu: bool) -> Vec<Boton> {
     v
 }
 
+/// **El menu «⋯» sin lo que ya esta en la fila**: fuera las opciones que
+/// hacen lo mismo que el boton azul, «Ver en el chat» o «Copiar» (los que
+/// salen en `botones_de`). Si no queda nada, la fila no lleva «⋯».
+pub fn sin_lo_de_los_botones(r: &Resultado, opciones: Vec<Resultado>) -> Vec<Resultado> {
+    let mut ya: Vec<Accion> = Vec::new();
+    for b in botones_de(r, false) {
+        match b {
+            Boton::Principal => ya.push(r.accion.clone()),
+            Boton::VerEnChat => ya.extend(ver_en_chat(r)),
+            Boton::Copiar => ya.extend(copiar(r)),
+            Boton::Mas => {}
+        }
+    }
+    opciones
+        .into_iter()
+        .filter(|o| !ya.contains(&o.accion))
+        .collect()
+}
+
 /// El glifo guardado (en los recientes) de vuelta a su constante.
 pub fn glifo_estatico(g: &str) -> &'static str {
     const TODOS: [&str; 30] = [
@@ -682,6 +701,31 @@ mod pruebas {
         r.contexto = Some(json!({ "tipo": "captura", "ruta": ruta, "conservada": false }));
         r.fichero = Some(ruta);
         r
+    }
+
+    #[test]
+    fn el_mas_no_repite_los_botones_de_la_fila() {
+        let r = captura("muro.png");
+        let ruta = r.fichero.clone().unwrap();
+        let opciones = vec![
+            resultado("Pinear", "", glifo::PIN, r.accion.clone()),
+            resultado(
+                "Copiar imagen",
+                "",
+                glifo::COPIAR,
+                Accion::Pedido(pedido("copiar_imagen", json!({ "ruta": ruta }))),
+            ),
+            resultado(
+                "Borrar",
+                "",
+                glifo::BORRAR,
+                Accion::Pedido(pedido("borrar_captura", json!({ "ruta": ruta }))),
+            ),
+        ];
+        let quedan = sin_lo_de_los_botones(&r, opciones);
+        // Caso negativo: pinear y copiar estan en la fila; borrar no.
+        assert_eq!(quedan.len(), 1);
+        assert_eq!(quedan[0].titulo, "Borrar");
     }
 
     fn mezcla() -> Estado {

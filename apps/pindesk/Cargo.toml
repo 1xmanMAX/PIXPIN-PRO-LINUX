@@ -28,6 +28,8 @@ pindesk-ia = { path = "../../crates/pindesk-ia" }
 # Lo que se reconoce al escribir una tarea: el parser que comparten la app,
 # el pedido `anadir_tarea` y el plugin de Flow Launcher.
 pindesk-frase = { path = "../../crates/pindesk-frase" }
+# La bandeja temporal (12-dic-2026): su historial, limites y carpeta, puros.
+pindesk-bandeja = { path = "../../crates/pindesk-bandeja" }
 # El nucleo del agente de la pildora (registro de acciones, ordenes al
 # instante, nombres y el bucle con el modelo), portable y probado en Linux.
 pindesk-agente = { path = "../../crates/pindesk-agente" }

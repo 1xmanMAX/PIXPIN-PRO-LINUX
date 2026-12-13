@@ -452,6 +452,7 @@ mod pruebas {
             nombre: "Telefono".into(),
             letra: Some("B".into()),
             desde: 0,
+            ..Default::default()
         };
         let hola = m::Hola {
             yo: yo.clone(),
@@ -461,6 +462,7 @@ mod pruebas {
                     nombre: "Portatil".into(),
                     letra: Some("A".into()),
                     desde: 0,
+                    ..Default::default()
                 },
                 yo,
             ],

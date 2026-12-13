@@ -37,13 +37,13 @@ use pindesk_store::{Catalogo, Idioma, Ubicacion};
 use super::adjuntos::{Adjuntos, Visible};
 use super::almacen::{self, Donde, Entrada};
 use super::dictar::{Dictado, Salida};
-use super::ui::{self, Campo, PUESTO, VK_ENTRAR, VK_ESCAPE, VK_TAB};
+use super::ui::{self, Campo, VK_ENTRAR, VK_ESCAPE, VK_TAB, puesto};
 
 /// La E de «Exportar…» (Ctrl+E), como en los visores.
 const VK_E: u32 = 0x45;
-use crate::caja_dibujo::hex;
 use crate::overlay::Recursos;
-use crate::ventanita::{APAGADO, Botones, CRISTAL, FONDO, ROJO, TEXTO, centrado};
+use crate::v2::pal;
+use crate::ventanita::{Botones, centrado};
 
 /// Que ficha abrir.
 #[derive(Debug, Clone)]
@@ -535,7 +535,14 @@ fn bucle(recursos: &Recursos, pedido: &Pedido) -> Result<()> {
 
     let mut fin = Fin::Seguir;
     let mut pintar = true;
+    // El dia o la noche y el color del tema, los del chat: si cambian con la
+    // ventana abierta, se repinta entera (y Ajustes la despierta).
+    let mut tema_visto = crate::v2::tema::huella();
+    let _despertador = crate::v2::tema::Despertador::nuevo(hwnd);
     while matches!(fin, Fin::Seguir) {
+        if crate::v2::tema::cambio(&mut tema_visto) {
+            pintar = true;
+        }
         pindesk_shell::overlay::bombear_pendientes();
         // Donde esta la ventana AHORA: si otro la movio (AltSnap, Win+flecha),
         // los clics se reparten desde ahi y no desde donde se abrio
@@ -649,7 +656,8 @@ fn bucle(recursos: &Recursos, pedido: &Pedido) -> Result<()> {
             .avanzar(&pedido.ubicacion, pedido.idioma, &e.textos)
         {
             Salida::Nada => {}
-            Salida::Texto(dicho) => {
+            // Las lecciones no conservan la grabacion: no llega.
+            Salida::Texto(dicho) | Salida::Grabada(dicho, _) => {
                 let t = e.titulo().trim().to_string();
                 if t.is_empty() {
                     e.poner(&dicho);
@@ -917,8 +925,8 @@ fn pintar_adjuntos(e: &mut Estado, p: &Pintor, x: f32, mut y: f32, ancho: f32, s
         galeria,
         Accion::Galeria,
         &e.textos.t("leccion-galeria"),
-        hex(0x2c2c34),
-        TEXTO,
+        pal().caja,
+        pal().texto,
         tam,
         s,
     );
@@ -932,9 +940,9 @@ fn pintar_adjuntos(e: &mut Estado, p: &Pintor, x: f32, mut y: f32, ancho: f32, s
         alto,
     };
     let (fondo, tinta) = if grabando {
-        (hex(0x4a2422), ROJO)
+        (crate::v2::color::con_alfa(pal().rojo, 0.2), pal().rojo)
     } else {
-        (hex(0x2c2c34), TEXTO)
+        (pal().caja, pal().texto)
     };
     ui::boton(
         p,
@@ -977,7 +985,7 @@ fn pintar_adjuntos(e: &mut Estado, p: &Pintor, x: f32, mut y: f32, ancho: f32, s
             Visible::Foto(k) => (e.adjuntos.rutas_fotos[*k].clone(), None),
             Visible::Audio(k) => (None, Some(e.adjuntos.audios[*k].2)),
         };
-        p.rellenar_redondeado(caja, 14.0 * s, hex(0x2a2a31));
+        p.rellenar_redondeado(caja, 14.0 * s, pal().tarjeta);
         match voz {
             Some(ms) => {
                 let icono = RectF {
@@ -986,7 +994,7 @@ fn pintar_adjuntos(e: &mut Estado, p: &Pintor, x: f32, mut y: f32, ancho: f32, s
                     ancho: 26.0 * s,
                     alto: 26.0 * s,
                 };
-                p.icono(&mi::PLAY_ARROW, icono, TEXTO);
+                p.icono(&mi::PLAY_ARROW, icono, pal().texto);
                 let t = super::adjuntos::duracion_legible(ms);
                 let tw = p.medir_texto(&t, 13.0 * s).0;
                 p.texto_color(
@@ -994,12 +1002,12 @@ fn pintar_adjuntos(e: &mut Estado, p: &Pintor, x: f32, mut y: f32, ancho: f32, s
                     caja.x + (lado - tw) / 2.0,
                     caja.y + 44.0 * s,
                     13.0 * s,
-                    APAGADO,
+                    pal().gris,
                 );
             }
             None => match ruta.as_deref().and_then(|r| e.minis.ya(r)) {
                 Some((b, bw, bh)) => crate::miniaturas::pintar_recortado(p, b, caja, bw, bh),
-                None => p.icono(&mi::IMAGE, ui::encoger(caja, 22.0 * s), APAGADO),
+                None => p.icono(&mi::IMAGE, ui::encoger(caja, 22.0 * s), pal().gris),
             },
         }
         e.botones.zona(caja, Accion::AbrirAdjunto(i));
@@ -1022,7 +1030,7 @@ fn pintar_adjuntos(e: &mut Estado, p: &Pintor, x: f32, mut y: f32, ancho: f32, s
             ancho: 2.0 * r,
             alto: 2.0 * r,
         };
-        p.icono(&mi::CLOSE, ui::encoger(aspa, 5.0 * s), TEXTO);
+        p.icono(&mi::CLOSE, ui::encoger(aspa, 5.0 * s), pal().texto);
         e.botones.zona(aspa, Accion::QuitarAdjunto(i));
         cx += lado + 8.0 * s;
     }
@@ -1033,13 +1041,13 @@ const CABECERA: f32 = 56.0;
 const BARRA: f32 = 76.0;
 
 fn rotulo(p: &Pintor, texto: &str, x: f32, y: f32, e: f32) -> f32 {
-    p.texto(texto, x, y, 12.5 * e, APAGADO);
+    p.texto(texto, x, y, 12.5 * e, pal().gris);
     y + 20.0 * e
 }
 
 fn pintar_todo(e: &mut Estado, p: &Pintor, marco: Rect, s: f32) {
     let (w, h) = (marco.ancho as f32, marco.alto as f32);
-    p.limpiar(FONDO);
+    p.limpiar(pal().fondo);
     e.botones.vaciar();
     let m = 18.0 * s;
     let ancho = w - 2.0 * m;
@@ -1067,14 +1075,14 @@ fn pintar_todo(e: &mut Estado, p: &Pintor, marco: Rect, s: f32) {
         ancho: w,
         alto: arriba,
     };
-    p.rellenar(cab, FONDO);
+    p.rellenar(cab, pal().fondo);
     e.botones.zona(cab, Accion::Mover);
     let titulo = e.textos.t(if e.existente.is_some() {
         "leccion-titulo"
     } else {
         "leccion-titulo-nueva"
     });
-    p.texto_color(&titulo, m, 15.0 * s, 20.0 * s, TEXTO);
+    p.texto_color(&titulo, m, 15.0 * s, 20.0 * s, pal().texto);
     let lado = 36.0 * s;
     let cerrar = RectF {
         x: w - m - lado,
@@ -1083,21 +1091,21 @@ fn pintar_todo(e: &mut Estado, p: &Pintor, marco: Rect, s: f32) {
         alto: lado,
     };
     e.botones.boton(p, cerrar, Accion::Descartar, "", None, s);
-    p.icono(&mi::CLOSE, ui::encoger(cerrar, 8.0 * s), TEXTO);
+    p.icono(&mi::CLOSE, ui::encoger(cerrar, 8.0 * s), pal().texto);
     if e.existente.is_some() {
         let borrar = RectF {
             x: cerrar.x - lado - 8.0 * s,
             ..cerrar
         };
         e.botones.boton(p, borrar, Accion::Borrar, "", None, s);
-        p.icono(&mi::DELETE, ui::encoger(borrar, 8.0 * s), ROJO);
+        p.icono(&mi::DELETE, ui::encoger(borrar, 8.0 * s), pal().rojo);
         // «Exportar…»: PDF, HTML, .pindesk, imagen, su .leccion...
         let exportar = RectF {
             x: borrar.x - lado - 8.0 * s,
             ..cerrar
         };
         e.botones.boton(p, exportar, Accion::Exportar, "", None, s);
-        p.icono(&mi::IOS_SHARE, ui::encoger(exportar, 8.0 * s), TEXTO);
+        p.icono(&mi::IOS_SHARE, ui::encoger(exportar, 8.0 * s), pal().texto);
     }
 
     // Guardar, siempre a mano.
@@ -1107,7 +1115,7 @@ fn pintar_todo(e: &mut Estado, p: &Pintor, marco: Rect, s: f32) {
         ancho: w,
         alto: h - abajo,
     };
-    p.rellenar(barra, FONDO);
+    p.rellenar(barra, pal().fondo);
     // Tapa tambien para el raton lo que se desplazo bajo la barra.
     e.botones.zona(barra, Accion::Mover);
     let boton = RectF {
@@ -1123,8 +1131,8 @@ fn pintar_todo(e: &mut Estado, p: &Pintor, marco: Rect, s: f32) {
         boton,
         Accion::Guardar,
         &e.textos.t("leccion-guardar"),
-        if vale { PUESTO } else { hex(0x3a3a42) },
-        if vale { hex(0x1a1a1a) } else { APAGADO },
+        if vale { puesto() } else { pal().caja },
+        if vale { pal().fondo } else { pal().gris },
         17.0 * s,
         s,
     );
@@ -1166,9 +1174,13 @@ fn pintar_contenido(e: &mut Estado, p: &Pintor, x: f32, mut y: f32, ancho: f32, 
     p.circulo(
         (mic.x + lado / 2.0, mic.y + lado / 2.0),
         lado / 2.0,
-        if grabando { ROJO } else { hex(0x3a3a44) },
+        if grabando {
+            pal().rojo
+        } else {
+            pal().caja_encima
+        },
     );
-    p.icono(&mi::MIC, ui::encoger(mic, 8.0 * s), TEXTO);
+    p.icono(&mi::MIC, ui::encoger(mic, 8.0 * s), pal().texto);
     e.botones.zona(mic, Accion::Dictar);
     y += alto + 6.0 * s;
     if let Some(estado) = e.dictado.estado(&e.textos) {
@@ -1177,7 +1189,7 @@ fn pintar_contenido(e: &mut Estado, p: &Pintor, x: f32, mut y: f32, ancho: f32, 
             x,
             y,
             13.0 * s,
-            if grabando { ROJO } else { APAGADO },
+            if grabando { pal().rojo } else { pal().gris },
         );
         y += 22.0 * s;
     }
@@ -1192,13 +1204,17 @@ fn pintar_contenido(e: &mut Estado, p: &Pintor, x: f32, mut y: f32, ancho: f32, 
         let (_, th) = p.medir_texto_ajustado(&titulo, 14.0 * s, ancho_texto);
         let alto = (th + 40.0 * s).max(64.0 * s);
         let caja = RectF { x, y, ancho, alto };
-        p.rellenar_redondeado(caja, 14.0 * s, hex(0x2f3a2c));
+        p.rellenar_redondeado(
+            caja,
+            14.0 * s,
+            crate::v2::color::con_alfa(pal().verde, 0.16),
+        );
         p.texto(
             &e.textos.t("leccion-se-parece"),
             x + 12.0 * s,
             y + 8.0 * s,
             12.5 * s,
-            hex(0xb5d3a8),
+            pal().verde_texto,
         );
         p.texto_ajustado(
             &titulo,
@@ -1206,7 +1222,7 @@ fn pintar_contenido(e: &mut Estado, p: &Pintor, x: f32, mut y: f32, ancho: f32, 
             y + 28.0 * s,
             14.0 * s,
             ancho_texto,
-            TEXTO,
+            pal().texto,
         );
         let b = RectF {
             x: x + ancho - 170.0 * s,
@@ -1220,8 +1236,8 @@ fn pintar_contenido(e: &mut Estado, p: &Pintor, x: f32, mut y: f32, ancho: f32, 
             b,
             Accion::PasoOtraVez,
             &e.textos.t("leccion-paso-otra-vez"),
-            hex(0x445a3e),
-            TEXTO,
+            crate::v2::color::con_alfa(pal().verde, 0.3),
+            pal().texto,
             14.0 * s,
             s,
         );
@@ -1322,8 +1338,8 @@ fn pintar_contenido(e: &mut Estado, p: &Pintor, x: f32, mut y: f32, ancho: f32, 
         b,
         Accion::Detalle,
         &rot,
-        FONDO,
-        PUESTO,
+        pal().fondo,
+        puesto(),
         tam,
         s,
     );
@@ -1381,7 +1397,7 @@ fn pintar_contenido(e: &mut Estado, p: &Pintor, x: f32, mut y: f32, ancho: f32, 
                 ancho,
                 alto: fila * e.proyectos.len().min(12) as f32 + 8.0 * s,
             };
-            p.rellenar_redondeado(caja, 10.0 * s, CRISTAL);
+            p.rellenar_redondeado(caja, 10.0 * s, pal().caja);
             let mut yy = y + 4.0 * s;
             for (i, (id, n)) in e.proyectos.iter().enumerate().take(12) {
                 let r = RectF {
@@ -1391,7 +1407,7 @@ fn pintar_contenido(e: &mut Estado, p: &Pintor, x: f32, mut y: f32, ancho: f32, 
                     alto: fila,
                 };
                 if crate::ventanita::dentro(r, e.botones.raton) {
-                    p.rellenar_redondeado(r, 8.0 * s, hex(0x36363e));
+                    p.rellenar_redondeado(r, 8.0 * s, pal().caja_encima);
                 }
                 p.texto_linea(
                     n,
@@ -1399,7 +1415,11 @@ fn pintar_contenido(e: &mut Estado, p: &Pintor, x: f32, mut y: f32, ancho: f32, 
                     r.y + 8.0 * s,
                     tam * 0.93,
                     r.ancho - 20.0 * s,
-                    if *id == e.ficha { PUESTO } else { TEXTO },
+                    if *id == e.ficha {
+                        puesto()
+                    } else {
+                        pal().texto
+                    },
                 );
                 e.botones.zona(r, Accion::ElegirProyecto(i));
                 yy += fila;
@@ -1424,15 +1444,15 @@ fn pintar_contenido(e: &mut Estado, p: &Pintor, x: f32, mut y: f32, ancho: f32, 
             ancho,
             alto: 44.0 * s,
         };
-        p.rellenar_redondeado(b, 10.0 * s, hex(0x4a4a52));
+        p.rellenar_redondeado(b, 10.0 * s, pal().borde);
         ui::boton(
             p,
             &mut e.botones,
             ui::encoger(b, 1.0 * s),
             Accion::VolvioAPasar,
             &rot,
-            FONDO,
-            TEXTO,
+            pal().fondo,
+            pal().texto,
             tam,
             s,
         );
@@ -1447,7 +1467,7 @@ fn pintar_contenido(e: &mut Estado, p: &Pintor, x: f32, mut y: f32, ancho: f32, 
                     alto: 34.0 * s,
                 };
                 if crate::ventanita::dentro(r, e.botones.raton) {
-                    p.rellenar_redondeado(r, 10.0 * s, CRISTAL);
+                    p.rellenar_redondeado(r, 10.0 * s, pal().caja);
                 }
                 p.texto_linea(
                     &format!("💡 {}", l.titulo),
@@ -1455,7 +1475,7 @@ fn pintar_contenido(e: &mut Estado, p: &Pintor, x: f32, mut y: f32, ancho: f32, 
                     y + 8.0 * s,
                     tam * 0.93,
                     ancho - 16.0 * s,
-                    TEXTO,
+                    pal().texto,
                 );
                 e.botones.zona(r, Accion::Relacionada(i));
                 y += 36.0 * s;

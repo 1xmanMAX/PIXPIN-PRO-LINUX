@@ -2723,7 +2723,6 @@ marcos-menu-entero-powerpoint = Print the whole PowerPoint
 marcos-menu-entero-hoja = Print the whole sheet
 marcos-menu-entero-pagina = Print the whole page
 marcos-menu-entero-documento = Print the whole document
-marcos-menu-entero-plano = Print the whole drawing
 marcos-menu-entero-modelo = Print the model view
 marcos-menu-no-imprime = The whole document could not be printed
 

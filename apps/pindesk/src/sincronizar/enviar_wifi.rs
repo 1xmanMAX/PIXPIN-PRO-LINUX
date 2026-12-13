@@ -25,6 +25,7 @@
 //!   El movil no lo tiene en su «Enviar» (solo recibe `suelto`), asi que el
 //!   cable es el que ya entiende y no cambia.
 
+use crate::v2::pal;
 use std::collections::{HashMap, HashSet};
 use std::net::{TcpListener, TcpStream};
 use std::path::{Path, PathBuf};
@@ -43,10 +44,7 @@ use super::recibir_wifi::{
     ESPERA_LARGA, boton_apagado, buscar_y_conectar, caja_wifi, campo_grande, conectar, hex_blanco,
     nombre_de, nonce, tamano,
 };
-use super::{
-    Accion, Aviso, BORDE, Contexto, ERROR, Lienzo, PRIMARIO, SUAVE, TEXTO, Tecla, VERDE, caja,
-    menos, rect,
-};
+use super::{Accion, Aviso, Contexto, Lienzo, Tecla, caja, menos, rect};
 
 /// Lo que se manda: cada elemento con el fichero de donde sale.
 type Cosas = Arc<Vec<(Elemento, PathBuf)>>;
@@ -893,7 +891,7 @@ pub(super) fn pintar(
     match &s.fase {
         Fase::Eligiendo => {
             y += 12.0 * e;
-            l.centrado(&textos.t("ew-que"), x, w, y, 18.0 * e, TEXTO);
+            l.centrado(&textos.t("ew-que"), x, w, y, 18.0 * e, pal().texto);
             y += 40.0 * e;
             l.boton(
                 rect(x, y, w, 48.0 * e),
@@ -911,13 +909,27 @@ pub(super) fn pintar(
                 t(Toque::UnProyecto),
             );
             y += 64.0 * e;
-            y += l.parrafo_centrado(&textos.t("ew-que-como"), x, y, w, 12.0 * e, SUAVE);
+            y += l.parrafo_centrado(&textos.t("ew-que-como"), x, y, w, 12.0 * e, pal().suave);
         }
         Fase::Proyectos(lista) => {
-            l.centrado(&textos.t("ew-elige-proyecto"), x, w, y, 16.0 * e, TEXTO);
+            l.centrado(
+                &textos.t("ew-elige-proyecto"),
+                x,
+                w,
+                y,
+                16.0 * e,
+                pal().texto,
+            );
             y += 30.0 * e;
             if lista.is_empty() {
-                y += l.parrafo_centrado(&textos.t("ew-sin-proyectos"), x, y, w, 14.0 * e, SUAVE);
+                y += l.parrafo_centrado(
+                    &textos.t("ew-sin-proyectos"),
+                    x,
+                    y,
+                    w,
+                    14.0 * e,
+                    pal().suave,
+                );
             } else {
                 let fila = 48.0 * e;
                 let h = fila * lista.len() as f32;
@@ -925,12 +937,15 @@ pub(super) fn pintar(
                 for (i, (_, nombre)) in lista.iter().enumerate() {
                     let r = rect(x, y + fila * i as f32, w, fila);
                     if i > 0 {
-                        p.rellenar(rect(x + 16.0 * e, r.y, w - 32.0 * e, e.max(1.0)), BORDE);
+                        p.rellenar(
+                            rect(x + 16.0 * e, r.y, w - 32.0 * e, e.max(1.0)),
+                            pal().borde,
+                        );
                     }
                     p.icono(
                         &material::FORUM,
                         rect(x + 16.0 * e, r.y + 12.0 * e, 24.0 * e, 24.0 * e),
-                        PRIMARIO,
+                        pal().acento,
                     );
                     p.texto_linea(
                         nombre,
@@ -938,7 +953,7 @@ pub(super) fn pintar(
                         r.y + 14.0 * e,
                         15.0 * e,
                         w - 68.0 * e,
-                        TEXTO,
+                        pal().texto,
                     );
                     l.zonas.push((r, t(Toque::Proyecto(i))));
                 }
@@ -949,7 +964,7 @@ pub(super) fn pintar(
             y += 20.0 * e;
             l.girando(x + w / 2.0, y + 20.0 * e, 18.0 * e, 4.0 * e);
             y += 54.0 * e;
-            l.centrado(&textos.t("ew-preparando"), x, w, y, 14.0 * e, TEXTO);
+            l.centrado(&textos.t("ew-preparando"), x, w, y, 14.0 * e, pal().texto);
             y += 24.0 * e;
         }
         Fase::Esperando { codigo, qr, malos } => {
@@ -958,7 +973,7 @@ pub(super) fn pintar(
             y = del_grupo(l, textos, s, cerca, x, w, y);
             y = los_aparatos(l, textos, s, x, w, y);
             y = pegar(l, textos, s, x, w, y);
-            l.centrado(&textos.t("ew-en-el-otro"), x, w, y, 16.0 * e, TEXTO);
+            l.centrado(&textos.t("ew-en-el-otro"), x, w, y, 16.0 * e, pal().texto);
             y += 34.0 * e;
             let lado = w.min(300.0 * e);
             let rq = rect(x + (w - lado) / 2.0, y, lado, lado);
@@ -967,9 +982,9 @@ pub(super) fn pintar(
                 crate::recibir::pintar_qr(p, menos(rq, 14.0 * e), qr);
             }
             y += lado + 14.0 * e;
-            l.centrado(&textos.t("ew-o-escribe"), x, w, y, 14.0 * e, SUAVE);
+            l.centrado(&textos.t("ew-o-escribe"), x, w, y, 14.0 * e, pal().suave);
             y += 22.0 * e;
-            l.centrado(&envio::legible(codigo), x, w, y, 40.0 * e, TEXTO);
+            l.centrado(&envio::legible(codigo), x, w, y, 40.0 * e, pal().texto);
             y += 60.0 * e;
             y += caja_wifi(
                 l,
@@ -994,7 +1009,7 @@ pub(super) fn pintar(
                     y,
                     w,
                     12.0 * e,
-                    ERROR,
+                    pal().rojo_texto,
                 );
             }
             y += 12.0 * e;
@@ -1005,7 +1020,7 @@ pub(super) fn pintar(
                 y,
                 w - 24.0 * e,
                 12.0 * e,
-                TEXTO,
+                pal().texto,
             );
             if s.destinos.iter().any(|d| d.en == EnDestino::Hecho) {
                 y += 20.0 * e;
@@ -1021,14 +1036,14 @@ pub(super) fn pintar(
         }
         Fase::Fallo(f) => {
             y += 20.0 * e;
-            l.centrado(&textos.t("rw-no-se-pudo"), x, w, y, 20.0 * e, TEXTO);
+            l.centrado(&textos.t("rw-no-se-pudo"), x, w, y, 20.0 * e, pal().texto);
             y += 34.0 * e;
             let texto = match f {
                 Falla::NoPreparado => textos.t("ew-no-preparado"),
                 Falla::Quemado => textos.t("ew-quemado"),
                 Falla::Cortado(m) => con(textos, "rw-se-corto", &[("motivo", m.clone())]),
             };
-            y += l.parrafo_centrado(&texto, x, y, w, 14.0 * e, SUAVE);
+            y += l.parrafo_centrado(&texto, x, y, w, 14.0 * e, pal().suave);
             y += 20.0 * e;
             l.boton(
                 rect(x, y, w, 48.0 * e),
@@ -1070,19 +1085,25 @@ fn lo_que_se_envia(
     } else {
         con(textos, "ew-vas-a-enviar-n", &[("n", n.to_string())])
     };
-    p.texto(&rotulo, x + 16.0 * e, y + 14.0 * e, 12.0 * e, SUAVE);
+    p.texto(&rotulo, x + 16.0 * e, y + 14.0 * e, 12.0 * e, pal().suave);
     let mut yf = y + 38.0 * e;
     for (el, _) in s.cosas.iter().take(6) {
         let peso = tamano(el.bytes.max(0) as u64);
         let (wp, _) = p.medir_texto(&peso, 12.0 * e);
-        p.texto(&peso, x + w - 16.0 * e - wp, yf + 2.0 * e, 12.0 * e, TEXTO);
+        p.texto(
+            &peso,
+            x + w - 16.0 * e - wp,
+            yf + 2.0 * e,
+            12.0 * e,
+            pal().texto,
+        );
         p.texto_linea(
             &nombre_de(textos, &el.tipo, &el.nombre),
             x + 16.0 * e,
             yf,
             15.0 * e,
             w - 44.0 * e - wp,
-            TEXTO,
+            pal().texto,
         );
         yf += fila;
     }
@@ -1092,7 +1113,7 @@ fn lo_que_se_envia(
             x + 16.0 * e,
             yf,
             12.0 * e,
-            TEXTO,
+            pal().texto,
         );
     }
     y + h
@@ -1125,7 +1146,7 @@ fn los_aparatos(l: &mut Lienzo<'_>, textos: &Catalogo, s: &Enviar, x: f32, w: f3
             &[("n", s.destinos.len().to_string())],
         )
     };
-    p.texto(&rotulo, x + 16.0 * e, y + 14.0 * e, 12.0 * e, SUAVE);
+    p.texto(&rotulo, x + 16.0 * e, y + 14.0 * e, 12.0 * e, pal().suave);
     let mut yf = y + 40.0 * e;
     let t = Accion::Enviar;
     for d in &s.destinos {
@@ -1135,22 +1156,25 @@ fn los_aparatos(l: &mut Lienzo<'_>, textos: &Catalogo, s: &Enviar, x: f32, w: f3
             0.0
         };
         let wt = w - 32.0 * e - botones;
-        p.texto_linea(&d.nombre, x + 16.0 * e, yf, 15.0 * e, wt, TEXTO);
+        p.texto_linea(&d.nombre, x + 16.0 * e, yf, 15.0 * e, wt, pal().texto);
         let (estado, color) = match &d.en {
-            EnDestino::Pidiendo => (textos.t("ew-pidiendo"), SUAVE),
+            EnDestino::Pidiendo => (textos.t("ew-pidiendo"), pal().suave),
             EnDestino::Enviando { hechos, total } if *total > 0 => (
                 con(
                     textos,
                     "ew-enviando",
                     &[("hechos", tamano(*hechos)), ("total", tamano(*total))],
                 ),
-                SUAVE,
+                pal().suave,
             ),
-            EnDestino::Enviando { .. } => (textos.t("ew-esperando-acepte"), SUAVE),
-            EnDestino::Hecho => (textos.t("ew-enviado"), VERDE),
-            EnDestino::Rechazado => (textos.t("ew-no-acepto"), SUAVE),
-            EnDestino::SinAprobar => (textos.t("ew-no-aprobado"), SUAVE),
-            EnDestino::Fallo(m) => (con(textos, "rw-se-corto", &[("motivo", m.clone())]), SUAVE),
+            EnDestino::Enviando { .. } => (textos.t("ew-esperando-acepte"), pal().suave),
+            EnDestino::Hecho => (textos.t("ew-enviado"), pal().verde),
+            EnDestino::Rechazado => (textos.t("ew-no-acepto"), pal().suave),
+            EnDestino::SinAprobar => (textos.t("ew-no-aprobado"), pal().suave),
+            EnDestino::Fallo(m) => (
+                con(textos, "rw-se-corto", &[("motivo", m.clone())]),
+                pal().suave,
+            ),
         };
         p.texto_linea(&estado, x + 16.0 * e, yf + 22.0 * e, 12.0 * e, wt, color);
         if let EnDestino::Enviando { hechos, total } = d.en
@@ -1167,7 +1191,7 @@ fn los_aparatos(l: &mut Lienzo<'_>, textos: &Catalogo, s: &Enviar, x: f32, w: f3
                 xb,
                 yf,
                 &textos.t("ew-no"),
-                PRIMARIO,
+                pal().acento,
                 t(Toque::NoAprobar(d.id)),
             );
             l.boton(
@@ -1243,13 +1267,13 @@ fn del_grupo(
         + 10.0 * e;
     caja(l.p, rect(x, y, w, h), e);
     let mut yf = y + 36.0 * e;
-    yf += l.parrafo(&como, x + 16.0 * e, yf, w - 32.0 * e, 12.0 * e, SUAVE) + 10.0 * e;
+    yf += l.parrafo(&como, x + 16.0 * e, yf, w - 32.0 * e, 12.0 * e, pal().suave) + 10.0 * e;
     l.p.texto(
         &textos.t("ew-grupo"),
         x + 16.0 * e,
         y + 14.0 * e,
         12.0 * e,
-        SUAVE,
+        pal().suave,
     );
     let boton = 110.0 * e;
     for (i, a) in s.grupo.iter().enumerate() {
@@ -1262,12 +1286,12 @@ fn del_grupo(
         } else {
             a.nombre.clone()
         };
-        l.p.texto_linea(&nombre, x + 16.0 * e, yf, 15.0 * e, wt, TEXTO);
+        l.p.texto_linea(&nombre, x + 16.0 * e, yf, 15.0 * e, wt, pal().texto);
         let (estado, tono) = estado_en_grupo(textos, en, se_ve);
         let color = match tono {
-            Tono::Suave => SUAVE,
-            Tono::Bien => VERDE,
-            Tono::Mal => ERROR,
+            Tono::Suave => pal().suave,
+            Tono::Bien => pal().verde,
+            Tono::Mal => pal().rojo_texto,
         };
         l.p.texto_linea(&estado, x + 16.0 * e, yf + 22.0 * e, 12.0 * e, wt, color);
         let rb = rect(x + w - 16.0 * e - boton, yf, boton, 40.0 * e);
@@ -1310,9 +1334,9 @@ fn pegar(l: &mut Lienzo<'_>, textos: &Catalogo, s: &Enviar, x: f32, w: f32, mut 
         );
         return y + 64.0 * e;
     }
-    l.centrado(&textos.t("ew-pegar"), x, w, y, 16.0 * e, TEXTO);
+    l.centrado(&textos.t("ew-pegar"), x, w, y, 16.0 * e, pal().texto);
     y += 26.0 * e;
-    y += l.parrafo_centrado(&textos.t("ew-pegar-como"), x, y, w, 12.0 * e, SUAVE);
+    y += l.parrafo_centrado(&textos.t("ew-pegar-como"), x, y, w, 12.0 * e, pal().suave);
     y += 10.0 * e;
     let wc = w.min(260.0 * e);
     campo_grande(
@@ -1335,7 +1359,7 @@ fn pegar(l: &mut Lienzo<'_>, textos: &Catalogo, s: &Enviar, x: f32, w: f32, mut 
         x + (w - wd) / 2.0,
         y,
         &textos.t("ew-dejar-de-pegar"),
-        PRIMARIO,
+        pal().acento,
         t(Toque::DejarDePegar),
     );
     y + 56.0 * e

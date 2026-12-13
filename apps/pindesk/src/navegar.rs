@@ -12,6 +12,18 @@
 //!   **una burbuja** sobre la página («Jev · Pulsando «Buscar»… 2,1 s»).
 //!   Vive en su hilo; el turno del asistente le habla por un canal
 //!   ([`Ventanilla`], la `Fachada` de `pindesk_navegar`).
+//! - **Lo de 0.282** (Android `80168dd6`, `afbfee67`, `3d1c9319`,
+//!   `086aa6c4`): **sin anuncios** de serie (`pindesk_navegar::anuncios`,
+//!   con el boton del ojo para permitirlos en esta web, recordado), **la
+//!   pagina en PDF a «Mensajes guardados»** (`PrintToPdf`), el **video a
+//!   pantalla completa** con la ventana y el aviso del **inicio de sesion
+//!   de Google** (solo en `accounts.google.<pais>` exacto). El sonido sigue
+//!   al minimizar: minimizada solo se le pide menos memoria, no se duerme.
+//! - **Lo de 0.282 que faltaba** (Android `ee125307`, `afbfee67`): la
+//!   pagina tambien **en HTML** (un solo fichero, `pindesk_navegar::
+//!   guardar_pagina`), los **PDF de la web al lector** de PinDesk (la
+//!   descarga desviada, `pindesk_navegar::pdfs`, y «Abrir en el lector» en
+//!   una pagina que es un PDF) y el menu de **asistentes web**.
 //! - **Las herramientas** (`pindesk_ia::navegar`): [`hacer`]. `navegar_web`
 //!   es la vía rápida (la orden del modelo en sus argumentos y los pasos de
 //!   Jev, `pindesk_navegar::navegante`); las demás actúan en la página con
@@ -25,22 +37,27 @@
 
 #![forbid(unsafe_code)]
 
+use std::cell::{Cell, RefCell};
 use std::net::ToSocketAddrs;
 use std::path::{Path, PathBuf};
+use std::rc::Rc;
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::mpsc::{Receiver, RecvTimeoutError, Sender, channel};
 use std::sync::{Arc, Mutex};
 use std::time::{Duration, Instant};
 
 use anyhow::{Context, Result};
+use pindesk_geom::Rect;
 use pindesk_ia::acciones::AccionApp;
 use pindesk_ia::navegar as h;
 use pindesk_navegar::acciones::{Acciones, Fachada};
+use pindesk_navegar::anuncios::{self, Anuncios};
 use pindesk_navegar::encargo::Encargo;
 use pindesk_navegar::guion;
 use pindesk_navegar::instantanea::dominio_de;
 use pindesk_navegar::navegante::{self, Entorno, Sesion};
 use pindesk_navegar::noche::Noche;
+use pindesk_navegar::{guardar_pagina, pdfs, permisos};
 use pindesk_render::icono::material;
 use pindesk_shell::overlay::{EventoOverlay, VentanaOverlay};
 use pindesk_store::Catalogo;
@@ -107,8 +124,12 @@ const RECARGAR: u8 = 2;
 const NOCHE: u8 = 3;
 const FUERA: u8 = 4;
 const PARAR_AGENTE: u8 = 5;
+const ANUNCIOS: u8 = 6;
+const GUARDAR: u8 = 7;
+const ASISTENTES: u8 = 8;
+const LECTOR: u8 = 9;
 
-fn botones(de_noche: bool, trabajando: bool) -> Vec<BotonLector> {
+fn botones(de_noche: bool, sin_anuncios: bool, trabajando: bool, es_pdf: bool) -> Vec<BotonLector> {
     let mut v = vec![
         BotonLector {
             id: ATRAS,
@@ -135,11 +156,41 @@ fn botones(de_noche: bool, trabajando: bool) -> Vec<BotonLector> {
             encendido: de_noche,
         },
         BotonLector {
+            id: ANUNCIOS,
+            icono: if sin_anuncios {
+                &material::VISIBILITY_OFF
+            } else {
+                &material::VISIBILITY
+            },
+            encendido: sin_anuncios,
+        },
+        BotonLector {
+            id: ASISTENTES,
+            icono: &material::FORUM,
+            encendido: false,
+        },
+        BotonLector {
+            id: GUARDAR,
+            icono: &material::BOOKMARK_ADD,
+            encendido: false,
+        },
+        BotonLector {
             id: FUERA,
             icono: &material::OPEN_IN_NEW,
             encendido: false,
         },
     ];
+    if es_pdf {
+        // La pagina es un PDF: al lector de PinDesk (Android ee125307).
+        v.insert(
+            0,
+            BotonLector {
+                id: LECTOR,
+                icono: &material::MENU_BOOK,
+                encendido: true,
+            },
+        );
+    }
     if trabajando {
         v.push(BotonLector {
             id: PARAR_AGENTE,
@@ -156,6 +207,10 @@ fn pistas(t: &Catalogo) -> Vec<(u8, String)> {
         (ADELANTE, t.t("navegar-adelante")),
         (RECARGAR, t.t("navegar-recargar")),
         (NOCHE, t.t("navegar-noche")),
+        (ANUNCIOS, t.t("navegar-anuncios")),
+        (ASISTENTES, t.t("navegar-asistentes")),
+        (GUARDAR, t.t("navegar-guardar-en-chat")),
+        (LECTOR, t.t("navegar-pdf-lector")),
         (FUERA, t.t("navegar-abrir-fuera")),
         (PARAR_AGENTE, t.t("navegar-parar")),
     ]
@@ -166,8 +221,391 @@ fn fichero_noche() -> Option<PathBuf> {
     crate::oscuro::ubicacion().map(|u| u.raiz().join("navegador-noche.json"))
 }
 
+/// Donde se recuerda el bloqueo de anuncios y sus excepciones.
+fn fichero_anuncios() -> Option<PathBuf> {
+    crate::oscuro::ubicacion().map(|u| u.raiz().join("navegador-anuncios.json"))
+}
+
+/// El nombre del PDF de una pagina: su titulo (o su dominio) sin lo que
+/// Windows no deja en un nombre.
+fn nombre_del_pdf(titulo: &str, url: &str) -> String {
+    let base = if titulo.trim().is_empty() {
+        dominio_de(url)
+    } else {
+        titulo.to_string()
+    };
+    let limpio: String = base
+        .chars()
+        .map(|c| {
+            if matches!(c, '\\' | '/' | ':' | '*' | '?' | '"' | '<' | '>' | '|') || c.is_control() {
+                ' '
+            } else {
+                c
+            }
+        })
+        .collect();
+    let limpio: String = limpio.split_whitespace().collect::<Vec<_>>().join(" ");
+    let limpio: String = limpio.chars().take(80).collect();
+    let limpio = limpio.trim_end_matches(['.', ' ']);
+    format!("{}.pdf", if limpio.is_empty() { "web" } else { limpio })
+}
+
+/// **El PDF de la pagina, a «Mensajes guardados»**: si entro.
+fn al_chat(pdf: &Path, nombre: &str) -> bool {
+    let Some(raiz) = crate::oscuro::ubicacion().map(|u| u.raiz().to_path_buf()) else {
+        return false;
+    };
+    let aparato = crate::letras_que_viajan::aparato(&raiz);
+    let metido = pindesk_proyecto::almacen::asegurar_guardados(
+        &raiz,
+        pindesk_shell::entorno::ahora_utc_ms(),
+        &aparato,
+    )
+    .and_then(|ficha| {
+        let bytes = std::fs::read(pdf)?;
+        crate::ventana_chat::meter_en_proyecto(
+            &raiz,
+            &ficha.id,
+            &[(nombre.to_string(), bytes)],
+            &aparato,
+        )
+    });
+    let _ = std::fs::remove_file(pdf);
+    match metido {
+        Ok(m) if !m.is_empty() => {
+            crate::ventana_chat::refrescar();
+            true
+        }
+        Ok(_) => false,
+        Err(e) => {
+            tracing::warn!(?e, "navegador: el PDF no entro en el chat");
+            false
+        }
+    }
+}
+
+/// **La pagina en un solo HTML** (Android afbfee67): el guion la copia
+/// aqui; otro hilo baja estilos e imagenes (solo direcciones publicas, sin
+/// cookies, sin anuncios) y deja el fichero; llega por `listo`.
+fn guardar_html(nav: &NavegadorWeb, st: &EnLaVentana, listo: Sender<(Option<PathBuf>, String)>) {
+    let nombre = guardar_pagina::nombre(&st.titulo, &st.url, "html");
+    let anuncios = st.anuncios.borrow().clone();
+    let pagina = st.url.clone();
+    nav.ejecutar(
+        guardar_pagina::GUION,
+        Box::new(move |crudo| {
+            let hilo = std::thread::Builder::new()
+                .name("navegador-html".into())
+                .spawn(move || {
+                    let hecho = guardar_pagina::leer_copia(&crudo).and_then(|copia| {
+                        let html = guardar_pagina::incrustar(&copia, &mut bajar_para_html, &|u| {
+                            anuncios.bloquea(u, &pagina, false)
+                        });
+                        let ruta = std::env::temp_dir().join(format!(
+                            "pindesk-web-{}.html",
+                            pindesk_shell::entorno::ahora_utc_ms()
+                        ));
+                        std::fs::write(&ruta, html).ok().map(|()| ruta)
+                    });
+                    let _ = listo.send((hecho, nombre));
+                });
+            if let Err(e) = hilo {
+                tracing::warn!(?e, "navegador: sin hilo para el HTML");
+            }
+        }),
+    );
+}
+
+/// Un estilo o una imagen para el HTML: solo de direcciones publicas
+/// ([`comprobar`], tambien tras cada redireccion), sin cookies.
+fn bajar_para_html(url: &str, tope: usize) -> Option<guardar_pagina::Bajado> {
+    let mut u = url.to_string();
+    for _ in 0..5 {
+        let bueno = comprobar(&u).ok()?;
+        let r =
+            pindesk_ia::nube::http::bajar_web(&bueno, &[], tope, Duration::from_secs(20)).ok()?;
+        if (300..400).contains(&r.codigo) {
+            u = guardar_pagina::resolver(&bueno, r.ubicacion.as_deref()?);
+            continue;
+        }
+        if !(200..300).contains(&r.codigo) {
+            return None;
+        }
+        return Some(guardar_pagina::Bajado {
+            bytes: r.cuerpo,
+            tipo: r.tipo.unwrap_or_default(),
+        });
+    }
+    None
+}
+
+/// Donde se recuerdan los sitios con el microfono permitido.
+fn fichero_micro() -> Option<PathBuf> {
+    crate::oscuro::ubicacion().map(|u| u.raiz().join("navegador-microfono.json"))
+}
+
+/// **La pagina pide el microfono** (su modo de voz): lo recordado, o se
+/// pregunta (el si se guarda); con el agente navegando, no.
+fn contestar_micro(
+    m: pindesk_web::navegador::MicroPedido,
+    micro: &mut permisos::Microfono,
+    agente: bool,
+    ventana: &VentanaOverlay,
+    textos: &Catalogo,
+) {
+    let sitio = permisos::sitio(&m.uri);
+    let si = match micro.decidir(&sitio, agente) {
+        permisos::Micro::Conceder => true,
+        permisos::Micro::Negar => false,
+        permisos::Micro::Preguntar => {
+            let mut a = fluent_bundle::FluentArgs::new();
+            a.set("sitio", dominio_de(&sitio));
+            let si = pindesk_shell::dialogo::preguntar(
+                ventana.handle(),
+                &textos.t("navegar-micro-titulo"),
+                &textos.t_args("navegar-micro-texto", &a),
+            );
+            if micro.responder(&sitio, si)
+                && let Some(f) = fichero_micro()
+                && let Err(e) = std::fs::write(&f, micro.a_json())
+            {
+                tracing::warn!(?e, "navegador: no se pudo guardar lo del microfono");
+            }
+            si
+        }
+    };
+    m.contestar(si);
+}
+
+/// **Una ventana de inicio de sesion** (el `window.open` de «Continuar
+/// con…»): un visor propio con su barra (cerrar, fijar) y el mismo perfil;
+/// se cierra sola con `window.close()`.
+struct Emergente {
+    // Antes que la ventana: el navegador se suelta primero.
+    nav: NavegadorWeb,
+    pin: PinLector,
+    ventana: VentanaOverlay,
+    area: Rect,
+    titulo: String,
+}
+
+fn abrir_emergente(
+    pedida: pindesk_web::navegador::VentanaPedida,
+    padre: &PinLector,
+    recursos: Option<&crate::overlay::Recursos>,
+) -> Option<Emergente> {
+    let e = padre.escala();
+    let (ancho, alto) = permisos::medidas_de_la_ventana(pedida.medidas);
+    let (ancho, alto) = ((ancho as f32 * e) as u32, (alto as f32 * e) as u32);
+    let p = padre.area;
+    let area = Rect {
+        x: p.x + (p.ancho as i32 - ancho as i32) / 2,
+        y: p.y + (40.0 * e) as i32,
+        ancho,
+        alto,
+    };
+    let mut pin = PinLector::nuevo(area, e).con_extension("web");
+    let ventana = VentanaOverlay::nueva_llana(pin.area, "Web — PinDesk")
+        .map_err(|e| tracing::warn!(?e, "navegador: sin ventana emergente"))
+        .ok()?;
+    pin.al_nacer(&ventana);
+    ventana.mostrar();
+    pindesk_web::pintar_fondo(ventana.handle().0 as isize, fondo(pin.oscuro()));
+    if let Some(r) = recursos {
+        pin.crear_barra(&r.motor(), &r.d3d(), &ventana);
+    }
+    let nav = NavegadorWeb::nuevo(ventana.handle(), pin.area_de_la_vista())
+        .map_err(|e| tracing::warn!(%e, "navegador: sin la vista de la emergente"))
+        .ok()?;
+    // Sin el sitio de serie (`pedida` soltada), en la misma vista.
+    if !pedida.poner_en(&nav) {
+        return None;
+    }
+    let area = pin.area;
+    Some(Emergente {
+        nav,
+        pin,
+        ventana,
+        area,
+        titulo: String::new(),
+    })
+}
+
+/// Un evento de la ventana emergente; si se cierra.
+fn evento_emergente(
+    x: &mut Emergente,
+    hw: windows::Win32::Foundation::HWND,
+    ev: &EventoOverlay,
+) -> bool {
+    if x.pin.es_de_la_barra(hw) {
+        let (accion, _) = x.pin.evento_barra(ev, &mut x.ventana);
+        match accion {
+            Some(AccionPin::Cerrar) => return true,
+            Some(AccionPin::Fijar) => x.pin.alternar_fijado(&x.ventana),
+            Some(AccionPin::PantallaCompleta) => x.pin.alternar_pantalla_completa(&mut x.ventana),
+            _ => {}
+        }
+        return false;
+    }
+    if x.pin.evento_ventana(ev, &mut x.ventana).consumido {
+        return false;
+    }
+    match ev {
+        EventoOverlay::Cerrar => return true,
+        EventoOverlay::Tecla { .. } => x.nav.enfocar(),
+        EventoOverlay::Pintar | EventoOverlay::CambioDpi => {
+            pindesk_web::pintar_fondo(x.ventana.handle().0 as isize, fondo(x.pin.oscuro()))
+        }
+        _ => {}
+    }
+    false
+}
+
+/// Una vuelta de la ventana emergente; `false` si se cierra.
+fn vuelta_emergente(x: &mut Emergente, motor: Option<&pindesk_render::MotorRender>) -> bool {
+    for s in x.nav.tomar_sucesos() {
+        match s {
+            SucesoNav::Cerrar => return false,
+            SucesoNav::Titulo(t) => x.titulo = t,
+            SucesoNav::Tecla(vk) => match crate::lector_pin::tecla(vk, x.pin.pantalla_completa) {
+                Some(true) => return false,
+                Some(false) => x.pin.alternar_pantalla_completa(&mut x.ventana),
+                None => {}
+            },
+            _ => {}
+        }
+    }
+    x.pin.seguir_ventana(&mut x.ventana);
+    if x.pin.area != x.area {
+        x.area = x.pin.area;
+        x.nav.redimensionar(x.pin.area_de_la_vista());
+    }
+    if let Some(m) = motor {
+        let nombre = crate::lector_pin::nombre_limpio(&x.titulo);
+        x.pin.actualizar(m, &nombre, &[]);
+    }
+    true
+}
+
+/// Donde se dejan los PDF de la web que van al lector.
+fn carpeta_de_pdfs() -> PathBuf {
+    std::env::temp_dir().join("pindesk-web-pdf")
+}
+
+/// Lo de mas de dos dias de la carpeta de los PDF (ya leidos).
+fn limpiar_pdfs_viejos() {
+    let Ok(dentro) = std::fs::read_dir(carpeta_de_pdfs()) else {
+        return;
+    };
+    let tope = Duration::from_secs(2 * 24 * 3600);
+    for e in dentro.flatten() {
+        let viejo = e
+            .metadata()
+            .and_then(|m| m.modified())
+            .ok()
+            .and_then(|t| t.elapsed().ok())
+            .is_some_and(|d| d > tope);
+        if viejo {
+            let p = e.path();
+            let _ = if p.is_dir() {
+                std::fs::remove_dir_all(&p)
+            } else {
+                std::fs::remove_file(&p)
+            };
+        }
+    }
+}
+
+/// **El PDF bajado, al lector de PinDesk** («de paso»: su barra trae
+/// guardar en el chat). Falso si no era un PDF.
+fn abrir_pdf_bajado(d: &pindesk_web::navegador::Descarga, ruta: &Path) -> bool {
+    use std::io::Read as _;
+    let mut cabeza = [0u8; 1024];
+    let leidos = std::fs::File::open(ruta)
+        .and_then(|mut f| f.read(&mut cabeza))
+        .unwrap_or(0);
+    if !pdfs::parece_un_pdf(&cabeza[..leidos]) {
+        let _ = std::fs::remove_file(ruta);
+        return false;
+    }
+    let nombre = match Path::new(&d.sugerida).file_name() {
+        Some(f) if pdfs::nombre_de_la_disposicion(&d.disposicion).is_none() => {
+            pdfs::nombre(&format!("/{}", f.to_string_lossy()), "")
+        }
+        _ => pdfs::nombre(&d.uri, &d.disposicion),
+    };
+    let carpeta = carpeta_de_pdfs().join(pindesk_shell::entorno::ahora_utc_ms().to_string());
+    let destino = carpeta.join(&nombre);
+    if std::fs::create_dir_all(&carpeta)
+        .and_then(|()| std::fs::rename(ruta, &destino))
+        .is_err()
+    {
+        let _ = std::fs::remove_file(ruta);
+        return false;
+    }
+    let pedido = crate::abrir_de_paso::pedido_tocado(&[destino]);
+    crate::asistente::acciones::mandar_a_pindesk()(&pedido);
+    true
+}
+
+/// Un aviso en la burbuja de la pagina, que se va solo.
+fn avisar(nav: &NavegadorWeb, st: &mut EnLaVentana, texto: String, segundos: u64) {
+    st.burbuja = texto;
+    st.quitar_burbuja = Some(Instant::now() + Duration::from_secs(segundos));
+    nav.ejecutar(&guion::burbuja(&st.burbuja, st.de_noche), Box::new(|_| {}));
+}
+
+/// Los guiones de quitar anuncios en la pagina de ahora.
+fn aplicar_anuncios(nav: &NavegadorWeb, anuncios: &Anuncios, url: &str) {
+    let d = dominio_de(url);
+    let guiones = anuncios.guiones(&d);
+    if guiones.is_empty() {
+        nav.ejecutar(anuncios::GUION_QUITAR_HUECOS, Box::new(|_| {}));
+    }
+    for g in guiones {
+        nav.ejecutar(g, Box::new(|_| {}));
+    }
+}
+
 fn fondo(oscuro: bool) -> (u8, u8, u8) {
     crate::visor_html::fondo(oscuro)
+}
+
+/// **Abrir una web pedida al asistente** («abre ChatGPT», Android
+/// ee125307): en el navegador de PinDesk si se puede usar; si no, en el
+/// navegador del sistema. Solo `https://`.
+pub fn abrir_web(url: &str) -> Result<(), String> {
+    if !url.starts_with("https://") {
+        // El agente ya solo pide `https://` (`asistentes_web::direccion`).
+        return Err(url.to_string());
+    }
+    if disponible_ahora() {
+        let tx = canal()?;
+        let (r, _no_se_espera) = channel();
+        if tx.send(Orden::Abrir(url.to_string(), r)).is_ok() {
+            return Ok(());
+        }
+    }
+    pindesk_shell::abrir::abrir(Path::new(url)).map_err(|e| e.to_string())
+}
+
+/// La pagina con la que nace el navegador abierto desde la barra inferior.
+const PAGINA_DE_INICIO: &str = "https://www.google.com/";
+
+/// **Abre el navegador** (el hueco «Navegador» de la barra inferior,
+/// Android 0.284): si ya esta abierto se deja como esta (el agente puede
+/// estar trabajando en el); si no, nace en la pagina de inicio. Espera a
+/// que nazca: llamarlo fuera del hilo de una ventana.
+pub fn abrir_navegador() -> Result<(), String> {
+    let ya = VENTANA
+        .lock()
+        .unwrap_or_else(|e| e.into_inner())
+        .as_ref()
+        .is_some_and(|tx| tx.send(Orden::Ping).is_ok());
+    if ya {
+        return Ok(());
+    }
+    abrir_web(PAGINA_DE_INICIO)
 }
 
 /// **El canal con la ventana**: la abre si no lo estaba (y espera a que
@@ -232,6 +670,10 @@ struct EnLaVentana {
     trabajando: bool,
     noche: Noche,
     de_noche: bool,
+    /// El bloqueo de anuncios (lo lee tambien el filtro del navegador).
+    anuncios: Rc<RefCell<Anuncios>>,
+    /// La pagina de ahora es un PDF (por la direccion o por su tipo).
+    es_pdf: Rc<Cell<bool>>,
 }
 
 impl EnLaVentana {
@@ -307,8 +749,69 @@ fn bucle(textos: &Catalogo, rx: Receiver<Orden>, listo: &Sender<Result<(), Strin
         trabajando: false,
         noche,
         de_noche: pin.oscuro(),
+        anuncios: Rc::new(RefCell::new(
+            fichero_anuncios()
+                .and_then(|f| std::fs::read_to_string(f).ok())
+                .map(|t| Anuncios::de_json(&t))
+                .unwrap_or_default(),
+        )),
+        es_pdf: Rc::default(),
     };
     nav.poner_oscuro(st.de_noche);
+    {
+        let a = st.anuncios.clone();
+        let filtro: pindesk_web::navegador::Filtro = Rc::new(move |recurso, pagina, principal| {
+            a.borrow().bloquea(recurso, pagina, principal)
+        });
+        if let Err(e) = nav.filtrar(Some(filtro)) {
+            tracing::warn!(%e, "navegador: sin bloqueo de anuncios");
+        }
+    }
+    // El PDF de la pagina que se esta haciendo (llega en este hilo).
+    let pdf_hecho: Rc<RefCell<Option<(PathBuf, String, bool)>>> = Rc::default();
+    // El HTML de la pagina (lo hace otro hilo: baja estilos e imagenes).
+    let (html_tx, html_rx) = channel::<(Option<PathBuf>, String)>();
+    // **Los PDF de la web, al lector** (Android ee125307): la descarga de
+    // un PDF (o la pedida con «Abrir en el lector») se queda en una carpeta
+    // de paso en vez de pararse.
+    let pedido_lector: Rc<Cell<Option<Instant>>> = Rc::default();
+    {
+        let pedido = pedido_lector.clone();
+        let desvio: pindesk_web::navegador::Desvio = Rc::new(move |d| {
+            let pedida = pedido
+                .get()
+                .is_some_and(|t| t.elapsed() < Duration::from_secs(20));
+            if !(pdfs::es_pdf(&d.uri, &d.tipo, &d.disposicion) || pedida)
+                || d.bytes.is_some_and(|b| b > pdfs::LIMITE)
+            {
+                return None;
+            }
+            pedido.set(None);
+            let carpeta = carpeta_de_pdfs();
+            std::fs::create_dir_all(&carpeta).ok()?;
+            Some(carpeta.join(format!(
+                "bajada-{}.pdf",
+                pindesk_shell::entorno::ahora_utc_ms()
+            )))
+        });
+        nav.desviar_descargas(Some(desvio));
+    }
+    limpiar_pdfs_viejos();
+    // **El microfono y las ventanas de inicio de sesion** (Android
+    // ee125307): el micro se pregunta por sitio; la emergente de un toque,
+    // a su ventana. Nada de eso mientras navega el agente.
+    let agente_navega: Rc<Cell<bool>> = Rc::default();
+    let mut micro = fichero_micro()
+        .and_then(|f| std::fs::read_to_string(f).ok())
+        .map(|t| permisos::Microfono::de_json(&t))
+        .unwrap_or_default();
+    {
+        let agente = agente_navega.clone();
+        nav.ventanas_propias(Some(Rc::new(move |u, toque, medidas| {
+            permisos::ventana_propia(u, toque, medidas, agente.get())
+        })));
+    }
+    let mut emergentes: Vec<Emergente> = Vec::new();
     let _ = listo.send(Ok(()));
     tracing::info!("navegador del agente: a la vista");
 
@@ -323,7 +826,20 @@ fn bucle(textos: &Catalogo, rx: Receiver<Orden>, listo: &Sender<Result<(), Strin
         // Lo que paso en la pagina.
         for s in nav.tomar_sucesos() {
             match s {
+                SucesoNav::Bajada { descarga, ruta } => {
+                    if !abrir_pdf_bajado(&descarga, &ruta) {
+                        avisar(&nav, &mut st, textos.t("navegar-pdf-mal"), 5);
+                    }
+                }
                 SucesoNav::Cargando(u) => {
+                    st.es_pdf.set(pdfs::direccion_de_pdf(&u));
+                    // **El inicio de sesion de Google** (Android 086aa6c4):
+                    // puede negarse dentro de una app; se avisa de abrirlo
+                    // fuera, sin parar nada.
+                    if anuncios::es_login_de_google(&u) && !st.trabajando {
+                        st.burbuja = textos.t("navegar-login-google");
+                        st.quitar_burbuja = Some(Instant::now() + Duration::from_secs(12));
+                    }
                     st.cargando = true;
                     st.url = u;
                     // Una pagina nueva empieza con los botones a la vista.
@@ -335,12 +851,25 @@ fn bucle(textos: &Catalogo, rx: Receiver<Orden>, listo: &Sender<Result<(), Strin
                     st.cargando = false;
                     st.url = nav.url();
                     st.titulo = nav.titulo();
+                    // Un PDF que no acaba en `.pdf`: por su tipo.
+                    if !st.es_pdf.get() {
+                        let es = st.es_pdf.clone();
+                        nav.ejecutar(
+                            pdfs::GUION_TIPO,
+                            Box::new(move |t| {
+                                if pdfs::es_pdf("", t.trim_matches('"'), "") {
+                                    es.set(true);
+                                }
+                            }),
+                        );
+                    }
                     // Lo que este en la pagina, aunque no cargara del todo.
                     for r in st.esperando.drain(..) {
                         let _ = r.send(Ok(()));
                     }
                     st.de_noche = st.noche.de_noche(&dominio_de(&st.url), pin.oscuro());
                     aplicar_noche(&nav, st.de_noche);
+                    aplicar_anuncios(&nav, &st.anuncios.borrow(), &st.url);
                     if !st.burbuja.is_empty() {
                         nav.ejecutar(&guion::burbuja(&st.burbuja, st.de_noche), Box::new(|_| {}));
                     }
@@ -363,7 +892,42 @@ fn bucle(textos: &Catalogo, rx: Receiver<Orden>, listo: &Sender<Result<(), Strin
                     tracing::info!(dominio = %dominio_de(&u), "navegador: direccion que no es http(s), parada")
                 }
                 SucesoNav::Tecla(vk) => teclas.push(vk),
+                // El video a pantalla completa: la ventana tambien (y al
+                // salir, vuelve).
+                // La pagina principal no se cierra a si misma.
+                SucesoNav::Cerrar => {}
+                SucesoNav::PantallaCompleta(si) => {
+                    if si != pin.pantalla_completa {
+                        pin.alternar_pantalla_completa(&mut ventana);
+                    }
+                }
             }
+        }
+        // El PDF de la pagina, ya escrito: a «Mensajes guardados».
+        let hecho = pdf_hecho.borrow_mut().take();
+        if let Some((pdf, nombre, bien)) = hecho {
+            let texto = if bien && al_chat(&pdf, &nombre) {
+                let mut a = fluent_bundle::FluentArgs::new();
+                a.set("nombre", nombre);
+                textos.t_args("navegar-guardado-pdf", &a)
+            } else {
+                tracing::warn!(bien, "navegador: la pagina no se guardo en PDF");
+                let _ = std::fs::remove_file(&pdf);
+                textos.t("navegar-guardar-pdf-mal")
+            };
+            avisar(&nav, &mut st, texto, 5);
+        }
+        // El HTML de la pagina, ya hecho: a «Mensajes guardados».
+        while let Ok((ruta, nombre)) = html_rx.try_recv() {
+            let texto = match ruta {
+                Some(r) if al_chat(&r, &nombre) => {
+                    let mut a = fluent_bundle::FluentArgs::new();
+                    a.set("nombre", nombre);
+                    textos.t_args("navegar-guardado-pdf", &a)
+                }
+                _ => textos.t("navegar-guardar-html-mal"),
+            };
+            avisar(&nav, &mut st, texto, 5);
         }
         // Lo que pide el turno.
         loop {
@@ -378,7 +942,30 @@ fn bucle(textos: &Catalogo, rx: Receiver<Orden>, listo: &Sender<Result<(), Strin
             st.burbuja.clear();
             nav.ejecutar(&guion::burbuja("", st.de_noche), Box::new(|_| {}));
         }
+        agente_navega.set(st.trabajando);
+        for pedida in nav.tomar_ventanas() {
+            if let Some(x) = abrir_emergente(pedida, &pin, recursos.as_ref()) {
+                emergentes.push(x);
+            }
+        }
+        let micros: Vec<_> = nav
+            .tomar_micros()
+            .into_iter()
+            .chain(emergentes.iter().flat_map(|x| x.nav.tomar_micros()))
+            .collect();
+        for m in micros {
+            contestar_micro(m, &mut micro, st.trabajando, &ventana, textos);
+        }
         for (hw, evento) in pindesk_shell::overlay::tomar_eventos_pendientes() {
+            if let Some(i) = emergentes
+                .iter()
+                .position(|x| x.pin.es_de_la_barra(hw) || x.ventana.handle() == hw)
+            {
+                if evento_emergente(&mut emergentes[i], hw, &evento) {
+                    emergentes.remove(i);
+                }
+                continue;
+            }
             if pin.es_de_la_barra(hw) {
                 let (accion, _) = pin.evento_barra(&evento, &mut ventana);
                 match accion {
@@ -397,6 +984,76 @@ fn bucle(textos: &Catalogo, rx: Receiver<Orden>, listo: &Sender<Result<(), Strin
                             tracing::warn!(?e, "navegador: no se pudo guardar el día y la noche");
                         }
                         aplicar_noche(&nav, st.de_noche);
+                    }
+                    Some(AccionPin::Propio(ANUNCIOS)) => {
+                        let d = dominio_de(&st.url);
+                        st.anuncios.borrow_mut().cambiar(&d);
+                        if let Some(f) = fichero_anuncios()
+                            && let Err(e) = std::fs::write(&f, st.anuncios.borrow().a_json())
+                        {
+                            tracing::warn!(?e, "navegador: no se pudo guardar lo de los anuncios");
+                        }
+                        // Lo ya cargado no vuelve: se recarga sin (o con) ellos.
+                        nav.recargar();
+                    }
+                    Some(AccionPin::Propio(ASISTENTES)) => {
+                        // **Los accesos a los asistentes web** (Android
+                        // ee125307): ChatGPT, DeepSeek, Claude... en esta
+                        // misma ventana.
+                        let lista = pindesk_frase::asistentes_web::DE_SERIE;
+                        let entradas: Vec<(u32, String)> = lista
+                            .iter()
+                            .enumerate()
+                            .map(|(i, a)| (i as u32 + 1, a.nombre.to_string()))
+                            .collect();
+                        if let Some(i) = pindesk_shell::menu_llano(ventana.handle(), &entradas)
+                            && let Some(a) = lista.get(i as usize - 1)
+                            && let Err(e) = nav.ir(a.url)
+                        {
+                            tracing::warn!(%e, "navegador: no se pudo abrir el asistente");
+                        }
+                    }
+                    Some(AccionPin::Propio(GUARDAR)) => {
+                        // **En PDF o en HTML** (Android afbfee67).
+                        let entradas = [
+                            (1, textos.t("navegar-formato-pdf")),
+                            (2, textos.t("navegar-formato-html")),
+                        ];
+                        match pindesk_shell::menu_llano(ventana.handle(), &entradas) {
+                            Some(1) => {
+                                let nombre = nombre_del_pdf(&st.titulo, &st.url);
+                                let pdf = std::env::temp_dir().join(format!(
+                                    "pindesk-web-{}.pdf",
+                                    pindesk_shell::entorno::ahora_utc_ms()
+                                ));
+                                let hecho = pdf_hecho.clone();
+                                let ruta = pdf.clone();
+                                nav.guardar_pdf(
+                                    &pdf,
+                                    Box::new(move |bien| {
+                                        *hecho.borrow_mut() = Some((ruta, nombre, bien))
+                                    }),
+                                );
+                            }
+                            Some(2) => {
+                                avisar(&nav, &mut st, textos.t("navegar-guardando-html"), 30);
+                                guardar_html(&nav, &st, html_tx.clone());
+                            }
+                            _ => {}
+                        }
+                    }
+                    Some(AccionPin::Propio(LECTOR)) => {
+                        // La pagina es un PDF: se descarga desde ella misma
+                        // (con su sesion) y la descarga va al lector.
+                        pedido_lector.set(Some(Instant::now()));
+                        nav.ejecutar(
+                            pdfs::GUION_BAJAR,
+                            Box::new(|r| {
+                                if r != "true" {
+                                    tracing::warn!(%r, "navegador: el PDF no se pudo pedir");
+                                }
+                            }),
+                        );
                     }
                     Some(AccionPin::Propio(FUERA)) => {
                         if pindesk_navegar::seguridad::es_esquema_permitido(&st.url)
@@ -443,6 +1100,7 @@ fn bucle(textos: &Catalogo, rx: Receiver<Orden>, listo: &Sender<Result<(), Strin
         if !vivo {
             break;
         }
+        emergentes.retain_mut(|x| vuelta_emergente(x, motor.as_deref()));
         pin.seguir_ventana(&mut ventana);
         if pin.area != area {
             area = pin.area;
@@ -461,7 +1119,8 @@ fn bucle(textos: &Catalogo, rx: Receiver<Orden>, listo: &Sender<Result<(), Strin
                 pin.escala(),
             );
         desplazar.vuelta(&nav, ventana.minimizada(), retener, &mut pin);
-        let propios = botones(st.de_noche, st.trabajando);
+        let sin_anuncios = st.anuncios.borrow().activo_en(&dominio_de(&st.url));
+        let propios = botones(st.de_noche, sin_anuncios, st.trabajando, st.es_pdf.get());
         if let Some(m) = &motor
             && pin.actualizar(m, &st.nombre(), &propios)
         {
@@ -877,6 +1536,19 @@ mod pruebas {
             assert_eq!(quedan.len(), n - h::NOMBRES.len());
             assert!(quedan.iter().all(|x| !h::es_de_navegar(&x.nombre)));
         }
+    }
+
+    #[test]
+    fn el_pdf_se_llama_como_la_pagina() {
+        assert_eq!(
+            super::nombre_del_pdf("Precios: A/B «2026»?", "https://x.es"),
+            "Precios A B «2026».pdf"
+        );
+        assert_eq!(
+            super::nombre_del_pdf("  ", "https://www.iberia.com/es/"),
+            "iberia.com.pdf"
+        );
+        assert_eq!(super::nombre_del_pdf("...", ""), "web.pdf");
     }
 
     #[test]

@@ -99,6 +99,17 @@ pub enum Sobre {
     Claro,
 }
 
+impl Sobre {
+    /// La de la ventana de Tareas: la del tema de ahora (dia o noche).
+    pub fn del_tema() -> Sobre {
+        if crate::v2::pal().noche {
+            Sobre::Oscuro
+        } else {
+            Sobre::Claro
+        }
+    }
+}
+
 /// Sus colores (fondo y letra).
 fn colores(c: &Chapa, sobre: Sobre) -> (Color, Color) {
     match (c, sobre) {

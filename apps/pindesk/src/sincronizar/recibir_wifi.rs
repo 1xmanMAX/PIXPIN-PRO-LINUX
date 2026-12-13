@@ -11,6 +11,7 @@
 //! llamo a quien, hay un `Receptor` abierto, se ensena lo que trae, se acepta
 //! o no y se guarda donde va todo lo recibido (`recibir::guardar_lo_recibido`).
 
+use crate::v2::pal;
 use std::net::{TcpListener, TcpStream, ToSocketAddrs};
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, mpsc};
@@ -20,10 +21,7 @@ use pindesk_render::icono::material;
 use pindesk_sincro::envio::{self, DelQr, Oferta, Receptor};
 use pindesk_store::Catalogo;
 
-use super::{
-    Accion, Aviso, CONTORNO, Contexto, ERROR, FONDO, Lienzo, PRIMARIO, SUAVE, TEXTO, Tecla,
-    VARIANTE, VERDE, caja, menos, rect,
-};
+use super::{Accion, Aviso, Contexto, Lienzo, Tecla, caja, menos, rect};
 use crate::caja_texto::CajaLinea;
 use crate::recibir::{Donde, Guardado};
 
@@ -498,8 +496,8 @@ pub(super) fn campo_grande(
     a: Accion,
 ) {
     let (p, e) = (l.p, l.e);
-    p.rellenar_redondeado(r, 6.0 * e, PRIMARIO);
-    p.rellenar_redondeado(menos(r, 2.0 * e), 5.0 * e, FONDO);
+    p.rellenar_redondeado(r, 6.0 * e, pal().acento);
+    p.rellenar_redondeado(menos(r, 2.0 * e), 5.0 * e, pal().fondo);
     // Un QR pegado es largo: mas pequeno, para que se lea mas.
     let cifras = texto.chars().all(|c| c.is_ascii_digit() || c == ' ');
     let tam = if cifras { 26.0 } else { 13.0 } * e;
@@ -510,7 +508,7 @@ pub(super) fn campo_grande(
 /// Un `Button` apagado (`enabled = false`): se ve, pero no se pulsa.
 pub(super) fn boton_apagado(l: &Lienzo<'_>, r: pindesk_render::RectF, texto: &str) {
     let (p, e) = (l.p, l.e);
-    p.rellenar_redondeado(r, r.alto / 2.0, VARIANTE);
+    p.rellenar_redondeado(r, r.alto / 2.0, pal().caja);
     let tam = 14.0 * e;
     let (w, h) = p.medir_texto(texto, tam);
     p.texto(
@@ -518,7 +516,7 @@ pub(super) fn boton_apagado(l: &Lienzo<'_>, r: pindesk_render::RectF, texto: &st
         r.x + (r.ancho - w) / 2.0,
         r.y + (r.alto - h) / 2.0,
         tam,
-        CONTORNO,
+        pal().contorno,
     );
 }
 
@@ -542,12 +540,12 @@ pub(super) fn caja_wifi(
     p.icono(
         &material::WIFI,
         rect(x + 16.0 * e, y + 14.0 * e, lado, lado),
-        PRIMARIO,
+        pal().acento,
     );
     if let Some(t) = titulo {
-        p.texto_linea(t, xt, y + 16.0 * e, 15.0 * e, wt, TEXTO);
+        p.texto_linea(t, xt, y + 16.0 * e, 15.0 * e, wt, pal().texto);
     }
-    l.parrafo(texto, xt, y + 16.0 * e + ht, wt, tam, TEXTO);
+    l.parrafo(texto, xt, y + 16.0 * e + ht, wt, tam, pal().texto);
     h
 }
 
@@ -591,12 +589,12 @@ fn explicacion(textos: &Catalogo, nuevo: bool) -> String {
 /// hay una puesta, no dos acciones que se disparan.
 fn pastilla(l: &mut Lienzo<'_>, r: pindesk_render::RectF, texto: &str, puesta: bool, a: Accion) {
     let (p, e) = (l.p, l.e);
-    p.rellenar_redondeado(r, 10.0 * e, if puesta { PRIMARIO } else { VARIANTE });
+    p.rellenar_redondeado(r, 10.0 * e, if puesta { pal().acento } else { pal().caja });
     let tam = 13.0 * e;
     let color = if puesta {
-        super::SOBRE_PRIMARIO
+        crate::v2::pal().fondo
     } else {
-        CONTORNO
+        pal().contorno
     };
     let (w, h) = p.medir_texto(texto, tam);
     let x = if w <= r.ancho - 12.0 * e {
@@ -631,7 +629,7 @@ pub(super) fn pintar(
         Estado::Pidiendo => {
             y += caja_wifi(l, x, y, w, None, &textos.t("rw-misma-wifi"));
             y += 18.0 * e;
-            l.centrado(&textos.t("rw-o-escribe"), x, w, y, 14.0 * e, SUAVE);
+            l.centrado(&textos.t("rw-o-escribe"), x, w, y, 14.0 * e, pal().suave);
             y += 26.0 * e;
             let wc = w.min(260.0 * e);
             campo_grande(
@@ -642,7 +640,7 @@ pub(super) fn pintar(
                 t(Toque::Campo),
             );
             y += 72.0 * e;
-            y += l.parrafo_centrado(&textos.t("rw-pista-pega"), x, y, w, 12.0 * e, SUAVE);
+            y += l.parrafo_centrado(&textos.t("rw-pista-pega"), x, y, w, 12.0 * e, pal().suave);
             y += 12.0 * e;
             let rb = rect(x, y, w, 48.0 * e);
             if r.destino().is_some() {
@@ -652,11 +650,21 @@ pub(super) fn pintar(
             }
             y += 48.0 * e + 20.0 * e;
             let wd = w.min(320.0 * e);
-            p.rellenar(rect(x + (w - wd) / 2.0, y, wd, e.max(1.0)), super::BORDE);
+            p.rellenar(
+                rect(x + (w - wd) / 2.0, y, wd, e.max(1.0)),
+                crate::v2::pal().borde,
+            );
             y += 16.0 * e;
             match &r.mio {
                 None => {
-                    y += l.parrafo_centrado(&textos.t("rw-prefieres"), x, y, w, 14.0 * e, TEXTO);
+                    y += l.parrafo_centrado(
+                        &textos.t("rw-prefieres"),
+                        x,
+                        y,
+                        w,
+                        14.0 * e,
+                        pal().texto,
+                    );
                     y += 10.0 * e;
                     l.boton(
                         rect(x, y, w, 48.0 * e),
@@ -668,7 +676,14 @@ pub(super) fn pintar(
                     y += 48.0 * e;
                 }
                 Some(m) => {
-                    l.centrado(&textos.t("rw-que-te-escaneen"), x, w, y, 16.0 * e, TEXTO);
+                    l.centrado(
+                        &textos.t("rw-que-te-escaneen"),
+                        x,
+                        w,
+                        y,
+                        16.0 * e,
+                        pal().texto,
+                    );
                     y += 30.0 * e;
                     let lado = w.min(280.0 * e);
                     let rq = rect(x + (w - lado) / 2.0, y, lado, lado);
@@ -677,10 +692,16 @@ pub(super) fn pintar(
                         crate::recibir::pintar_qr(p, menos(rq, 10.0 * e), qr);
                     }
                     y += lado + 8.0 * e;
-                    l.centrado(&envio::legible(&m.codigo), x, w, y, 24.0 * e, TEXTO);
+                    l.centrado(&envio::legible(&m.codigo), x, w, y, 24.0 * e, pal().texto);
                     y += 36.0 * e;
-                    y +=
-                        l.parrafo_centrado(&textos.t("rw-esperando-mio"), x, y, w, 12.0 * e, SUAVE);
+                    y += l.parrafo_centrado(
+                        &textos.t("rw-esperando-mio"),
+                        x,
+                        y,
+                        w,
+                        12.0 * e,
+                        pal().suave,
+                    );
                 }
             }
         }
@@ -692,7 +713,7 @@ pub(super) fn pintar(
                 Busca::Buscando => textos.t("rw-buscando"),
                 Busca::Conectando => textos.t("rw-conectando"),
             };
-            y += l.parrafo_centrado(&texto, x, y, w, 14.0 * e, TEXTO);
+            y += l.parrafo_centrado(&texto, x, y, w, 14.0 * e, pal().texto);
         }
         Estado::Oferta {
             oferta,
@@ -707,7 +728,7 @@ pub(super) fn pintar(
                 y,
                 w,
                 20.0 * e,
-                TEXTO,
+                pal().texto,
             );
             if !oferta.de_codigo.is_empty() {
                 l.centrado(
@@ -720,7 +741,7 @@ pub(super) fn pintar(
                     w,
                     y,
                     12.0 * e,
-                    SUAVE,
+                    pal().suave,
                 );
                 y += 18.0 * e;
             }
@@ -745,14 +766,20 @@ pub(super) fn pintar(
             for el in &oferta.elementos {
                 let peso = tamano(el.bytes.max(0) as u64);
                 let (wp, _) = p.medir_texto(&peso, 12.0 * e);
-                p.texto(&peso, x + w - 16.0 * e - wp, yf + 2.0 * e, 12.0 * e, TEXTO);
+                p.texto(
+                    &peso,
+                    x + w - 16.0 * e - wp,
+                    yf + 2.0 * e,
+                    12.0 * e,
+                    pal().texto,
+                );
                 p.texto_linea(
                     &nombre_de(textos, &el.tipo, &el.nombre),
                     x + 16.0 * e,
                     yf,
                     15.0 * e,
                     w - 44.0 * e - wp,
-                    TEXTO,
+                    pal().texto,
                 );
                 yf += 30.0 * e;
                 let Some(suyo) = sustituye.get(&el.identidad) else {
@@ -766,7 +793,7 @@ pub(super) fn pintar(
                     yf,
                     wi,
                     12.0 * e,
-                    PRIMARIO,
+                    pal().acento,
                 ) + 6.0 * e;
                 let nuevo = como_nuevo.get(&el.identidad).copied().unwrap_or(false);
                 let media = (wi - 8.0 * e) / 2.0;
@@ -791,12 +818,19 @@ pub(super) fn pintar(
                     yf,
                     wi,
                     12.0 * e,
-                    SUAVE,
+                    pal().suave,
                 ) + 8.0 * e;
             }
             y += hc + 10.0 * e;
             if sustituye.is_empty() {
-                y += l.parrafo_centrado(&textos.t("rw-nada-coincide"), x, y, w, 12.0 * e, SUAVE);
+                y += l.parrafo_centrado(
+                    &textos.t("rw-nada-coincide"),
+                    x,
+                    y,
+                    w,
+                    12.0 * e,
+                    pal().suave,
+                );
             }
             y += 20.0 * e;
             let medio = (w - 10.0 * e) / 2.0;
@@ -824,7 +858,7 @@ pub(super) fn pintar(
                 w,
                 y,
                 16.0 * e,
-                TEXTO,
+                pal().texto,
             );
             y += 34.0 * e;
             let parte = if *total > 0 {
@@ -844,7 +878,7 @@ pub(super) fn pintar(
                 w,
                 y,
                 12.0 * e,
-                TEXTO,
+                pal().texto,
             );
             y += 20.0 * e;
         }
@@ -854,7 +888,7 @@ pub(super) fn pintar(
             p.icono(
                 &material::CHECK_CIRCLE,
                 rect(x + (w - lado) / 2.0, y, lado, lado),
-                VERDE,
+                pal().verde,
             );
             y += lado + 10.0 * e;
             y += l.parrafo_centrado(
@@ -863,11 +897,18 @@ pub(super) fn pintar(
                 y,
                 w,
                 20.0 * e,
-                TEXTO,
+                pal().texto,
             );
             y += 10.0 * e;
             if guardados.is_empty() {
-                y += l.parrafo_centrado(&textos.t("rw-no-guardado"), x, y, w, 14.0 * e, ERROR);
+                y += l.parrafo_centrado(
+                    &textos.t("rw-no-guardado"),
+                    x,
+                    y,
+                    w,
+                    14.0 * e,
+                    pal().rojo_texto,
+                );
             }
             for g in guardados {
                 let clave = match g.donde {
@@ -884,7 +925,7 @@ pub(super) fn pintar(
                     y,
                     w,
                     14.0 * e,
-                    TEXTO,
+                    pal().texto,
                 ) + 4.0 * e;
             }
             y += 20.0 * e;
@@ -899,7 +940,7 @@ pub(super) fn pintar(
         }
         Estado::Fallo(f) => {
             y += 40.0 * e;
-            l.centrado(&textos.t("rw-no-se-pudo"), x, w, y, 20.0 * e, TEXTO);
+            l.centrado(&textos.t("rw-no-se-pudo"), x, w, y, 20.0 * e, pal().texto);
             y += 36.0 * e;
             let texto = match f {
                 Falla::NoEncontrado => textos.t("rw-no-encontrado"),
@@ -907,7 +948,7 @@ pub(super) fn pintar(
                 Falla::Cortado(m) => con(textos, "rw-se-corto", &[("motivo", m.clone())]),
                 Falla::Dijo(m) => m.clone(),
             };
-            y += l.parrafo_centrado(&texto, x, y, w, 14.0 * e, TEXTO);
+            y += l.parrafo_centrado(&texto, x, y, w, 14.0 * e, pal().texto);
             y += 20.0 * e;
             l.boton(
                 rect(x, y, w, 48.0 * e),

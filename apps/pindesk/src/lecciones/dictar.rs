@@ -18,13 +18,19 @@ pub enum Dictado {
     Abriendo(Receiver<Result<pindesk_audio::Grabadora, pindesk_audio::ErrorAudio>>),
     Grabando(pindesk_audio::Grabadora),
     Parando(Receiver<Result<pindesk_audio::Grabacion, pindesk_audio::ErrorAudio>>),
-    Pasando(crate::voz::EnMarcha),
+    /// Pasando a texto; con la grabacion que se conserva, si se pidio
+    /// ([`Dictado::pulsar_conservando`]).
+    Pasando(crate::voz::EnMarcha, Option<PathBuf>),
 }
 
 /// Lo que paso en esta vuelta.
 pub enum Salida {
     Nada,
     Texto(String),
+    /// **Lo dicho y su grabacion** (Tareas con voz, Android 0.280: «que siga
+    /// transcribiendo pero que ademas conserve la grabacion»): el `.m4a`
+    /// queda donde se pidio y es de quien lo recibe.
+    Grabada(String, PathBuf),
     Fallo(String),
 }
 
@@ -45,10 +51,10 @@ impl Dictado {
             Dictado::Abriendo(_) => Some(textos.t("timeline-mic-abriendo")),
             Dictado::Grabando(_) => Some(textos.t("leccion-mic-escuchando")),
             Dictado::Parando(_) => Some(textos.t("timeline-mic-guardando")),
-            Dictado::Pasando(m) if m.bajando() => {
+            Dictado::Pasando(m, _) if m.bajando() => {
                 Some(con_por_cien("timeline-mic-bajando", m.avance()))
             }
-            Dictado::Pasando(m) => Some(con_por_cien("timeline-mic-pasando", m.avance())),
+            Dictado::Pasando(m, _) => Some(con_por_cien("timeline-mic-pasando", m.avance())),
         }
     }
 
@@ -59,12 +65,35 @@ impl Dictado {
         idioma: Idioma,
         textos: &Catalogo,
     ) -> Option<String> {
+        self.pulsar_en(ubicacion, idioma, textos, None)
+    }
+
+    /// Como [`Dictado::pulsar`], pero **la grabacion se conserva** en
+    /// `fichero` (un `.m4a`) y llega con lo dicho ([`Salida::Grabada`]).
+    pub fn pulsar_conservando(
+        &mut self,
+        ubicacion: &Ubicacion,
+        idioma: Idioma,
+        textos: &Catalogo,
+        fichero: PathBuf,
+    ) -> Option<String> {
+        self.pulsar_en(ubicacion, idioma, textos, Some(fichero))
+    }
+
+    fn pulsar_en(
+        &mut self,
+        ubicacion: &Ubicacion,
+        idioma: Idioma,
+        textos: &Catalogo,
+        fichero: Option<PathBuf>,
+    ) -> Option<String> {
         match std::mem::replace(self, Dictado::Nada) {
             Dictado::Nada => {
                 if !crate::voz::whisper_posible(ubicacion, idioma) {
                     return Some(textos.t("leccion-mic-sin-dictado"));
                 }
-                *self = Dictado::Abriendo(crate::ventanita::abrir_microfono(temporal(ubicacion)));
+                let destino = fichero.unwrap_or_else(|| temporal(ubicacion));
+                *self = Dictado::Abriendo(crate::ventanita::abrir_microfono(destino));
                 None
             }
             Dictado::Grabando(g) => {
@@ -94,17 +123,25 @@ impl Dictado {
             },
             Dictado::Grabando(g) => (Dictado::Grabando(g), Salida::Nada),
             Dictado::Parando(rx) => match rx.try_recv() {
-                Ok(Ok(grabacion)) => (
-                    Dictado::Pasando(crate::voz::pasar_a_texto(
-                        "leccion",
-                        &grabacion.ruta,
-                        ubicacion,
-                        idioma,
-                        Vec::new(),
-                        None,
-                    )),
-                    Salida::Nada,
-                ),
+                Ok(Ok(grabacion)) => {
+                    // Lo que no es el temporal de siempre se conserva.
+                    let conservar =
+                        (grabacion.ruta != temporal(ubicacion)).then(|| grabacion.ruta.clone());
+                    (
+                        Dictado::Pasando(
+                            crate::voz::pasar_a_texto(
+                                "leccion",
+                                &grabacion.ruta,
+                                ubicacion,
+                                idioma,
+                                Vec::new(),
+                                None,
+                            ),
+                            conservar,
+                        ),
+                        Salida::Nada,
+                    )
+                }
                 Ok(Err(e)) => {
                     let _ = std::fs::remove_file(temporal(ubicacion));
                     (Dictado::Nada, Salida::Fallo(fallo(textos, &e)))
@@ -115,29 +152,32 @@ impl Dictado {
                     Salida::Fallo(textos.t("timeline-mic-no-guarda")),
                 ),
             },
-            Dictado::Pasando(mut m) => match m.recoger() {
-                None => (Dictado::Pasando(m), Salida::Nada),
+            Dictado::Pasando(mut m, conservar) => match m.recoger() {
+                None => (Dictado::Pasando(m, conservar), Salida::Nada),
                 Some(r) => {
                     let _ = std::fs::remove_file(temporal(ubicacion));
-                    match r {
-                        Ok(t) => {
-                            let texto = crate::voz::sin_marcas(&t.texto).trim().to_string();
-                            if texto.is_empty() {
-                                (
-                                    Dictado::Nada,
-                                    Salida::Fallo(textos.t("leccion-mic-sin-texto")),
-                                )
-                            } else {
-                                (Dictado::Nada, Salida::Texto(texto))
-                            }
-                        }
+                    let texto = match r {
+                        Ok(t) => Ok(crate::voz::sin_marcas(&t.texto).trim().to_string()),
                         Err(e) => {
                             tracing::info!(?e, "el dictado de la leccion no se paso a texto");
-                            (
-                                Dictado::Nada,
-                                Salida::Fallo(textos.t("leccion-mic-no-pasa")),
-                            )
+                            Err(())
                         }
+                    };
+                    match (texto, conservar) {
+                        // Con la grabacion que se conserva, lo dicho llega
+                        // con ella aunque no se haya entendido nada: la voz
+                        // es lo que importa.
+                        (Ok(t), Some(g)) => (Dictado::Nada, Salida::Grabada(t, g)),
+                        (Err(()), Some(g)) => (Dictado::Nada, Salida::Grabada(String::new(), g)),
+                        (Ok(t), None) if t.is_empty() => (
+                            Dictado::Nada,
+                            Salida::Fallo(textos.t("leccion-mic-sin-texto")),
+                        ),
+                        (Ok(t), None) => (Dictado::Nada, Salida::Texto(t)),
+                        (Err(()), None) => (
+                            Dictado::Nada,
+                            Salida::Fallo(textos.t("leccion-mic-no-pasa")),
+                        ),
                     }
                 }
             },

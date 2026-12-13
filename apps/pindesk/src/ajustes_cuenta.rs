@@ -294,14 +294,9 @@ pub(crate) fn filas(t: &Catalogo) -> Vec<(u8, Fila)> {
             ),
         ));
     }
-    v.push((
-        POLITICA,
-        fila(
-            t.t("ajustes2-priv-politica"),
-            t.t("ajustes2-ayuda-priv-politica"),
-            Control::Boton(t.t("ajustes2-cuenta-abrir")),
-        ),
-    ));
+    // La politica de privacidad ya no se repite aqui (19-dic-2026, el dueño:
+    // «quitar botones repetidos»): esta en General › Privacidad. `POLITICA`
+    // se queda para no mover los demas numeros.
     // Que incluye Pro: lo que el catalogo tiene como Pro ahora.
     if !f.de_pro.is_empty() {
         v.push((u8::MAX, Fila::grupo(t.t("ajustes2-g-pro"))));

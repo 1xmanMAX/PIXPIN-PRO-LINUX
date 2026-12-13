@@ -113,7 +113,7 @@ use pindesk_ui::encuadre::{self, Encuadre};
 use pindesk_ui::gestos_del_video;
 use windows::Win32::Graphics::Direct2D::ID2D1Bitmap1;
 
-use super::{CLARO, LienzoVisto, OSCURO, Tema, con_alfa, mi};
+use super::{LienzoVisto, Tema, con_alfa, mi};
 use crate::caja_dibujo::hex;
 use crate::lector_pin::{AccionPin, PinLector};
 use crate::overlay::Recursos;
@@ -1785,7 +1785,14 @@ fn bucle(recursos: &Recursos, textos: &Catalogo, pedido: &mut Pedido) -> Result<
     // La hora de la rueda de lado, para sumar los giros seguidos.
     let reloj_rueda = Instant::now();
     let mut pintar = true;
+    // El dia o la noche y el color del tema, los del chat: si cambian con la
+    // ventana abierta, se repinta entera (y Ajustes la despierta).
+    let mut tema_visto = crate::v2::tema::huella();
+    let _despertador = crate::v2::tema::Despertador::nuevo(ventana.handle().0 as isize);
     while vivo {
+        if crate::v2::tema::cambio(&mut tema_visto) {
+            pintar = true;
+        }
         pindesk_shell::overlay::bombear_pendientes();
         // Lo que la ventana ocupa DE VERDAD, antes de repartir ningun clic:
         // movida o estirada por fuera (AltSnap, Win+flecha, otro monitor),
@@ -2193,11 +2200,8 @@ fn bucle(recursos: &Recursos, textos: &Catalogo, pedido: &mut Pedido) -> Result<
         }
         if pintar {
             pintar = false;
-            let tema = if crate::oscuro::activo() {
-                &OSCURO
-            } else {
-                &CLARO
-            };
+            // El mismo dia o noche, estilo y color que el chat.
+            let tema = super::tema_actual();
             v.reparto.franja = v.clase.con_franja();
             v.disp = disponer(area.ancho as f32, area.alto as f32, e, v.reparto);
             if let Ok(d) = superficie.empezar(&motor) {

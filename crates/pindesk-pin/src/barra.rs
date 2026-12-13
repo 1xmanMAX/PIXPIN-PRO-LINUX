@@ -64,7 +64,15 @@ pub enum AccionBarra {
     Congelar,
     /// Abrir el fichero de una ficha con su aplicacion.
     Abrir,
+    /// **«Abrir con…»** (12-dic-2026, el dueño: tambien en las fotos y los
+    /// videos): el cuadro de Windows para elegir con que aplicacion se abre
+    /// el fichero del pin. Solo icono (↗); el nombre, en su globo.
+    AbrirCon,
     Copiar,
+    /// **Compartir** (12-dic-2026, el dueño: en la barra de todos los
+    /// visores): el «Exportar» comun (PDF, HTML, `.pindesk`, imagen, el
+    /// original), antes solo dentro de «Mas».
+    Compartir,
     Anotar,
     Mas,
     Cerrar,
@@ -136,6 +144,8 @@ pub struct TipoBarra {
     pub anotable: bool,
     /// Copiar: lo que se ve (en un pin en vivo, el fotograma de ahora).
     pub copiable: bool,
+    /// Compartir (el «Exportar» comun): todo menos un pin en vivo.
+    pub compartible: bool,
     /// Ofrece el modo texto (una foto, con reconocimiento en el equipo).
     pub texto: bool,
     /// Hay texto seleccionado: en el sitio del control propio van los
@@ -145,6 +155,10 @@ pub struct TipoBarra {
     /// En modo texto y con el reconocimiento aun en marcha: «Leyendo…»
     /// delante del boton T, para que no parezca que arrastrar no funciona.
     pub leyendo: bool,
+    /// «Abrir con…» (↗): el pin es de un fichero que esta en disco (una
+    /// foto o un video abiertos de fuera). Una captura o algo pegado del
+    /// portapapeles no lo lleva: no hay fichero que dar a otra aplicacion.
+    pub abrir_con: bool,
 }
 
 /// La barra ya dispuesta.
@@ -237,6 +251,11 @@ pub fn disponer(tipo: TipoBarra, escala: f32) -> Barra {
     if !v.is_empty() {
         poner(&mut v, Pieza::Separador, SEPARADOR * e);
     }
+    // «Abrir con…», el primero de lo comun (fuera de lo que se marca: con
+    // texto seleccionado la barra es de marcar).
+    if tipo.abrir_con && !tipo.marcando {
+        poner(&mut v, boton(AccionBarra::AbrirCon), lado);
+    }
     if tipo.texto {
         if tipo.leyendo {
             poner(&mut v, Pieza::Rotulo(Rotulo::Leyendo), ROTULO_LEYENDO * e);
@@ -245,6 +264,9 @@ pub fn disponer(tipo: TipoBarra, escala: f32) -> Barra {
     }
     if tipo.copiable {
         poner(&mut v, boton(AccionBarra::Copiar), lado);
+    }
+    if tipo.compartible && !tipo.marcando {
+        poner(&mut v, boton(AccionBarra::Compartir), lado);
     }
     // `tipo.anotable` ya no pone boton: el lapiz es del riel del pin.
     poner(&mut v, boton(AccionBarra::Mas), lado);
@@ -337,9 +359,11 @@ mod pruebas {
             propio,
             anotable: true,
             copiable: true,
+            compartible: false,
             texto: false,
             marcando: false,
             leyendo: false,
+            abrir_con: false,
         }
     }
 
@@ -383,6 +407,33 @@ mod pruebas {
         }
     }
 
+    /// **Compartir**, a la vista en la barra (12-dic-2026): justo despues de
+    /// Copiar y antes del «⋮»; con texto marcado, la barra es de marcar.
+    #[test]
+    fn compartir_va_tras_copiar_y_antes_del_mas() {
+        let con = TipoBarra {
+            compartible: true,
+            ..tipo(Propio::Zoom)
+        };
+        let a = acciones(&disponer(con, 1.0));
+        let i = a.iter().position(|x| *x == AccionBarra::Compartir).unwrap();
+        assert_eq!(
+            &a[i - 1..i + 2],
+            &[
+                AccionBarra::Copiar,
+                AccionBarra::Compartir,
+                AccionBarra::Mas
+            ]
+        );
+        // Caso negativo: sin lo que compartir, o marcando texto, no sale.
+        assert!(!acciones(&disponer(tipo(Propio::Zoom), 1.0)).contains(&AccionBarra::Compartir));
+        let marcando = TipoBarra {
+            marcando: true,
+            ..con
+        };
+        assert!(!acciones(&disponer(marcando, 1.0)).contains(&AccionBarra::Compartir));
+    }
+
     #[test]
     fn el_control_propio_va_primero() {
         let foto = acciones(&disponer(tipo(Propio::Zoom), 1.0));
@@ -408,9 +459,11 @@ mod pruebas {
                 propio: Propio::Vivo,
                 anotable: false,
                 copiable: false,
+                compartible: false,
                 texto: false,
                 marcando: false,
                 leyendo: false,
+                abrir_con: false,
             },
             1.0,
         );
@@ -430,6 +483,43 @@ mod pruebas {
     }
 
     #[test]
+    fn abrir_con_sale_solo_con_fichero_y_va_primero_de_lo_comun() {
+        for propio in [Propio::Zoom, Propio::Video] {
+            let con = TipoBarra {
+                abrir_con: true,
+                texto: true,
+                ..tipo(propio)
+            };
+            let b = disponer(con, 1.0);
+            let a = acciones(&b);
+            let i = a
+                .iter()
+                .position(|x| *x == AccionBarra::AbrirCon)
+                .expect("con fichero, el ↗");
+            // Justo detras del separador del control propio, antes de T.
+            let j = b
+                .elementos
+                .iter()
+                .position(|e| e.pieza == Pieza::Boton(AccionBarra::AbrirCon))
+                .unwrap();
+            assert_eq!(b.elementos[j - 1].pieza, Pieza::Separador, "{propio:?}");
+            assert_eq!(a[i + 1], AccionBarra::ModoTexto, "{propio:?}");
+            // Uno solo.
+            assert_eq!(a.iter().filter(|x| **x == AccionBarra::AbrirCon).count(), 1);
+            // Caso negativo: una captura (sin fichero) no lo lleva.
+            assert!(!acciones(&disponer(tipo(propio), 1.0)).contains(&AccionBarra::AbrirCon));
+        }
+        // Caso negativo: con texto seleccionado la barra es de marcar.
+        let marcando = TipoBarra {
+            abrir_con: true,
+            texto: true,
+            marcando: true,
+            ..tipo(Propio::Zoom)
+        };
+        assert!(!acciones(&disponer(marcando, 1.0)).contains(&AccionBarra::AbrirCon));
+    }
+
+    #[test]
     fn con_texto_seleccionado_los_colores_y_las_marcas_van_en_el_sitio_del_zoom() {
         let con = TipoBarra {
             texto: true,
@@ -440,13 +530,14 @@ mod pruebas {
         assert_eq!(a[0], AccionBarra::ColorMarca(0));
         assert_eq!(a[4], AccionBarra::ColorMarca(4));
         assert_eq!(
-            a[5..11],
+            a[5..12],
             [
                 AccionBarra::Marcar(crate::barra_marcas::Marca::Resaltar),
                 AccionBarra::Marcar(crate::barra_marcas::Marca::Ondulada),
                 AccionBarra::Marcar(crate::barra_marcas::Marca::Subrayar),
                 AccionBarra::Marcar(crate::barra_marcas::Marca::Tachar),
                 AccionBarra::Marcar(crate::barra_marcas::Marca::Tapar),
+                AccionBarra::Marcar(crate::barra_marcas::Marca::Rodear),
                 AccionBarra::QuitarMarca,
             ]
         );

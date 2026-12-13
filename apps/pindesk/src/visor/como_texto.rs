@@ -1,22 +1,17 @@
-//! **Un PDF leido como un Word** («Ver como texto», Android v0.92 `800db67`
-//! y v0.93 `a6153f8`: `VisorHtmlActivity.abrirPdfComoTexto`).
+//! **Un PDF pasado a texto**: sus parrafos, para el modo «Solo texto» del
+//! lector de PDF (`lector_pdf::solo_texto`, 12-dic-2026).
 //!
-//! El texto lo saca `pindesk_pdf::texto::trozos_de_bytes`, lo junta en lineas
-//! y parrafos `pindesk_docs::pdf_a_texto`, y la pagina que sale (la misma del
-//! movil) se abre en este lector como cualquier `.html`: letra, voz, pagina
-//! que sube sola, anotar.
+//! El texto lo saca `pindesk_pdf::texto::trozos_de_bytes` y lo junta en
+//! lineas y parrafos `pindesk_docs::pdf_a_texto` (lo mismo que el movil,
+//! `VisorHtmlActivity.abrirPdfComoTexto`).
 //!
-//! Como el movil, la pagina se guarda **por archivo, fecha y peso**: la
-//! segunda vez abre al momento. Va a `cache/pdf-como-texto/<huella de la
-//! ruta>/<nombre>.html` y no junto al PDF: el lector apunta a su lado lo
-//! leido y lo anotado (`.pixpin-lectura`, `.pixpin-anotado`), y eso es de
-//! esta lectura como texto, no del PDF de hojas (en el movil tambien van
-//! aparte, `anot-<uid>-texto`). Como la carpeta depende solo de la ruta del
-//! PDF, lo anotado sigue ahi aunque el PDF cambie y se vuelva a convertir.
+//! Antes la pagina se escribia en `cache/pdf-como-texto/<huella>/` y se
+//! abria en el lector de Word; las que ya hay siguen abriendose (el lector
+//! de Word y lo anotado del adjunto saben de que PDF salen por su `origen`).
 
 use std::path::{Path, PathBuf};
 
-use pindesk_docs::pdf_a_texto::{self, Trozo};
+use pindesk_docs::pdf_a_texto::{self, Parrafo, Trozo};
 use pindesk_pdf::texto::{SinTexto, TrozoDeTexto};
 
 /// Por que un PDF no se puede leer como texto.
@@ -40,7 +35,6 @@ impl NoSale {
 }
 
 const CARPETA: &str = "pdf-como-texto";
-const HUELLA: &str = "huella";
 const ORIGEN: &str = "origen";
 
 fn a_trozo(t: TrozoDeTexto) -> Trozo {
@@ -55,14 +49,9 @@ fn a_trozo(t: TrozoDeTexto) -> Trozo {
     }
 }
 
-/// **Del PDF a la pagina**, sin tocar el disco. `del_aparato` es el idioma
-/// si el texto no lo deja claro; `hoja`, la palabra de la marca de cada hoja.
-pub(crate) fn convertir(
-    bytes: &[u8],
-    titulo: &str,
-    del_aparato: &str,
-    hoja: &str,
-) -> Result<String, NoSale> {
+/// **Los parrafos de un PDF**, sin tocar el disco (`nivel` 1-3, titulos).
+/// Un escaneo (sin texto), un cifrado o lo que no es un PDF lo dicen.
+pub(crate) fn parrafos(bytes: &[u8]) -> Result<Vec<Parrafo>, NoSale> {
     let por_hoja: Vec<Vec<Trozo>> = pindesk_pdf::texto::trozos_de_bytes(bytes)
         .map_err(|e| match e {
             SinTexto::NoEsPdf => NoSale::NoSeLee,
@@ -75,70 +64,7 @@ pub(crate) fn convertir(
     if parrafos.is_empty() {
         return Err(NoSale::Escaneo);
     }
-    let idioma = pdf_a_texto::idioma_de(&parrafos, del_aparato);
-    Ok(pdf_a_texto::html(titulo, &parrafos, &idioma, hoja))
-}
-
-/// FNV-1a de 64 bits: una huella estable de la ruta (la de la biblioteca
-/// estandar puede cambiar de una version a otra).
-fn huella(s: &str) -> u64 {
-    s.bytes().fold(0xcbf2_9ce4_8422_2325, |h, b| {
-        (h ^ b as u64).wrapping_mul(0x0100_0000_01b3)
-    })
-}
-
-/// La carpeta de la lectura como texto de ese PDF.
-pub(crate) fn carpeta_de(raiz: &Path, pdf: &Path) -> PathBuf {
-    let ruta = std::fs::canonicalize(pdf).unwrap_or_else(|_| pdf.to_path_buf());
-    let clave = ruta.to_string_lossy().to_lowercase();
-    raiz.join("cache")
-        .join(CARPETA)
-        .join(format!("{:016x}", huella(&clave)))
-}
-
-/// Peso y fecha del PDF: si cambian, se vuelve a convertir.
-fn sello(pdf: &Path) -> Option<String> {
-    let m = std::fs::metadata(pdf).ok()?;
-    let fecha = m
-        .modified()
-        .ok()?
-        .duration_since(std::time::UNIX_EPOCH)
-        .ok()?
-        .as_millis();
-    Some(format!("{}|{fecha}", m.len()))
-}
-
-/// **La pagina de ese PDF, lista para abrir**: la de la cache si el PDF no
-/// cambio, o una nueva. Devuelve la ruta del `.html`.
-pub(crate) fn preparar(
-    raiz: &Path,
-    pdf: &Path,
-    del_aparato: &str,
-    hoja: &str,
-) -> Result<PathBuf, NoSale> {
-    let carpeta = carpeta_de(raiz, pdf);
-    let titulo = pindesk_docs::sin_extension(&pindesk_docs::nombre(pdf));
-    let pagina = carpeta.join(format!("{titulo}.html"));
-    let sello = sello(pdf).ok_or(NoSale::NoSeLee)?;
-    let ya = std::fs::read_to_string(carpeta.join(HUELLA)).ok();
-    if ya.as_deref() == Some(sello.as_str())
-        && std::fs::metadata(&pagina).is_ok_and(|m| m.len() > 0)
-    {
-        return Ok(pagina);
-    }
-    let bytes = std::fs::read(pdf).map_err(|_| NoSale::NoSeLee)?;
-    let html = convertir(&bytes, &titulo, del_aparato, hoja)?;
-    let escrito = std::fs::create_dir_all(&carpeta)
-        .and_then(|_| std::fs::write(&pagina, html))
-        .and_then(|_| std::fs::write(carpeta.join(ORIGEN), pdf.to_string_lossy().as_bytes()))
-        .and_then(|_| std::fs::write(carpeta.join(HUELLA), &sello));
-    match escrito {
-        Ok(()) => Ok(pagina),
-        Err(e) => {
-            tracing::warn!(?e, "no se pudo guardar el PDF pasado a texto");
-            Err(NoSale::NoSeLee)
-        }
-    }
+    Ok(parrafos)
 }
 
 /// Si `ruta` es la pagina de un PDF leido como texto, el PDF del que sale
@@ -178,10 +104,9 @@ pub(crate) fn es_marca(texto: &str) -> bool {
 #[cfg(test)]
 mod pruebas {
     use super::*;
-    use pindesk_docs::documento::Clase;
 
     /// Un PDF de verdad con su indice, escrito como en `PdfAHtmlTest.kt`.
-    pub(crate) fn pdf_de(hojas: &[String], fuentes: &str) -> Vec<u8> {
+    fn pdf_de(hojas: &[String], fuentes: &str) -> Vec<u8> {
         let n = hojas.len();
         let mut objetos = vec![
             "<< /Type /Catalog /Pages 2 0 R >>".to_string(),
@@ -279,27 +204,31 @@ mod pruebas {
         )
     }
 
+    /// Los parrafos de todo el PDF, uno por renglon, para buscar en ellos.
+    fn todo(p: &[Parrafo]) -> String {
+        p.iter()
+            .map(|p| p.texto.as_str())
+            .collect::<Vec<_>>()
+            .join("\n")
+    }
+
     #[test]
-    fn un_pdf_de_verdad_sale_como_pagina_con_titulos_parrafos_hojas_e_idioma() {
-        let html = convertir(&apuntes(), "Apuntes", "es-PE", "Hoja").unwrap();
-        assert!(html.contains("<html lang=\"es\">"), "{html}");
+    fn un_pdf_de_verdad_sale_en_titulos_y_parrafos_con_su_hoja() {
+        let p = parrafos(&apuntes()).unwrap();
+        assert_eq!(p[0].texto, "Capítulo uno");
+        assert!(matches!(p[0].nivel, 1 | 2), "{p:?}");
+        let t = todo(&p);
         assert!(
-            html.contains("<h1 data-hoja=\"1\">Capítulo uno</h1>")
-                || html.contains("<h2 data-hoja=\"1\">Capítulo uno</h2>"),
-            "{html}"
+            t.contains("La ingeniería de los materiales estudia cómo se comportan las cosas cuando se cargan"),
+            "{t}"
         );
-        assert!(html.contains("La ingeniería de los materiales estudia cómo se comportan las cosas cuando se cargan"), "{html}");
-        assert!(html.contains("id=\"hoja-2\""));
-        assert!(html.contains("Segunda hoja con más texto"));
+        assert!(
+            p.iter()
+                .any(|x| x.pagina == 1 && x.texto.starts_with("Segunda hoja con más texto")),
+            "{p:?}"
+        );
         // El numero de pagina no es texto.
-        assert!(!html.contains(">1<") && !html.contains(">2<"), "{html}");
-        // Y el lector de Word la abre: marca de hoja en gris, titulo y parrafos.
-        let doc = pindesk_docs::html::pagina(&html, "x");
-        assert_eq!(doc.titulo, "Apuntes");
-        assert_eq!(doc.bloques[0].clase, Clase::Nota);
-        assert!(es_marca(&doc.bloques[0].texto()));
-        assert!(matches!(doc.bloques[1].clase, Clase::Titulo(1 | 2)));
-        assert!(!es_marca(&doc.bloques[2].texto()));
+        assert!(!p.iter().any(|x| x.texto == "1" || x.texto == "2"), "{p:?}");
     }
 
     /// Una hoja de articulo a dos columnas, con titulo de ancho entero, un
@@ -339,10 +268,8 @@ mod pruebas {
 
     #[test]
     fn un_pdf_a_dos_columnas_se_lee_columna_a_columna() {
-        let html = convertir(&articulo(), "Artículo", "es", "Hoja").unwrap();
-        let doc = pindesk_docs::html::pagina(&html, "x");
-        let textos: Vec<String> = doc.bloques.iter().map(|b| b.texto()).collect();
-        let todo = textos.join("\n");
+        let p = parrafos(&articulo()).unwrap();
+        let todo = todo(&p);
         let primera = todo.find("primera columna").expect(&todo);
         let segunda = todo.find("La segunda columna").expect(&todo);
         assert!(primera < segunda, "la izquierda entera antes: {todo}");
@@ -356,9 +283,7 @@ mod pruebas {
         );
         // El subtitulo en negrita y corto es un titulo de nivel 3.
         assert!(
-            doc.bloques
-                .iter()
-                .any(|b| b.clase == Clase::Titulo(3) && b.texto() == "Introducción"),
+            p.iter().any(|x| x.nivel == 3 && x.texto == "Introducción"),
             "{todo}"
         );
     }
@@ -369,58 +294,9 @@ mod pruebas {
             &["0 0 1 rg 10 10 500 700 re f".into()],
             "<< /Type /Font /Subtype /Type1 /BaseFont /X >>",
         );
-        assert_eq!(convertir(&foto, "x", "es", "Hoja"), Err(NoSale::Escaneo));
-        assert_eq!(
-            convertir(b"esto no es un pdf", "x", "es", "Hoja"),
-            Err(NoSale::NoSeLee)
-        );
+        assert_eq!(parrafos(&foto), Err(NoSale::Escaneo));
+        assert_eq!(parrafos(b"esto no es un pdf"), Err(NoSale::NoSeLee));
         assert_eq!(NoSale::Cifrado.clave(), "lector-texto-cifrado");
-    }
-
-    fn temporal(etiqueta: &str) -> PathBuf {
-        let d = std::env::temp_dir().join(format!(
-            "pixpin-como-texto-{etiqueta}-{}",
-            std::process::id()
-        ));
-        let _ = std::fs::remove_dir_all(&d);
-        std::fs::create_dir_all(&d).unwrap();
-        d
-    }
-
-    #[test]
-    fn la_pagina_se_guarda_aparte_y_se_rehace_si_el_pdf_cambia() {
-        let d = temporal("cache");
-        let raiz = d.join("raiz");
-        let pdf = d.join("Apuntes.pdf");
-        std::fs::write(&pdf, apuntes()).unwrap();
-        let pagina = preparar(&raiz, &pdf, "es", "Hoja").unwrap();
-        assert!(pagina.starts_with(raiz.join("cache").join(CARPETA)));
-        assert_eq!(pagina.file_name().unwrap(), "Apuntes.html");
-        assert!(!d.join("Apuntes.html").exists(), "nada junto al PDF");
-        assert_eq!(
-            pdf_de_origen(&raiz, &pagina).as_deref(),
-            Some(pdf.as_path())
-        );
-        // La segunda vez no se convierte: se toca la pagina y sigue asi.
-        std::fs::write(&pagina, "<p>tocada</p>").unwrap();
-        assert_eq!(preparar(&raiz, &pdf, "es", "Hoja").unwrap(), pagina);
-        assert_eq!(std::fs::read_to_string(&pagina).unwrap(), "<p>tocada</p>");
-        // El PDF cambia (otro peso): se rehace en la misma carpeta.
-        std::fs::write(&pdf, articulo()).unwrap();
-        assert_eq!(preparar(&raiz, &pdf, "es", "Hoja").unwrap(), pagina);
-        assert!(
-            std::fs::read_to_string(&pagina)
-                .unwrap()
-                .contains("hormigón")
-        );
-        // Un documento cualquiera no viene de un PDF.
-        assert_eq!(pdf_de_origen(&raiz, &pdf), None);
-        // Un escaneo no deja nada a medias.
-        let foto = d.join("Foto.pdf");
-        std::fs::write(&foto, pdf_de(&["".into()], "<< >>")).unwrap();
-        assert_eq!(preparar(&raiz, &foto, "es", "Hoja"), Err(NoSale::Escaneo));
-        assert!(!carpeta_de(&raiz, &foto).exists());
-        let _ = std::fs::remove_dir_all(&d);
     }
 
     /// **El PDF de dos columnas real**: uno hecho con LaTeX
@@ -431,12 +307,9 @@ mod pruebas {
     fn un_pdf_real_a_dos_columnas() {
         let ruta = std::env::var("PINDESK_PDF_DOS_COLUMNAS").expect("PINDESK_PDF_DOS_COLUMNAS");
         let bytes = std::fs::read(&ruta).unwrap();
-        let html = convertir(&bytes, "real", "es", "Hoja").unwrap();
-        std::fs::write(format!("{ruta}.html"), &html).unwrap();
-        let doc = pindesk_docs::html::pagina(&html, "x");
-        let todo: Vec<String> = doc.bloques.iter().map(|b| b.texto()).collect();
-        std::fs::write(format!("{ruta}.txt"), todo.join("\n\n")).unwrap();
-        let todo = todo.join("\n");
+        let p = parrafos(&bytes).unwrap();
+        let todo = todo(&p);
+        std::fs::write(format!("{ruta}.txt"), &todo).unwrap();
         let a = todo.find("FINIZQUIERDA").expect("fin de la izquierda");
         let b = todo.find("INICIODERECHA").expect("inicio de la derecha");
         assert!(a < b, "la columna izquierda entera antes que la derecha");

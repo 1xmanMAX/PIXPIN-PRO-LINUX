@@ -14,10 +14,13 @@
 //!
 //! - **Solo se pinta lo que se ve.** La rejilla es virtual: de mil capturas
 //!   se piden las miniaturas de las filas a la vista y poco mas.
-//! - **Las miniaturas se sacan en otro hilo** y se guardan reducidas en
-//!   `cache/galeria/`: abrir la galeria la segunda vez no vuelve a
-//!   descomprimir capturas de pantalla enteras.
-//! - **En memoria, un tope.** Las que quedan lejos de la vista se sueltan.
+//! - **Las miniaturas, con el cargador de todo PinDesk** (`miniaturas`,
+//!   10-dic-2026, Android 0.282 «cargador unificado»): en su hilo, lo que
+//!   se ve primero y luego lo de cerca, guardadas en la cache de previas
+//!   (`cache_previas`, con su escalera de tamanos, tope y limpieza diaria),
+//!   con el borroso de la captura mientras llega. Antes la galeria tenia su
+//!   hilo y sus PNG en `cache/galeria/` (sin tope); esos se tiran al abrir.
+//! - **En memoria, un tope** (el cupo de las miniaturas).
 //! - La carpeta se relee solo si cambio (su fecha de modificacion).
 //!
 //! «A la papelera» mueve el fichero a `papelera/capturas/` de los datos, de
@@ -87,14 +90,12 @@ use std::sync::mpsc::{Receiver, Sender, channel};
 use std::time::{Duration, Instant, SystemTime};
 
 use anyhow::{Context, Result};
-use pindesk_codec::ImagenRgba;
 use pindesk_geom::Rect;
 use pindesk_render::icono::material as mi;
 use pindesk_render::{Color, Pintor, RectF, Superficie};
 use pindesk_shell::overlay::{EventoOverlay, VentanaOverlay};
 use pindesk_store::{Catalogo, Idioma, Ubicacion};
 use pindesk_ui::buscar_capturas as buscar;
-use windows::Win32::Graphics::Direct2D::ID2D1Bitmap1;
 
 use crate::lecciones::ui::{Campo, boton_v2};
 use crate::overlay::Recursos;
@@ -103,13 +104,12 @@ use crate::v2::geom::{cortar, encoger};
 use crate::v2::{self as d, aviso::Aviso};
 use crate::ventanita::{Botones, centrado, dentro};
 
-/// Lado mayor de la miniatura guardada: la celda mide hasta ~230 logicos
-/// de ancho; con 256 no se ve pastosa y pesa 256 KB como mucho.
+/// Lado mayor de la miniatura pedida: la celda mide hasta ~230 logicos de
+/// ancho; con 256 no se ve pastosa (sube al peldano de 320 de la escalera,
+/// el mismo que las tareas y las carpetas).
 const LADO: u32 = 256;
-/// Cuantas miniaturas se tienen en memoria a la vez, como mucho. Una
-/// pantalla llena son ~25; el resto es colchon para volver atras sin
-/// recargar. 160 de 256 px son ~40 MB en el peor caso.
-const TOPE_EN_MEMORIA: usize = 160;
+/// El lado de los fotogramas de un GIF animado en el visor.
+const GIF_DEL_VISOR: u32 = 1280;
 /// Las extensiones que se listan. El MP4 tambien: no tiene miniatura, pero
 /// se abre y se lleva a la papelera como las demas.
 const EXTENSIONES: [&str; 7] = ["png", "jpg", "jpeg", "bmp", "gif", "webp", "mp4"];
@@ -371,82 +371,34 @@ pub(crate) fn borrar(
 
 // ----------------------------------------------------------- miniaturas
 
-/// Lo que devuelve el hilo de las miniaturas: la captura y su miniatura
-/// (`None` si no se pudo leer).
-type Hecha = (PathBuf, Option<ImagenRgba>);
-
-enum Mini {
-    Pedida,
-    Lista {
-        bitmap: Option<ID2D1Bitmap1>,
-        imagen: ImagenRgba,
-        visto: u64,
-    },
-    Imposible,
+/// **Tira las miniaturas de antes** (PNG en `cache/galeria/`, de cuando la
+/// galeria tenia su propio cargador), en otro hilo y una vez por proceso. Lo
+/// demas de esa carpeta (el texto leido, `.txt`) se queda.
+fn tirar_miniaturas_viejas(cache: PathBuf) {
+    static UNA: std::sync::Once = std::sync::Once::new();
+    UNA.call_once(|| {
+        let _ = std::thread::Builder::new()
+            .name("galeria-limpiar".into())
+            .spawn(move || {
+                pindesk_shell::prioridad::hilo_por_debajo_de_lo_normal();
+                let n = tirar_png(&cache);
+                if n > 0 {
+                    tracing::info!(n, "miniaturas viejas de la galeria tiradas");
+                }
+            });
+    });
 }
 
-/// Lanza el hilo que lee y reduce. Atiende primero lo ULTIMO que se pidio:
-/// es lo que esta a la vista ahora, no lo que se vio al pasar desplazando.
-fn lanzar_lector(cache: PathBuf, aviso: isize) -> (Sender<(Entrada, PathBuf)>, Receiver<Hecha>) {
-    let (pedir, pedidos) = channel::<(Entrada, PathBuf)>();
-    let (dar, hechas) = channel::<Hecha>();
-    let _ = std::thread::Builder::new()
-        .name("galeria-miniaturas".into())
-        .spawn(move || {
-            // Por debajo de la ventana: leer y reducir no le quita el turno
-            // a la rejilla que se esta desplazando (como `miniaturas`).
-            pindesk_shell::prioridad::hilo_por_debajo_de_lo_normal();
-            let _ = std::fs::create_dir_all(&cache);
-            let mut cola: Vec<(Entrada, PathBuf)> = Vec::new();
-            loop {
-                if cola.is_empty() {
-                    match pedidos.recv() {
-                        Ok(p) => cola.push(p),
-                        Err(_) => return,
-                    }
-                }
-                while let Ok(p) = pedidos.try_recv() {
-                    cola.push(p);
-                }
-                let Some((entrada, en_cache)) = cola.pop() else {
-                    continue;
-                };
-                let mini = leer_reducida(&entrada.ruta, &en_cache);
-                if dar.send((entrada.ruta, mini)).is_err() {
-                    return;
-                }
-                if aviso != 0 {
-                    pindesk_shell::overlay::despertar(aviso);
-                }
-            }
-        });
-    (pedir, hechas)
-}
-
-/// La miniatura de una captura: de la cache si esta; si no, se lee entera,
-/// se reduce y se guarda en la cache para la proxima vez.
-fn leer_reducida(ruta: &Path, en_cache: &Path) -> Option<ImagenRgba> {
-    if let Ok(m) = pindesk_codec::imagen::cargar(en_cache) {
-        return Some(m);
-    }
-    let entera = pindesk_codec::imagen::cargar(ruta).ok()?;
-    let (w, h) = (entera.ancho, entera.alto);
-    if w == 0 || h == 0 {
-        return None;
-    }
-    let mayor = w.max(h);
-    let reducida = if mayor > LADO {
-        let f = LADO as f64 / mayor as f64;
-        let nw = ((w as f64 * f).round() as u32).max(1);
-        let nh = ((h as f64 * f).round() as u32).max(1);
-        pindesk_codec::redimensionar(entera, nw, nh).ok()?
-    } else {
-        entera
-    };
-    if let Err(e) = pindesk_codec::guardar(&reducida, en_cache, pindesk_codec::FormatoImagen::Png) {
-        tracing::debug!(?e, "la miniatura no se pudo guardar en la cache");
-    }
-    Some(reducida)
+/// Los `.png` de `cache` (las miniaturas viejas); devuelve cuantos.
+fn tirar_png(cache: &Path) -> usize {
+    std::fs::read_dir(cache)
+        .map(|l| {
+            l.flatten()
+                .filter(|e| e.path().extension().is_some_and(|x| x == "png"))
+                .filter(|e| std::fs::remove_file(e.path()).is_ok())
+                .count()
+        })
+        .unwrap_or(0)
 }
 
 // ------------------------------------------------------ el texto (OCR)
@@ -671,7 +623,11 @@ struct Estado {
     lista: Vec<Entrada>,
     /// Cuando se va cada una y cuales se conservan (`caducidad_capturas`).
     registro: crate::caducidad_capturas::Registro,
-    minis: HashMap<PathBuf, Mini>,
+    /// Las miniaturas, con el cargador de todo PinDesk.
+    minis: crate::miniaturas::Miniaturas,
+    /// Un GIF animado en el visor, a su peldano grande (1280): sus
+    /// fotogramas, que la captura entera (WIC) solo da el primero.
+    gif_del_visor: crate::miniaturas::Miniaturas,
     /// El texto reconocido de cada una, tal cual: para buscar, para el
     /// trozo resaltado de los resultados y para Ctrl+Mayus+C.
     leidos: HashMap<PathBuf, String>,
@@ -722,6 +678,9 @@ struct Estado {
     /// El menu de la captura `.0`: sale tras repintar, con el foco ya en
     /// ella.
     menu_pendiente: Option<usize>,
+    /// El menu pendiente sale del «⋯» de la barra del visor: no repite lo
+    /// que esa barra ya tiene (pinear y copiar).
+    menu_desde_barra: bool,
     /// «Guardar como» de la barra: el dialogo necesita la ventana, que
     /// `hacer` no tiene; sale tras repintar, como el menu.
     guardar_pendiente: bool,
@@ -747,7 +706,8 @@ impl Estado {
         Estado {
             lista,
             registro,
-            minis: HashMap::new(),
+            minis: crate::miniaturas::Miniaturas::con_lado(LADO),
+            gif_del_visor: crate::miniaturas::Miniaturas::con_lado(GIF_DEL_VISOR),
             leidos: HashMap::new(),
             fichas: HashMap::new(),
             memo: None,
@@ -771,6 +731,7 @@ impl Estado {
             clic_pendiente: None,
             derecho_pendiente: None,
             menu_pendiente: None,
+            menu_desde_barra: false,
             guardar_pendiente: false,
             visor: None,
             arrastre: None,
@@ -959,7 +920,7 @@ fn bucle(recursos: &Recursos, textos: &Catalogo, ubicacion: &Ubicacion) -> Resul
 
     let dir = carpeta(ubicacion);
     let cache = cache_en(ubicacion.raiz());
-    let (pedir, hechas) = lanzar_lector(cache.clone(), hwnd);
+    tirar_miniaturas_viejas(cache.clone());
     let (pedir_texto, leidos) = lanzar_lector_de_texto(cache.clone(), hwnd);
     let (pedir_grande, grandes) = visor::lanzar_lector(hwnd);
     // El sitio de antes de la pantalla completa, para volver.
@@ -972,6 +933,9 @@ fn bucle(recursos: &Recursos, textos: &Catalogo, ubicacion: &Ubicacion) -> Resul
         listar(&dir),
         crate::caducidad_capturas::leer(raiz, pindesk_shell::entorno::ahora_utc_ms()),
     );
+    // Las miniaturas, en su hilo, que despierta a esta ventana con cada una.
+    e.minis = crate::miniaturas::Miniaturas::con_lado(LADO).en_segundo_plano(hwnd);
+    e.gif_del_visor = crate::miniaturas::Miniaturas::con_lado(GIF_DEL_VISOR).en_segundo_plano(hwnd);
     let mut pedidas_texto: std::collections::HashSet<PathBuf> = std::collections::HashSet::new();
     pedir_textos(&e, &pedir_texto, &mut pedidas_texto);
     tracing::info!(capturas = e.lista.len(), "galeria de capturas abierta");
@@ -982,7 +946,14 @@ fn bucle(recursos: &Recursos, textos: &Catalogo, ubicacion: &Ubicacion) -> Resul
     let (mut w, mut h) = (marco.ancho as f32, marco.alto as f32);
     let mut z = zonas(w, h, escala);
     e.tam = (w, h);
+    // El dia o la noche y el color del tema, los del chat: si cambian con la
+    // ventana abierta, se repinta entera (y Ajustes la despierta).
+    let mut tema_visto = crate::v2::tema::huella();
+    let _despertador = crate::v2::tema::Despertador::nuevo(hwnd);
     while vivo {
+        if crate::v2::tema::cambio(&mut tema_visto) {
+            pintar = true;
+        }
         pindesk_shell::overlay::bombear_pendientes();
         // Donde esta la ventana AHORA: si otro la movio (AltSnap, Win+flecha),
         // los clics se reparten desde ahi y no desde donde se abrio
@@ -1169,16 +1140,7 @@ fn bucle(recursos: &Recursos, textos: &Catalogo, ubicacion: &Ubicacion) -> Resul
         }
 
         // Las miniaturas que llegaron del hilo.
-        while let Ok((ruta, mini)) = hechas.try_recv() {
-            let m = match mini {
-                Some(imagen) => Mini::Lista {
-                    bitmap: None,
-                    imagen,
-                    visto: e.fotograma,
-                },
-                None => Mini::Imposible,
-            };
-            e.minis.insert(ruta, m);
+        if e.minis.recoger() | e.gif_del_visor.recoger() {
             pintar = true;
         }
         // Las capturas enteras del visor.
@@ -1231,7 +1193,7 @@ fn bucle(recursos: &Recursos, textos: &Catalogo, ubicacion: &Ubicacion) -> Resul
             e.fotograma += 1;
             preparar(&mut e, z.rejilla.ancho, escala, textos);
             e.scroll = e.scroll.clamp(0.0, e.disp.scroll_maximo(z.rejilla.alto));
-            pedir_y_subir(&mut e, z, &pedir, &cache, &motor);
+            pedir_y_subir(&mut e, z, &motor);
             visor::pedir_y_subir(&mut e, &pedir_grande, &motor);
             if let Ok(d) = superficie.empezar(&motor) {
                 let _ = motor.dibujar(&d, |p: &Pintor| {
@@ -1240,7 +1202,6 @@ fn bucle(recursos: &Recursos, textos: &Catalogo, ubicacion: &Ubicacion) -> Resul
                 let _ = superficie.presentar();
             }
             e.scroll_pintado = e.scroll;
-            soltar_lejanas(&mut e, z);
             pintar = false;
             if let Some(p) = e.clic_pendiente.take() {
                 e.botones.raton = local_de(p, marco);
@@ -1258,7 +1219,8 @@ fn bucle(recursos: &Recursos, textos: &Catalogo, ubicacion: &Ubicacion) -> Resul
                 continue;
             }
             if let Some(i) = e.menu_pendiente.take() {
-                menu_de_captura(&mut e, i, &ventana, textos, ubicacion);
+                let desde_barra = std::mem::take(&mut e.menu_desde_barra);
+                menu_de_captura(&mut e, i, &ventana, textos, ubicacion, desde_barra);
                 pintar = true;
                 continue;
             }
@@ -1274,6 +1236,14 @@ fn bucle(recursos: &Recursos, textos: &Catalogo, ubicacion: &Ubicacion) -> Resul
         } else {
             1_000
         };
+        // Y el siguiente fotograma de un GIF que se ve (Android 0.282).
+        let espera = [
+            e.minis.ms_hasta_el_fotograma(),
+            e.gif_del_visor.ms_hasta_el_fotograma(),
+        ]
+        .into_iter()
+        .flatten()
+        .fold(espera, u32::min);
         pindesk_shell::overlay::esperar_eventos(Some(espera));
     }
     tracing::info!("galeria de capturas cerrada");
@@ -1376,81 +1346,31 @@ fn fecha_de(dir: &Path) -> Option<SystemTime> {
     std::fs::metadata(dir).and_then(|m| m.modified()).ok()
 }
 
-/// Pide al hilo las miniaturas a la vista que faltan y sube a la GPU las
-/// que ya llegaron. Se hace ANTES de pintar: crear bitmaps a medio dibujo
-/// no se puede.
-fn pedir_y_subir(
-    e: &mut Estado,
-    z: Zonas,
-    pedir: &Sender<(Entrada, PathBuf)>,
-    cache: &Path,
-    motor: &pindesk_render::MotorRender,
-) {
-    let margen = (logica::CELDA_ALTO + logica::HUECO) * 1.5;
-    let rango = e
-        .disp
-        .visibles(e.scroll - margen, e.scroll + z.rejilla.alto + margen);
-    // Al reves: el hilo atiende primero lo ultimo pedido, y asi lo de arriba
-    // de la vista llega antes.
-    let quiero: Vec<usize> = e.vista[rango].iter().rev().copied().collect();
-    for i in quiero {
-        let entrada = &e.lista[i];
-        if !tiene_miniatura(&entrada.ruta) {
-            continue;
-        }
-        match e.minis.get_mut(&entrada.ruta) {
-            None => {
-                let en_cache = ruta_en_cache(cache, entrada);
-                if pedir.send((entrada.clone(), en_cache)).is_ok() {
-                    e.minis.insert(entrada.ruta.clone(), Mini::Pedida);
-                }
-            }
-            Some(Mini::Lista {
-                bitmap,
-                imagen,
-                visto,
-            }) => {
-                *visto = e.fotograma;
-                if bitmap.is_none() {
-                    *bitmap = motor
-                        .bitmap_desde_pixeles(imagen.ancho, imagen.alto, &imagen.pixeles)
-                        .ok();
-                }
-            }
-            Some(_) => {}
-        }
-    }
-}
-
-/// Pasado el tope, suelta las miniaturas que hace mas que no se ven. Las
-/// pedidas e imposibles no pesan y se quedan.
-fn soltar_lejanas(e: &mut Estado, z: Zonas) {
-    let listas = e
-        .minis
-        .values()
-        .filter(|m| matches!(m, Mini::Lista { .. }))
-        .count();
-    if listas <= TOPE_EN_MEMORIA {
-        return;
-    }
-    let margen = (logica::CELDA_ALTO + logica::HUECO) * 2.0;
-    let rango = e
-        .disp
-        .visibles(e.scroll - margen, e.scroll + z.rejilla.alto + margen);
-    let a_la_vista: std::collections::HashSet<&PathBuf> =
-        e.vista[rango].iter().map(|&i| &e.lista[i].ruta).collect();
-    let mut viejas: Vec<(u64, PathBuf)> = e
-        .minis
-        .iter()
-        .filter_map(|(ruta, m)| match m {
-            Mini::Lista { visto, .. } if !a_la_vista.contains(ruta) => Some((*visto, ruta.clone())),
-            _ => None,
-        })
+/// Pide las miniaturas a la vista que faltan (y las de cerca, por
+/// adelantado) y sube a la GPU las que ya llegaron. Se hace ANTES de pintar:
+/// crear bitmaps a medio dibujo no se puede.
+fn pedir_y_subir(e: &mut Estado, z: Zonas, motor: &pindesk_render::MotorRender) {
+    let alto_fila = logica::CELDA_ALTO + logica::HUECO;
+    let con = |e: &Estado, margen: f32| -> Vec<PathBuf> {
+        let rango = e
+            .disp
+            .visibles(e.scroll - margen, e.scroll + z.rejilla.alto + margen);
+        e.vista[rango]
+            .iter()
+            .map(|&i| &e.lista[i].ruta)
+            .filter(|r| tiene_miniatura(r))
+            .cloned()
+            .collect()
+    };
+    let a_la_vista = con(e, alto_fila * 0.5);
+    // Lo de cerca (pantalla y media por cada lado), sin lo que ya se ve.
+    let cerca: Vec<PathBuf> = con(e, z.rejilla.alto * 1.5)
+        .into_iter()
+        .filter(|r| !a_la_vista.contains(r))
         .collect();
-    viejas.sort_by_key(|(v, _)| *v);
-    for (_, ruta) in viejas.into_iter().take(listas - TOPE_EN_MEMORIA) {
-        e.minis.remove(&ruta);
-    }
+    e.minis.nuevo_fotograma();
+    e.minis.asegurar(&a_la_vista, motor);
+    e.minis.precargar(&cerca);
 }
 
 // ---------------------------------------------------------------- teclado
@@ -1734,6 +1654,7 @@ fn hacer(
             if let Some(r) = e.lista.get(i).map(|x| x.ruta.clone()) {
                 e.foco = Some(r);
                 e.menu_pendiente = Some(i);
+                e.menu_desde_barra = e.visor.is_some();
             }
         }
         Accion::BarraBorrar => {
@@ -1798,13 +1719,16 @@ fn hacer(
 /// tambien va aqui: sin el panel no quedaba otro sitio, y sin el las
 /// capturas se irian a los siete dias sin remedio.
 ///
-/// Sobre una de las elegidas, el menu vale para todas ellas.
+/// Sobre una de las elegidas, el menu vale para todas ellas. Desde el «⋯»
+/// de la barra del visor (`desde_barra`) no repite pinear ni copiar, que
+/// estan en esa misma barra (con Enter y Ctrl+C); el clic derecho los trae.
 fn menu_de_captura(
     e: &mut Estado,
     i: usize,
     ventana: &VentanaOverlay,
     textos: &Catalogo,
     ubicacion: &Ubicacion,
+    desde_barra: bool,
 ) {
     let raiz = ubicacion.raiz();
     let sobre_elegida = e.eligiendo && e.lista.get(i).is_some_and(|x| e.elegidas.contains(&x.ruta));
@@ -1822,11 +1746,13 @@ fn menu_de_captura(
     if e.visor.is_none() {
         entradas.push((12, format!("{}\tCtrl+Space", textos.t("galeria-ver"))));
     }
-    entradas.extend([
-        (1, format!("{}\tEnter", textos.t("galeria-pinear"))),
-        (10, textos.t("galeria-abrir-visor")),
-        (2, format!("{}\tCtrl+C", textos.t("galeria-copiar"))),
-    ]);
+    if !desde_barra {
+        entradas.push((1, format!("{}\tEnter", textos.t("galeria-pinear"))));
+    }
+    entradas.push((10, textos.t("galeria-abrir-visor")));
+    if !desde_barra {
+        entradas.push((2, format!("{}\tCtrl+C", textos.t("galeria-copiar"))));
+    }
     if con_texto {
         entradas.push((
             11,
@@ -2153,7 +2079,7 @@ fn borrar_varias(e: &mut Estado, v: &[usize], raiz: &Path, textos: &Catalogo) {
     }
     for b in &borradas {
         e.lista.retain(|x| x.ruta != b.original);
-        e.minis.remove(&b.original);
+        e.minis.olvidar(&b.original);
         e.elegidas.remove(&b.original);
     }
     if e.foco
@@ -2301,9 +2227,11 @@ pub(crate) fn conservar(
 
 // ---------------------------------------------------------------- pintar
 
-/// El fondo de los botones de la barra de elegidas: un punto mas claro que
-/// la barra (CAJA), para que se vean como botones y no como texto suelto.
-const BOTON_BARRA: Color = crate::caja_dibujo::hex(0x3B3B3E);
+/// El fondo de los botones de la barra de elegidas: un punto por encima de
+/// la barra (la caja), para que se vean como botones y no como texto suelto.
+fn boton_barra() -> Color {
+    d::pal().caja_encima
+}
 
 /// Una marca de «hecho» dibujada con dos trazos (no hay icono de check
 /// suelto en `material`).
@@ -2333,7 +2261,7 @@ fn pintar_todo(e: &mut Estado, p: &Pintor, w: f32, h: f32, escala: f32, textos: 
         // Se cerro al pintar (ya no estaba): la rejilla, en este fotograma.
         e.botones.vaciar();
     }
-    p.limpiar(d::FONDO);
+    p.limpiar(d::pal().fondo);
     let z = zonas(w, h, escala);
     pintar_rejilla(e, p, z, escala, textos);
     pintar_cabecera(e, p, w, escala, textos);
@@ -2473,7 +2401,7 @@ fn pintar_rejilla(e: &mut Estado, p: &Pintor, z: Zonas, escala: f32, textos: &Ca
             let tam = d::LETRA_CUERPO * escala;
             let (tw, th) = crate::lecciones::ui::medir_negrita(p, &titulo, tam, 10_000.0);
             let yt = y + (logica::TITULO_DIA * escala - th) / 2.0;
-            crate::lecciones::ui::negrita(p, &titulo, x, yt, tam, 10_000.0, d::TEXTO);
+            crate::lecciones::ui::negrita(p, &titulo, x, yt, tam, 10_000.0, d::pal().texto);
             let cuantas = con_cuantas(textos, "galeria-dia-cuantas", g.hasta - g.desde);
             let sub = if sub.is_empty() {
                 cuantas
@@ -2485,7 +2413,7 @@ fn pintar_rejilla(e: &mut Estado, p: &Pintor, z: Zonas, escala: f32, textos: &Ca
                 x + tw + 10.0 * escala,
                 yt + 1.0 * escala,
                 d::LETRA_SECUNDARIO * escala,
-                d::GRIS,
+                d::pal().gris,
             );
             // «Elegir todo el dia», solo eligiendo: fuera de ese modo era un
             // enlace azul en cada grupo que nadie buscaba (el revisor).
@@ -2502,9 +2430,9 @@ fn pintar_rejilla(e: &mut Estado, p: &Pintor, z: Zonas, escala: f32, textos: &Ca
                 alto: d::OBJETIVO_MINIMO * escala,
             };
             let color = if dentro(ze, encima) {
-                d::color::aclarar(d::ACENTO, 0.15)
+                d::color::aclarar(d::pal().acento, 0.15)
             } else {
-                d::ACENTO
+                d::pal().acento
             };
             p.texto(
                 &enlace,
@@ -2568,18 +2496,14 @@ fn pintar_celda(
     // El blanco de fuera que llevaba el foco se quito: dos anillos se leian
     // como dos estados distintos.
     if enfocada || elegida {
-        p.rellenar(encoger(c, -3.0 * escala), d::ACENTO);
-        p.rellenar(encoger(c, -escala), d::FONDO);
+        p.rellenar(encoger(c, -3.0 * escala), d::pal().acento);
+        p.rellenar(encoger(c, -escala), d::pal().fondo);
     } else if encima {
-        p.rellenar(encoger(c, -escala), blanco(0.35));
+        p.rellenar(encoger(c, -escala), d::velo(0.35));
     }
-    p.rellenar(c, d::TARJETA);
-    match e.minis.get(&entrada.ruta) {
-        Some(Mini::Lista {
-            bitmap: Some(b),
-            imagen,
-            ..
-        }) => crate::miniaturas::pintar_recortado(p, b, c, imagen.ancho, imagen.alto),
+    p.rellenar(c, d::pal().tarjeta);
+    match e.minis.ya(&entrada.ruta) {
+        Some((b, ancho, alto)) => crate::miniaturas::pintar_recortado(p, b, c, ancho, alto),
         _ => {
             let lado = 40.0 * escala;
             let icono = if tiene_miniatura(&entrada.ruta) {
@@ -2595,7 +2519,7 @@ fn pintar_celda(
                     ancho: lado,
                     alto: lado,
                 },
-                d::GRIS,
+                d::pal().gris,
             );
         }
     }
@@ -2621,7 +2545,7 @@ fn pintar_celda(
                 ancho,
                 alto: lado,
             };
-            p.rellenar_redondeado(bd, lado / 2.0, d::ROJO);
+            p.rellenar_redondeado(bd, lado / 2.0, d::pal().rojo);
             p.texto(
                 &t,
                 bd.x + (bd.ancho - tw) / 2.0,
@@ -2638,7 +2562,7 @@ fn pintar_celda(
                 c.x + c.ancho - 6.0 * escala - lado / 2.0,
                 c.y + 6.0 * escala + lado / 2.0,
             );
-            p.circulo(centro, lado / 2.0, oscurecer(d::VERDE, 0.12));
+            p.circulo(centro, lado / 2.0, oscurecer(d::pal().verde, 0.12));
             pintar_check(p, centro, 12.0 * escala, Color::BLANCO, 2.0 * escala);
             let bd = d::geom::centrado(centro, lado);
             if encima && dentro(encoger(bd, -4.0 * escala), raton) {
@@ -2674,7 +2598,7 @@ fn pintar_celda(
             cc.x + 8.0 * escala,
             cc.y + 3.0 * escala,
             tam,
-            d::CUERPO,
+            d::pal().cuerpo,
         );
     }
 
@@ -2747,7 +2671,7 @@ fn pintar_celda(
         let centro = (c.x + 8.0 * escala + dm / 2.0, c.y + 8.0 * escala + dm / 2.0);
         let zm = d::geom::centrado(centro, d::OBJETIVO_MINIMO * escala);
         if elegida {
-            p.circulo(centro, dm / 2.0, d::ACENTO);
+            p.circulo(centro, dm / 2.0, d::pal().acento);
             pintar_check(p, centro, 16.0 * escala, Color::BLANCO, 2.5 * escala);
         } else {
             // Un canto oscuro por fuera: sobre una captura clara, el aro
@@ -2801,7 +2725,7 @@ fn pintar_fragmento(p: &Pintor, f: &buscar::Fragmento, c: RectF, tam: f32, escal
                 3.0 * escala,
                 Color {
                     a: 0.55,
-                    ..d::ACENTO
+                    ..d::pal().acento
                 },
             );
         }
@@ -2843,9 +2767,9 @@ fn pintar_barra_elegidas(
     p.rellenar_redondeado(
         encoger(barra, -s),
         (d::RADIO_FLOTANTE + 1.0) * s,
-        blanco(0.12),
+        d::velo(0.12),
     );
-    p.rellenar_redondeado(barra, d::RADIO_FLOTANTE * s, d::CAJA);
+    p.rellenar_redondeado(barra, d::RADIO_FLOTANTE * s, d::pal().caja);
     e.botones.zona(barra, Accion::Nada);
     let n = e.elegidas.len();
     let hay = n > 0;
@@ -2877,38 +2801,38 @@ fn pintar_barra_elegidas(
             rotulo: textos.t("galeria-borrar"),
             chapa: "Supr",
             fondo: None,
-            tinta: d::ROJO_TEXTO,
+            tinta: d::pal().rojo_texto,
         },
         BotonBarra {
             accion: Accion::BarraGuardar,
             icono: &mi::IOS_SHARE,
             rotulo: textos.t("galeria-guardar-como"),
             chapa: "",
-            fondo: Some(BOTON_BARRA),
-            tinta: d::TEXTO,
+            fondo: Some(boton_barra()),
+            tinta: d::pal().texto,
         },
         BotonBarra {
             accion: Accion::BarraCopiar,
             icono: &mi::CONTENT_COPY,
             rotulo: textos.t("galeria-copiar"),
             chapa: "Ctrl C",
-            fondo: Some(BOTON_BARRA),
-            tinta: d::TEXTO,
+            fondo: Some(boton_barra()),
+            tinta: d::pal().texto,
         },
         BotonBarra {
             accion: Accion::BarraConservar,
             icono: &mi::BOOKMARK_ADD,
             rotulo: textos.t("galeria-conservar"),
             chapa: "Ctrl S",
-            fondo: Some(BOTON_BARRA),
-            tinta: d::VERDE,
+            fondo: Some(boton_barra()),
+            tinta: d::pal().verde,
         },
         BotonBarra {
             accion: Accion::BarraPinear,
             icono: &mi::PUSH_PIN,
             rotulo: textos.t("galeria-pinear"),
             chapa: "Intro",
-            fondo: Some(d::AZUL_LLENO),
+            fondo: Some(d::pal().relleno),
             tinta: Color::BLANCO,
         },
     ];
@@ -2963,8 +2887,8 @@ fn pintar_barra_elegidas(
                 Some(b.icono),
                 &b.rotulo,
                 chapa(b, con_chapas),
-                Some(blanco(0.05)),
-                blanco(0.35),
+                Some(d::velo(0.05)),
+                d::velo(0.35),
                 s,
             );
         }
@@ -2978,7 +2902,7 @@ fn pintar_barra_elegidas(
                     ancho: 1.0 * s,
                     alto: 28.0 * s,
                 },
-                blanco(0.14),
+                d::velo(0.14),
             );
         }
     }
@@ -2992,7 +2916,7 @@ fn pintar_barra_elegidas(
             barra.y + (alto - ch) / 2.0,
             tam,
             10_000.0,
-            d::TEXTO,
+            d::pal().texto,
         );
     }
     let xt = xi + cw + 10.0 * s;
@@ -3011,7 +2935,7 @@ fn pintar_barra_elegidas(
             &todas,
             Some("Ctrl A"),
             None,
-            d::ACENTO,
+            d::pal().acento,
             s,
         );
     }
@@ -3021,6 +2945,7 @@ fn pintar_barra_elegidas(
 #[cfg(test)]
 mod pruebas {
     use super::*;
+    use pindesk_codec::ImagenRgba;
 
     fn entrada(nombre: &str, segundos: u64) -> Entrada {
         Entrada {
@@ -3199,28 +3124,14 @@ mod pruebas {
     }
 
     #[test]
-    fn la_miniatura_se_reduce_y_queda_en_la_cache() {
-        let dir = temporal("mini");
-        let ruta = dir.join("captura-0001.png");
-        let grande = ImagenRgba {
-            ancho: 600,
-            alto: 300,
-            pixeles: [10u8, 200, 30, 255].repeat(600 * 300),
-        };
-        pindesk_codec::guardar(&grande, &ruta, pindesk_codec::FormatoImagen::Png).unwrap();
-        let en_cache = dir.join("mini.png");
-        let m = leer_reducida(&ruta, &en_cache).expect("se lee");
-        assert_eq!(
-            (m.ancho, m.alto),
-            (LADO, LADO / 2),
-            "lado mayor a LADO, sin deformar"
-        );
-        assert!(en_cache.exists(), "y queda guardada para la proxima vez");
-        // La segunda sale de la cache aunque la captura ya no este.
-        std::fs::remove_file(&ruta).unwrap();
-        assert!(leer_reducida(&ruta, &en_cache).is_some());
-        // Caso negativo: sin captura ni cache no hay miniatura (ni panico).
-        assert!(leer_reducida(&ruta, &dir.join("otra.png")).is_none());
+    fn las_miniaturas_viejas_se_tiran_y_el_texto_leido_se_queda() {
+        let dir = temporal("viejas");
+        std::fs::write(dir.join("captura-0001-1-10.png"), b"png").unwrap();
+        std::fs::write(dir.join("captura-0001-1-10.txt"), b"texto").unwrap();
+        assert_eq!(tirar_png(&dir), 1);
+        assert!(dir.join("captura-0001-1-10.txt").exists());
+        // Caso negativo: sin carpeta, nada (ni panico).
+        assert_eq!(tirar_png(&dir.join("no-esta")), 0);
         let _ = std::fs::remove_dir_all(&dir);
     }
 
@@ -3806,14 +3717,7 @@ mod pruebas {
         e.ocr = Some(true);
         for (k, x) in e.lista.iter().enumerate() {
             if tiene_miniatura(&x.ruta) {
-                e.minis.insert(
-                    x.ruta.clone(),
-                    Mini::Lista {
-                        bitmap: None,
-                        imagen: mini_de_ejemplo(k),
-                        visto: 0,
-                    },
-                );
+                e.minis.poner(x.ruta.clone(), mini_de_ejemplo(k));
             }
         }
         e
@@ -3822,15 +3726,13 @@ mod pruebas {
     /// Sube a la GPU las miniaturas de ejemplo (dentro del pintado de la
     /// muestra: es el unico sitio donde hay motor).
     fn subir_minis(e: &mut Estado, motor: &pindesk_render::MotorRender) {
-        for m in e.minis.values_mut() {
-            if let Mini::Lista { bitmap, imagen, .. } = m
-                && bitmap.is_none()
-            {
-                *bitmap = motor
-                    .bitmap_desde_pixeles(imagen.ancho, imagen.alto, &imagen.pixeles)
-                    .ok();
-            }
-        }
+        let rutas: Vec<PathBuf> = e
+            .lista
+            .iter()
+            .filter(|x| tiene_miniatura(&x.ruta))
+            .map(|x| x.ruta.clone())
+            .collect();
+        e.minis.asegurar(&rutas, motor);
     }
 
     /// El centro de la celda `k` de la vista, en pixeles de la ventana.

@@ -6,7 +6,7 @@
 use pindesk_render::icono::Icono;
 use pindesk_render::{Pintor, RectF};
 
-use super::color::{blanco, negro};
+use super::color::negro;
 use super::geom::{dentro, encoger};
 use crate::ventanita::Botones;
 
@@ -34,27 +34,29 @@ pub fn boton_icono<A: Copy>(
     if sobre_foto {
         let c = (caja.x + caja.ancho / 2.0, caja.y + caja.alto / 2.0);
         let fondo = if encendido {
-            super::AZUL_LLENO
+            super::pal().relleno
         } else {
             negro(if encima { 0.6 } else { 0.45 })
         };
         p.circulo(c, caja.ancho.min(caja.alto) / 2.0, fondo);
     } else if encendido {
         let fondo = if encima {
-            super::color::aclarar(super::AZUL_LLENO, 0.07)
+            super::color::aclarar(super::pal().relleno, 0.07)
         } else {
-            super::AZUL_LLENO
+            super::pal().relleno
         };
         p.rellenar_redondeado(caja, radio, fondo);
     } else if encima {
-        p.rellenar_redondeado(caja, radio, blanco(0.09));
+        p.rellenar_redondeado(caja, radio, super::velo(0.09));
     }
-    let tinta = if encendido || sobre_foto {
+    let tinta = if encendido {
+        super::pal().sobre_relleno
+    } else if sobre_foto {
         pindesk_render::Color::BLANCO
     } else if encima {
-        super::TEXTO
+        super::pal().texto
     } else {
-        super::CUERPO
+        super::pal().cuerpo
     };
     p.icono(icono, encoger(caja, 10.0 * s), tinta);
     botones.zona(caja, accion);

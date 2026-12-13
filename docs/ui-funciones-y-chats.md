@@ -48,13 +48,17 @@ analitica.
 **21-nov-2026** (el usuario: «quiero el modo cuaderno del lienzo» y «no veo la
 funcion de cambiar colores»). El orden en Windows queda: `grabar`, `lienzo`,
 `cuaderno-lienzo`, `tareas`, `timeline`, `horario`, `galeria`, `figuras`,
-`cuadernos`, `abrir`, `color`.
+`cuadernos`, `abrir`, `color`. **11-dic-2026**: `abrir` sale de Windows (el
+usuario: «eso ya es obvio»); un archivo se abre soltandolo en el chat, con
+«Abrir con» del Explorador o con el «+» del chat. Queda: `grabar`, `lienzo`,
+`cuaderno-lienzo`, `tareas`, `timeline`, `horario`, `galeria`, `figuras`,
+`cuadernos`, `color`.
 
 | Nombre estable | Titulo (es / en) | Descripcion (es) | Icono | Color | Que hace |
 |---|---|---|---|---|---|
-| `cuaderno-lienzo` | Cuaderno de hojas / Notebook canvas | Un lienzo en hojas A4 de cuaderno, una debajo de otra | `edit_note` | `#AB4ABA` | Como `lienzo`, pero nace cuaderno: su primera hoja A4 cuadriculada y `disposicion: "cuaderno"` (`pindesk_motor2d::cuaderno::cuaderno_nuevo`, el `cuadernoNuevo` de Android). Es la opcion «Cuaderno» de «¿Lienzo o cuaderno?» del movil, aqui en su propio mosaico. |
+| `cuaderno-lienzo` | Cuaderno de hojas / Notebook canvas | Un lienzo en hojas A4 de cuaderno, una debajo de otra | `edit_note` | `#AB4ABA` | Como `lienzo`, pero nace cuaderno: su primera hoja A4 cuadriculada y `disposicion: "cuaderno"` (`pindesk_motor2d::cuaderno::cuaderno_nuevo`, el `cuadernoNuevo` de Android). Es la opcion «Cuaderno» de «¿Lienzo o cuaderno?» del movil, aqui en su propio mosaico. **11-dic-2026**: antes de crearlo sale el selector del papel (`elegir_papel`: pauta, A4/A5/Carta, vertical u horizontal, color) y abre en el modo de solo hojas (`ventana_editor/cuaderno.rs`: mesa gris, «Hoja n de m», «+ Añadir hoja», rueda que baja, Re Pag / Av Pag, Ctrl+Inicio / Ctrl+Fin). |
 | `cuadernos` | Cuadernos / Notebooks | Todos tus cuadernos, de todos los chats | `menu_book` | `#7A5900` | La lista de los cuadernos (carpetas) de todos los chats. |
-| `abrir` | Abrir un archivo / Open a file | PDF, Word, Excel, PowerPoint, planos y 3D | `folder` | `#0A84FF` | El de Android: elegir un archivo y abrirlo en su visor (en Windows, por el mismo camino que «Abrir con» desde el Explorador). |
+| `abrir` | Abrir un archivo / Open a file | PDF, Word, Excel, PowerPoint, planos y 3D | `folder` | `#0A84FF` | **Quitado en Windows el 11-dic-2026.** El de Android: elegir un archivo y abrirlo en su visor (en Windows, por el mismo camino que «Abrir con» desde el Explorador). |
 | `color` | Color del tema / Theme colour | Elige el color de toda la aplicación | `palette` | `#D6409F` | Ajustes → Apariencia, en «¿Qué color de tema quieres?» (Android 0.242). |
 
 Los lienzos que nacen aqui (y en cualquier sitio) se llaman «Lienzo» y no

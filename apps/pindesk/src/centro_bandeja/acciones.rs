@@ -195,6 +195,7 @@ impl Accion {
                 Comando::Sincronizar => &ic::SINCRONIZAR,
                 Comando::Salir => &ic::SALIR,
                 Comando::BuscarCapturas => &ic::GALERIA,
+                Comando::BandejaTemporal => &pindesk_render::icono::material::INBOX,
                 // «Recibir del movil» no sale en el panel; y un comando nuevo
                 // que aun no tenga icono propio, con la lupa.
                 _ => &ic::BUSCAR,

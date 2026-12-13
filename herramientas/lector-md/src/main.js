@@ -488,13 +488,22 @@ function menuTitulo() {
   // Como pin lo abre el ⋯ de la barra de fuera: el menu sale arriba a la
   // derecha, bajo donde queda ese boton.
   const r = enPin ? { left: Math.max(8, innerWidth - 300), bottom: 4 } : $('titulo').getBoundingClientRect()
+  // Como pin (12-dic-2026, el dueño: nada repetido en el «⋮»), solo la
+  // letra: el titulo se cambia pulsando el nombre de la barra, se guarda
+  // solo (y con Ctrl+S), y la copia .md (Ctrl+Mayús+S) y el Word salen de
+  // «Compartir».
+  const delArchivo = enPin
+    ? []
+    : [
+        { icono: '✎', texto: tx.cambiarTitulo, accion: ORDENES.cambiarTitulo },
+        { icono: '💾', texto: tx.guardar, atajo: 'Ctrl+S', accion: ORDENES.guardar },
+        { icono: '⤓', texto: tx.copiaMd, atajo: 'Ctrl+Mayús+S', accion: ORDENES.copia },
+        { icono: '📄', texto: tx.word, accion: ORDENES.word },
+        'linea',
+      ]
   abrirMenu(
     [
-      { icono: '✎', texto: tx.cambiarTitulo, accion: ORDENES.cambiarTitulo },
-      { icono: '💾', texto: tx.guardar, atajo: 'Ctrl+S', accion: ORDENES.guardar },
-      { icono: '⤓', texto: tx.copiaMd, atajo: 'Ctrl+Mayús+S', accion: ORDENES.copia },
-      { icono: '📄', texto: tx.word, accion: ORDENES.word },
-      'linea',
+      ...delArchivo,
       { icono: 'Aa', texto: tx.letraTexto, atajo: preferencias.cuerpo + '  ›', accion: () => menuLetras('cuerpo', r) },
       { icono: 'H1', texto: tx.letraTitulos, atajo: preferencias.titulos + '  ›', accion: () => menuLetras('titulos', r) },
       { icono: 'A+', texto: tx.tamano, atajo: preferencias.px + ' px  ›', accion: () => menuTamano(r) },
@@ -656,9 +665,8 @@ function menuContextual(x, y) {
     { texto: tx.cortar, atajo: 'Ctrl+X', accion: ORDENES.cortar },
     { texto: tx.copiar, atajo: 'Ctrl+C', accion: ORDENES.copiar },
     { texto: tx.pegar, atajo: 'Ctrl+V', accion: ORDENES.pegar },
-    'linea',
-    { texto: tx.guardar, atajo: 'Ctrl+S', accion: ORDENES.guardar },
-    { texto: tx.copiaMd, atajo: 'Ctrl+Mayús+S', accion: ORDENES.copia },
+    // Sin «Guardar» ni «Guardar una copia .md» (12-dic-2026): no son del
+    // texto donde se pulsa; se guarda solo, y quedan Ctrl+S y Ctrl+Mayús+S.
   )
   abrirMenu(filas, x, y)
 }

@@ -1559,7 +1559,7 @@ pub(super) fn trabajar_en_el_lienzo_del_chat(
     )
     .ok_or("no se pudo abrir el lienzo")?;
     let mut escena = hoja.escena;
-    let mut lienzo = hoja.lienzo;
+    let mut lienzo = std::sync::Arc::unwrap_or_clone(hoja.lienzo);
     // Mirarlo (`asistente::ojos`): se copia la zona, con sus fotos por su
     // fichero; pintar va en el hilo de los ojos, no en el del chat. Juntar
     // pasos no aplica: cerrado, el lienzo no tiene deshacer.

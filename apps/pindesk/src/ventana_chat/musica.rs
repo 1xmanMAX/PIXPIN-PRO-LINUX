@@ -148,6 +148,21 @@ fn guardar_portada(audio: &Path, p: &pindesk_voz::etiquetas::Portada) -> Option<
     }
 }
 
+/// **La tarjeta de un audio por su ruta** (las de «Canciones» de la barra
+/// inferior, que son de todos los chats): la misma cache que la burbuja.
+/// Sin el fichero, vacia y sin guardar.
+pub(super) fn tarjeta_de_audio(ruta: &Path) -> Rc<Tarjeta> {
+    if let Some(t) = TARJETAS.with_borrow(|c| c.get(ruta).cloned()) {
+        return t;
+    }
+    if !ruta.is_file() {
+        return Rc::default();
+    }
+    let t = Rc::new(leer_tarjeta(ruta));
+    TARJETAS.with_borrow_mut(|c| c.insert(ruta.to_path_buf(), t.clone()));
+    t
+}
+
 /// El nombre que lleva la tarjeta: el titulo de sus etiquetas o el del
 /// fichero sin su extension.
 pub(super) fn titulo(t: &Tarjeta, m: &Mensaje) -> String {

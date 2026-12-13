@@ -7,8 +7,9 @@
 //! abierto, la columna entera— ensena una rejilla de mosaicos grandes con su
 //! icono, su titulo y una linea de descripcion: Grabar reunion, Nuevo
 //! lienzo, Cuaderno de hojas (el modo cuaderno del lienzo), Tareas, Timeline,
-//! Horario, Capturas, Figuras, Cuadernos, Abrir archivo y Color del tema
-//! (21-nov-2026). Las cuentas (donde
+//! Horario, Capturas, Figuras, Cuadernos y Color del tema (21-nov-2026; el
+//! «Abrir un archivo» se quito el 11-dic-2026: un archivo se abre
+//! soltandolo en el chat o con «Abrir con» del Explorador). Las cuentas (donde
 //! cae cada mosaico, las flechas) son de `pindesk_ui::funciones`; aqui se
 //! pinta, se apunta donde quedo y se hace lo pulsado.
 //!
@@ -62,7 +63,6 @@ fn icono(f: Funcion) -> &'static Icono {
         Funcion::Figuras => &mi::LAYERS,
         Funcion::Cuadernos => &mi::MENU_BOOK,
         Funcion::CuadernoDelLienzo => &mi::EDIT_NOTE,
-        Funcion::Abrir => &mi::FOLDER,
         Funcion::Color => &mi::PALETTE,
     }
 }
@@ -81,7 +81,6 @@ fn acento(f: Funcion) -> Color {
         Funcion::Cuadernos => hex(0x7A5900),
         // Los de Android donde los hay (`Funciones.Funcion.color`).
         Funcion::CuadernoDelLienzo => hex(0xAB4ABA),
-        Funcion::Abrir => hex(0x0A84FF),
         Funcion::Color => hex(0xD6409F),
     }
 }
@@ -262,6 +261,12 @@ impl Funciones {
         let e = escala as f32 / 100.0;
         let visibles = visibles();
         let g = ui::rejilla(zona, visibles.len(), escala);
+        // Debajo de la barra flotante, el mismo fondo que la pestana (no la
+        // lista que hay detras).
+        let franja = d.franja_barra_inferior();
+        if franja.alto > 0 && d.lista.ancho > 0 {
+            p.rellenar(rf(franja), tema.lista);
+        }
         p.con_recorte(rf(zona), |p| {
             p.rellenar(rf(zona), tema.lista);
             if g.titulo.ancho > 0 {
@@ -301,7 +306,12 @@ impl Funciones {
 /// estrecha con un chat abierto), toda la de debajo de la barra.
 fn zona_de(d: &Disposicion) -> Rect {
     if d.lista.ancho > 0 {
-        return d.lista;
+        // Sin la franja de la barra inferior, que va encima (Android 0.284:
+        // en Funciones la barra sigue a la vista).
+        return Rect {
+            alto: d.lista.alto.saturating_sub(d.pie_lista),
+            ..d.lista
+        };
     }
     let y = d.barra.abajo();
     Rect {
@@ -423,8 +433,25 @@ pub(super) fn hacer(f: Funcion, cx: &Para, abierto: Option<&mut Abierto>) {
                 .map(|a| (&a.ficha, a.asignaturas.filtro.as_deref())),
         ),
         Funcion::Lienzo => nuevo_lienzo(ubicacion, abierto, cx.aparato, cx.lienzo, Clase::Lienzo),
+        // **Primero se elige el papel** (11-dic-2026, Android
+        // `ElegirLienzoOCuaderno`: «elegido el cuaderno, se elige su papel»):
+        // la pauta, el tamano, de pie o tumbada y el color. Cancelado, nada.
         Funcion::CuadernoDelLienzo => {
-            nuevo_lienzo(ubicacion, abierto, cx.aparato, cx.lienzo, Clase::Cuaderno)
+            let elegido = crate::elegir_papel::elegir(&crate::elegir_papel::Pedido {
+                textos: cx.textos,
+                inicial: pindesk_motor2d::cuaderno::PapelDelCuaderno::default(),
+                con_alcance: false,
+                crear: true,
+            });
+            if let Some((papel, _)) = elegido {
+                nuevo_lienzo(
+                    ubicacion,
+                    abierto,
+                    cx.aparato,
+                    cx.lienzo,
+                    Clase::Cuaderno(papel),
+                );
+            }
         }
         Funcion::Tareas => crate::tareas::abrir(idioma, ubicacion.clone(), cx.aparato),
         // Con las lecciones dentro, en su pestana.
@@ -441,21 +468,7 @@ pub(super) fn hacer(f: Funcion, cx: &Para, abierto: Option<&mut Abierto>) {
                 chat: abierto.map(|a| a.ficha.id.clone()),
             })
         }
-        Funcion::Abrir => abrir_archivo(),
         Funcion::Color => abrir_el_color_del_tema(),
-    }
-}
-
-/// **Abrir un archivo** (Android 7-nov-2026, la puerta a los visores): el
-/// cuadro de Windows para elegir, y lo elegido a la ventana principal, que
-/// lo abre en su lector, en su visor o como pin, como el «Abrir con» del
-/// Explorador (`abrir_ficheros`).
-fn abrir_archivo() {
-    let rutas = pindesk_shell::elegir::pedir_ficheros(windows::Win32::Foundation::HWND(
-        std::ptr::null_mut(),
-    ));
-    if !rutas.is_empty() && !pindesk_shell::mensajero::enviar_ficheros(&rutas) {
-        tracing::warn!("no contesta la ventana principal");
     }
 }
 
@@ -473,10 +486,11 @@ fn abrir_el_color_del_tema() {
 
 /// Que lienzo nace: el de siempre o el cuaderno (el «¿Lienzo o cuaderno?»
 /// de Android, aqui en dos mosaicos).
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[derive(Debug, Clone, Copy, PartialEq)]
 enum Clase {
     Lienzo,
-    Cuaderno,
+    /// Con el papel elegido (`elegir_papel`).
+    Cuaderno(pindesk_motor2d::cuaderno::PapelDelCuaderno),
 }
 
 /// Lo que lleva dentro el lienzo que nace (`cuaderno::cuaderno_nuevo`: la
@@ -484,7 +498,7 @@ enum Clase {
 fn lienzo_de(clase: Clase) -> pindesk_motor2d::excalidraw::Lienzo {
     match clase {
         Clase::Lienzo => pindesk_motor2d::excalidraw::Lienzo::vacio(),
-        Clase::Cuaderno => pindesk_motor2d::cuaderno::cuaderno_nuevo(),
+        Clase::Cuaderno(papel) => pindesk_motor2d::cuaderno::cuaderno_nuevo_con(&papel),
     }
 }
 

@@ -3,7 +3,7 @@
 //! y no pueden verse entre si. D21 en codigo: todo pasa por el almacen
 //! primero; el Pin es la vista.
 
-use std::cell::RefCell;
+use std::cell::{Cell, RefCell};
 use std::collections::HashMap;
 use std::path::{Path, PathBuf};
 use std::rc::Rc;
@@ -69,6 +69,8 @@ pub(crate) fn textos_v2(t: &pindesk_store::Catalogo) -> pindesk_pin::TextosV2 {
         aviso_pasante: t.t("pin-aviso-pasante"),
         pines_abiertos: t.t("pin-v2-pines-abiertos"),
         abrir: t.t("pin-v2-abrir"),
+        // El mismo texto que el ↗ de los visores (`lector_pin`).
+        abrir_con: t.t("abrir-con"),
         pinear_pagina: t.t("pin-v2-pinear-pagina"),
         pinear_todas: t.t("pin-v2-pinear-todas"),
         cerrar_pin: t.t("pin-v2-cerrar-pin"),
@@ -105,6 +107,7 @@ pub(crate) fn textos_v2(t: &pindesk_store::Catalogo) -> pindesk_pin::TextosV2 {
             t.t("pin-v2-marca-subrayar"),
             t.t("pin-v2-marca-tachar"),
             t.t("pin-v2-marca-tapar"),
+            t.t("pin-v2-marca-rodear"),
         ],
         quitar_marca: t.t("pin-v2-marca-quitar"),
         modo_texto: t.t("pin-v2-modo-texto"),
@@ -119,7 +122,6 @@ pub(crate) fn textos_v2(t: &pindesk_store::Catalogo) -> pindesk_pin::TextosV2 {
         leer_seguida: t.t("pin-v2-leer-seguida"),
         pagina: t.t("pin-v2-pagina"),
         minutos: t.t("pin-v2-minutos"),
-        imprimir_marcos: t.t("marcos-imprimir"),
         borrar_marcos: t.t("marcos-borrar"),
         riel_anotar: t.t("riel-anotar"),
         riel_marcos: t.t("riel-marcos"),
@@ -249,12 +251,35 @@ fn rgb_de(color: ColorGrupo) -> (f32, f32, f32) {
 /// anfitrion `Pin`), arriba en el centro del area de trabajo de su monitor.
 /// En columna junto al pin, con todas las herramientas, no cabria en una
 /// pantalla de 1080: la del anotador viejo tenia once botones y esta treinta.
-fn caja_del_pin(area_trabajo: Rect, escala_por_cien: u32) -> CajaHerramientas {
-    CajaHerramientas::barra_superior(
+///
+/// Sin tapar el pin ni su riel (12-dic-2026): con el pin arriba del todo
+/// se aparta a un lado o baja bajo el (`panel_del_pin::barra_sin_tapar`).
+fn caja_del_pin(area_trabajo: Rect, escala_por_cien: u32, pin: Rect) -> CajaHerramientas {
+    let caja = CajaHerramientas::barra_superior(
         area_trabajo,
         escala_por_cien,
         crate::dibujo::permitidas::botones(crate::dibujo::permitidas::Anfitrion::Pin),
-    )
+    );
+    let sitio =
+        pindesk_ui::panel_del_pin::barra_sin_tapar(caja.marco, pin, area_trabajo, escala_por_cien);
+    if sitio == caja.marco {
+        caja
+    } else {
+        caja.movida_a(Punto {
+            x: sitio.x,
+            y: sitio.y,
+        })
+    }
+}
+
+/// El monitor de un pin: el que tiene su centro (o el que mas comparte con
+/// el), no el de su esquina, que en un pin a caballo entre dos pantallas
+/// llevaba la barra y el panel a la que apenas ensena.
+fn monitor_del_pin(contenido: Rect) -> Result<Monitor> {
+    let disposicion = pindesk_capture::enumerar_monitores().context("sin monitores")?;
+    pindesk_geom::dpi::monitor_de_rect(&disposicion, contenido)
+        .copied()
+        .context("sin monitor para la paleta")
 }
 
 /// Donde va la ventana de la paleta del pin: la barra y, si hay un grupo
@@ -430,6 +455,10 @@ pub struct Pines {
     escondidos: std::collections::HashSet<u64>,
     /// Lo que cerro el ultimo «Cerrar todos» del panel, para deshacerlo.
     deshacer_cierre: Option<Vec<(u64, PinGuardado)>>,
+    /// El pin que se anota, para su callback, y si se movio o cambio de
+    /// tamano: la barra, el punto y el panel lo siguen (`seguir_al_pin`).
+    anotado: Rc<Cell<Option<u64>>>,
+    anotado_movido: Rc<Cell<bool>>,
 }
 
 /// Lo que el gestor deja preparado para abrir un pin en el lienzo. El
@@ -630,6 +659,8 @@ impl Pines {
             pedidos_panel: Rc::new(RefCell::new(Vec::new())),
             escondidos: std::collections::HashSet::new(),
             deshacer_cierre: None,
+            anotado: Rc::new(Cell::new(None)),
+            anotado_movido: Rc::new(Cell::new(false)),
         })
     }
 
@@ -686,6 +717,8 @@ impl Pines {
         let reabrir = Rc::clone(&self.reabrir);
         let pedidos = Rc::clone(&self.pedidos);
         let hwnd_app = self.hwnd_app;
+        let anotado = Rc::clone(&self.anotado);
+        let anotado_movido = Rc::clone(&self.anotado_movido);
         let es_imagen = matches!(contenido, Contenido::Imagen(_));
         let pin = Pin::nuevo(
             &self.d3d,
@@ -697,9 +730,16 @@ impl Pines {
             self.ritmo_video.unwrap_or(16),
             Box::new(move |cambio| {
                 let resultado = match cambio {
-                    CambioPin::Movido(c) | CambioPin::Redimensionado(c) => almacen
-                        .borrow_mut()
-                        .actualizar_pin(id, Some(Pines::guardado_de(c, escala))),
+                    CambioPin::Movido(c) | CambioPin::Redimensionado(c) => {
+                        // Anotandolo, la barra, el punto y el panel lo siguen.
+                        if anotado.get() == Some(id) {
+                            anotado_movido.set(true);
+                            pindesk_shell::despertar(hwnd_app);
+                        }
+                        almacen
+                            .borrow_mut()
+                            .actualizar_pin(id, Some(Pines::guardado_de(c, escala)))
+                    }
                     CambioPin::Cerrado => {
                         cerrados.borrow_mut().push(id);
                         // Apuntar DONDE estaba antes de marcarlo cerrado:
@@ -1613,6 +1653,9 @@ impl Pines {
                 );
             }
         }
+        if self.anotado_movido.take() {
+            self.seguir_al_pin();
+        }
         let pedidos: Vec<(u64, CambioPin)> = self.pedidos.borrow_mut().drain(..).collect();
         // Los punteros de la anotacion se procesan sin pintar y se pinta UNA
         // vez por tanda (I1): un solo WM_MOUSEMOVE trae hasta 63 puntos
@@ -1721,6 +1764,10 @@ impl Pines {
             }
             CambioPin::AbrirPedido => self.abrir(id, false),
             CambioPin::AbrirUbicacionPedido => self.abrir(id, true),
+            CambioPin::AbrirConPedido => {
+                self.abrir_con(id);
+                Ok(())
+            }
             CambioPin::GuardarComoPedido => self.guardar_como(id),
             CambioPin::ExportarPedido => self.exportar(id),
             CambioPin::AnotarPedido => self.entrar_a_anotar(id),
@@ -1813,20 +1860,8 @@ impl Pines {
         // La barra va en el monitor del pin: en otro se saldria de la
         // pantalla.
         let contenido = pin.rect_contenido();
-        let disposicion = pindesk_capture::enumerar_monitores().context("sin monitores")?;
-        let monitor = disposicion
-            .monitores()
-            .iter()
-            .find(|m| {
-                m.area.contiene(Punto {
-                    x: contenido.x,
-                    y: contenido.y,
-                })
-            })
-            .or_else(|| disposicion.principal())
-            .copied()
-            .context("sin monitor para la paleta")?;
-        let caja = caja_del_pin(monitor.area_trabajo, monitor.escala_por_cien);
+        let monitor = monitor_del_pin(contenido)?;
+        let caja = caja_del_pin(monitor.area_trabajo, monitor.escala_por_cien, contenido);
         let pedidos = Rc::clone(&self.pedidos);
         let hwnd_app = self.hwnd_app;
         let paleta = Paleta::nueva(
@@ -1870,9 +1905,37 @@ impl Pines {
             ver_grosor: false,
             grafitos: RefCell::new(guardados),
         });
+        self.anotado.set(Some(id));
         self.repintar_paleta();
         tracing::info!(id, ms = t0.elapsed().as_millis() as u64, "modo anotacion");
         Ok(())
+    }
+
+    /// **El pin que se anota se movio o cambio de tamano**: la barra, el
+    /// punto y el panel lo siguen, tambien a otra pantalla y a su escala.
+    fn seguir_al_pin(&mut self) {
+        let Some(a) = self.anotacion.as_ref() else {
+            return;
+        };
+        let Some(pin) = self.vivos.get(&a.id) else {
+            return;
+        };
+        let contenido = pin.rect_contenido();
+        let monitor = match monitor_del_pin(contenido) {
+            Ok(m) => m,
+            Err(e) => {
+                tracing::warn!(?e, "anotando: sin monitor para seguir al pin");
+                return;
+            }
+        };
+        let caja = caja_del_pin(monitor.area_trabajo, monitor.escala_por_cien, contenido);
+        if let Some(a) = self.anotacion.as_mut() {
+            a.caja = caja;
+            a.trabajo = monitor.area_trabajo;
+            a.escala_por_cien = monitor.escala_por_cien;
+        }
+        // Repinta la barra y, con ella, el panel y su punto.
+        self.repintar_paleta();
     }
 
     /// Vuelve a pintar la paleta con la herramienta activa resaltada. El
@@ -2002,6 +2065,7 @@ impl Pines {
         let Some(a) = self.anotacion.take() else {
             return Ok(());
         };
+        self.anotado.set(None);
         if let Some(pin) = self.vivos.get(&a.id) {
             pin.poner_modo_anotacion(false);
         }
@@ -2547,6 +2611,22 @@ impl Pines {
             return pindesk_shell::abrir_ubicacion(&ruta).context("no se pudo abrir la ubicacion");
         }
         pindesk_shell::abrir(&ruta).context("no se pudo abrir el fichero")
+    }
+
+    /// **«Abrir con…»** (el ↗ de la barra de una foto o un video con
+    /// fichero): el cuadro de Windows para elegir la aplicacion, el mismo de
+    /// los visores (`crate::abrir_con`). El pin sigue abierto.
+    fn abrir_con(&self, id: u64) {
+        let Some(pin) = self.vivos.get(&id) else {
+            return;
+        };
+        if let Some(ruta) = pin.ruta_origen() {
+            crate::abrir_con::abrir_con_o_avisar(
+                pin.hwnd(),
+                &ruta,
+                crate::ventana_editor::exportar::textos(),
+            );
+        }
     }
 
     /// **«Exportar…»**: el componente comun de la app con lo que es el pin
@@ -3415,7 +3495,16 @@ mod pruebas {
             apagadas: vec!["flecha-codos".into()],
             ..Default::default()
         });
-        let caja = caja_del_pin(area, 100);
+        let caja = caja_del_pin(
+            area,
+            100,
+            Rect {
+                x: 800,
+                y: 400,
+                ancho: 300,
+                alto: 200,
+            },
+        );
         // Lo que se puede coger: lo suelto y lo de dentro de cada grupo.
         let mut b = caja.botones().to_vec();
         for g in pindesk_ui::GrupoBarra::TODOS {

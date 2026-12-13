@@ -23,7 +23,7 @@ subtareas siempre desplegadas. Eso es lo que el dueño ve distinto.
 | Lupa en la cabecera; la búsqueda **sustituye** al campo de apuntar (una sola entrada) | TLTA:669-672, 696-700, 743-771 | VEN:3720-3732 buscador fijo en la barra **y** caja debajo | distinto |
 | Campana = Programadas | TLTA:674-676 | VEN:3740-3746 (`Accion::Recordatorios`) | está (menú en vez de pantalla) |
 | Conmutador Kanban · Horario (pastilla) | TLTA:871-890 | VEN:3336-3363 | está |
-| Teléfono (recordatorio de llamada grabado) | en Programadas → «Recordatorio de llamada» (A/mini/RecordatoriosActivity.kt:160) | botón en la barra, VEN:3747-3753, `llamada_directa.rs` | distinto (se queda en la barra: en Windows no hay Grabadora aparte; además sale al pie de Programadas) |
+| Teléfono (recordatorio de llamada grabado) | ya no está a la vista (Android `6e5fa0ff`, `5b65b586`): micrófono de la caja + pulsación larga de «Enviar» → «Con mi voz» | igual desde el 11-dic-2026 (ver §11); antes, botón en la barra | está |
 | Vacía: «No hay tareas» | TLTA:1514-1521 | VEN:3584-3592 | está |
 | Sin resultados + «Vaciar búsqueda» | TLTA:1524-1537 | VEN:4570 `pintar_sin_resultados` | está |
 | Agente: filtrar y cambiar de vista por voz/IA | TLTA:174-207 | `W/crates/pindesk-ia/src/tareas.rs` (consultar, apuntar, tachar…) | está (lo global); filtrar la vista abierta: n/a |
@@ -33,9 +33,10 @@ subtareas siempre desplegadas. Eso es lo que el dueño ve distinto.
 | Función | Android | Windows | Estado |
 |---|---|---|---|
 | Pista «Nueva tarea en «X»…» con el destino; TalkBack la anuncia | TLTA:786, 793-797 | VEN:4062+ `pintar_caja`, `nombre_del_destino` VEN:1250 | está |
-| Chip del padre «↳ X ✕», pista «Subtarea de «X»…» | TLTA:787, A/mini/PadreDeSubtarea.kt:89 | VEN:4112-4160 | está |
+| Chip del padre «↳ Subtarea de «X» ✕» **encima** del campo, pista «Subtarea de «X»…» | TLTA:898, A/mini/PadreDeSubtarea.kt:89 | `pintar_chip_del_padre` (en su fila desde el 11-dic-2026; antes dentro de la caja) | está |
 | Dictado | TLTA:808 | `Accion::Dictar`, `lecciones::dictar` | está |
 | Enviar redondo con avión; pulsación larga → Recordatorio / Llamada → día y hora | TLTA:825-866 | VEN:4162+, `menu_de_enviar` VEN:1716 (clic derecho, Mayús+Intro) | está |
+| Sin reloj en la caja: la hora va en la pulsación larga de «Enviar» | TLTA:888-930 | el reloj y su selector de día y hora se quitan el 11-dic-2026 (§11) | está |
 | Intro apunta y deja el foco para la siguiente | TLTA:806 | `tecla` VEN:2385 | está |
 | Tarea inteligente (urgencia, #etiqueta, «mañana a las 10») | A/mini/TareaInteligente.kt | `tareas/frase.rs`, `pindesk_frase` | está |
 | Lo apuntado va a la tarjeta que se ve; sin tablero, al Inbox; aviso «Añadida a «X»» | TLTA:551-617 | `seguir_destino` VEN:4631, `elegir_destino` VEN:4690 | está (adaptado: la columna del último clic) |
@@ -144,3 +145,78 @@ en el texto y se buscan con la lupa).
 
 Queda (no entra en esta rama): pulsar el encabezado no abre la lista en su chat (el PC no
 tiene esa acción en la ventana de Tareas) y la chapa de llamada por asignatura (ver §8).
+
+## 10. Android 0.280–0.282 (rama `porte/tareas282`, 10-dic-2026)
+
+| Android | Windows | Estado |
+|---|---|---|
+| Micrófono que transcribe y guarda la grabación (`GrabacionDeTarea`) | El dictado de la caja (`lecciones::dictar::pulsar_conservando`) deja el `.m4a` como adjunto «🎙 Grabación» | portado; cada toma es un adjunto (un `.m4a` no se empalma como los WAV de Android) |
+| Adjuntos con clip: foto, archivo (`AdjuntosDeTarea`) | Clip de la caja: galería, archivo o **captura de la pantalla** (oculta Tareas y captura el monitor); `pindesk_proyecto::adjuntos_de_tarea`, `tareas::guardar_adjunto` | portado; mismo nombre de copia `tarea-<ms>-<nn>--<nombre>` |
+| Miniatura de un adjunto que no es foto | Recuadro con icono (audio / documento); al pulsarlo, se abre con el programa de Windows | portado |
+| «Cómo avisar» en la hoja de la hora (notificación / llamada que lee / llamada con mi voz) | `selector_de_fecha::AvisoDelSelector` y la fila de chips de `hoja_fecha`; nivel 4 = Voz en `pindesk_frase::avisos` | portado; la llamada de Windows (`llamada.rs`) reproduce la grabación con «con mi voz» (`avisos::recado`) |
+| Programadas sin botones repetidos | Se quita la pista de «recordatorio de llamada» del pie; «Cambiar la hora…» usa la misma hoja | portado |
+| «Como tarea» al compartir a PinDesk | Hoja de Compartir de Windows (`abrir_de_paso`, `modo_de_paso::AlCompartir::Tarea`): tarea del Inbox con lo compartido como adjuntos | portado |
+| Grupos de un uso o de varios, «＋ Nuevo grupo», archivado al terminar con respiro y «Deshacer», «Archivados» | `pindesk_proyecto::grupos_de_tareas` (mismo JSON, clave y firma que `GruposDeTareas.kt`), pie del tablero y «⋮» del encabezado | portado; se guarda en `<raiz>/grupos-de-tareas.json` (Android lo guarda en sus preferencias y tampoco viaja) |
+| Un solo uso **vacío** también se archiva («“X” vacío: archivado» con «Deshacer»): si tuvo tareas y se quedó sin ninguna (`conTareas`) o si lleva 24 h vacío (`VACIO_MS`, desde que se creó y desde que este aparato lo vio vacío, `vacias`); nunca el grupo elegido en el tablero. Respiro de 0,9 s solo tras un clic; lo que llega sin tocar se repasa ya (Android 0.284, `e7a1a905`) | `grupos_de_tareas::repasar(…, ahora, elegida)`; `Estado::repasar_grupos` con `ultimo_toque` y `elegida_repasada` en `tareas/ventana.rs` | portado; los campos nuevos con los nombres de Kotlin en el mismo JSON |
+| Regla del ancho de las tarjetas (margen = máx(28 dp, 6 %), tope 600 dp) | `kanban::una_sola`: cuando la banda lleva una sola columna (una lista o ventana estrecha), centrada con esa medida | portado; con varias columnas sigue el reparto en bandas del PC |
+| Ajuste fluido al soltar (muelle, «nunca hacia atrás») | — | n/a: es el desplazamiento de lado del teléfono; en el PC las columnas que no caben bajan a otra banda |
+| Deslizar para completar (`DeslizarLateral`) | — | n/a: en el PC arrastrar una tarjeta ya la mueve de lista; se completa con la casilla (clic) |
+| Reutilizar lo ya analizado de cada lista (`filasDe` memoizado) | `tareas::filas_de` con memoria acotada (512 documentos) | portado |
+
+## 11. La cabecera y la caja, como en Android (rama `porte/tareas-cabecera`, 11-dic-2026)
+
+El dueño, con la captura de la ventana de Windows: «Quiero que Tareas sea igual que en Android. En
+Android no tiene tantos botones como acá: no tiene botón de teléfono, ni el del reloj». Android
+mirado en `origin/main` `ff722db2`: `TLTA:709-726` (cabecera), `TLTA:888-930` (campo de apuntar),
+`TLTA:941-967` (Enviar), `TLTA:970-988` (conmutador), `A/ui/CabeceraDePantalla.kt`,
+`A/mini/RecordatoriosActivity.kt:78-82, 157-158` (Programadas sin «Recordatorio de llamada»).
+
+### Cabecera (de izquierda a derecha)
+
+| Antes (Windows) | Android | Ahora (Windows) |
+|---|---|---|
+| Título + resumen | ← volver, título + resumen | Título + resumen (la ← de Android es la ✕ de la ventana, a la derecha, y Esc) |
+| [Kanban · Horario] (pastilla, elegida en gris) | lupa (solo en Kanban), `IconButton` sin fondo; `SearchOff` con la búsqueda abierta | lupa sin fondo; tachada con la búsqueda abierta (Ctrl+F, Esc igual) |
+| lupa (cuadrado con fondo; ✕ azul abierta) | campana `NotificationsActive` → Programadas | campana sin fondo → Programadas |
+| reloj/alarma → Programadas | [Kanban · Horario] (pastilla, elegida en el color de acento) | [Kanban · Horario] con la elegida en el acento (Ctrl+K, Ctrl+H igual) |
+| teléfono (mantener pulsado: grabar llamada) | — | — |
+| ✕ | — | ✕ |
+
+En el Horario, Android lleva la campana y el conmutador; «Domingo» (chip) y «Como texto» (botón
+redondo) van en el panel, fuera de la cabecera. Windows igual: la cabecera con la campana y el
+conmutador, y «Domingo» y el lápiz de «Como texto» en una fila propia encima del calendario.
+
+### Caja de apuntar (de izquierda a derecha)
+
+| Antes (Windows) | Android | Ahora (Windows) |
+|---|---|---|
+| «+» y, con padre, el chip **dentro** de la caja | chip del padre en su fila **encima** del campo | chip «↳ Subtarea de «X» ✕» encima de la caja (clave `tareas-padre-chip`); lo de abajo baja lo que mide |
+| texto | texto | texto (a 14 del borde; el lápiz solo al corregir con F2) |
+| micrófono | clip | clip |
+| reloj (selector de día y hora) | micrófono | micrófono |
+| clip | Enviar (pulsación larga: hora y «Cómo avisar») | Enviar (clic derecho o Mayús+Intro: hora y «Cómo avisar») |
+| Enviar | | |
+
+### Dónde quedó cada función
+
+- **Programadas** (antes el reloj de la cabecera): la campana. Mismo menú.
+- **Llamada grabada con tu voz** (antes el teléfono de la cabecera): micrófono de la caja (dicta y
+  guarda la grabación) y luego clic derecho en «Enviar» o Mayús+Intro → la hoja de la hora con
+  «Cómo avisar» → «Con mi voz». Es el camino de Android desde `5b65b586`; lo grabado va con la
+  tarea. Las llamadas grabadas antes con el teléfono siguen en el pie de Programadas («Otros
+  avisos») con su «Quitar» (`llamada_directa::proximos`).
+- **Poner la hora a lo que se apunta** (antes el reloj de la caja): clic derecho en «Enviar» o
+  Mayús+Intro (la hoja de ruedas con atajos y «Cómo avisar»), o escribiéndola («mañana a las 10»,
+  la tarea inteligente). A una tarea ya apuntada: «Recordar…» / «Llamarme…» de su «⋮».
+- **Domingo / Como texto** del Horario: su fila, encima del calendario.
+- Atajos que siguen igual: Ctrl+F (lupa), Esc (cierra la lupa vacía, suelta el padre, cierra la
+  ventana), Ctrl+K / Ctrl+H (vista), Intro (apuntar), Mayús+Intro (apuntar con hora), F2, Supr,
+  Tab y flechas. Ni el teléfono ni el reloj tenían atajo.
+
+### Anchos y escalas
+
+El título se recorta con el sitio que dejan los botones (`cabecera::pintar_todo`), así que no se
+monta en la lupa a ningún ancho; la cuenta está en `la_cabecera_de_tareas_deja_sitio_al_titulo_de_360_a_1600_y_a_cualquier_escala`
+y, con la GPU, `la_cabecera_y_la_caja_son_las_de_android_sin_pisarse_a_ningun_ancho` pinta la
+ventana a 360, 480, 660, 900, 1200 y 1600 de ancho por 1, 1,5 y 2 de escala y comprueba el orden y
+que nada se pise (cabecera, caja y chip).

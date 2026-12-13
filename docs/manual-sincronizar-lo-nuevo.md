@@ -884,3 +884,40 @@ respuestas), `de_verdad::la_automatica_del_otro_quieta…`,
 `de_verdad::detener_para_la_vuelta…`, `turno::pruebas`,
 `compartidos::pruebas::enviados_no_se_comparte…`, `enviados::pruebas` y
 `almacen::pruebas::crear_como_nuevo_reescribe_el_cuaderno…`.
+
+## 11. Por trozos (`trozos1`, Android 0.282, 10-dic-2026)
+
+El PC habla ya la especificacion de Android `docs/sincro-por-trozos.md`
+(§1–§8) y dice `trozos1` en el saludo. Solo se usa si lo dicen los dos y
+dentro del grupo; con un movil de antes o con una persona, `dame`/`pon` de
+siempre.
+
+| Que | Como lo hace el PC | Donde |
+|---|---|---|
+| Manifiesto | largo, SHA-256 entero y de cada trozo de 512 KB (multiplo de 4 KB), recordado por ruta, largo, fecha y trozo | `trozos::{Manifiesto, manifiesto_recordado}` |
+| Las cinco peticiones | `trozos_dame`, `trozos_pide`, `trozos_pon`, `trozos_van`, `trozos_fin`, mismos campos (`conPrevia`) | `trozos::{PeticionDeTrozos, RespuestaDeTrozos}`, `protocolo::por_trozos` |
+| Reanudar | `<raiz>/sincro-trozos/llegando/<sha(ruta)[..32]>.{parte,manifiesto.json,estado}`, estado como `BitSet.toByteArray()` tras bajar el trozo a disco | `trozos::Parcial` |
+| Colas | pequenos < 20 MB (5 activos) y grandes (2), rafaga de 4, BAJA/NORMAL/ALTA con contador; «pasala delante» con `trozos::urgencias::pedir(rel)` | `trozos::cola`, `trozos::urgencias` |
+| En vuelo | `clamp(2 MB / trozo, 1, 64)` trozos por ida | `trozos::Ajustes::ventana` |
+| Velocidad | muestras de ≥ 2 trozos, 128 KB y 500 ms; pausa > 2 s reinicia; 70/30 | `trozos::velocidad` |
+| Huecos | version, trozos confirmados de cuantos, fraccion y bytes seguidos (para un video que se ve mientras llega) | `trozos::{hueco, llegando_de}` |
+| Limpieza | lo que nadie toco en 7 dias, los `.tmp` de mas de 1 h y las previas huerfanas, al empezar un lote y al atender | `trozos::limpiar_viejos` |
+| Sin sitio | al traer, ni se pide (`sin_espacio`); al mandar, el otro contesta `saltado` | `por_trozos::preparar_trozos`, `trozos_pon` |
+| Al acabar | el `.parte` comprobado se renombra encima (`Disco::poner_llegado`) | `disco.rs` |
+| Previas | JPEG de 160 px (≤ 32 KB) en el manifiesto de cada foto; la que llega se guarda en `sincro-trozos/previas/` hasta el original | `trozos::previas`, `sincronizar::previas_de_la_sincro` |
+| En pantalla | la foto que aun llega sale en su burbuja con su previa y «Llegando (40 %)»; lo que se ve pide «pasala delante»; el hilo de las miniaturas la vuelve a mirar cada 1,5 s (48 como mucho, 20 min) y la lee al llegar | `trozos::en_pantalla`, `miniaturas` (estado `Llegando`), `ventana_chat::foto_que_llega` |
+| Video mientras llega | **no en el PC**: el reproductor (`pindesk_pin::video`, `IMFMediaEngine` con `SetSource` por ruta) lee el archivo, no un `.parte` escrito a saltos; haria falta un `IMFByteStream` propio que solo dé `trozos::llegando_de` y espere al resto | — |
+| Lo que no va por trozos | texto (parches y fusiones), listas que se juntan, `.json` y lo que se junta al llegar (comentarios, urgencias, replanteo, lecciones) | `Sesion::tarea_por_trozos` |
+
+Diferencias a proposito con Android: quien dirige lee **todos** los trozos
+prometidos de un `trozos_pide` antes de mirar si alguno sobra de fallos (en
+Android, al pasar de 3 fallos sale a mitad y deja tramos en el cable); y si
+el camino de siempre, tras un error a `trozos_dame`/`trozos_pon`, tambien
+dice que no, el archivo queda para la vuelta siguiente en vez de parar la
+vuelta (pasa cuando lo de un chat cambia en la misma vuelta y el archivo ya
+no es suyo).
+
+Pruebas: `trozos::pruebas`, `trozos::cola::pruebas` (las secuencias de
+`ColaDeTrozosTest.kt`), `trozos::velocidad::pruebas` y
+`diario_de_verdad::trozos` (ida y vuelta, movil sin trozos, reanudar en los
+dos sentidos, trozo estropeado, sin sitio con previa, cola y urgencia).

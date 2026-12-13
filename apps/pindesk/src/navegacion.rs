@@ -238,7 +238,17 @@ impl Clasificador {
 ///   panel sin DirectManipulation).
 /// - Shift: desplazar de lado.
 /// - Sin nada: el raton acerca hacia el cursor; el panel desplaza.
-pub fn decidir_rueda(r: &RuedaCruda, fuente: FuenteRueda, foco: Punto2) -> Accion {
+///
+/// Con `desplaza`, la rueda de un raton **pasa hojas** en vez de acercar (el
+/// cuaderno, 11-dic-2026: «se baja de hoja en hoja», como un visor de PDF),
+/// y Ctrl+rueda sigue acercando.
+pub fn decidir_rueda(r: &RuedaCruda, fuente: FuenteRueda, foco: Punto2, desplaza: bool) -> Accion {
+    if desplaza && !r.horizontal && !r.ctrl && !r.shift {
+        return Accion::Desplazar {
+            dx: 0.0,
+            dy: -delta_y_css(r.delta),
+        };
+    }
     if r.horizontal {
         // Positivo es a la derecha: el signo del `deltaX` del navegador.
         return Accion::Desplazar {
@@ -304,6 +314,8 @@ pub struct Navegador {
     /// Hasta donde deja alejarse este lienzo. Un dibujo se queda en el
     /// minimo del motor. Quien lo cambia lo pasa a `aplicar_con_minimo`.
     pub zoom_minimo: f32,
+    /// La rueda del raton desplaza en vez de acercar: el cuaderno.
+    pub rueda_desplaza: bool,
     clasificador: Clasificador,
 }
 
@@ -319,6 +331,7 @@ impl Default for Navegador {
             // El de la rueda de Excalidraw, que ya era el suelo de hecho: la
             // camara del motor admite 0,05 pero la rueda nunca bajaba de 0,1.
             zoom_minimo: ZOOM_MINIMO,
+            rueda_desplaza: false,
             clasificador: Clasificador::default(),
         }
     }
@@ -507,7 +520,8 @@ impl Navegador {
                 let fuente = self.clasificador.fuente(&r);
                 Respuesta {
                     consumido: true,
-                    accion: (r.delta != 0).then(|| decidir_rueda(&r, fuente, self.ultimo)),
+                    accion: (r.delta != 0)
+                        .then(|| decidir_rueda(&r, fuente, self.ultimo, self.rueda_desplaza)),
                 }
             }
             // Dos dedos en el panel de precision: el lienzo sigue a los
@@ -1147,6 +1161,31 @@ mod pruebas {
         // Y hacia abajo aleja.
         let r = ev(&mut n, rueda(-MUESCA, 1100));
         assert!(matches!(r.accion, Some(Accion::ZoomSuave { delta, .. }) if delta < 0));
+    }
+
+    /// 11-dic-2026: en el cuaderno la rueda del raton pasa hojas (baja) y
+    /// Ctrl+rueda sigue acercando.
+    #[test]
+    fn en_el_cuaderno_la_rueda_del_raton_baja_y_con_ctrl_acerca() {
+        let mut n = Navegador::nuevo();
+        n.rueda_desplaza = true;
+        let r = ev(&mut n, rueda(-MUESCA, 1000));
+        let Some(Accion::Desplazar { dx, dy }) = r.accion else {
+            panic!("en el cuaderno la rueda desplaza, dio {:?}", r.accion);
+        };
+        assert_eq!(dx, 0.0);
+        assert!(dy < 0.0, "giro abajo: mirar mas abajo");
+        let con_ctrl = EventoOverlay::RuedaFina(RuedaCruda {
+            delta: MUESCA,
+            horizontal: false,
+            ms: 2000,
+            ctrl: true,
+            shift: false,
+        });
+        assert!(matches!(
+            ev(&mut n, con_ctrl).accion,
+            Some(Accion::ZoomSuave { .. })
+        ));
     }
 
     #[test]

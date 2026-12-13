@@ -170,6 +170,7 @@ fn a_png(a: &Abierto, ficha: &Ficha, tema: &Tema, claro: bool, nombre: &str) -> 
             sincro_fallo: false,
             en_chats: None,
             sobre_mensaje: None,
+            archivados: 0,
         };
         motor
             .dibujar(&destino.destino, |p| {

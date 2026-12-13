@@ -225,14 +225,22 @@ pub fn sonar(
         let mut args = fluent_bundle::FluentArgs::new();
         args.set("tarea", tarjeta.titulo.clone());
         let texto = textos.t_args("aviso-recuerda", &args);
+        // **Con mi voz** (Android 0.280, `Nivel::Voz`): al contestar suena la
+        // grabacion de la tarea, si esta en este equipo; si no, se lee el
+        // texto, como la llamada de siempre.
+        let grabacion = pindesk_proyecto::adjuntos_de_tarea::grabacion(&p.crudo).and_then(|g| {
+            let proyecto = carpeta.file_name()?.to_str()?;
+            crate::tareas::ruta_de_imagen(raiz, proyecto, &g)
+        });
+        let (audio, texto) = avisos::recado(nivel, grabacion, texto);
         crate::llamada::lanzar(
             crate::llamada::Llamada {
-                audio: None,
+                audio,
                 nombre: tarjeta.titulo.clone(),
                 carpeta: carpeta.to_path_buf(),
                 mensaje: avisos::id_de_llamada(&p.mensaje, &tarjeta.sin_hora),
                 detalle,
-                texto: Some(texto),
+                texto,
                 sin_tono,
             },
             rotulos,
@@ -429,6 +437,7 @@ pub fn rotulo(textos: &Catalogo, n: Nivel) -> String {
             Nivel::Tarjeta => "aviso-nivel-1",
             Nivel::Llamada => "aviso-nivel-2",
             Nivel::Escalonado => "aviso-nivel-3",
+            Nivel::Voz => "aviso-nivel-4",
         })
     )
 }

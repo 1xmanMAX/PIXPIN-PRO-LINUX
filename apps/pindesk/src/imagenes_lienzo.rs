@@ -128,12 +128,48 @@ fn leer_para_ver(ruta: &Path, lado_maximo: u32) -> Option<(ImagenRgba, (u32, u32
     Some((reducir_a(imagen, lado)?, tamano))
 }
 
+/// Cuantos hilos leen detras las fotos del proyecto ([`ImagenesLienzo::leer_detras`]):
+/// de dos en dos, como el movil (Android 0.283), para dejar nucleos a la
+/// ventana que ya se esta pintando.
+const HILOS_DETRAS: usize = 2;
+
+/// Una foto leida detras: su id, su fichero, lo leido y su dibujo si es un SVG.
+type LeidaDetras = (
+    u64,
+    PathBuf,
+    Option<(ImagenRgba, (u32, u32))>,
+    Option<std::sync::Arc<crate::figura_vectorial::Vectorial>>,
+);
+
+/// **Las fotos del proyecto que se estan leyendo en otros hilos**
+/// ([`ImagenesLienzo::leer_detras`]).
+struct Detras {
+    llegadas: std::sync::mpsc::Receiver<LeidaDetras>,
+    /// Las que faltan, con su fichero: exportar no espera a que lleguen
+    /// (las lee enteras de ahi, como siempre).
+    pendientes: HashMap<u64, PathBuf>,
+    /// El lienzo se cerro: los hilos dejan lo que quede sin leer.
+    fin: std::sync::Arc<std::sync::atomic::AtomicBool>,
+    /// A que ventana despertar al llegar cada una (0: a ninguna todavia).
+    ventana: std::sync::Arc<std::sync::atomic::AtomicIsize>,
+    desde: std::time::Instant,
+    total: usize,
+}
+
+impl Drop for Detras {
+    fn drop(&mut self) {
+        self.fin.store(true, std::sync::atomic::Ordering::Relaxed);
+    }
+}
+
 /// Las imagenes del documento mientras el lienzo esta abierto.
 pub struct ImagenesLienzo {
     /// Lo que admite esta GPU (D139). Se pregunta una vez al motor.
     lado_maximo: u32,
     imagenes: HashMap<u64, ImagenDelLienzo>,
     siguiente_id: u64,
+    /// Las fotos del proyecto que aun se leen detras, si quedan.
+    detras: Option<Detras>,
 }
 
 impl ImagenesLienzo {
@@ -145,6 +181,7 @@ impl ImagenesLienzo {
             // `id_objeto: 0` es la que no se resolvio (un documento
             // reabierto), y conviene que nunca coincida con una real.
             siguiente_id: 1,
+            detras: None,
         }
     }
 
@@ -436,7 +473,10 @@ impl ImagenesLienzo {
     /// los de memoria, o una foto del proyecto vuelta a leer de su fichero
     /// (al original solo se le quita lo que no admite la GPU).
     pub fn entera(&self, id: u64) -> Option<ImagenRgba> {
-        let i = self.imagenes.get(&id)?;
+        let Some(i) = self.imagenes.get(&id) else {
+            // Una foto que aun se lee detras: entera, de su fichero.
+            return leer_entera(self.pendiente(id)?, self.lado_maximo);
+        };
         match &i.ruta {
             Some(r) => leer_entera(r, self.lado_maximo),
             None => Some(i.imagen.clone()),
@@ -457,6 +497,13 @@ impl ImagenesLienzo {
                 continue;
             }
             let Some(i) = self.imagenes.get(&id_objeto) else {
+                // Aun se lee detras: entera, de su fichero, como las demas.
+                if let Some(img) = self
+                    .pendiente(id_objeto)
+                    .and_then(|r| leer_entera(r, self.lado_maximo))
+                {
+                    fuera.insert(id_objeto, Cow::Owned(img));
+                }
                 continue;
             };
             let img = match &i.ruta {
@@ -468,6 +515,189 @@ impl ImagenesLienzo {
             }
         }
         fuera
+    }
+
+    /// **Las fotos del proyecto, leidas en otros hilos** (Android 0.283, «el
+    /// lienzo abre sin bloquear»): lo mismo que [`Self::guardar_varias_de_disco`]
+    /// pero sin esperar. Abrir el cuaderno de 20 hojas con 40 fotos del
+    /// movil (12 Mpx) las decodificaba antes de crear la ventana: 0,8 s en
+    /// cuatro nucleos, 2,7 s en uno. Ahora la ventana sale ya, cada foto
+    /// aparece al llegar ([`Self::recoger`]) y **las que caen en `a_la_vista`
+    /// van primero**. De dos en dos ([`HILOS_DETRAS`]) y por debajo de lo
+    /// normal, para que el primer fotograma y el trazo no esperen.
+    ///
+    /// Queda lo mismo que guardarlas de una vez: la primera de un id repetido
+    /// gana y la que ya estaba (o se guarda mientras tanto) no se toca.
+    /// Devuelve cuantas se mandaron a leer. Si ya habia otra tanda leyendose,
+    /// estas se leen aqui mismo, como antes.
+    pub fn leer_detras(
+        &mut self,
+        fotos: &[(u64, PathBuf)],
+        a_la_vista: impl Fn(u64) -> bool,
+    ) -> usize {
+        if self.detras.is_some() {
+            return self.guardar_varias_de_disco(fotos);
+        }
+        let cola = self.cola_detras(fotos, a_la_vista);
+        if cola.is_empty() {
+            return 0;
+        }
+        let (tx, rx) = std::sync::mpsc::channel::<LeidaDetras>();
+        let fin = std::sync::Arc::new(std::sync::atomic::AtomicBool::new(false));
+        let ventana = std::sync::Arc::new(std::sync::atomic::AtomicIsize::new(0));
+        let pendientes: HashMap<u64, PathBuf> = cola.iter().cloned().collect();
+        let total = cola.len();
+        let cola = std::sync::Arc::new(cola);
+        let siguiente = std::sync::Arc::new(std::sync::atomic::AtomicUsize::new(0));
+        let lado_maximo = self.lado_maximo;
+        for n in 0..HILOS_DETRAS.min(total) {
+            let (tx, fin, ventana, cola, siguiente) = (
+                tx.clone(),
+                fin.clone(),
+                ventana.clone(),
+                cola.clone(),
+                siguiente.clone(),
+            );
+            let lanzado = std::thread::Builder::new()
+                .name(format!("pindesk-fotos-lienzo-{n}"))
+                .spawn(move || {
+                    use std::sync::atomic::Ordering;
+                    pindesk_shell::prioridad::hilo_por_debajo_de_lo_normal();
+                    while !fin.load(Ordering::Relaxed) {
+                        let i = siguiente.fetch_add(1, Ordering::Relaxed);
+                        let Some((id, ruta)) = cola.get(i) else {
+                            break;
+                        };
+                        let leida = leer_para_ver(ruta, lado_maximo);
+                        let vectorial = leida
+                            .as_ref()
+                            .and_then(|_| crate::figura_vectorial::de_fichero(ruta));
+                        if tx.send((*id, ruta.clone(), leida, vectorial)).is_err() {
+                            break;
+                        }
+                        let h = ventana.load(Ordering::Relaxed);
+                        if h != 0 {
+                            pindesk_shell::overlay::despertar(h);
+                        }
+                    }
+                });
+            if let Err(e) = lanzado {
+                tracing::warn!(?e, "sin hilo para leer las fotos del lienzo");
+            }
+        }
+        drop(tx);
+        self.detras = Some(Detras {
+            llegadas: rx,
+            pendientes,
+            fin,
+            ventana,
+            desde: std::time::Instant::now(),
+            total,
+        });
+        total
+    }
+
+    /// Lo que se lee detras y en que orden: sin repetidos, sin el cero ni
+    /// las que ya estan, y lo que se ve primero (lo demas, en su orden).
+    fn cola_detras(
+        &self,
+        fotos: &[(u64, PathBuf)],
+        a_la_vista: impl Fn(u64) -> bool,
+    ) -> Vec<(u64, PathBuf)> {
+        let mut vistos = std::collections::HashSet::new();
+        let mut cola: Vec<(u64, PathBuf)> = fotos
+            .iter()
+            .filter(|(id, _)| *id != 0 && !self.imagenes.contains_key(id) && vistos.insert(*id))
+            .cloned()
+            .collect();
+        cola.sort_by_key(|(id, _)| !a_la_vista(*id));
+        cola
+    }
+
+    /// A que ventana despertar cuando llegue una foto leida detras: sin esto
+    /// esperaria a que se moviera el raton.
+    pub fn avisar_a(&self, hwnd: isize) {
+        if let Some(d) = &self.detras {
+            d.ventana.store(hwnd, std::sync::atomic::Ordering::Relaxed);
+        }
+    }
+
+    /// **Mete las fotos que hayan llegado de detras.** Cuantas entraron:
+    /// con alguna, quien pinta con una capa congelada tiene que rehacerla.
+    pub fn recoger(&mut self) -> usize {
+        let Some(d) = self.detras.as_mut() else {
+            return 0;
+        };
+        let mut entraron = 0;
+        let mut acabado = false;
+        loop {
+            match d.llegadas.try_recv() {
+                Ok((id, ruta, leida, vectorial)) => {
+                    d.pendientes.remove(&id);
+                    let Some((imagen, tamano)) = leida else {
+                        continue;
+                    };
+                    // La que se guardo mientras tanto (pegada, de otro
+                    // aparato) manda, como en `guardar_de_disco`.
+                    if self.imagenes.contains_key(&id) {
+                        continue;
+                    }
+                    if let Some(v) = vectorial {
+                        crate::figura_vectorial::registrar(id, v);
+                    }
+                    self.imagenes.insert(
+                        id,
+                        ImagenDelLienzo {
+                            imagen,
+                            bitmap: None,
+                            fallo: false,
+                            nueva: false,
+                            ruta: Some(ruta),
+                            tamano,
+                        },
+                    );
+                    entraron += 1;
+                }
+                Err(std::sync::mpsc::TryRecvError::Empty) => break,
+                Err(std::sync::mpsc::TryRecvError::Disconnected) => {
+                    acabado = true;
+                    break;
+                }
+            }
+        }
+        if acabado {
+            tracing::info!(
+                fotos = d.total,
+                sin_leer = d.pendientes.len(),
+                ms = d.desde.elapsed().as_millis() as u64,
+                "lienzo: fotos del proyecto leidas detras"
+            );
+            self.detras = None;
+        }
+        entraron
+    }
+
+    /// Cuantas fotos faltan por llegar de detras.
+    pub fn faltan(&self) -> usize {
+        self.detras.as_ref().map_or(0, |d| d.pendientes.len())
+    }
+
+    /// El fichero de una foto que aun se lee detras.
+    fn pendiente(&self, id: u64) -> Option<&Path> {
+        self.detras
+            .as_ref()
+            .and_then(|d| d.pendientes.get(&id))
+            .map(PathBuf::as_path)
+    }
+
+    /// Espera a que lleguen todas las de detras (las pruebas, y quien
+    /// necesite el almacen completo sin ventana).
+    #[cfg(test)]
+    pub fn esperar_las_de_detras(&mut self) {
+        while self.detras.is_some() {
+            self.recoger();
+            std::thread::sleep(std::time::Duration::from_millis(1));
+        }
     }
 
     /// Cuantas hay guardadas. Solo lo miran las pruebas, para comprobar que
@@ -545,6 +775,19 @@ impl ImagenesLienzo {
         recorte: Option<&Recorte>,
     ) {
         let Some(i) = self.imagenes.get(&id) else {
+            // Una foto que aun se lee detras: su sitio, en gris tenue, para
+            // que no parezca que falta (llega en un momento).
+            if self.pendiente(id).is_some() {
+                p.rellenar(
+                    destino,
+                    pindesk_render::Color {
+                        r: 0.5,
+                        g: 0.5,
+                        b: 0.5,
+                        a: 0.18 * opacidad,
+                    },
+                );
+            }
             return;
         };
         // Una figura vectorial sin recorte, en vectores: nitida a cualquier
@@ -1148,6 +1391,52 @@ mod pruebas {
         // Un fichero que no esta no deja una imagen a medias.
         assert!(!a.guardar_de_disco(10, &dir.join("no-esta.png")));
         assert!(a.tamano(10).is_none());
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    #[test]
+    fn las_fotos_leidas_detras_quedan_igual_y_las_que_se_ven_van_primero() {
+        let dir = std::env::temp_dir().join(format!("pindesk-fotos-detras-{}", std::process::id()));
+        std::fs::create_dir_all(&dir).unwrap();
+        let mut fotos = Vec::new();
+        for k in 0..7u64 {
+            let ruta = dir.join(format!("f{k}.png"));
+            let mut img = imagen(40 + k as u32 * 100, 30);
+            img.pixeles[0] = k as u8;
+            std::fs::write(&ruta, pindesk_codec::imagen::codificar_png(&img).unwrap()).unwrap();
+            fotos.push((k + 1, ruta));
+        }
+        fotos.push((50, dir.join("no-esta.png")));
+        let mut de_una_vez = ImagenesLienzo::nuevo(16_384);
+        let mut detras = ImagenesLienzo::nuevo(16_384);
+        // Una que ya estaba no se toca.
+        assert!(detras.guardar_de_disco(4, &fotos[0].1));
+        assert!(de_una_vez.guardar_de_disco(4, &fotos[0].1));
+        de_una_vez.guardar_varias_de_disco(&fotos);
+        assert_eq!(detras.leer_detras(&fotos, |id| id == 6), 7);
+        // Mientras llegan, exportar las tiene igual: de su fichero.
+        assert_eq!(
+            detras.entera(6).map(|i| i.pixeles),
+            de_una_vez.entera(6).map(|i| i.pixeles)
+        );
+        detras.esperar_las_de_detras();
+        assert_eq!(detras.faltan(), 0);
+        for id in 0..=50 {
+            let (a, b) = (de_una_vez.imagenes.get(&id), detras.imagenes.get(&id));
+            assert_eq!(a.is_some(), b.is_some(), "{id}");
+            if let (Some(a), Some(b)) = (a, b) {
+                assert_eq!(a.tamano, b.tamano, "{id}");
+                assert_eq!(a.ruta, b.ruta, "{id}");
+                assert_eq!(a.imagen.pixeles, b.imagen.pixeles, "{id}");
+            }
+        }
+        // Lo que se ve, primero en la cola; lo demas, en su orden.
+        let ids: Vec<u64> = ImagenesLienzo::nuevo(16_384)
+            .cola_detras(&fotos, |id| id == 3 || id == 6)
+            .iter()
+            .map(|(id, _)| *id)
+            .collect();
+        assert_eq!(ids, [3, 6, 1, 2, 4, 5, 7, 50]);
         let _ = std::fs::remove_dir_all(&dir);
     }
 

@@ -39,7 +39,7 @@ pub fn pintar(p: &Pintor, ancla: RectF, texto: &str, limite: RectF, s: f32) {
         caja.y + (alto - th) / 2.0,
         tam,
         ancho - 2.0 * pad,
-        super::TEXTO,
+        super::TINTA_CRISTAL,
     );
 }
 

@@ -136,7 +136,7 @@ pub fn pintar<A: Copy + Default>(
         caja.y + (alto - th) / 2.0,
         tam,
         ancho_texto,
-        super::TEXTO,
+        super::TINTA_CRISTAL,
     );
     if let Some(a) = &aviso.accion {
         let b = RectF {
@@ -154,7 +154,7 @@ pub fn pintar<A: Copy + Default>(
             &a.rotulo,
             a.chapa,
             None,
-            super::ENLACE,
+            super::ENLACE_CRISTAL,
             s,
         );
     }

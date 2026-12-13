@@ -1162,6 +1162,7 @@ fn nombre_de_marcar(
         BotonMarcar::Marcar(Marca::Subrayar) => "pin-v2-marca-subrayar",
         BotonMarcar::Marcar(Marca::Tachar) => "pin-v2-marca-tachar",
         BotonMarcar::Marcar(Marca::Tapar) => "pin-v2-marca-tapar",
+        BotonMarcar::Marcar(Marca::Rodear) => "pin-v2-marca-rodear",
         BotonMarcar::Quitar => "pin-v2-marca-quitar",
         BotonMarcar::LecturaVeloz => "lector-lectura-veloz-eleccion",
     };

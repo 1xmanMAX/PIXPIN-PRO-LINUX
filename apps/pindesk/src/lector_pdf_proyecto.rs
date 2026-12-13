@@ -101,7 +101,8 @@ impl DondeVa {
         }
     }
 
-    /// Si el PDF es de un proyecto.
+    /// Si el PDF es de un proyecto (lo miran las pruebas).
+    #[cfg(test)]
     pub fn es_de_un_proyecto(&self) -> bool {
         self.proyecto.is_some()
     }

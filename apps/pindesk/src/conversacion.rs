@@ -33,9 +33,8 @@ use pindesk_voz::turnos::{self, Turno};
 
 use crate::caja_dibujo::hex;
 use crate::overlay::Recursos;
-use crate::ventanita::{
-    APAGADO, Botones, CRISTAL, DORADO, FONDO, ROJO, TEXTO, centrado, centrado_en,
-};
+use crate::v2::pal;
+use crate::ventanita::{Botones, centrado, centrado_en};
 
 /// Cuantos pueden hablar: del 2 al 9, una tecla por persona.
 pub const MAXIMO: usize = 9;
@@ -204,7 +203,14 @@ fn abrir(
     };
     let mut vivo = true;
     let mut pintar = true;
+    // El dia o la noche y el color del tema, los del chat: si cambian con la
+    // ventana abierta, se repinta entera (y Ajustes la despierta).
+    let mut tema_visto = crate::v2::tema::huella();
+    let _despertador = crate::v2::tema::Despertador::nuevo(ventana.handle().0 as isize);
     while vivo {
+        if crate::v2::tema::cambio(&mut tema_visto) {
+            pintar = true;
+        }
         pindesk_shell::overlay::bombear_pendientes();
         // Donde esta la ventana AHORA: si otro la movio (AltSnap, Win+flecha),
         // los clics se reparten desde ahi y no desde donde se abrio
@@ -417,7 +423,7 @@ fn terminar(
 #[allow(clippy::needless_range_loop)]
 fn pintar_todo(e: &mut Estado, p: &Pintor, marco: Rect, escala: f32, textos: &Catalogo) {
     let (w, h) = (marco.ancho as f32, marco.alto as f32);
-    p.limpiar(FONDO);
+    p.limpiar(pal().fondo);
     e.botones.vaciar();
     let todo = RectF {
         x: 0.0,
@@ -429,7 +435,13 @@ fn pintar_todo(e: &mut Estado, p: &Pintor, marco: Rect, escala: f32, textos: &Ca
         Paso::Preparar => {
             let x = 40.0 * escala;
             let mut y = 36.0 * escala;
-            p.texto(&textos.t("conversacion-titulo"), x, y, 24.0 * escala, TEXTO);
+            p.texto(
+                &textos.t("conversacion-titulo"),
+                x,
+                y,
+                24.0 * escala,
+                pal().texto,
+            );
             y += 40.0 * escala;
             p.texto_ajustado(
                 &textos.t("conversacion-explicacion"),
@@ -437,7 +449,7 @@ fn pintar_todo(e: &mut Estado, p: &Pintor, marco: Rect, escala: f32, textos: &Ca
                 y,
                 14.0 * escala,
                 w - 2.0 * x,
-                APAGADO,
+                pal().gris,
             );
             y += 60.0 * escala;
             p.texto(
@@ -445,7 +457,7 @@ fn pintar_todo(e: &mut Estado, p: &Pintor, marco: Rect, escala: f32, textos: &Ca
                 x,
                 y + 8.0 * escala,
                 16.0 * escala,
-                TEXTO,
+                pal().texto,
             );
             let lado = 36.0 * escala;
             let xb = w - x - 3.0 * lado;
@@ -473,7 +485,7 @@ fn pintar_todo(e: &mut Estado, p: &Pintor, marco: Rect, escala: f32, textos: &Ca
                 },
                 y + 6.0 * escala,
                 18.0 * escala,
-                TEXTO,
+                pal().texto,
             );
             e.botones.boton(
                 p,
@@ -504,7 +516,11 @@ fn pintar_todo(e: &mut Estado, p: &Pintor, marco: Rect, escala: f32, textos: &Ca
                 p.rellenar_redondeado(
                     c,
                     8.0 * escala,
-                    if activa { hex(0x2e3440) } else { CRISTAL },
+                    if activa {
+                        pal().caja_encima
+                    } else {
+                        pal().caja
+                    },
                 );
                 p.rellenar_redondeado(
                     RectF {
@@ -515,9 +531,9 @@ fn pintar_todo(e: &mut Estado, p: &Pintor, marco: Rect, escala: f32, textos: &Ca
                     COLORES[i],
                 );
                 let (rotulo, color) = if e.nombres[i].is_empty() {
-                    (nombre_de(&e.nombres, i, textos), APAGADO)
+                    (nombre_de(&e.nombres, i, textos), pal().gris)
                 } else {
-                    (e.nombres[i].clone(), TEXTO)
+                    (e.nombres[i].clone(), pal().texto)
                 };
                 let cursor = if activa { "|" } else { "" };
                 p.texto(
@@ -541,7 +557,7 @@ fn pintar_todo(e: &mut Estado, p: &Pintor, marco: Rect, escala: f32, textos: &Ca
                 c,
                 Accion::Empezar,
                 &textos.t("conversacion-empezar"),
-                Some(crate::ventanita::AZUL),
+                Some(crate::v2::pal().relleno),
                 escala,
             );
             e.botones.boton(
@@ -573,7 +589,7 @@ fn pintar_todo(e: &mut Estado, p: &Pintor, marco: Rect, escala: f32, textos: &Ca
                 20.0 * escala,
                 18.0 * escala,
                 18.0 * escala,
-                ROJO,
+                pal().rojo,
             );
             centrado_en(
                 p,
@@ -581,7 +597,7 @@ fn pintar_todo(e: &mut Estado, p: &Pintor, marco: Rect, escala: f32, textos: &Ca
                 todo,
                 20.0 * escala,
                 13.0 * escala,
-                APAGADO,
+                pal().gris,
             );
             for i in 0..e.cuantos {
                 let c = RectF {
@@ -607,7 +623,7 @@ fn pintar_todo(e: &mut Estado, p: &Pintor, marco: Rect, escala: f32, textos: &Ca
                     c,
                     medio - 46.0 * escala,
                     30.0 * escala,
-                    TEXTO,
+                    pal().texto,
                 );
                 centrado_en(
                     p,
@@ -615,14 +631,21 @@ fn pintar_todo(e: &mut Estado, p: &Pintor, marco: Rect, escala: f32, textos: &Ca
                     c,
                     medio - 4.0 * escala,
                     20.0 * escala,
-                    TEXTO,
+                    pal().texto,
                 );
                 let estado = if activo {
                     textos.t("conversacion-hablando")
                 } else {
                     String::new()
                 };
-                centrado_en(p, &estado, c, medio + 26.0 * escala, 13.0 * escala, TEXTO);
+                centrado_en(
+                    p,
+                    &estado,
+                    c,
+                    medio + 26.0 * escala,
+                    13.0 * escala,
+                    pal().texto,
+                );
                 e.botones.zona(c, Accion::Persona(i));
             }
             let turnos = turnos_de(&e.cambios, llevado).len();
@@ -633,7 +656,7 @@ fn pintar_todo(e: &mut Estado, p: &Pintor, marco: Rect, escala: f32, textos: &Ca
                 20.0 * escala,
                 h - pie + 30.0 * escala,
                 14.0 * escala,
-                APAGADO,
+                pal().gris,
             );
             let ancho_b = 240.0 * escala;
             let c = RectF {
@@ -647,7 +670,7 @@ fn pintar_todo(e: &mut Estado, p: &Pintor, marco: Rect, escala: f32, textos: &Ca
                 c,
                 Accion::Terminar,
                 &textos.t("conversacion-terminar"),
-                Some(ROJO),
+                Some(pal().rojo),
                 escala,
             );
             e.botones.boton(
@@ -670,7 +693,7 @@ fn pintar_todo(e: &mut Estado, p: &Pintor, marco: Rect, escala: f32, textos: &Ca
             20.0 * escala,
             h - 110.0 * escala,
             14.0 * escala,
-            DORADO,
+            pal().amarillo_texto,
         );
     }
 }

@@ -59,13 +59,6 @@ pub(super) struct AlDia {
     aviso: u64,
 }
 
-impl AlDia {
-    /// Las capas se van a leer de otro sitio (el PDF paso a proyecto).
-    pub(super) fn olvidar(&mut self) {
-        self.vistos.clear();
-    }
-}
-
 /// **Apunta como esta en el disco** cada capa ya leida que aun no se
 /// miraba, y olvida las que ya no estan. Se llama al pintar: barato si no
 /// hay nada nuevo.

@@ -1180,7 +1180,7 @@ impl RielDeLaVista {
 
     /// **Las teclas de los visores, las mismas en todos** (19-oct-2026):
     /// I, los marcos; A, el lapiz; M o Ctrl+M, la tira de los marcadores;
-    /// Ctrl+P con marcos, imprimirlos; G, el menu ⋮ si lo hay. Las que llegan
+    /// Ctrl+P, imprimir (`imprimir_con_ctrl_p`); G, el menu ⋮ si lo hay. Las que llegan
     /// a la ventana del visor o, con [`Self::mensaje`], desde la pagina; las
     /// de la ventana de la tinta (con el lapiz o los marcos) van por
     /// [`Self::evento`]. `None`: no es suya.
@@ -1192,8 +1192,8 @@ impl RielDeLaVista {
                 self.alternar_tira();
                 Some(Pide::Nada)
             }
-            (marcos_doc::VK_P, true) if self.hay_marcos() => {
-                self.imprimir_marcos(pagina);
+            (marcos_doc::VK_P, true) => {
+                self.imprimir_con_ctrl_p(pagina);
                 Some(Pide::Nada)
             }
             (VK_G, false) if self.opciones.menu => Some(Pide::Tecla(VK_G)),
@@ -1839,7 +1839,7 @@ impl RielDeLaVista {
             } => return self.alternar_anotar(),
             EventoOverlay::Tecla { vk: VK_M, .. } => self.alternar_tira(),
             EventoOverlay::Tecla { vk, ctrl, .. } => match self.marcos.tecla(vk, ctrl) {
-                Some(marcos_doc::Pedido::Imprimir) => self.imprimir_marcos(pagina),
+                Some(marcos_doc::Pedido::Imprimir) => self.imprimir_con_ctrl_p(pagina),
                 Some(marcos_doc::Pedido::Alternado) => {
                     // `tecla` ya lo alterno: se deshace y se pasa por el
                     // camino de siempre (soltar el raton, el teclado...).
@@ -1911,13 +1911,13 @@ impl RielDeLaVista {
                 self.repintar_tinta = true;
                 return Pide::Nada;
             }
-            // Ctrl+P con el lapiz: los marcos, como en el plano.
+            // Ctrl+P con el lapiz: lo de siempre (`imprimir_con_ctrl_p`).
             EventoOverlay::Tecla {
                 vk: marcos_doc::VK_P,
                 ctrl: true,
                 ..
             } => {
-                self.imprimir_marcos(pagina);
+                self.imprimir_con_ctrl_p(pagina);
                 return Pide::Nada;
             }
             _ => {}
@@ -2700,6 +2700,18 @@ impl RielDeLaVista {
             Some(marcos_doc::QueImprimir::Marcos) => self.imprimir_marcos(pagina),
             Some(marcos_doc::QueImprimir::Entero) => self.imprimir_entero(pagina),
             None => {}
+        }
+    }
+
+    /// **Ctrl+P** (12-dic-2026, el dueño: el atajo de imprimir de todos los
+    /// visores, sin «Imprimir…» en ningun «⋮»): con marcos, se pregunta si
+    /// los marcos o entero; sin marcos, entero directamente. Un visor que no
+    /// sabe imprimirse entero imprime los marcos (o, sin ellos, lo que se ve).
+    pub fn imprimir_con_ctrl_p(&mut self, pagina: Option<&dyn Pagina>) {
+        match (self.hay_marcos(), self.opciones.entero.is_some()) {
+            (true, true) => self.menu_del_marco(pagina, crate::ventana_editor::exportar::textos()),
+            (false, true) => self.imprimir_entero(pagina),
+            (_, false) => self.imprimir_marcos(pagina),
         }
     }
 

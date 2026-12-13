@@ -205,7 +205,7 @@ fn ventana_de_verdad() {
 }
 
 /// «Editar» solo sale en las hojas del chat (que es donde se guarda), y
-/// «Abrir con su programa» solo si hay archivo.
+/// exportar solo si hay archivo.
 #[test]
 fn editar_solo_en_las_hojas_del_chat() {
     assert!(pide_editar(VK_F2, false, false));
@@ -215,28 +215,19 @@ fn editar_solo_en_las_hojas_del_chat() {
     assert!(!pide_editar(VK_E, false, true));
     assert!(!pide_editar(0x41, false, false));
     let ids = |b: Vec<BotonLector>| b.iter().map(|x| x.id).collect::<Vec<_>>();
-    // Exportar a la vista (como en Android) y el ⋮ siempre el ultimo
-    // (21-nov-2026).
+    // Exportar a la vista (como en Android), sin el ⋮ (12-dic-2026) ni
+    // «Abrir con…» propio (lo pone la barra comun).
     assert_eq!(
         ids(botones_de_ver(true, true, None)),
-        [BOTON_EDITAR, BOTON_EXPORTAR, BOTON_ABRIR_CON, BOTON_MAS],
+        [BOTON_EDITAR, BOTON_EXPORTAR],
         "sin Copiar: Ctrl+C copia"
     );
-    assert_eq!(
-        ids(botones_de_ver(false, true, None)),
-        [BOTON_EXPORTAR, BOTON_ABRIR_CON, BOTON_MAS]
-    );
-    assert_eq!(
-        ids(botones_de_ver(true, false, None)),
-        [BOTON_EDITAR, BOTON_MAS]
-    );
-    assert_eq!(ids(botones_de_ver(false, false, None)), [BOTON_MAS]);
+    assert_eq!(ids(botones_de_ver(false, true, None)), [BOTON_EXPORTAR]);
+    assert_eq!(ids(botones_de_ver(true, false, None)), [BOTON_EDITAR]);
+    assert!(botones_de_ver(false, false, None).is_empty());
     // «Inmovilizar paneles», solo si la hoja los trae, y encendido o no.
     let b = botones_de_ver(false, true, Some(false));
-    assert_eq!(
-        ids(b.clone()),
-        [BOTON_PANELES, BOTON_EXPORTAR, BOTON_ABRIR_CON, BOTON_MAS]
-    );
+    assert_eq!(ids(b.clone()), [BOTON_PANELES, BOTON_EXPORTAR]);
     assert!(!b[0].encendido);
 }
 

@@ -41,7 +41,7 @@
 //! chats archivados (la lista no los aparta), ni escaner con la camara, ni
 //! «unirse con un codigo» fuera de Sincronizar: esas no se ofrecen.
 
-mod chats;
+pub(crate) mod chats;
 mod horario;
 
 use std::path::{Path, PathBuf};

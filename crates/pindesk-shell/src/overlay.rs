@@ -2025,6 +2025,24 @@ extern "system" fn procedimiento_overlay(
             encolar(EventoOverlay::BotonSoltado(punto(lparam)));
             LRESULT(0)
         }
+        // **El boton de atras del raton** (el lateral, `XBUTTON1`) llega como
+        // la tecla de atras (`VK_BROWSER_BACK`), como en un navegador: quien
+        // tenga pantallas (los ajustes dentro del chat) vuelve con el. El de
+        // adelante no hace nada aun.
+        WM_XBUTTONDOWN => {
+            const XBUTTON1: usize = 0x0001;
+            const VK_BROWSER_BACK: u32 = 0xA6;
+            if (wparam.0 >> 16) & 0xFFFF == XBUTTON1 {
+                encolar(EventoOverlay::Tecla {
+                    vk: VK_BROWSER_BACK,
+                    shift: false,
+                    ctrl: false,
+                    alt: false,
+                });
+            }
+            // Atendido: TRUE (y sin el WM_APPCOMMAND que haria luego Windows).
+            LRESULT(1)
+        }
         WM_MBUTTONDOWN => {
             // SAFETY: SetCapture sobre ventana propia: arrastrar el lienzo
             // con el boton central no se pierde al salir del borde.

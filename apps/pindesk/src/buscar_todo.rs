@@ -558,10 +558,13 @@ impl Ventana<'_> {
 
     /// El menu del plugin para el elegido (lo de la flecha derecha).
     fn opciones_de_menu(&self) -> Vec<Resultado> {
-        let Some(c) = self.estado.elegido().and_then(|r| r.contexto.clone()) else {
+        let Some(r) = self.estado.elegido() else {
             return Vec::new();
         };
-        pindesk_lanzador::menu::menu(&c, &self.fuente.contexto())
+        let Some(c) = r.contexto.clone() else {
+            return Vec::new();
+        };
+        modelo::sin_lo_de_los_botones(r, pindesk_lanzador::menu::menu(&c, &self.fuente.contexto()))
     }
 
     /// **Atiende una orden** del modelo.
@@ -689,11 +692,6 @@ fn bucle(
     ABIERTA.store(hwnd, Ordering::SeqCst);
 
     let raiz = ubicacion.raiz().to_path_buf();
-    let pal = if pindesk_shell::entorno::tema_claro() && !crate::tema_cosmos::activo() {
-        Paleta::DIA
-    } else {
-        Paleta::NOCHE
-    };
     let letras_rapidas = letras(textos, &raiz, opciones);
     let mut v = Ventana {
         textos,
@@ -723,7 +721,14 @@ fn bucle(
     let mut pintar = true;
     let mut rayita_pintada = true;
     tracing::info!("buscador abierto");
+    // El dia o la noche y el color del tema, los del chat: si cambian con la
+    // ventana abierta, se repinta entera (y Ajustes la despierta).
+    let mut tema_visto = crate::v2::tema::huella();
+    let _despertador = crate::v2::tema::Despertador::nuevo(ventana.handle().0 as isize);
     while vivo {
+        if crate::v2::tema::cambio(&mut tema_visto) {
+            pintar = true;
+        }
         pindesk_shell::overlay::bombear_pendientes();
         // Donde esta la ventana AHORA: si otro la movio (AltSnap, Win+flecha),
         // los clics se reparten desde ahi y no desde donde se abrio
@@ -885,7 +890,7 @@ fn bucle(
                     dispo = pintar::pintar(
                         p,
                         &vista,
-                        &pal,
+                        &Paleta::de_tema(crate::v2::pal()),
                         textos,
                         marco.ancho as f32,
                         marco.alto as f32,

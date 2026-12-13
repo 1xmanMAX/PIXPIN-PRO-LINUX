@@ -200,7 +200,11 @@ fn cajas(est: &Estado, fila_a_fila: bool) -> Vec<[f32; 4]> {
 
 /// Marca lo elegido con `que` (o quita lo que hay, con `None`).
 fn aplicar(est: &mut Estado, que: Option<Marca>) -> bool {
-    let fila_a_fila = !matches!(que, None | Some(Marca::Resaltar | Marca::Tapar));
+    // Rodear va de una vez alrededor de todo (como en Android): un bloque.
+    let fila_a_fila = !matches!(
+        que,
+        None | Some(Marca::Resaltar | Marca::Tapar | Marca::Rodear)
+    );
     let cajas = cajas(est, fila_a_fila);
     if cajas.is_empty() {
         return false;

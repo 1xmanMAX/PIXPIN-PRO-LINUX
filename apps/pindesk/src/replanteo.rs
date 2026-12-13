@@ -70,7 +70,7 @@
 //! GSI-8/16, SDR33, Nikon RAW, JobXML, DXF de puntos o CSV/TXT y mete sus
 //! puntos como tomados de una vez (diciendo cuantos, cuantos se calcularon
 //! de observaciones y lo que no se entendio); un `.gsi`, `.sdr`, `.raw`,
-//! `.jxl` o `.gts` se abre aqui solo. Ctrl+Z (o «Deshacer» del ⋮) deshace lo
+//! `.jxl` o `.gts` se abre aqui solo. Ctrl+Z deshace lo
 //! ultimo de los tomados (importar, meter, editar o borrar).
 //!
 //! **La ventana es la de todos los visores** (`lector_pin`, nov-2026): sin
@@ -198,6 +198,9 @@ mod del_pin {
     pub const SATELITE: u8 = 4;
     pub const LEYENDA: u8 = 5;
     pub const MAS: u8 = 6;
+    /// Compartir (exportar el avance, los puntos o el DXF): a la vista,
+    /// como en todos los visores (12-dic-2026; antes en el ⋮).
+    pub const COMPARTIR: u8 = 7;
 }
 
 /// Lo de la ficha del punto elegido.
@@ -302,13 +305,8 @@ enum Orden {
     Importar,
     /// Unir puntos: en orden, a toques, por codigo o trazando una linea.
     Unir,
-    /// Deshacer el ultimo cambio de los tomados (Android 0.257).
-    Deshacer,
-    /// El avance en CSV, los puntos en PNEZD o PDENZ, o el DXF.
-    Exportar,
     Ejes,
     Sistema,
-    ComoTabla,
     En3d,
     PerfilPng,
     PerfilCsv,
@@ -669,7 +667,11 @@ fn abrir_ventana(recursos: &Recursos, st: &mut Ventana) -> Result<()> {
         escala,
     )
     .con_extension(if ext.is_empty() { "csv" } else { &ext })
-    .con_minimo((640.0 * escala) as u32, (420.0 * escala) as u32);
+    .con_minimo((640.0 * escala) as u32, (420.0 * escala) as u32)
+    // «Abrir con…» (↗), como en todos los visores; sin el lapiz «Editar
+    // en…»: los puntos se editan aqui.
+    .con_paso(Some(&st.ruta))
+    .sin_editar();
     let mut marco = pin.area;
     let mut ventana = VentanaOverlay::nueva_normal(marco, &st.nombre).context("sin ventana")?;
     let motor = recursos.motor();
@@ -1393,6 +1395,7 @@ fn botones_del_pin(st: &Ventana) -> Vec<BotonLector> {
             &m::PALETTE,
             st.e.leyenda_visible == Some(true),
         ),
+        b(del_pin::COMPARTIR, &m::IOS_SHARE, false),
         b(del_pin::MAS, &m::MORE_VERT, st.menu.is_some()),
     ]
 }
@@ -1405,6 +1408,7 @@ fn pistas_del_pin(st: &Ventana) -> Vec<(u8, String)> {
         (del_pin::MEDIR, st.t.t("puntos-medir")),
         (del_pin::SATELITE, st.t.t("satelite-boton")),
         (del_pin::LEYENDA, st.t.t("puntos-leyenda")),
+        (del_pin::COMPARTIR, st.t.t("replanteo-exportar-varios")),
         (del_pin::MAS, st.t.t("replanteo-mas")),
     ]
 }
@@ -1438,13 +1442,16 @@ fn pulsado_en_el_pin(st: &mut Ventana, id: u8, ancho: f32) {
             st.e.leyenda_visible = Some(st.e.leyenda_visible != Some(true));
             st.e.version += 1;
         }
+        del_pin::COMPARTIR => abrir_eleccion(st, QueSeElige::Exportar),
         del_pin::MAS if st.menu.is_some() => st.menu = None,
         del_pin::MAS => abrir_menu(st, ancho),
         _ => {}
     }
 }
 
-/// **El ⋮** (el `MenuDeLaPastilla` de Android): lo de vez en cuando.
+/// **El ⋮** (el `MenuDeLaPastilla` de Android): lo de vez en cuando. Sin
+/// «Deshacer» (Ctrl+Z), «Exportar» (el boton de compartir de la barra) ni
+/// «Ver como tabla» (lo mismo que «Abrir con…», el ↗) desde el 12-dic-2026.
 fn abrir_menu(st: &mut Ventana, ancho: f32) {
     let e = st.escala;
     let ancla = Caja::nueva(ancho - 8.0 * e, 0.0, 0.0, 0.0);
@@ -1454,10 +1461,6 @@ fn abrir_menu(st: &mut Ventana, ancho: f32) {
         (t.t("levantamiento-importar"), Orden::Importar),
         (t.t("replanteo-unir"), Orden::Unir),
     ];
-    if st.e.deshacibles() > 0 {
-        opciones.push((t.t("levantamiento-deshacer"), Orden::Deshacer));
-    }
-    opciones.push((t.t("replanteo-exportar-varios"), Orden::Exportar));
     opciones.push((
         format!(
             "{} · {}",
@@ -1474,7 +1477,6 @@ fn abrir_menu(st: &mut Ventana, ancho: f32) {
         format!("{} · {sistema}", t.t("civil-sistema")),
         Orden::Sistema,
     ));
-    opciones.push((t.t("replanteo-como-tabla"), Orden::ComoTabla));
     if pindesk_bim::es_de_civil(&st.ruta) {
         opciones.push((t.t("replanteo-en-3d"), Orden::En3d));
     }
@@ -1486,15 +1488,8 @@ fn orden(st: &mut Ventana, o: Orden, hwnd: windows::Win32::Foundation::HWND) {
         Orden::Punto => abrir_form(st, None),
         Orden::Importar => importar(st),
         Orden::Unir => abrir_eleccion(st, QueSeElige::Unir),
-        Orden::Deshacer => deshacer(st),
-        Orden::Exportar => abrir_eleccion(st, QueSeElige::Exportar),
         Orden::Ejes => cambiar_ejes(st),
         Orden::Sistema => abrir_eleccion(st, QueSeElige::Sistema),
-        Orden::ComoTabla => {
-            if let Err(x) = pindesk_shell::abrir::abrir(&st.ruta) {
-                tracing::warn!(?x, "replanteo: no se pudo abrir como tabla");
-            }
-        }
         Orden::En3d => crate::modelo_bim::lanzar(st.idioma, st.ubicacion.clone(), &st.ruta),
         Orden::PerfilCsv => {
             if let Some(p) = st.e.perfil_actual() {
@@ -1650,7 +1645,7 @@ fn resumen(
     v.join(" · ")
 }
 
-/// Deshace el ultimo cambio de los tomados (Ctrl+Z o «Más»).
+/// Deshace el ultimo cambio de los tomados (Ctrl+Z).
 fn deshacer(st: &mut Ventana) {
     if st.e.deshacer() {
         st.guardar_si_hace_falta();

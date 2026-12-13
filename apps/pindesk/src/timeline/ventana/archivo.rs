@@ -113,7 +113,7 @@ pub(super) fn pintar(e: &mut Estado, p: &Pintor, area: RectF, s: f32, textos: &C
                     if y > area.y + area.alto || y + 70.0 * s < area.y {
                         continue;
                     }
-                    ui::negrita(p, &anio.to_string(), m, y, 40.0 * s, 300.0 * s, TEXTO_V);
+                    ui::negrita(p, &anio.to_string(), m, y, 40.0 * s, 300.0 * s, pal().texto);
                 }
                 dis::PiezaArchivo::Mes { mes, y } => {
                     let y = y0 + y;
@@ -121,7 +121,7 @@ pub(super) fn pintar(e: &mut Estado, p: &Pintor, area: RectF, s: f32, textos: &C
                         continue;
                     }
                     let nombre = dias::solo_el_mes(mes.mes, e.lengua);
-                    p.texto(nombre, m, y + 6.0 * s, 14.0 * s, GRIS);
+                    p.texto(nombre, m, y + 6.0 * s, 14.0 * s, pal().gris);
                 }
                 dis::PiezaArchivo::Dia {
                     dia,
@@ -139,7 +139,7 @@ pub(super) fn pintar(e: &mut Estado, p: &Pintor, area: RectF, s: f32, textos: &C
                         continue;
                     }
                     let encima = dentro(numero, raton);
-                    let color = if encima { ACENTO } else { TEXTO_V };
+                    let color = if encima { pal().acento } else { pal().texto };
                     ui::negrita(
                         p,
                         &dia.dia.to_string(),
@@ -154,16 +154,16 @@ pub(super) fn pintar(e: &mut Estado, p: &Pintor, area: RectF, s: f32, textos: &C
                         numero.x + 1.0 * s,
                         numero.y + 34.0 * s,
                         13.0 * s,
-                        GRIS,
+                        pal().gris,
                     );
                     zonas.push((numero, Accion::AbrirDia(dia.numero())));
                 }
                 dis::PiezaArchivo::Fin { y } => {
                     let y = y0 + y + 20.0 * s;
                     let cx = area.ancho / 2.0;
-                    p.linea((cx - 60.0 * s, y), (cx - 10.0 * s, y), 1.0 * s, LINEA);
-                    p.linea((cx + 10.0 * s, y), (cx + 60.0 * s, y), 1.0 * s, LINEA);
-                    p.circulo((cx, y), 2.5 * s, LINEA);
+                    p.linea((cx - 60.0 * s, y), (cx - 10.0 * s, y), 1.0 * s, pal().borde);
+                    p.linea((cx + 10.0 * s, y), (cx + 60.0 * s, y), 1.0 * s, pal().borde);
+                    p.circulo((cx, y), 2.5 * s, pal().borde);
                 }
             }
         }
@@ -188,7 +188,7 @@ fn mini(e: &Estado, p: &Pintor, mo: &Momento, r: RectF, encima: bool, s: f32) {
     let radio = 6.0 * s;
     if let Some(f) = mo.fotos.first() {
         let ruta = e.almacen.ruta(f);
-        p.rellenar_redondeado(r, radio, hex(0x2C2C2E));
+        p.rellenar_redondeado(r, radio, pal().caja);
         if let Some((b, w, h)) = e.minis.ya(&ruta) {
             if p.empujar_recorte_redondeado(r, radio) {
                 crate::miniaturas::pintar_recortado(p, b, r, w, h);
@@ -197,7 +197,7 @@ fn mini(e: &Estado, p: &Pintor, mo: &Momento, r: RectF, encima: bool, s: f32) {
                 crate::miniaturas::pintar_recortado(p, b, r, w, h);
             }
         } else {
-            p.icono(&mi::IMAGE, centrar(r, 28.0 * s), GRIS);
+            p.icono(&mi::IMAGE, centrar(r, 28.0 * s), pal().gris);
         }
         if mo.fotos.len() > 1 {
             // Cuantas lleva, en la esquina: la historia las pasa.
@@ -217,7 +217,7 @@ fn mini(e: &Estado, p: &Pintor, mo: &Momento, r: RectF, encima: bool, s: f32) {
                     ..Color::NEGRO
                 },
             );
-            p.texto(&t, c.x + 5.0 * s, c.y + 2.0 * s, 11.5 * s, TEXTO_V);
+            p.texto(&t, c.x + 5.0 * s, c.y + 2.0 * s, 11.5 * s, pal().texto);
         }
         if mo.audio.is_some() {
             let c = (r.x + r.ancho - 16.0 * s, r.y + r.alto - 16.0 * s);
@@ -229,7 +229,7 @@ fn mini(e: &Estado, p: &Pintor, mo: &Momento, r: RectF, encima: bool, s: f32) {
                     ..Color::NEGRO
                 },
             );
-            p.icono(&mi::MIC, centrar_en(c, 14.0 * s), TEXTO_V);
+            p.icono(&mi::MIC, centrar_en(c, 14.0 * s), pal().texto);
         }
     } else {
         p.rellenar_redondeado(r, radio, color_suave(&mo.id));
@@ -249,7 +249,7 @@ fn mini(e: &Estado, p: &Pintor, mo: &Momento, r: RectF, encima: bool, s: f32) {
                 caja.y,
                 14.0 * s,
                 caja.ancho,
-                hex(0x1C1C1E),
+                pal().fondo,
             );
         });
         if mo.audio.is_some() {
@@ -261,7 +261,7 @@ fn mini(e: &Estado, p: &Pintor, mo: &Momento, r: RectF, encima: bool, s: f32) {
                     ancho: 16.0 * s,
                     alto: 16.0 * s,
                 },
-                hex(0x3A3A3D),
+                pal().caja_encima,
             );
         }
     }
@@ -269,7 +269,7 @@ fn mini(e: &Estado, p: &Pintor, mo: &Momento, r: RectF, encima: bool, s: f32) {
         marca_de_leccion(p, e, mo, (r.x + 17.0 * s, r.y + r.alto - 17.0 * s), s);
     }
     if encima {
-        p.rellenar_redondeado(r, radio, blanco(0.08));
+        p.rellenar_redondeado(r, radio, velo(0.08));
     }
 }
 
@@ -299,7 +299,7 @@ pub(super) fn marca_de_leccion(p: &Pintor, e: &Estado, mo: &Momento, c: (f32, f3
     let Some(emo) = emoticono_de_leccion(e, mo) else {
         return;
     };
-    let color = gravedad_de_leccion(e, mo).map_or(ui::v2::AMARILLO, |g| {
+    let color = gravedad_de_leccion(e, mo).map_or(ui::v2::amarillo(), |g| {
         super::super::tarjetas::gravedad(g).color
     });
     p.circulo(
@@ -313,7 +313,7 @@ pub(super) fn marca_de_leccion(p: &Pintor, e: &Estado, mo: &Momento, c: (f32, f3
     p.anillo(c, 13.0 * s, 1.5 * s, color);
     let tam = 14.0 * s;
     let (tw, th) = p.medir_texto(emo, tam);
-    p.texto_color(emo, c.0 - tw / 2.0, c.1 - th / 2.0, tam, TEXTO_V);
+    p.texto_color(emo, c.0 - tw / 2.0, c.1 - th / 2.0, tam, pal().texto);
 }
 
 fn centrar(r: RectF, lado: f32) -> RectF {
@@ -341,7 +341,7 @@ pub(super) fn vacio(p: &Pintor, area: RectF, t: &str, s: f32) {
             ancho: 48.0 * s,
             alto: 48.0 * s,
         },
-        blanco(0.25),
+        velo(0.25),
     );
     p.texto_ajustado(
         t,
@@ -349,6 +349,6 @@ pub(super) fn vacio(p: &Pintor, area: RectF, t: &str, s: f32) {
         area.y + area.alto / 2.0 - th,
         15.0 * s,
         tw + 2.0,
-        GRIS,
+        pal().gris,
     );
 }
