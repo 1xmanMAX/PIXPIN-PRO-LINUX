@@ -154,6 +154,20 @@ fn arrancar(primera: Vec<Orden>) -> Result<(), String> {
         (Sesion::X11, None) => "sin atajo".into(),
         (Sesion::Wayland, _) => "atajo del escritorio → pindesk capturar".into(),
     };
+    // El de la bandeja temporal (Ctrl+Alt+B), como en Windows.
+    if sesion == Sesion::X11
+        && let Some(b) = datos::atajo_de_la_bandeja(&raiz)
+    {
+        let p = proxy.clone();
+        let callado = callados.clone();
+        if let Err(e) = atajo_x11::escuchar(b, move || {
+            if !callado.load(std::sync::atomic::Ordering::Relaxed) {
+                let _ = p.send_event(Evento::Orden(Orden::BandejaTemporal));
+            }
+        }) {
+            eprintln!("pindesk: sin atajo de la bandeja temporal: {e}");
+        }
+    }
 
     let atajo_aviso_corto = if sesion == Sesion::X11 && atajo_texto != "sin atajo" {
         atajo_texto.clone()
@@ -379,8 +393,15 @@ impl App {
     fn a_la_galeria(&self, img: &Imagen) {
         let (raiz, img, p) = (self.raiz.clone(), img.clone(), self.proxy.clone());
         std::thread::spawn(move || {
-            if let Err(e) = datos::guardar_en_galeria(&raiz, &img) {
-                eprintln!("pindesk: la galeria no guardo la captura: {e}");
+            match datos::guardar_en_galeria(&raiz, &img) {
+                // Y a la bandeja temporal, como cada captura en Windows.
+                Ok(r) => {
+                    let o = pindesk_bandeja::Origen::Captura;
+                    if let Err(e) = crate::bandeja_temporal::meter(&raiz, &r, o) {
+                        eprintln!("pindesk: la bandeja no guardo la captura: {e}");
+                    }
+                }
+                Err(e) => eprintln!("pindesk: la galeria no guardo la captura: {e}"),
             }
             let _ = p.send_event(Evento::Refrescar);
         });
@@ -475,6 +496,7 @@ impl App {
                 });
             }
             Orden::AbrirPanel => self.abrir_panel(el),
+            Orden::BandejaTemporal => self.abrir_bandeja_temporal(el),
             Orden::AbrirAjustes => {
                 let f = pindesk_sistema::nombre::ajustes_en(&self.raiz);
                 if !f.exists() {
@@ -999,6 +1021,29 @@ impl App {
         );
     }
 
+    /// La bandeja temporal: una columna pegada al lado derecho del monitor
+    /// del raton, siempre encima (como en Windows). Una sola.
+    fn abrir_bandeja_temporal(&mut self, el: &ActiveEventLoop) {
+        let (mx, my, mw, mh, escala) = monitor_de(el, raton_x11());
+        let raiz = self.raiz.clone();
+        self.abrir_ui(el, "bandeja", || {
+            let (w, h) = (
+                (380.0 * escala) as i32,
+                ((680.0 * escala) as i32).min(mh - 48),
+            );
+            let atr = Window::default_attributes()
+                .with_title("PinDesk — bandeja")
+                .with_window_level(WindowLevel::AlwaysOnTop)
+                .with_inner_size(PhysicalSize::new(w as u32, h as u32))
+                .with_min_inner_size(winit::dpi::LogicalSize::new(300.0, 320.0))
+                .with_position(PhysicalPosition::new(mx + mw - w - 16, my + (mh - h) / 2));
+            (
+                atr,
+                Box::new(crate::bandeja_temporal::Bandeja::nueva(raiz)) as Box<dyn PantallaUi>,
+            )
+        });
+    }
+
     /// El panel de la bandeja, junto al raton (como sale junto al icono), o
     /// lo cierra si ya estaba abierto.
     fn abrir_panel(&mut self, el: &ActiveEventLoop) {
@@ -1015,27 +1060,7 @@ impl App {
             return;
         }
         let raton = raton_x11();
-        let monitor = el
-            .available_monitors()
-            .find(|m| {
-                let (p, t) = (m.position(), m.size());
-                raton.is_some_and(|(x, y)| {
-                    x >= p.x && y >= p.y && x < p.x + t.width as i32 && y < p.y + t.height as i32
-                })
-            })
-            .or_else(|| el.primary_monitor())
-            .or_else(|| el.available_monitors().next());
-        let (mx, my, mw, mh, escala) = monitor
-            .map(|m| {
-                (
-                    m.position().x,
-                    m.position().y,
-                    m.size().width as i32,
-                    m.size().height as i32,
-                    m.scale_factor(),
-                )
-            })
-            .unwrap_or((0, 0, 1920, 1080, 1.0));
+        let (mx, my, mw, mh, escala) = monitor_de(el, raton);
         let (pw, ph) = (
             (f64::from(panel::ANCHO) * escala) as i32,
             ((f64::from(panel::ALTO) * escala) as i32).min(mh - 24),
@@ -1574,4 +1599,28 @@ impl ApplicationHandler<Evento> for App {
             }
         }
     }
+}
+
+/// El monitor donde esta el raton (o el principal): posicion, tamano y
+/// escala.
+fn monitor_de(el: &ActiveEventLoop, raton: Option<(i32, i32)>) -> (i32, i32, i32, i32, f64) {
+    el.available_monitors()
+        .find(|m| {
+            let (p, t) = (m.position(), m.size());
+            raton.is_some_and(|(x, y)| {
+                x >= p.x && y >= p.y && x < p.x + t.width as i32 && y < p.y + t.height as i32
+            })
+        })
+        .or_else(|| el.primary_monitor())
+        .or_else(|| el.available_monitors().next())
+        .map(|m| {
+            (
+                m.position().x,
+                m.position().y,
+                m.size().width as i32,
+                m.size().height as i32,
+                m.scale_factor(),
+            )
+        })
+        .unwrap_or((0, 0, 1920, 1080, 1.0))
 }

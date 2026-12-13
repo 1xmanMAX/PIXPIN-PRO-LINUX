@@ -2631,6 +2631,7 @@ dependencies = [
  "image",
  "ksni",
  "libc",
+ "pindesk-bandeja",
  "pindesk-proyecto",
  "pindesk-render",
  "pindesk-sistema",

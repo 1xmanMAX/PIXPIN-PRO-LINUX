@@ -20,6 +20,8 @@ mod atajo_x11;
 #[cfg(target_os = "linux")]
 mod bandeja;
 #[cfg(target_os = "linux")]
+mod bandeja_temporal;
+#[cfg(target_os = "linux")]
 mod captura;
 #[cfg(target_os = "linux")]
 mod chat;

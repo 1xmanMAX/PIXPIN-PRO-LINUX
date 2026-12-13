@@ -13,7 +13,7 @@ Keywords=captura;pantalla;screenshot;pin;recorte;anotar;chat;color;
 MimeType=image/png;image/jpeg;image/webp;image/gif;image/bmp;
 StartupNotify=false
 SingleMainWindow=true
-Actions=Capturar;Anotar;Pinear;Color;Galeria;
+Actions=Capturar;Anotar;Pinear;Color;Bandeja;Galeria;
 
 [Desktop Action Capturar]
 Name=Capturar una zona
@@ -34,6 +34,11 @@ Exec=pindesk pinear-portapapeles
 Name=Copiar un color de la pantalla
 Name[en]=Pick a color from the screen
 Exec=pindesk color
+
+[Desktop Action Bandeja]
+Name=Bandeja temporal
+Name[en]=Temporary tray
+Exec=pindesk bandeja-temporal
 
 [Desktop Action Galeria]
 Name=Abrir la galería

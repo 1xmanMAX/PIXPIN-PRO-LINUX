@@ -207,13 +207,26 @@ pub fn atajo_de_capturar(raiz: &Path) -> Option<Atajo> {
 }
 
 fn atajo_de_capturar_en(toml_texto: &str) -> Option<Atajo> {
-    let por_defecto = || "Ctrl+Alt+X".parse().ok();
+    atajo_en(toml_texto, "capturar-region", Some("region"), "Ctrl+Alt+X")
+}
+
+/// El atajo de la bandeja temporal (`[comandos] bandeja-temporal`, como en
+/// Windows; `Ctrl+Alt+B` si no se dice; vacio, sin atajo).
+pub fn atajo_de_la_bandeja(raiz: &Path) -> Option<Atajo> {
+    let texto = std::fs::read_to_string(nombre::ajustes_en(raiz)).unwrap_or_default();
+    atajo_en(&texto, "bandeja-temporal", None, "Ctrl+Alt+B")
+}
+
+/// El atajo del comando `comando` de `[comandos]` (o del nombre viejo de
+/// `[atajos]`), o `defecto`.
+fn atajo_en(toml_texto: &str, comando: &str, viejo: Option<&str>, defecto: &str) -> Option<Atajo> {
+    let por_defecto = || defecto.parse().ok();
     let Ok(tabla) = toml_texto.parse::<toml::Table>() else {
         return por_defecto();
     };
     let de = |v: Option<&toml::Value>| v.and_then(|v| v.as_str()).map(str::to_string);
-    let elegido = de(tabla.get("comandos").and_then(|c| c.get("capturar-region")))
-        .or_else(|| de(tabla.get("atajos").and_then(|a| a.get("region"))));
+    let elegido = de(tabla.get("comandos").and_then(|c| c.get(comando)))
+        .or_else(|| viejo.and_then(|v| de(tabla.get("atajos").and_then(|a| a.get(v)))));
     match elegido {
         Some(t) if t.trim().is_empty() => None,
         Some(t) => t.parse().ok().or_else(por_defecto),

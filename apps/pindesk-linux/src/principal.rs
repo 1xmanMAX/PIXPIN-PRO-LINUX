@@ -12,6 +12,10 @@
 //! Sigue el tema claro u oscuro del escritorio (`escritorio::oscuro`), con
 //! los colores de Windows para cada uno.
 //!
+//! Al pie de la lista, la barra flotante de Windows 0.25.21
+//! (`principal_barra.rs`) y la fila «Archivados · N»; clic derecho en un
+//! chat lo archiva (`principal_archivados.rs`).
+//!
 //! Teclado: escribir va a la caja de abajo; Intro manda; Ctrl+V pega la
 //! imagen copiada; Ctrl+O adjunta un archivo; Ctrl+F busca un chat;
 //! Ctrl+Shift+F busca dentro del chat; Ctrl+N crea uno; Alt o Ctrl con ↑ ↓
@@ -21,6 +25,7 @@
 use std::path::PathBuf;
 
 use pindesk_proyecto::almacen::Ficha;
+use pindesk_proyecto::chats_archivados::{self as almacen_arc, Archivado, Linea};
 use pindesk_proyecto::cuaderno::{Clase, Mensaje};
 use pindesk_render::icono::{Icono, material};
 use pindesk_render::{Color, Pintor, RectF};
@@ -29,6 +34,12 @@ use crate::chat;
 use crate::orden::Orden;
 use crate::ui::{self, Contexto, Pantalla, Respuesta, Tecla, Zonas, caja, rgb, rgba};
 
+#[path = "principal_archivados.rs"]
+mod archivados;
+#[path = "principal_barra.rs"]
+mod barra;
+use barra::Celda;
+
 const FILA: f32 = 62.0;
 const ARRIBA_LISTA: f32 = 68.0;
 const CABECERA: f32 = 60.0;
@@ -36,6 +47,9 @@ const ABAJO: f32 = 70.0;
 const RADIO_BURBUJA: f32 = 17.0;
 const LADO_FOTO: f32 = 320.0;
 const TEXTO_TAM: f32 = 14.0;
+/// Lo que la lista deja libre debajo de su ultima fila: la barra flotante
+/// y el «+» encima de ella.
+const PIE_LISTA: f32 = barra::RESERVA + 70.0;
 
 /// Los colores de un tema: los de `CLARO` y `OSCURO` de Windows.
 #[derive(Debug, Clone, Copy)]
@@ -147,6 +161,15 @@ enum Z {
     Enviar,
     Mensaje(usize),
     Foto(usize),
+    /// La fila «Archivados · N».
+    Archivados,
+    /// La flecha de volver de los archivados a los chats.
+    Volver,
+    Archivado(usize),
+    Desarchivar,
+    MenuArchivar,
+    MenuArchivados,
+    Barra(Celda),
 }
 
 #[derive(Debug, Clone, Copy, PartialEq)]
@@ -178,6 +201,18 @@ pub struct Principal {
     alto_lista: f32,
     zonas: Zonas<Z>,
     encima: Option<Z>,
+    /// El menu del clic derecho: el chat y donde se abrio.
+    menu: Option<(usize, f32, f32)>,
+    /// Con algo, la lista ensena los chats archivados.
+    archivo: Option<Vec<Archivado>>,
+    /// El archivado que se ve a la derecha y sus mensajes.
+    visto: Option<usize>,
+    lineas: Vec<Linea>,
+    /// Cuantos hay archivados (la fila del pie).
+    cuantos_archivados: usize,
+    /// Lo que se dice al pie de la lista tras archivar o desarchivar.
+    aviso: Option<String>,
+    alto_ventana: f32,
 }
 
 /// El ancho de la lista para una ventana de `ancho`.
@@ -210,6 +245,13 @@ impl Principal {
             alto_lista: 0.0,
             zonas: Zonas::default(),
             encima: None,
+            menu: None,
+            archivo: None,
+            visto: None,
+            lineas: Vec::new(),
+            cuantos_archivados: 0,
+            aviso: None,
+            alto_ventana: 0.0,
         };
         p.refrescar();
         p
@@ -360,8 +402,11 @@ impl Principal {
         let arriba = ARRIBA_LISTA;
         let mut y = arriba - self.desplazada_lista;
         let visibles = self.visibles();
-        self.alto_lista =
-            visibles.len() as f32 * FILA + if self.foco == Foco::Nuevo { FILA } else { 0.0 } + 90.0;
+        let con_pie = self.cuantos_archivados > 0 && self.buscado.is_empty();
+        self.alto_lista = visibles.len() as f32 * FILA
+            + if self.foco == Foco::Nuevo { FILA } else { 0.0 }
+            + if con_pie { 44.0 } else { 0.0 }
+            + PIE_LISTA;
         p.con_recorte(caja(0.0, arriba, lista - 1.0, alto - arriba), |p| {
             if self.foco == Foco::Nuevo {
                 let r = caja(12.0, y + 12.0, lista - 24.0, 38.0);
@@ -446,10 +491,48 @@ impl Principal {
                 p.texto_linea(&resumen, x, r.y + 34.0, 13.0, ancho_r, suave);
                 self.zonas.poner(r, Z::Chat(i));
             }
+            // «Archivados · N», discreta al pie (solo sin buscar).
+            if con_pie {
+                let r = caja(0.0, y, lista - 1.0, 44.0);
+                if self.encima == Some(Z::Archivados) {
+                    p.rellenar(r, c.fila_sobre);
+                }
+                ui::icono_en(
+                    p,
+                    &ui::iconos::ARCHIVAR,
+                    caja(18.0, r.y, 30.0, 44.0),
+                    20.0,
+                    c.apagado,
+                );
+                p.texto(
+                    &format!("Archivados · {}", self.cuantos_archivados),
+                    68.0,
+                    r.y + 13.0,
+                    13.5,
+                    c.apagado,
+                );
+                self.zonas.poner(r, Z::Archivados);
+            }
         });
+        self.pintar_pie_de_lista(p, lista, alto, true);
+    }
 
-        // El boton flotante de chat nuevo.
-        let centro = (lista - 46.0, alto - 46.0);
+    /// Lo de abajo de la lista: la barra flotante, el «+» encima (si
+    /// `con_mas`) y el aviso de lo ultimo hecho.
+    fn pintar_pie_de_lista(&mut self, p: &Pintor, lista: f32, alto: f32, con_mas: bool) {
+        let c = self.c;
+        let tope = self.pintar_barra(p, lista, alto);
+        if let Some(t) = self.aviso.clone() {
+            let (w, _) = p.medir_texto(&t, 12.5);
+            let w = (w + 28.0).min(lista - 24.0);
+            let r = caja((lista - w) / 2.0, tope - 44.0, w, 30.0);
+            p.rellenar_redondeado(r, 15.0, rgba(0x000000, 0.72));
+            p.texto_linea(&t, r.x + 14.0, r.y + 7.0, 12.5, w - 28.0, Color::BLANCO);
+        }
+        if !con_mas {
+            return;
+        }
+        let centro = (lista - 46.0, tope - 10.0 - 27.0);
         let mas = caja(centro.0 - 27.0, centro.1 - 27.0, 54.0, 54.0);
         p.circulo((centro.0, centro.1 + 2.0), 28.0, rgba(0x000000, 0.12));
         p.circulo(
@@ -1070,6 +1153,19 @@ impl Pantalla for Principal {
 
     fn refrescar(&mut self) {
         self.chats = chat::proyectos(&self.raiz);
+        self.cuantos_archivados = almacen_arc::cuantos(&self.raiz);
+        if self.archivo.is_some() {
+            let id = self
+                .visto
+                .and_then(|k| self.archivo.as_ref().and_then(|v| v.get(k)))
+                .map(|a| a.chat.id.clone());
+            let v = almacen_arc::lista(&self.raiz);
+            self.visto = id.and_then(|id| v.iter().position(|a| a.chat.id == id));
+            if self.visto.is_none() {
+                self.lineas.clear();
+            }
+            self.archivo = Some(v);
+        }
         let sigue = self
             .elegido
             .as_ref()
@@ -1086,9 +1182,20 @@ impl Pantalla for Principal {
     fn pintar(&mut self, p: &Pintor, cx: &mut Contexto, ancho: f32, alto: f32) {
         self.zonas.limpiar();
         let lista = ancho_lista(ancho);
+        self.alto_ventana = alto;
         p.limpiar(self.c.lista);
-        self.pintar_chat(p, cx, lista, ancho, alto);
-        self.pintar_lista(p, lista, alto);
+        if self.archivo.is_some() {
+            self.pintar_archivado(p, lista, ancho, alto);
+            let c = self.c;
+            p.rellenar(caja(0.0, 0.0, lista, alto), c.lista);
+            p.rellenar(caja(lista - 1.0, 0.0, 1.0, alto), c.separador);
+            self.pintar_lista_archivados(p, lista, alto);
+            self.pintar_pie_de_lista(p, lista, alto, false);
+        } else {
+            self.pintar_chat(p, cx, lista, ancho, alto);
+            self.pintar_lista(p, lista, alto);
+        }
+        self.pintar_menu(p, ancho, alto);
     }
 
     fn raton(&mut self, x: f32, y: f32) -> Respuesta {
@@ -1107,8 +1214,28 @@ impl Pantalla for Principal {
 
     fn pulsar(&mut self, x: f32, y: f32, derecho: bool) -> Respuesta {
         let z = self.zonas.en(x, y);
+        self.aviso = None;
+        if self.menu.is_some() {
+            // Con el menu abierto, el clic es para el menu (o lo cierra).
+            let i = self.menu.map(|m| m.0).unwrap_or_default();
+            return match z {
+                Some(Z::MenuArchivar) if !derecho && self.por_que_no(i).is_none() => {
+                    self.archivar(i)
+                }
+                Some(Z::MenuArchivar) => Respuesta::Nada,
+                Some(Z::MenuArchivados) if !derecho => self.ver_archivados(),
+                _ => {
+                    self.menu = None;
+                    Respuesta::Repintar
+                }
+            };
+        }
         if derecho {
             return match z {
+                Some(Z::Chat(i)) => {
+                    self.menu = Some((i, x, y));
+                    Respuesta::Repintar
+                }
                 Some(Z::Mensaje(i) | Z::Foto(i)) => match self.mensajes.get(i) {
                     Some(m) if !cuerpo(m).trim().is_empty() && self.foto_de(m).is_none() => {
                         Respuesta::CopiarTexto(cuerpo(m).trim().to_string())
@@ -1128,6 +1255,19 @@ impl Pantalla for Principal {
                 Respuesta::Repintar
             }
             Some(Z::Capturar) => Respuesta::Hacer(Orden::Capturar),
+            Some(Z::Archivados) => self.ver_archivados(),
+            Some(Z::Volver) => self.salir_de_archivados(),
+            Some(Z::Archivado(k)) => self.ver_archivado(k),
+            Some(Z::Desarchivar) => self.desarchivar(),
+            Some(Z::MenuArchivar | Z::MenuArchivados) => Respuesta::Nada,
+            Some(Z::Barra(celda)) => match celda.orden() {
+                Some(o) => Respuesta::Hacer(o),
+                None if self.archivo.is_some() => self.salir_de_archivados(),
+                None => {
+                    self.desplazada_lista = 0.0;
+                    Respuesta::Repintar
+                }
+            },
             Some(Z::Nuevo) => {
                 self.foco = Foco::Nuevo;
                 self.desplazada_lista = 0.0;
@@ -1176,9 +1316,13 @@ impl Pantalla for Principal {
     }
 
     fn rueda(&mut self, pasos: f32) -> Respuesta {
-        if self.encima.is_some_and(|z| matches!(z, Z::Chat(_))) {
-            let max =
-                (self.alto_lista - (self.alto_vista + ABAJO + CABECERA - ARRIBA_LISTA)).max(0.0);
+        if self.encima.is_some_and(|z| {
+            matches!(
+                z,
+                Z::Chat(_) | Z::Archivado(_) | Z::Archivados | Z::Barra(_) | Z::Nuevo
+            )
+        }) {
+            let max = (self.alto_lista - (self.alto_ventana - ARRIBA_LISTA)).max(0.0);
             let nuevo = (self.desplazada_lista - pasos * 60.0).clamp(0.0, max);
             if nuevo != self.desplazada_lista {
                 self.desplazada_lista = nuevo;
@@ -1191,6 +1335,33 @@ impl Pantalla for Principal {
 
     fn tecla(&mut self, t: Tecla, ctrl: bool) -> Respuesta {
         let pagina = (self.alto_vista - 60.0).max(60.0);
+        self.aviso = None;
+        if t == Tecla::Esc && self.menu.is_some() {
+            self.menu = None;
+            return Respuesta::Repintar;
+        }
+        if self.archivo.is_some() {
+            // En los archivados no se escribe: solo moverse y volver.
+            return match t {
+                Tecla::Esc => self.salir_de_archivados(),
+                Tecla::Texto(s) if ctrl && s.eq_ignore_ascii_case("w") => Respuesta::Cerrar,
+                Tecla::Arriba | Tecla::Abajo => {
+                    let n = self.archivo.as_ref().map_or(0, Vec::len);
+                    if n == 0 {
+                        return Respuesta::Nada;
+                    }
+                    let k = match (self.visto, t == Tecla::Arriba) {
+                        (None, _) => 0,
+                        (Some(k), true) => k.saturating_sub(1),
+                        (Some(k), false) => (k + 1).min(n - 1),
+                    };
+                    self.ver_archivado(k)
+                }
+                Tecla::RePag => self.desplazar_chat(pagina),
+                Tecla::AvPag => self.desplazar_chat(-pagina),
+                _ => Respuesta::Nada,
+            };
+        }
         if ctrl {
             return match t {
                 Tecla::Texto(s) if s == "F" => {
@@ -1338,6 +1509,40 @@ mod pruebas {
         assert_eq!(v.tecla(Tecla::Texto("w".into()), true), Respuesta::Cerrar);
         v.tecla(Tecla::Arriba, true);
         assert!(v.ficha().unwrap().es_guardados());
+        std::fs::remove_dir_all(&raiz).ok();
+    }
+
+    #[test]
+    fn archivar_ver_en_solo_lectura_y_desarchivar() {
+        let raiz = std::env::temp_dir().join(format!("pindesk-archivar-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&raiz);
+        std::fs::create_dir_all(&raiz).unwrap();
+        let mut v = Principal::nueva(raiz.clone(), false);
+        let obra = chat::crear(&raiz, "Obra").unwrap();
+        chat::escribir(&raiz, &obra, "la grieta del muro").unwrap();
+        v.refrescar();
+        let i = v.chats.iter().position(|f| f.id == obra).unwrap();
+        let g = v.chats.iter().position(|f| f.es_guardados()).unwrap();
+        // «Mensajes guardados» no se archiva, y el menu lo dice.
+        assert!(v.por_que_no(g).is_some());
+        assert_eq!(v.por_que_no(i), None);
+        v.archivar(i);
+        assert!(v.chats.iter().all(|f| f.id != obra));
+        assert_eq!(v.cuantos_archivados, 1);
+        assert!(v.aviso.as_deref().unwrap().contains("archivado"));
+        // La fila del pie lleva a los archivados; se ve en solo lectura.
+        v.ver_archivados();
+        assert_eq!(v.archivo.as_ref().unwrap().len(), 1);
+        v.ver_archivado(0);
+        assert_eq!(v.lineas.len(), 1);
+        assert_eq!(v.lineas[0].texto, "la grieta del muro");
+        // En los archivados no se escribe, y Esc vuelve.
+        assert_eq!(v.tecla(Tecla::Texto("x".into()), false), Respuesta::Nada);
+        v.desarchivar();
+        assert!(v.archivo.is_none());
+        assert_eq!(v.cuantos_archivados, 0);
+        assert_eq!(v.elegido.as_deref(), Some(obra.as_str()));
+        assert_eq!(chat::mensajes(&raiz, &obra).len(), 1);
         std::fs::remove_dir_all(&raiz).ok();
     }
 

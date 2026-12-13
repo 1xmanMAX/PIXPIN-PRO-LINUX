@@ -42,13 +42,15 @@ pub enum Orden {
     DejarPasarClics,
     /// Callar el atajo de capturar (para jugar o presentar), o devolverlo.
     SilenciarAtajos,
+    /// Abrir la bandeja temporal: lo capturado y lo soltado, a mano.
+    BandejaTemporal,
     /// Cerrar PinDesk.
     Salir,
 }
 
 /// Las ordenes sin argumentos y su palabra (en la linea de comandos y en
 /// el enchufe).
-const PALABRAS: [(&str, Orden); 16] = [
+const PALABRAS: [(&str, Orden); 17] = [
     ("capturar", Orden::Capturar),
     ("copiar-pantalla", Orden::CapturarYCopiar),
     ("pinear-portapapeles", Orden::PinearPortapapeles),
@@ -64,6 +66,7 @@ const PALABRAS: [(&str, Orden); 16] = [
     ("color", Orden::Cuentagotas),
     ("dejar-pasar", Orden::DejarPasarClics),
     ("silenciar-atajos", Orden::SilenciarAtajos),
+    ("bandeja-temporal", Orden::BandejaTemporal),
     ("salir", Orden::Salir),
 ];
 
@@ -195,6 +198,7 @@ Uso:
                                 pinea, Ctrl+M al chat, Ctrl+S guarda en Imagenes
   pindesk anotar                La pantalla entera, para dibujar encima
   pindesk ultima-zona           Captura con la zona de la vez anterior
+  pindesk bandeja-temporal      La bandeja temporal: lo capturado y lo soltado
   pindesk color                 Cuentagotas: copia el color de un punto
   pindesk copiar-pantalla       Copia la pantalla entera sin preguntar
   pindesk pinear <imagen>       Deja una imagen flotando encima de todo

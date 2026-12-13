@@ -274,6 +274,20 @@ comprobar "capturar-en 1 no captura enseguida" "[ \$(sels) = 0 ]"
 comprobar "  pero si al segundo" "esperar '[ \$(sels) = 1 ]'"
 xdotool key Escape; sleep 0.4
 
+echo "== Bandeja temporal"
+en_bandeja() { grep -o '"id"' $XDG_DATA_HOME/PinDesk/bandeja/bandeja.json 2>/dev/null | wc -l; }
+comprobar "cada captura entra sola en la bandeja temporal" "[ \$(en_bandeja) -ge 3 ]"
+$B bandeja-temporal
+comprobar "bandeja-temporal abre su ventana" "esperar '[ \$(ventanas \"PinDesk.*bandeja\$\") = 1 ]'"
+$B bandeja-temporal; sleep 0.5
+comprobar "  una sola aunque se pida dos veces" "[ \$(ventanas 'PinDesk.*bandeja\$') = 1 ]"
+sleep 0.5; import -window root $D/i-bandeja.png
+BT=$(xdotool search --name 'PinDesk.*bandeja$' | head -1); xdotool windowactivate --sync $BT 2>/dev/null; xdotool key Escape; sleep 0.5
+comprobar "  Esc la cierra" "[ \$(ventanas 'PinDesk.*bandeja\$') = 0 ]"
+xdotool key ctrl+alt+b
+comprobar "  Ctrl+Alt+B la abre" "esperar '[ \$(ventanas \"PinDesk.*bandeja\$\") = 1 ]'"
+BT=$(xdotool search --name 'PinDesk.*bandeja$' | head -1); xdotool windowactivate --sync $BT 2>/dev/null; xdotool key Escape; sleep 0.4
+
 echo "== Salir"
 $B salir; sleep 1
 comprobar "salir cierra la app" "! kill -0 $AP 2>/dev/null"
