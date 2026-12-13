@@ -628,7 +628,7 @@ impl RefPersona {
 }
 
 /// Valores guardados. Los calculados no se guardan nunca.
-#[derive(Clone, Debug, PartialEq, Eq)]
+#[derive(Clone, Debug, PartialEq, Eq, Hash)]
 pub enum Valor {
     Texto(String),
     Numero(Decimal),
@@ -756,7 +756,7 @@ impl Ord for MarcaDeCreacion {
 pub const FORMATO_ACTUAL: i32 = 1;
 
 /// Lo que se sabe de una fila fuera de sus valores.
-#[derive(Clone, Debug, PartialEq, Eq)]
+#[derive(Clone, Debug, PartialEq, Eq, Hash)]
 pub struct MetaFila {
     pub creado: i64,
     pub editado: i64,

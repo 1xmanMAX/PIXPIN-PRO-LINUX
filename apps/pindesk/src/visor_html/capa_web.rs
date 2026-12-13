@@ -33,11 +33,11 @@
 //!   la pagina se queda el teclado y sin esto solo el PDF las entendia. Fuera
 //!   de un campo de texto se mandan al visor; dentro (el editor de notas)
 //!   son del texto (Ctrl+M es alli la formula).
-//! - **Una pagina que se amplia sola** (el cronograma de obra,
-//!   `pindesk_cronogramas::pagina::ALEJAR`): si pone
-//!   `window.__pixpinZoomPropio` (`k`, `x`, `y`: lo que su capa escala y
-//!   desplaza el documento), por donde va y `colocar` lo cuentan, y la
-//!   tinta se pinta en su sitio.
+//! - **Una pagina que acerca ella misma lo suyo** (el plan del cronograma
+//!   de obra, `pindesk_cronogramas::pagina::ACERCAR`): si tiene
+//!   `window.cronoZoom` y no esta anotada, por donde va lleva ese zoom
+//!   (`zp`), para que un marcador vuelva a el. La tinta no lo necesita: en
+//!   una anotada el plan va a su tamano.
 //!
 //! [`Tinta`]: crate::lector_tinta::Tinta
 
@@ -61,12 +61,11 @@ function maximo(d){return d.raiz?Math.max(0,d.s.scrollHeight-innerHeight):Math.m
 function area(d){var s=d.s,x,y,ww,hh,bx=0,by=0;if(d.raiz){x=0;y=0;ww=document.documentElement.clientWidth||innerWidth;hh=document.documentElement.clientHeight||innerHeight;}else{var c=s.getBoundingClientRect();bx=c.left;by=c.top;x=c.left+s.clientLeft;y=c.top+s.clientTop;ww=s.clientWidth;hh=s.clientHeight;}
 var x0=Math.max(0,x),y0=Math.max(0,y),x1=Math.min(innerWidth,x+ww),y1=Math.min(innerHeight,y+hh);return{bx:bx,by:by,ax:x0,ay:y0,aw:Math.max(0,x1-x0),ah:Math.max(0,y1-y0)};}
 R.ir=function(modo,a,b){var d=cual(),max=maximo(d),w=d.raiz?window:d.s;
-var Z=window.__pixpinZoomPropio;if(modo==='colocar'&&d.raiz&&Z&&Z.k>0){a=a*Z.k+Z.x;b=b*Z.k+Z.y;}
 function ir(){var q=area(d);if(modo==='ir')w.scrollTo({top:a*max,behavior:'instant'});if(modo==='bajar')w.scrollBy({left:b,top:a,behavior:'instant'});if(modo==='colocar')w.scrollTo({left:a+q.bx-q.ax,top:b+q.by-q.ay,behavior:'instant'});}
 if(modo==='mirar')return;ir();if(modo==='colocar'){requestAnimationFrame(ir);setTimeout(ir,80);}};
 R.sitio=function(){var d=cual(),s=d.s,max=maximo(d),r;if(d.raiz){r={x:scrollX,y:scrollY,arriba:scrollY,maximo:max};}else{var c=s.getBoundingClientRect();r={x:s.scrollLeft-c.left,y:s.scrollTop-c.top,arriba:s.scrollTop,maximo:max};}
 r.x-=R.desfase(s);var M=window.__pixpinMaqueta;if(M)r.maq=M.medir();
-var q=area(d);r.ax=q.ax;r.ay=q.ay;r.aw=q.aw;r.ah=q.ah;var v=window.visualViewport;r.vx=v?v.offsetLeft:0;r.vy=v?v.offsetTop:0;r.escala=v?v.scale:1;r.dpr=devicePixelRatio||1;var Z=window.__pixpinZoomPropio;if(d.raiz&&Z&&Z.k>0){r.x=(r.x-Z.x)/Z.k;r.y=(r.y-Z.y)/Z.k;r.escala*=Z.k;}return r;};
+var q=area(d);r.ax=q.ax;r.ay=q.ay;r.aw=q.aw;r.ah=q.ah;var v=window.visualViewport;r.vx=v?v.offsetLeft:0;r.vy=v?v.offsetTop:0;r.escala=v?v.scale:1;r.dpr=devicePixelRatio||1;if(window.cronoZoom&&!document.documentElement.classList.contains('anotada'))r.zp=window.cronoZoom();return r;};
 function mandar(o){try{window.chrome.webview.postMessage(JSON.stringify(o));}catch(_){}}
 R.desfase=function(s){var M=window.__pixpinMaqueta;return M&&M.desfase?M.desfase(s):0;};
 R.colgar=function(){var c=R.capa;if(!c)return;var e=R.donde(),padre=e||document.documentElement;if(!padre)return;if(c.parentNode!==padre)padre.appendChild(c);var D=R.desfase(e||document.scrollingElement||document.documentElement);

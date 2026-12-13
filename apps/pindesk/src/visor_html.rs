@@ -347,23 +347,6 @@ pub fn abrir(textos: &Catalogo, ruta: &Path) -> Result<bool> {
         // Lo que mando la pagina al riel: por donde va al desplazarse y las
         // teclas de los visores (I, M, A, Ctrl+M) pulsadas en ella.
         for m in visor.tomar_mensajes() {
-            // El cronograma confirma un zoom (al quedarse quieto el
-            // pellizco, Ctrl+rueda o los dos dedos; mientras, lo amplia el
-            // solo) o pregunta el de ahora: el zoom de la pagina, el que el
-            // riel ya sigue.
-            if let Some(p) = pide_el_cronograma(&m) {
-                // Una pagina con sus gestos no se amplia entera.
-                if !gestos_propios {
-                    match p {
-                        PideElCronograma::Zoom(z) => visor.poner_zoom(z),
-                        PideElCronograma::Hola => visor.ejecutar(
-                            &format!("window.cronoVisor&&window.cronoVisor({})", visor.zoom()),
-                            Box::new(|_| {}),
-                        ),
-                    }
-                }
-                continue;
-            }
             if let Some(p) = crate::marcas_web::de_la_pagina_web(&m) {
                 if let Some(js) = marcas.atender_web(p, textos) {
                     visor.ejecutar(&js, Box::new(|_| {}));
@@ -651,29 +634,6 @@ fn exportar(ruta: &Path, original: &Path) {
     );
 }
 
-/// **Lo que pide un cronograma** (`pindesk_cronogramas::pagina::ALEJAR`).
-#[derive(Debug, Clone, Copy, PartialEq)]
-pub enum PideElCronograma {
-    /// `{"pixpin_crono":"zoom","z":0.5}`: poner el zoom de la pagina a ese,
-    /// ya acotado a lo que deja el navegador
-    /// (`pindesk_cronogramas::vista::zoom_del_navegador`).
-    Zoom(f64),
-    /// `{"pixpin_crono":"hola"}`: que le digan el zoom de ahora
-    /// (`cronoVisor(z)`).
-    Hola,
-}
-
-/// Lo que pide un cronograma en `m`; lo demas, `None`.
-pub fn pide_el_cronograma(m: &str) -> Option<PideElCronograma> {
-    let v: serde_json::Value = serde_json::from_str(m).ok()?;
-    match v.get("pixpin_crono")?.as_str()? {
-        "zoom" => pindesk_cronogramas::vista::zoom_del_navegador(v.get("z")?.as_f64()?)
-            .map(PideElCronograma::Zoom),
-        "hola" => Some(PideElCronograma::Hola),
-        _ => None,
-    }
-}
-
 /// Escribe `bytes` sobre `ruta` sin dejarla a medias.
 ///
 /// Fichero temporal y renombrado, como Android (`VisorHtmlActivity.kt`
@@ -759,37 +719,6 @@ mod pruebas {
         // Caso negativo: en claro no se pinta oscuro (una pagina sin estilo
         // es blanca y saldria un fogonazo).
         assert_eq!(fondo(false), (0xff, 0xff, 0xff));
-    }
-
-    #[test]
-    fn el_cronograma_pide_su_zoom() {
-        use PideElCronograma::{Hola, Zoom};
-        assert_eq!(
-            pide_el_cronograma(r#"{"pixpin_crono":"zoom","z":1.25}"#),
-            Some(Zoom(1.25))
-        );
-        // Acotado a lo que deja el navegador.
-        assert_eq!(
-            pide_el_cronograma(r#"{"pixpin_crono":"zoom","z":40}"#),
-            Some(Zoom(5.0))
-        );
-        assert_eq!(
-            pide_el_cronograma(r#"{"pixpin_crono":"zoom","z":0.01}"#),
-            Some(Zoom(0.25))
-        );
-        assert_eq!(pide_el_cronograma(r#"{"pixpin_crono":"hola"}"#), Some(Hola));
-        // Caso negativo: lo de otros, un zoom que no es y el relativo de
-        // antes.
-        assert_eq!(pide_el_cronograma(r#"{"pixpin_riel":"sitio","x":1}"#), None);
-        assert_eq!(
-            pide_el_cronograma(r#"{"pixpin_crono":"zoom","z":-1}"#),
-            None
-        );
-        assert_eq!(
-            pide_el_cronograma(r#"{"pixpin_crono":"zoom","f":1.1}"#),
-            None
-        );
-        assert_eq!(pide_el_cronograma("no es json"), None);
     }
 
     #[test]

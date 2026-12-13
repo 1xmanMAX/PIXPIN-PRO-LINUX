@@ -148,13 +148,25 @@ fn bajar_carpeta_de(fichero: &Path) {
 /// **Anade `bytes` al final de `ruta`** (lo crea si no esta) y lo baja al
 /// disco **agrupando** (ver el modulo y [`VENTANA`]). Quien llama pone el
 /// salto de linea al final de cada linea: un corte deja rota solo la ultima.
+///
+/// **Si un corte dejo la ultima linea sin su salto**, se le antepone uno a lo
+/// nuevo, en la misma escritura (Android `EscrituraSegura.anadir`, af7dbcae):
+/// asi la linea rota queda sola y la siguiente no se pega a ella.
 pub fn anadir(ruta: &Path, bytes: &[u8]) -> io::Result<()> {
     let nuevo = !ruta.exists();
     let mut f = std::fs::OpenOptions::new()
         .create(true)
+        .read(true)
         .append(true)
         .open(ruta)?;
-    f.write_all(bytes)?;
+    if !nuevo && termina_sin_salto(&mut f)? {
+        let mut junto = Vec::with_capacity(bytes.len() + 1);
+        junto.push(b'\n');
+        junto.extend_from_slice(bytes);
+        f.write_all(&junto)?;
+    } else {
+        f.write_all(bytes)?;
+    }
     if nuevo {
         bajar_carpeta_de(ruta);
     }
@@ -169,6 +181,18 @@ pub fn anadir(ruta: &Path, bytes: &[u8]) -> io::Result<()> {
             Ok(())
         }
     }
+}
+
+/// Si el fichero tiene algo y su ultimo byte no es un salto de linea.
+fn termina_sin_salto(f: &mut std::fs::File) -> io::Result<bool> {
+    use std::io::{Read, Seek, SeekFrom};
+    if f.metadata()?.len() == 0 {
+        return Ok(false);
+    }
+    f.seek(SeekFrom::End(-1))?;
+    let mut ultimo = [0u8; 1];
+    f.read_exact(&mut ultimo)?;
+    Ok(ultimo[0] != b'\n')
 }
 
 /// **Baja ya todo lo anadido que esperaba su ventana** (al cerrar la
@@ -342,6 +366,29 @@ mod pruebas {
         renombrar(&tmp, &f).unwrap();
         assert_eq!(std::fs::read(&f).unwrap(), b"nuevo");
         assert!(!tmp.exists());
+        let _ = std::fs::remove_dir_all(&d);
+    }
+
+    #[test]
+    fn anadir_tras_una_linea_cortada_la_deja_sola() {
+        let d = carpeta("cortada");
+        std::fs::create_dir_all(&d).unwrap();
+        let f = d.join("chat.jsonl");
+        std::fs::write(&f, b"{\"a\":1}\n{\"b\":").unwrap();
+        anadir(&f, b"{\"c\":3}\n").unwrap();
+        anadir(&f, b"{\"d\":4}\n").unwrap();
+        bajar_lo_pendiente();
+        let texto = std::fs::read_to_string(&f).unwrap();
+        assert_eq!(texto, "{\"a\":1}\n{\"b\":\n{\"c\":3}\n{\"d\":4}\n");
+        // Vacio o nuevo: sin salto delante.
+        let g = d.join("vacio.jsonl");
+        std::fs::write(&g, b"").unwrap();
+        anadir(&g, b"x\n").unwrap();
+        let h = d.join("nuevo.jsonl");
+        anadir(&h, b"y\n").unwrap();
+        bajar_lo_pendiente();
+        assert_eq!(std::fs::read(&g).unwrap(), b"x\n");
+        assert_eq!(std::fs::read(&h).unwrap(), b"y\n");
         let _ = std::fs::remove_dir_all(&d);
     }
 

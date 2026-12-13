@@ -1067,7 +1067,6 @@ apps/pindesk/src/visor/maqueta_movil.rs	Noto Serif
 apps/pindesk/src/visor/maqueta_movil.rs	Roboto
 apps/pindesk/src/visor/maqueta_movil.rs	🖼 imagen ({peso} kB) — no se puede mostrar
 apps/pindesk/src/visor/maqueta_vieja.rs	🖼 imagen ({peso} kB) — se ve al guardar la página
-apps/pindesk/src/visor_html.rs	window.cronoVisor&&window.cronoVisor({})
 apps/pindesk/src/visor_html/capa_web.rs	{INSTALAR}\nif(window.__pixpinMaqueta)window.__pixpinMaqueta.poner({},{});\nwindow.__pixpinRiel.poner({},{},{},{},{})
 apps/pindesk/src/visor_html/riel.rs	if(window.__pixpinMaqueta)window.__pixpinMaqueta.poner({},true)
 crates/pindesk-ui/src/aurora.rs	acento / papel

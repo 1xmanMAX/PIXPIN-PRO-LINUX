@@ -264,6 +264,12 @@ pub struct Sitio {
     /// ([`capa_web::Maqueta`]).
     #[serde(default)]
     pub maq: Option<capa_web::Maqueta>,
+    /// El zoom que la pagina pone ella misma a lo suyo (el plan de un
+    /// cronograma sin anotar, `cronoZoom()`; 13-dic-2026, Android
+    /// 4e5aa671): no cambia la escala del navegador, pero un marcador lo
+    /// guarda y vuelve a el. `None`: la pagina no lo tiene.
+    #[serde(default)]
+    pub zp: Option<f32>,
 }
 
 fn uno() -> f32 {
@@ -369,6 +375,26 @@ pub fn sitio_valido(s: &Sitio) -> bool {
     ]
     .iter()
     .all(|v| v.is_finite())
+}
+
+/// El zoom que la pagina pone a lo suyo ([`Sitio::zp`]), 1 si no lo tiene
+/// o no es un numero de verdad.
+fn zoom_propio(s: &Sitio) -> f64 {
+    s.zp.map(f64::from)
+        .filter(|z| z.is_finite() && *z > 0.0)
+        .unwrap_or(1.0)
+}
+
+/// **Volver al zoom de una marca** en una pagina que acerca lo suyo: el de
+/// la marca (`total`, el del navegador por el de la pagina) entre el del
+/// navegador de ahora (`navegador`), en `cronoZoom`.
+fn guion_zoom_propio(total: f64, navegador: f64) -> String {
+    let z = if total.is_finite() && total > 0.0 && navegador.is_finite() && navegador > 0.0 {
+        total / navegador
+    } else {
+        1.0
+    };
+    format!("var f=window.cronoZoom;if(f)f({z})")
 }
 
 /// **La vista de una marca** (lo que va al `.pixpin-vistas`): el zoom de la
@@ -820,6 +846,7 @@ impl RielDeLaVista {
                 ah: 0.0,
                 nuevo: false,
                 maq: None,
+                zp: None,
             },
             buzon: Rc::new(RefCell::new(Vec::new())),
             comentarios,
@@ -1629,6 +1656,14 @@ impl RielDeLaVista {
             .de_marca(&m.id.to_string())
             .and_then(marcos_doc::zoom_de_texto);
         match (vista, pagina) {
+            // Un cronograma sin anotar acerca su plan dentro de la pagina
+            // (`pindesk_cronogramas::pagina::ACERCAR`): el zoom del
+            // navegador se queda y el resto va en el del plan, con lo fijo
+            // fijo. Los guiones van en orden: se coloca ya acercado.
+            (Some((zoom, x, y)), Some(pg)) if self.sitio.zp.is_some() => {
+                pg.ejecutar(&guion_zoom_propio(zoom, pg.zoom()), Box::new(|_| {}));
+                self.pedir(pagina, Orden::Colocar(x as f32, y as f32));
+            }
             (Some((zoom, x, y)), Some(pg)) => {
                 if (pg.zoom() - zoom).abs() > 1e-3 {
                     pg.poner_zoom(zoom);
@@ -2096,7 +2131,7 @@ impl RielDeLaVista {
                 self.repintar_tinta = true;
             }
             if let Some(emoji) = self.marca_pendiente.take() {
-                let zoom = pagina.map_or(1.0, |p| p.zoom());
+                let zoom = pagina.map_or(1.0, |p| p.zoom()) * zoom_propio(&s);
                 self.poner_marca(&s, zoom, &emoji);
             }
         }
@@ -2911,6 +2946,33 @@ mod pruebas {
     }
 
     #[test]
+    fn un_cronograma_guarda_y_recupera_el_zoom_de_su_plan() {
+        let s: Sitio = serde_json::from_str(r#"{"x":10,"y":20,"dpr":1.25,"zp":2}"#).unwrap();
+        assert_eq!(s.zp, Some(2.0));
+        assert_eq!(zoom_propio(&s), 2.0);
+        // La marca guarda el total (1,25 del navegador por 2 del plan) y al
+        // volver con el navegador a 1,25, el plan otra vez a 2.
+        assert_eq!(
+            guion_zoom_propio(2.5, 1.25),
+            "var f=window.cronoZoom;if(f)f(2)"
+        );
+        // Caso negativo: una pagina sin el, o basura, no cambia nada.
+        let otra: Sitio = serde_json::from_str(r#"{"x":10}"#).unwrap();
+        assert_eq!((otra.zp, zoom_propio(&otra)), (None, 1.0));
+        assert_eq!(
+            zoom_propio(&Sitio {
+                zp: Some(f32::NAN),
+                ..otra
+            }),
+            1.0
+        );
+        assert_eq!(
+            guion_zoom_propio(f64::NAN, 1.0),
+            "var f=window.cronoZoom;if(f)f(1)"
+        );
+    }
+
+    #[test]
     fn la_vista_de_una_marca_guarda_zoom_y_desplazamiento() {
         let s = Sitio {
             x: 0.0,
@@ -2927,6 +2989,7 @@ mod pruebas {
             ah: 0.0,
             nuevo: false,
             maq: None,
+            zp: None,
         };
         let t = vista_de_marca(1.25, &s);
         assert_eq!(marcos_doc::zoom_de_texto(&t), Some((1.25, 0.0, 1834.5)));

@@ -1,8 +1,9 @@
 //! **Operaciones, errores, avisos y datos calculados** (`Servicios.kt`):
 //! la unica puerta de escritura es una [`Operacion`] invertible (deshacer,
 //! §11.1). Las interfaces de Android que dependen de corrutinas
-//! (`RepositorioDeBases`, `MotorDeConsultas`, `EvaluadorDeFormulas`,
-//! conectores) no se portan aun: llegan con PT2–PT4 y PT9.
+//! (`RepositorioDeBases`, `MotorDeConsultas`, conectores) no se portan aun:
+//! llegan con PT2, PT3 y PT9. El evaluador de formulas (PT4) esta en
+//! [`crate::formulas`].
 
 use std::collections::BTreeSet;
 
