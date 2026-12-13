@@ -5987,3 +5987,346 @@ col-formula-d-otro = मेल न होने पर
 col-formula-d-relleno = भराव वर्ण
 col-formula-d-largo = लंबाई
 col-formula-d-id = आईडी
+
+## Colecciones PT5: armazon de interfaz (de strings_colecciones.xml de Android).
+col-accion-abrir = खोलें
+col-accion-deseleccionar = चयन से हटाएँ
+col-accion-seleccionar = चुनें
+col-agrupar-con-sub = { $d1 } › उपसमूह { $d2 } के अनुसार
+col-ajustar-texto = टेक्स्ट लपेटें
+col-ajustar-texto-valor = टेक्स्ट लपेटना: { $d1 }
+col-ajuste-vista-principal = मुख्य दृश्य
+col-ajuste-vista-principal-desc = PinDesk किससे शुरू हो: सामान्य बातचीत (चैट) या मेज़, आपके पेजों और संग्रहों के साथ। कोई डेटा नहीं बदलता।
+col-alguna = कोई भी
+col-anadir-opcion = विकल्प जोड़ें
+col-anadir-opcion-a = { $d1 } में जोड़ें
+col-anadir-orden = इसके अनुसार क्रम
+col-aplicar = लागू करें
+col-asc = A → Z
+col-ayuda-operadores = { $d1 } प्रकार के लिए आप चुन सकते हैं
+col-bajar = नीचे करें
+col-bajar-nombre = { $d1 } नीचे करें
+col-borrar-nombre = { $d1 } हटाएँ
+col-buscar = संग्रह में खोजें
+col-buscar-en = { $d1 } में खोजें
+col-calc-contar = गिनती
+col-calc-contar-vacias = खाली
+col-calc-contar-valores = भरे हुए
+col-calc-distintos = अलग-अलग
+col-calc-marcadas = चिह्नित
+col-calc-mas-tardia = सबसे बाद की
+col-calc-mas-temprana = सबसे पहले की
+col-calc-max = अधिकतम
+col-calc-media = औसत
+col-calc-mediana = माध्यिका
+col-calc-min = न्यूनतम
+col-calc-ninguno = कोई नहीं
+col-calc-pct-hecho = पूरे (%)
+col-calc-pct-marcadas = चिह्नित (%)
+col-calc-pct-no-vacias = भरे हुए (%)
+col-calc-pct-vacias = खाली (%)
+col-calc-rango = सीमा
+col-calc-suma = योग
+col-calc-tamano-total = कुल आकार
+col-campo-cuantos = कितने
+col-campo-desde = से
+col-campo-hasta = तक
+col-campo-operador = ऑपरेटर: { $d1 }
+col-campo-propiedad = गुण: { $d1 }
+col-campo-valor = मान: { $d1 }
+col-cancelar-seleccion = चयन रद्द करें
+col-cerrar-busqueda = खोज बंद करें
+col-coleccion = संग्रह
+col-coleccion-nueva = नया संग्रह
+col-coleccion-nueva-nombre = बिना शीर्षक संग्रह
+col-colecciones = संग्रह
+col-color = रंग
+col-color-ambar = एम्बर
+col-color-azul = नीला
+col-color-cian = सियान
+col-color-gris = स्लेटी
+col-color-rojo = लाल
+col-color-rosa = गुलाबी
+col-color-verde = हरा
+col-color-violeta = बैंगनी
+col-columnas-segun = बोर्ड के कॉलम इसके अनुसार
+col-columnas-segun-valor = कॉलम { $d1 } के अनुसार
+col-como-mostrarla = कैसे दिखाएँ
+col-condicion = शर्त
+col-conversion-a-calculado = अगर आप { $d1 } में बदलते हैं, तो सहेजे गए मान मिटेंगे नहीं: वे «{ $d2 }» में रहेंगे। आप इसे पूर्ववत कर सकते हैं।
+col-conversion-cancelada = 500 से ज़्यादा अलग-अलग मान हैं: इन्हें विकल्पों में नहीं बदला जा सकता।
+col-conversion-parcial = अगर आप { $d1 } में बदलते हैं, तो { $d2 } मान बदलेंगे; { $d3 } नहीं बदल सकते और «{ $d4 }» में रहेंगे। आप इसे पूर्ववत कर सकते हैं।
+col-convertir-en-grupo = समूह में बदलें
+col-crear-vista = दृश्य बनाएँ
+col-de-estas = इनमें से
+col-desc = Z → A
+col-desplegado = फैला हुआ
+col-despues = { $d1 }, फिर { $d2 }
+col-editar-en-lote = एक साथ बदलें
+col-editar-propiedad = गुण बदलें
+col-eje-segun = चार्ट का अक्ष इसके अनुसार
+col-eje-valor = अक्ष: { $d1 }
+col-elegir = चुनें
+col-elegir-todas = सब चुनें
+col-empezar-con = इससे शुरू करें
+col-en-blanco = खाली
+col-enlace = लिंक
+col-enlace-copiado = लिंक कॉपी हुआ
+col-error-demasiadas-opciones = विकल्प बनाने के लिए बहुत ज़्यादा अलग मान (500 से ज़्यादा)।
+col-error-formato-futuro = यह संग्रह PinDesk के नए संस्करण का है: इसे बदलने के लिए ऐप अपडेट करें।
+col-error-generico = बदलाव नहीं हो सका।
+col-error-sin-permiso = आप यह संग्रह सिर्फ़ देख सकते हैं: साझा करने वाले ने बदलने की अनुमति नहीं दी।
+col-error-ultima-vista = संग्रह में हमेशा कम से कम एक दृश्य होता है: आख़िरी दृश्य नहीं हटाया जा सकता।
+col-error-valor = यह मान इस गुण के लिए ठीक नहीं है।
+col-esta-pagina = यह पेज
+col-falta-fecha = तारीख़ वाला गुण जोड़ें
+col-falta-seleccion = चयन या स्थिति वाला गुण जोड़ें
+col-fecha-con-hora = समय के साथ
+col-fecha-rango = अंतिम तारीख़ के साथ (अवधि)
+col-fecha-segun = इसकी तारीख़ के अनुसार
+col-filtro-avanzado = दूसरे डिवाइस पर बना उन्नत फ़िल्टर: यहाँ सिर्फ़ देखा जा सकता है।
+col-filtro-de = «{ $d1 }» का फ़िल्टर
+col-filtro-sin-propiedad = बिना गुण का फ़िल्टर
+col-filtro-y-grupo = { $d1 } · और एक «{ $d2 }» समूह
+col-filtro-y-mas = { $d1 } · और { $d2 }
+col-filtros-de = «{ $d1 }» के फ़िल्टर
+col-fmt-antes = (पहले) { $d1 }
+col-fmt-fila-no-disponible = पंक्ति उपलब्ध नहीं
+col-fmt-no = नहीं
+col-fmt-opcion-borrada = (हटाया गया विकल्प)
+col-fmt-otros = अन्य ({ $d1 })
+col-fmt-semana-del = { $d1 } वाला सप्ताह
+col-fmt-si = हाँ
+col-fmt-sin-titulo = बिना शीर्षक
+col-fmt-vacio = खाली
+col-formato = फ़ॉर्मैट
+col-grupo = समूह
+col-grupo-a11y = समूह, इनमें से { $d1 }, { $d2 }
+col-grupo-con-n = { $d1 } · { $d2 }
+col-grupo-en-curso = जारी
+col-grupo-hecho = पूरा
+col-grupo-por-hacer = करना है
+col-hecho-convertida = प्रकार बदला
+col-hecho-vista-borrada = दृश्य हटाया
+col-marcar-todas = सब में चिह्नित करें
+col-mesa = मेज़
+col-mesa-arbol = पेज और संग्रह
+col-mesa-buscar = मेज़ में खोजें
+col-mesa-inicio = होम
+col-mesa-nada = इस नाम का कोई संग्रह नहीं।
+col-mesa-paginas = पेज
+col-mesa-seguir = जहाँ छोड़ा था वहीं से
+col-mesa-vacia = अभी कोई संग्रह नहीं। नक्शे, काम या जमा करने की चीज़ें पंक्तियों और कॉलमों में रखने के लिए एक बनाएँ।
+col-mostrar = दिखाएँ
+col-mostrar-en-vista = इस दृश्य में { $d1 } दिखाएँ
+col-mostrar-las-filas = वे पंक्तियाँ दिखाएँ जो पूरी करें
+col-mover-a-grupo = { $d1 } में ले जाएँ
+col-multilinea = कई पंक्तियाँ
+col-nada-buscado = इस दृश्य में «{ $d1 }» से कुछ नहीं मिला।
+col-ninguna-cumple = कोई पंक्ति इस दृश्य का फ़िल्टर पूरा नहीं करती।
+col-no-disponible = संग्रह उपलब्ध नहीं (पहुँच नहीं या हटाया गया)।
+col-nombre = नाम
+col-nueva = नई
+col-nueva-fila = नई पंक्ति
+col-num-decimal = दशमलव
+col-num-entero = पूर्णांक
+col-num-moneda = मुद्रा
+col-num-porcentaje = प्रतिशत
+col-num-unidad = इकाई के साथ
+col-o = या
+col-ocultar = छिपाएँ
+col-ocultar-en-vista = इस दृश्य में { $d1 } छिपाएँ
+col-ocultar-vacios = खाली समूह छिपाएँ
+col-op-alguna-de = इनमें से कोई है
+col-op-antes = से पहले
+col-op-contiene = में है
+col-op-despues = के बाद
+col-op-distinto = बराबर नहीं
+col-op-empieza = से शुरू
+col-op-en-o-antes = उसी दिन या पहले
+col-op-en-o-despues = उसी दिन या बाद
+col-op-entre = के बीच
+col-op-es = है
+col-op-grupo-es = समूह है
+col-op-igual = बराबर
+col-op-marcada = चिह्नित है
+col-op-mayor = से ज़्यादा
+col-op-mayor-igual = ज़्यादा या बराबर
+col-op-menor = से कम
+col-op-menor-igual = कम या बराबर
+col-op-ninguna-de = इनमें से कोई नहीं
+col-op-no-contiene = में नहीं है
+col-op-no-es = नहीं है
+col-op-no-marcada = चिह्नित नहीं
+col-op-no-vacio = खाली नहीं
+col-op-relativa = अवधि में
+col-op-soy-yo = मैं हूँ
+col-op-termina = पर ख़त्म
+col-op-todas-de = सब हैं
+col-op-vacio = खाली है
+col-opcion-nueva = नया विकल्प
+col-opciones = विकल्प
+col-opciones-condicion = शर्त के विकल्प
+col-opciones-de = { $d1 } के विकल्प
+col-opciones-grupo = समूह के विकल्प
+col-opciones-por-grupo = समूह के अनुसार विकल्प
+col-opciones-tras-convertir = बदलाव से बनने वाले विकल्प
+col-orden-asc = { $d1 } A→Z
+col-orden-desc = { $d1 } Z→A
+col-plegado = समेटा हुआ
+col-plegar-desplegar = { $d1 } समेटें या फैलाएँ
+col-por-fecha-valor = { $d1 } के अनुसार
+col-prefijo = उपसर्ग
+col-prop-nombre = नाम
+col-propiedad = गुण
+col-propiedad-nueva = नया गुण
+col-quitar = हटाएँ
+col-quitar-filtros = फ़िल्टर हटाएँ
+col-quitar-nombre = { $d1 } हटाएँ
+col-quitar-subgrupos = उपसमूह हटाएँ
+col-recuento = { $d2 } में से { $d1 } पंक्तियाँ
+col-rel-ayer = कल (बीता)
+col-rel-esta-semana = इस सप्ताह
+col-rel-este-anio = इस साल
+col-rel-este-mes = इस महीने
+col-rel-hoy = आज
+col-rel-manana = कल (आने वाला)
+col-rel-mes-pasado = पिछला महीना
+col-rel-mes-que-viene = अगला महीना
+col-rel-proximas-semanas = अगले { $d1 } सप्ताह
+col-rel-proximos-dias = अगले { $d1 } दिन
+col-rel-semana-pasada = पिछला सप्ताह
+col-rel-semana-que-viene = अगला सप्ताह
+col-rel-ultimas-semanas = पिछले { $d1 } सप्ताह
+col-rel-ultimos-dias = पिछले { $d1 } दिन
+col-renombrar = नाम बदलें
+col-reordenar = क्रम बदलें
+col-seleccionar = पंक्तियाँ चुनें
+col-sin-agrupar = बिना समूह
+col-sin-filtro = बिना फ़िल्टर
+col-sin-nombre = बिना नाम का संग्रह
+col-sin-orden = बिना क्रम
+col-solo-en-vista = सिर्फ़ «{ $d1 }» दृश्य में · लाइव
+col-solo-lectura = सिर्फ़ पढ़ने के लिए: साझा करने वाले ने बदलने की अनुमति नहीं दी।
+col-subagrupar = उपसमूह इसके अनुसार
+col-subir = ऊपर करें
+col-subir-nombre = { $d1 } ऊपर करें
+col-tipo = प्रकार
+col-tipo-archivos = फ़ाइलें
+col-tipo-casilla = चेकबॉक्स
+col-tipo-correo = ईमेल
+col-tipo-creado = बनाया गया
+col-tipo-creado-por = किसने बनाया
+col-tipo-editado = बदला गया
+col-tipo-editado-por = किसने बदला
+col-tipo-estado = स्थिति
+col-tipo-fecha = तारीख़
+col-tipo-formula = सूत्र
+col-tipo-id = ID
+col-tipo-multi = कई
+col-tipo-numero = संख्या
+col-tipo-persona = व्यक्ति
+col-tipo-relacion = संबंध
+col-tipo-resumen = सारांश
+col-tipo-seleccion = चयन
+col-tipo-telefono = फ़ोन
+col-tipo-texto = टेक्स्ट
+col-tipo-titulo = शीर्षक
+col-tipo-url = URL
+col-tipos-mas = { $d1 } और प्रकार: URL, ईमेल, फ़ोन, ID…
+col-titulo-no-cambia = संग्रह का शीर्षक हमेशा टेक्स्ट होता है।
+col-todas = सभी
+col-vacia = अभी कोई पंक्ति नहीं।
+col-vaciar = खाली करें
+col-varias-filas = कई पंक्तियाँ
+col-varias-personas = कई लोग
+col-ver = दृश्य
+col-ver-agrupar = समूह बनाएँ
+col-ver-calculos = नीचे की गणनाएँ
+col-ver-diseno = लेआउट
+col-ver-filtro = फ़िल्टर
+col-ver-ordenar = क्रम
+col-ver-propiedades = गुण
+col-ver-renombrar = दृश्य का नाम बदलें
+col-ver-reordenar = दृश्यों का क्रम बदलें
+col-visibles = दिखने वाले
+col-vista-calendario = कैलेंडर
+col-vista-calendario-desc = तारीख़ के अनुसार
+col-vista-copia = { $d1 } (कॉपी)
+col-vista-cronograma = समयरेखा
+col-vista-cronograma-desc = शुरुआत और अंत
+col-vista-galeria = गैलरी
+col-vista-galeria-desc = कवर वाले कार्ड
+col-vista-grafico = चार्ट
+col-vista-grafico-desc = बार या रिंग
+col-vista-lista = सूची
+col-vista-lista-desc = मुख्य बातें
+col-vista-nueva = नया दृश्य
+col-vista-nueva-nombre = नया दृश्य
+col-vista-tabla = तालिका
+col-vista-tabla-desc = पंक्तियाँ और कॉलम
+col-vista-tablero = बोर्ड
+col-vista-tablero-desc = समूह के अनुसार कॉलम
+col-vista-todos = सभी
+col-y = और
+col-conversion-conserva = { $d2 ->
+    [one] अगर आप { $d1 } में बदलते हैं, तो मान बना रहेगा ({ $d2 })। आप इसे पूर्ववत कर सकते हैं।
+   *[other] अगर आप { $d1 } में बदलते हैं, तो सभी { $d2 } मान बने रहेंगे। आप इसे पूर्ववत कर सकते हैं।
+}
+col-fmt-archivos = { $d1 ->
+    [one] { $d1 } फ़ाइल
+   *[other] { $d1 } फ़ाइलें
+}
+col-fmt-dentro-de-dias = { $d1 ->
+    [one] { $d1 } दिन में
+   *[other] { $d1 } दिनों में
+}
+col-fmt-hace-dias = { $d1 ->
+    [one] { $d1 } दिन पहले
+   *[other] { $d1 } दिन पहले
+}
+col-hecho-borradas = { $d1 ->
+    [one] { $d1 } पंक्ति हटाई
+   *[other] { $d1 } पंक्तियाँ हटाईं
+}
+col-hecho-duplicadas = { $d1 ->
+    [one] { $d1 } पंक्ति की कॉपी बनी
+   *[other] { $d1 } पंक्तियों की कॉपी बनी
+}
+col-hecho-editadas = { $d1 ->
+    [one] { $d1 } पंक्ति बदली
+   *[other] { $d1 } पंक्तियाँ बदलीं
+}
+col-n-condiciones = { $d1 ->
+    [one] { $d1 } शर्त
+   *[other] { $d1 } शर्तें
+}
+col-n-filas = { $d1 ->
+    [one] { $d1 } पंक्ति
+   *[other] { $d1 } पंक्तियाँ
+}
+col-n-ocultas = { $d1 ->
+    [one] { $d1 } छिपा
+   *[other] { $d1 } छिपे
+}
+col-n-seleccionadas = { $d1 ->
+    [one] { $d1 } चुनी
+   *[other] { $d1 } चुनी गईं
+}
+col-n-vistas = { $d1 ->
+    [one] { $d1 } दृश्य
+   *[other] { $d1 } दृश्य
+}
+
+## Colecciones PT5 en Windows (textos propios del escritorio).
+col-win-aviso-prueba = पूर्वावलोकन: मेज़ में आप जो करते हैं वह अभी सहेजा नहीं जाता और PinDesk बंद करने पर खो जाता है।
+col-win-deshacer = पूर्ववत करें (Ctrl+Z)
+col-win-rehacer = फिर से करें (Ctrl+Y)
+col-win-listo = हो गया
+col-win-cancelar = रद्द करें
+col-win-guardar = सहेजें
+col-win-duplicar = डुप्लिकेट करें
+col-win-borrar = हटाएँ
+col-win-volver = वापस
+col-win-abrir-pronto = किसी पंक्ति को पेज के रूप में खोलना जल्द आ रहा है।
+col-win-ver-n = दृश्य ({ $d1 })

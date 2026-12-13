@@ -21,6 +21,8 @@
 //! | [`aplicador`] | `AplicadorDeOperaciones.kt` | aplicar una operacion en memoria con su inversa |
 //! | [`repositorio`] | `RepositorioDeBasesFalso.kt`, `InstantaneaFilas.kt` | doble en memoria (sincrono) y `Muestras` |
 //! | [`formulas`] | `formulas/*.kt` (de139b00) | PT4: formulas y resumenes §7 (lexico, analizador, tipos, funciones, ciclos, cache, E-TIEMPO) y el filtro de los resumenes |
+//! | [`consultas`] | `Consultas.kt` (a926cb43) | `MotorDeConsultasSencillo`: filtrar, buscar, ordenar, agrupar y calcular (el de referencia; PT3 completo pendiente) |
+//! | [`interfaz`] | `ui/base/EstadoDeBase.kt`, `ArbolDeFiltro.kt`, `HojaVer.kt` (PT5) | estado de la pantalla de coleccion con deshacer, arbol del constructor de filtros, lo puro de la hoja «Ver» |
 //!
 //! **El formato en disco es byte a byte el de Android**: `tests/oro_android.rs`
 //! lee y reescribe ~340 documentos que escribio el propio codigo Kotlin
@@ -70,19 +72,20 @@
 //! - PT2: el almacen de verdad (documentos en el chat, `propiedades` y
 //!   `registrosJunta` en `pindesk-proyecto`/`pindesk-sincro`). No se aniade
 //!   nada a esos crates hasta que Android lo cierre.
-//! - PT3: el motor de consultas (`MotorDeConsultasSencillo`, aun `[~]` en
-//!   Android a de139b00, sin `docs/casos-consultas.json`) y la instantanea
-//!   columnar. De el solo se ha portado el filtro que usan los resumenes con
-//!   filtro (`formulas`, cambiable con [`formulas::FiltradorDeFilas`]).
-//! - PT5–PT10: la interfaz de colecciones (tabla, tablero, ficha, filtros,
-//!   importar…; ahi se usaran `TextosDeFormulasFluent` y `compilar_propiedad`).
-//!   PT11: lo propio de Windows.
+//! - PT3 completo: el motor de consultas de verdad (instantanea columnar,
+//!   indices, `docs/casos-consultas.json`). Hoy esta el sencillo de
+//!   referencia ([`consultas::MotorDeConsultasSencillo`], con las pruebas de
+//!   Android); el filtro de los resumenes usa el mismo codigo.
+//! - PT6–PT10: los pintores de cada vista (tabla, tablero…), la ficha,
+//!   importar… PT5 (armazon: [`interfaz`]) esta portado; la pantalla vive en
+//!   `apps/pindesk`. PT11: lo propio de Windows.
 
 // El modelo copia las clases de Android tal cual (variantes grandes y
 // pequenias en el mismo enum); meterlas en cajas complicaria el porte.
 #![allow(clippy::large_enum_variant)]
 
 pub mod aplicador;
+pub mod consultas;
 pub mod conversion;
 pub mod decimal;
 pub mod fecha;
@@ -90,6 +93,7 @@ pub mod formateador;
 pub mod formato;
 pub mod formulas;
 pub mod ids;
+pub mod interfaz;
 pub mod json;
 pub mod modelo;
 pub mod orden;

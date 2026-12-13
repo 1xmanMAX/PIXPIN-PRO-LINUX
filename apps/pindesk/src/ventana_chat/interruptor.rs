@@ -1,4 +1,6 @@
-//! **El interruptor Chat · Funciones** de la barra de titulo del chat.
+//! **El interruptor Chat · Mesa · Funciones** de la barra de titulo del chat.
+//! Mesa (13-dic-2026, Android PT5) es la tercera parte: las paginas y las
+//! colecciones (`mesa.rs`).
 //!
 //! Antes tenia en medio «Proyectos», la pantalla de Proyectos del movil
 //! dentro del chat; se quito el 25-oct-2026 (el usuario: «los proyectos no
@@ -21,6 +23,8 @@ use super::{Tema, encoger, rf};
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub(super) enum Parte {
     Chat,
+    /// Mesa: las paginas y las colecciones (`mesa.rs`, Android PT5).
+    Mesa,
     /// La rejilla de las funciones (`funciones.rs`, 25-oct-2026).
     Funciones,
 }
@@ -38,6 +42,8 @@ impl Interruptor {
         let i = self.pintado.get()?;
         if i.funciones.contiene(l) {
             Some(Parte::Funciones)
+        } else if i.mesa.contiene(l) {
+            Some(Parte::Mesa)
         } else if i.caja.contiene(l) {
             Some(Parte::Chat)
         } else {
@@ -45,7 +51,7 @@ impl Interruptor {
         }
     }
 
-    /// Lo pinta en la barra de titulo: un selector de dos con `elegida`
+    /// Lo pinta en la barra de titulo: un selector de tres con `elegida`
     /// puesta, como los de Windows 11.
     pub(super) fn pintar(
         &self,
@@ -82,6 +88,7 @@ impl Interruptor {
         p.rellenar_redondeado(rf(i.caja), radio, tema.boton_sobre);
         let puesta = match elegida {
             Parte::Chat => i.chat,
+            Parte::Mesa => i.mesa,
             Parte::Funciones => i.funciones,
         };
         p.rellenar_redondeado(
@@ -91,6 +98,7 @@ impl Interruptor {
         );
         for (mitad, clave, elegida) in [
             (i.chat, "proyectos-interruptor-chat", elegida == Parte::Chat),
+            (i.mesa, "col-mesa", elegida == Parte::Mesa),
             (
                 i.funciones,
                 "proyectos-interruptor-funciones",
@@ -145,6 +153,7 @@ mod pruebas {
             y: r.y + r.alto as i32 / 2,
         };
         assert_eq!(v.en(centro(i.chat)), Some(Parte::Chat));
+        assert_eq!(v.en(centro(i.mesa)), Some(Parte::Mesa));
         assert_eq!(v.en(centro(i.funciones)), Some(Parte::Funciones));
         assert_eq!(v.en(Punto { x: 5, y: 5 }), None);
     }

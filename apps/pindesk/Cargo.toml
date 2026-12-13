@@ -46,6 +46,8 @@ pindesk-office-antiguos = { path = "../../crates/pindesk-office-antiguos" }
 # la vida de la copia en claro; el dialogo es de pindesk-shell.
 pindesk-conclave = { path = "../../crates/pindesk-conclave" }
 pindesk-proyecto = { path = "../../crates/pindesk-proyecto" }
+# Colecciones (Android PT5): el nucleo puro, para la pantalla de Mesa.
+pindesk-bases = { path = "../../crates/pindesk-bases" }
 # Cronogramas (.xer, MS Project XML) y presupuestos BC3, a pagina para el
 # visor de paginas (Android v0.181.0).
 pindesk-cronogramas = { path = "../../crates/pindesk-cronogramas" }

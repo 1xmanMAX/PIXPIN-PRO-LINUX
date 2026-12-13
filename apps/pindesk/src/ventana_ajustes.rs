@@ -39,7 +39,7 @@ use pindesk_shell::Atajo;
 use pindesk_shell::overlay::EventoOverlay;
 use pindesk_store::ajustes::{
     Ajustes, ColorTema, EstiloColor, FormatoColor, ModoDeIdiomas, ModoNoche, MotorOcr, NivelPdf,
-    PreferenciaAhorro, PreferenciaIdioma, PreferenciaNivel, Suavizado,
+    PreferenciaAhorro, PreferenciaIdioma, PreferenciaNivel, Suavizado, VistaPrincipal,
 };
 use pindesk_store::comandos::{CATALOGO, Comando, Enlaces};
 use pindesk_store::funciones_que_uso::{Eleccion, Funcion, Inicio, Preset, preset_de};
@@ -705,6 +705,9 @@ enum Clave {
     Aspecto,
     /// El estilo de color: el de siempre o Aurora (Android 0.220).
     EstiloColor,
+    /// La «Vista principal» de la ventana del chat (Android PT5): Chat o
+    /// Mesa (`vista_principal`).
+    VistaPrincipal,
     /// El color del tema (Android 0.242): sus muestras redondas.
     ColorTema,
     // Avanzado
@@ -3190,6 +3193,18 @@ fn filas_de_seccion(s: Seccion, a: &Ajustes, cx: &Contexto) -> Vec<(Clave, Fila)
                     eleccion_de_aspecto(a),
                 ),
             ),
+            // «Vista principal» (Android PT5): con que empieza la ventana
+            // del chat, la conversacion o Mesa.
+            op(
+                a,
+                Clave::VistaPrincipal,
+                tt("col-ajuste-vista-principal"),
+                tt("col-ajuste-vista-principal-desc"),
+                opcion(
+                    vec![tt("proyectos-interruptor-chat"), tt("col-mesa")],
+                    usize::from(a.vista_principal == VistaPrincipal::Mesa),
+                ),
+            ),
             // «¿Qué color de tema quieres?» (Android 0.242).
             grupo(t, "color-tema-titulo"),
             op(
@@ -3638,6 +3653,7 @@ fn restablecer(clave: Clave, a: &mut Ajustes) {
             a.modo_noche = d.modo_noche;
         }
         Clave::EstiloColor => a.estilo_color = d.estilo_color,
+        Clave::VistaPrincipal => a.vista_principal = d.vista_principal,
         Clave::ColorTema => a.color_tema = d.color_tema,
         Clave::Nivel => a.rendimiento.nivel = d.rendimiento.nivel,
         Clave::Ahorro => a.rendimiento.ahorro = d.rendimiento.ahorro,
@@ -4046,6 +4062,13 @@ fn aplicar_opcion(a: &mut Ajustes, clave: Clave, cual: usize) {
             // Elegir un estilo es querer verlo: el color del tema, que
             // mandaria sobre el, vuelve al de siempre (Android 0.242).
             a.color_tema = ColorTema::DeSiempre;
+        }
+        Clave::VistaPrincipal => {
+            a.vista_principal = if cual == 1 {
+                VistaPrincipal::Mesa
+            } else {
+                VistaPrincipal::Chat
+            };
         }
         Clave::ColorTema => {
             let c = ColorTema::TODOS.get(cual).copied().unwrap_or_default();
@@ -7410,6 +7433,7 @@ mod pruebas {
             Clave::VistaRapida,
             Clave::Aspecto,
             Clave::EstiloColor,
+            Clave::VistaPrincipal,
             Clave::ColorTema,
             Clave::Nivel,
             Clave::MedirFotogramas,

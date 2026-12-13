@@ -329,6 +329,17 @@ pub enum EstiloColor {
     Aurora,
 }
 
+/// **Con que empieza la ventana del chat** (Android PT5, `VistaPrincipal`):
+/// la conversacion de siempre o Mesa, con las paginas y las colecciones. Sin
+/// la clave en el TOML, el chat. No cambia ningun dato.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, Default)]
+#[serde(rename_all = "lowercase")]
+pub enum VistaPrincipal {
+    #[default]
+    Chat,
+    Mesa,
+}
+
 /// **El color del tema** (Android 0.242, `ColorDeTema`): «¿Qué color de
 /// tema quieres?». Con uno de la paleta ([`ColorTema::semilla`]) toda la
 /// interfaz se tiñe de ese color, de dia y de noche (lo calcula
@@ -640,6 +651,9 @@ pub struct Ajustes {
     /// se lleva con Cosmos (Cosmos es su propio juego, siempre de noche):
     /// Ajustes apaga uno al poner el otro.
     pub estilo_color: EstiloColor,
+    /// Con que empieza la ventana del chat (Ajustes › Aspecto › «Vista
+    /// principal»): el chat o Mesa.
+    pub vista_principal: VistaPrincipal,
     /// El color del tema (Android 0.242, ver [`ColorTema`]): manda sobre
     /// `estilo_color` si no es el de siempre; con Cosmos, Cosmos (Ajustes
     /// apaga uno al poner el otro).
@@ -1531,6 +1545,7 @@ impl Default for Ajustes {
             arranque_con_windows: true,
             tema_cosmos: false,
             estilo_color: EstiloColor::Clasico,
+            vista_principal: VistaPrincipal::Chat,
             color_tema: ColorTema::DeSiempre,
             color_tema_ultimo: None,
             modo_noche: ModoNoche::Sistema,
@@ -2260,6 +2275,23 @@ arranque_con_windows = true
             assert_eq!(ColorTema::from(String::from(c)), c);
             assert!(c.clave().starts_with("color-tema-"));
         }
+    }
+
+    #[test]
+    fn la_vista_principal_viene_en_el_chat_y_mesa_se_guarda() {
+        assert_eq!(Ajustes::default().vista_principal, VistaPrincipal::Chat);
+        let a = Ajustes {
+            vista_principal: VistaPrincipal::Mesa,
+            ..Default::default()
+        };
+        let texto = toml::to_string_pretty(&a).unwrap();
+        assert!(texto.contains("vista_principal = \"mesa\""), "{texto}");
+        assert_eq!(
+            toml::from_str::<Ajustes>(&texto).unwrap().vista_principal,
+            VistaPrincipal::Mesa
+        );
+        let viejo: Ajustes = toml::from_str("tema_cosmos = true\n").unwrap();
+        assert_eq!(viejo.vista_principal, VistaPrincipal::Chat);
     }
 
     #[test]

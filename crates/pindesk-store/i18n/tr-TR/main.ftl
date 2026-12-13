@@ -5985,3 +5985,346 @@ col-formula-d-otro = eşleşmezse
 col-formula-d-relleno = dolgu karakteri
 col-formula-d-largo = uzunluk
 col-formula-d-id = kimlik
+
+## Colecciones PT5: armazon de interfaz (de strings_colecciones.xml de Android).
+col-accion-abrir = Aç
+col-accion-deseleccionar = Seçimden çıkar
+col-accion-seleccionar = Seç
+col-agrupar-con-sub = { $d1 } › { $d2 } göre alt gruplar
+col-ajustar-texto = Metni kaydır
+col-ajustar-texto-valor = metni kaydır: { $d1 }
+col-ajuste-vista-principal = Ana görünüm
+col-ajuste-vista-principal-desc = PinDesk neyle açılır: her zamanki sohbet (Sohbet) ya da sayfalarınız ve koleksiyonlarınızla Masa. Hiçbir veri değişmez.
+col-alguna = Herhangi biri
+col-anadir-opcion = Seçenek ekle
+col-anadir-opcion-a = { $d1 } grubuna ekle
+col-anadir-orden = Sıralama ölçütü
+col-aplicar = Uygula
+col-asc = A → Z
+col-ayuda-operadores = { $d1 } türü için seçebilecekleriniz
+col-bajar = Aşağı taşı
+col-bajar-nombre = { $d1 } aşağı taşı
+col-borrar-nombre = { $d1 } sil
+col-buscar = Koleksiyonda ara
+col-buscar-en = { $d1 } içinde ara
+col-calc-contar = Say
+col-calc-contar-vacias = Boş
+col-calc-contar-valores = Dolu
+col-calc-distintos = Benzersiz
+col-calc-marcadas = İşaretli
+col-calc-mas-tardia = En geç
+col-calc-mas-temprana = En erken
+col-calc-max = En büyük
+col-calc-media = Ortalama
+col-calc-mediana = Medyan
+col-calc-min = En küçük
+col-calc-ninguno = Hiçbiri
+col-calc-pct-hecho = Tamamlanan (%)
+col-calc-pct-marcadas = İşaretli (%)
+col-calc-pct-no-vacias = Dolu (%)
+col-calc-pct-vacias = Boş (%)
+col-calc-rango = Aralık
+col-calc-suma = Toplam
+col-calc-tamano-total = Toplam boyut
+col-campo-cuantos = Kaç
+col-campo-desde = Başlangıç
+col-campo-hasta = Bitiş
+col-campo-operador = Koşul: { $d1 }
+col-campo-propiedad = Özellik: { $d1 }
+col-campo-valor = Değer: { $d1 }
+col-cancelar-seleccion = Seçimi iptal et
+col-cerrar-busqueda = Aramayı kapat
+col-coleccion = Koleksiyon
+col-coleccion-nueva = Yeni koleksiyon
+col-coleccion-nueva-nombre = Adsız koleksiyon
+col-colecciones = Koleksiyonlar
+col-color = Renk
+col-color-ambar = Kehribar
+col-color-azul = Mavi
+col-color-cian = Camgöbeği
+col-color-gris = Gri
+col-color-rojo = Kırmızı
+col-color-rosa = Pembe
+col-color-verde = Yeşil
+col-color-violeta = Mor
+col-columnas-segun = Pano sütunları ölçütü
+col-columnas-segun-valor = sütunlar: { $d1 }
+col-como-mostrarla = Nasıl gösterilsin
+col-condicion = Koşul
+col-conversion-a-calculado = { $d1 } türüne geçerseniz kayıtlı değerler silinmez: “{ $d2 }” içinde kalır. Geri alabilirsiniz.
+col-conversion-cancelada = 500’den fazla farklı değer var: seçeneğe dönüştürülemez.
+col-conversion-parcial = { $d1 } türüne geçerseniz { $d2 } değer dönüştürülür; { $d3 } değer dönüştürülemez ve “{ $d4 }” içinde kalır. Geri alabilirsiniz.
+col-convertir-en-grupo = Gruba dönüştür
+col-crear-vista = Görünüm oluştur
+col-de-estas = uysun
+col-desc = Z → A
+col-desplegado = Açık
+col-despues = { $d1 }, sonra { $d2 }
+col-editar-en-lote = Toplu düzenle
+col-editar-propiedad = Özelliği düzenle
+col-eje-segun = Grafik ekseni ölçütü
+col-eje-valor = eksen: { $d1 }
+col-elegir = Seç
+col-elegir-todas = Tümünü seç
+col-empezar-con = Başlangıç
+col-en-blanco = Boş
+col-enlace = Bağlantı
+col-enlace-copiado = Bağlantı kopyalandı
+col-error-demasiadas-opciones = Seçeneğe dönüştürmek için çok fazla farklı değer var (500’den fazla).
+col-error-formato-futuro = Bu koleksiyon PinDesk’in daha yeni bir sürümünden: düzenlemek için uygulamayı güncelleyin.
+col-error-generico = Değişiklik yapılamadı.
+col-error-sin-permiso = Bu koleksiyonu yalnızca görebilirsiniz: paylaşan kişi düzenleme izni vermedi.
+col-error-ultima-vista = Bir koleksiyonun her zaman en az bir görünümü olur: sonuncusu silinemez.
+col-error-valor = Bu değer bu özelliğe uymuyor.
+col-esta-pagina = bu sayfa
+col-falta-fecha = Bir tarih özelliği ekleyin
+col-falta-seleccion = Bir seçim ya da durum özelliği ekleyin
+col-fecha-con-hora = Saatli
+col-fecha-rango = Bitiş tarihli (aralık)
+col-fecha-segun = Tarih ölçütü
+col-filtro-avanzado = Başka bir cihazda oluşturulmuş gelişmiş filtre: burada yalnızca görülebilir.
+col-filtro-de = “{ $d1 }” filtresi
+col-filtro-sin-propiedad = Özelliksiz filtre
+col-filtro-y-grupo = { $d1 } · ve bir “{ $d2 }” grubu
+col-filtro-y-mas = { $d1 } · ve { $d2 } tane daha
+col-filtros-de = “{ $d1 }” filtreleri
+col-fmt-antes = (önceki) { $d1 }
+col-fmt-fila-no-disponible = Satır kullanılamıyor
+col-fmt-no = Hayır
+col-fmt-opcion-borrada = (silinmiş seçenek)
+col-fmt-otros = Diğer ({ $d1 })
+col-fmt-semana-del = { $d1 } haftası
+col-fmt-si = Evet
+col-fmt-sin-titulo = Adsız
+col-fmt-vacio = Boş
+col-formato = Biçim
+col-grupo = Grup
+col-grupo-a11y = Grup, { $d1 } uysun, { $d2 }
+col-grupo-con-n = { $d1 } · { $d2 }
+col-grupo-en-curso = Devam ediyor
+col-grupo-hecho = Tamamlandı
+col-grupo-por-hacer = Yapılacak
+col-hecho-convertida = Tür değişti
+col-hecho-vista-borrada = Görünüm silindi
+col-marcar-todas = Hepsinde işaretle
+col-mesa = Masa
+col-mesa-arbol = Sayfalar ve koleksiyonlar
+col-mesa-buscar = Masada ara
+col-mesa-inicio = Ana sayfa
+col-mesa-nada = Bu adla bir koleksiyon yok.
+col-mesa-paginas = Sayfalar
+col-mesa-seguir = Kaldığın yerden devam et
+col-mesa-vacia = Henüz koleksiyon yok. Çizimleri, işleri ya da teslimleri satır ve sütunlarda düzenlemek için bir tane oluşturun.
+col-mostrar = Göster
+col-mostrar-en-vista = { $d1 } bu görünümde göster
+col-mostrar-las-filas = Şu koşullara uyan satırları göster:
+col-mover-a-grupo = { $d1 } grubuna taşı
+col-multilinea = Birden çok satır
+col-nada-buscado = Bu görünümde “{ $d1 }” ile ilgili bir şey yok.
+col-ninguna-cumple = Bu görünümün filtresine uyan satır yok.
+col-no-disponible = Koleksiyon kullanılamıyor (erişim yok ya da silinmiş).
+col-nombre = Ad
+col-nueva = Yeni
+col-nueva-fila = Yeni satır
+col-num-decimal = Ondalık
+col-num-entero = Tam sayı
+col-num-moneda = Para birimi
+col-num-porcentaje = Yüzde
+col-num-unidad = Birimli
+col-o = Veya
+col-ocultar = Gizle
+col-ocultar-en-vista = { $d1 } bu görünümde gizle
+col-ocultar-vacios = Boş grupları gizle
+col-op-alguna-de = şunlardan biri
+col-op-antes = önce
+col-op-contiene = içerir
+col-op-despues = sonra
+col-op-distinto = eşit değil
+col-op-empieza = ile başlar
+col-op-en-o-antes = o gün veya önce
+col-op-en-o-despues = o gün veya sonra
+col-op-entre = arasında
+col-op-es = eşittir
+col-op-grupo-es = grubu
+col-op-igual = eşit
+col-op-marcada = işaretli
+col-op-mayor = büyüktür
+col-op-mayor-igual = büyük veya eşit
+col-op-menor = küçüktür
+col-op-menor-igual = küçük veya eşit
+col-op-ninguna-de = hiçbiri değil
+col-op-no-contiene = içermez
+col-op-no-es = eşit değil
+col-op-no-marcada = işaretli değil
+col-op-no-vacio = boş değil
+col-op-relativa = dönem içinde
+col-op-soy-yo = benim
+col-op-termina = ile biter
+col-op-todas-de = hepsini içerir
+col-op-vacio = boş
+col-opcion-nueva = Yeni seçenek
+col-opciones = Seçenekler
+col-opciones-condicion = Koşul seçenekleri
+col-opciones-de = { $d1 } seçenekleri
+col-opciones-grupo = Grup seçenekleri
+col-opciones-por-grupo = Gruba göre seçenekler
+col-opciones-tras-convertir = Dönüştürmenin oluşturacağı seçenekler
+col-orden-asc = { $d1 } A→Z
+col-orden-desc = { $d1 } Z→A
+col-plegado = Kapalı
+col-plegar-desplegar = { $d1 } daralt veya genişlet
+col-por-fecha-valor = { $d1 } ölçütüne göre
+col-prefijo = Önek
+col-prop-nombre = Ad
+col-propiedad = Özellik
+col-propiedad-nueva = Yeni özellik
+col-quitar = Kaldır
+col-quitar-filtros = Filtreleri kaldır
+col-quitar-nombre = { $d1 } kaldır
+col-quitar-subgrupos = Alt grupları kaldır
+col-recuento = { $d2 } satırdan { $d1 }
+col-rel-ayer = dün
+col-rel-esta-semana = bu hafta
+col-rel-este-anio = bu yıl
+col-rel-este-mes = bu ay
+col-rel-hoy = bugün
+col-rel-manana = yarın
+col-rel-mes-pasado = geçen ay
+col-rel-mes-que-viene = gelecek ay
+col-rel-proximas-semanas = önümüzdeki { $d1 } hafta
+col-rel-proximos-dias = önümüzdeki { $d1 } gün
+col-rel-semana-pasada = geçen hafta
+col-rel-semana-que-viene = gelecek hafta
+col-rel-ultimas-semanas = son { $d1 } hafta
+col-rel-ultimos-dias = son { $d1 } gün
+col-renombrar = Yeniden adlandır
+col-reordenar = Yeniden sırala
+col-seleccionar = Satır seç
+col-sin-agrupar = Gruplama yok
+col-sin-filtro = Filtre yok
+col-sin-nombre = Adsız koleksiyon
+col-sin-orden = Sıralama yok
+col-solo-en-vista = Yalnızca “{ $d1 }” görünümünde · canlı
+col-solo-lectura = Salt okunur: bu koleksiyonu paylaşan kişi düzenleme izni vermedi.
+col-subagrupar = Alt grup ölçütü
+col-subir = Yukarı taşı
+col-subir-nombre = { $d1 } yukarı taşı
+col-tipo = Tür
+col-tipo-archivos = Dosyalar
+col-tipo-casilla = Onay kutusu
+col-tipo-correo = E-posta
+col-tipo-creado = Oluşturulma
+col-tipo-creado-por = Oluşturan
+col-tipo-editado = Düzenlenme
+col-tipo-editado-por = Düzenleyen
+col-tipo-estado = Durum
+col-tipo-fecha = Tarih
+col-tipo-formula = Formül
+col-tipo-id = Kimlik
+col-tipo-multi = Çoklu seçim
+col-tipo-numero = Sayı
+col-tipo-persona = Kişi
+col-tipo-relacion = İlişki
+col-tipo-resumen = Özet
+col-tipo-seleccion = Seçim
+col-tipo-telefono = Telefon
+col-tipo-texto = Metin
+col-tipo-titulo = Başlık
+col-tipo-url = URL
+col-tipos-mas = { $d1 } tür daha: URL, e-posta, telefon, kimlik…
+col-titulo-no-cambia = Bir koleksiyonun başlığı her zaman metindir.
+col-todas = Tümü
+col-vacia = Henüz satır yok.
+col-vaciar = Boşalt
+col-varias-filas = Birden çok satır
+col-varias-personas = Birden çok kişi
+col-ver = Görünüm
+col-ver-agrupar = Grupla
+col-ver-calculos = Alttaki hesaplar
+col-ver-diseno = Düzen
+col-ver-filtro = Filtre
+col-ver-ordenar = Sırala
+col-ver-propiedades = Özellikler
+col-ver-renombrar = Görünümü yeniden adlandır
+col-ver-reordenar = Görünümleri yeniden sırala
+col-visibles = Görünen
+col-vista-calendario = Takvim
+col-vista-calendario-desc = Tarihe göre
+col-vista-copia = { $d1 } (kopya)
+col-vista-cronograma = Zaman çizelgesi
+col-vista-cronograma-desc = Başlangıç ve bitiş
+col-vista-galeria = Galeri
+col-vista-galeria-desc = Kapaklı kartlar
+col-vista-grafico = Grafik
+col-vista-grafico-desc = Çubuk veya halka
+col-vista-lista = Liste
+col-vista-lista-desc = Temel bilgiler
+col-vista-nueva = Yeni görünüm
+col-vista-nueva-nombre = Yeni görünüm
+col-vista-tabla = Tablo
+col-vista-tabla-desc = Satırlar ve sütunlar
+col-vista-tablero = Pano
+col-vista-tablero-desc = Gruba göre sütunlar
+col-vista-todos = Tümü
+col-y = Ve
+col-conversion-conserva = { $d2 ->
+    [one] { $d1 } türüne geçerseniz değer korunur ({ $d2 }). Geri alabilirsiniz.
+   *[other] { $d1 } türüne geçerseniz { $d2 } değerin hepsi korunur. Geri alabilirsiniz.
+}
+col-fmt-archivos = { $d1 ->
+    [one] { $d1 } dosya
+   *[other] { $d1 } dosya
+}
+col-fmt-dentro-de-dias = { $d1 ->
+    [one] { $d1 } gün sonra
+   *[other] { $d1 } gün sonra
+}
+col-fmt-hace-dias = { $d1 ->
+    [one] { $d1 } gün önce
+   *[other] { $d1 } gün önce
+}
+col-hecho-borradas = { $d1 ->
+    [one] { $d1 } satır silindi
+   *[other] { $d1 } satır silindi
+}
+col-hecho-duplicadas = { $d1 ->
+    [one] { $d1 } satır çoğaltıldı
+   *[other] { $d1 } satır çoğaltıldı
+}
+col-hecho-editadas = { $d1 ->
+    [one] { $d1 } satır değişti
+   *[other] { $d1 } satır değişti
+}
+col-n-condiciones = { $d1 ->
+    [one] { $d1 } koşul
+   *[other] { $d1 } koşul
+}
+col-n-filas = { $d1 ->
+    [one] { $d1 } satır
+   *[other] { $d1 } satır
+}
+col-n-ocultas = { $d1 ->
+    [one] { $d1 } gizli
+   *[other] { $d1 } gizli
+}
+col-n-seleccionadas = { $d1 ->
+    [one] { $d1 } seçili
+   *[other] { $d1 } seçili
+}
+col-n-vistas = { $d1 ->
+    [one] { $d1 } görünüm
+   *[other] { $d1 } görünüm
+}
+
+## Colecciones PT5 en Windows (textos propios del escritorio).
+col-win-aviso-prueba = Önizleme: Masa'da yaptıklarınız henüz kaydedilmiyor ve PinDesk kapatılınca kaybolur.
+col-win-deshacer = Geri al (Ctrl+Z)
+col-win-rehacer = Yinele (Ctrl+Y)
+col-win-listo = Bitti
+col-win-cancelar = İptal
+col-win-guardar = Kaydet
+col-win-duplicar = Çoğalt
+col-win-borrar = Sil
+col-win-volver = Geri
+col-win-abrir-pronto = Bir satırı sayfa olarak açma yakında geliyor.
+col-win-ver-n = Görünüm ({ $d1 })

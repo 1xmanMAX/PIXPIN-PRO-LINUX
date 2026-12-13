@@ -153,6 +153,8 @@ pub(super) fn destinos(
         match funciones.parte() {
             Parte::Funciones => x.atras = Some(Ir::Funciones(false)),
             Parte::Chat => x.adelante = Some(Ir::Funciones(true)),
+            // Mesa tapa la lista: sus dos dedos son suyos.
+            Parte::Mesa => {}
         }
         return x;
     }

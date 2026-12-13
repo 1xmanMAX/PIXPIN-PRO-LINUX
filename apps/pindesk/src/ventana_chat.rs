@@ -218,6 +218,7 @@ mod logo_de_fabrica;
 mod marcar;
 /// v2-menus: geometria y teclas de los menus (`Menus2.dc.html`).
 mod menu_v2;
+mod mesa;
 /// El microfono flotante del pedido «grabar»: graba, guarda y ofrece
 /// convertir la nota en llamada secreta, sin abrir el chat (2-oct).
 mod microfono_flotante;
@@ -398,6 +399,17 @@ struct Tema {
 }
 
 /// Un color a `t` del camino de `a` a `b` (el fundido del tema).
+/// Pulsar una parte del interruptor (Chat · Mesa · Funciones): la eligen
+/// Funciones y Mesa a la vez, y cada una se abre o se cierra.
+fn elegir_parte(
+    funciones: &mut funciones::Funciones,
+    mesa: &mut mesa::Mesa,
+    parte: interruptor::Parte,
+) {
+    mesa.elegir(parte);
+    funciones.elegir(parte);
+}
+
 fn mezclar_color(a: Color, b: Color, t: f32) -> Color {
     let [r, g, b, al] =
         pindesk_ui::fundido_del_tema::mezclar_rgba([a.r, a.g, a.b, a.a], [b.r, b.g, b.b, b.a], t);
@@ -1759,6 +1771,16 @@ pub fn abrir(
     // pestana de Funciones (`funciones.rs`).
     let interruptor = interruptor::Interruptor::default();
     let mut funciones = funciones::Funciones::default();
+    // **Mesa** (`mesa.rs`, Colecciones PT5): la portada de colecciones y
+    // paginas. Con «Vista principal: Mesa» en los ajustes, se abre en ella.
+    let mut mesa = mesa::Mesa::default();
+    if pindesk_store::ajustes::cargar(ubicacion)
+        .map(|a| a.vista_principal == pindesk_store::VistaPrincipal::Mesa)
+        .unwrap_or(false)
+        && crate::funciones_que_uso::usa(pindesk_store::funciones_que_uso::Funcion::Chats)
+    {
+        elegir_parte(&mut funciones, &mut mesa, interruptor::Parte::Mesa);
+    }
     // Los ajustes dentro del chat y los botones de Sincronizar y Ajustes de
     // la barra (`ajustes_en_el_chat.rs`).
     let mut ajustes_chat = ajustes_en_el_chat::AjustesEnElChat::default();
@@ -1863,7 +1885,7 @@ pub fn abrir(
             || !crate::funciones_que_uso::usa(pindesk_store::funciones_que_uso::Funcion::Chats))
             && funciones.parte() != interruptor::Parte::Funciones
         {
-            funciones.elegir(interruptor::Parte::Funciones);
+            elegir_parte(&mut funciones, &mut mesa, interruptor::Parte::Funciones);
             hay_que_pintar = true;
         }
         // Con poca memoria, el motor recorta lo suyo y aqui las fotos (a la
@@ -2350,6 +2372,76 @@ pub fn abrir(
                 }
                 _ => {}
             }
+            // **Mesa** (`mesa.rs`): con ella puesta, lo que cae en su zona
+            // (todo lo de debajo de la barra de titulo) y el teclado son
+            // suyos; los bordes, el asa y los menus siguen siendo de la
+            // ventana.
+            if mesa.abierta() && menu.is_none() && pendientes.is_none() && !ajustes_chat.abierto() {
+                let fuera = |p: Punto| {
+                    chat::borde_en(local(p), marco.ancho, marco.alto, escala).is_some()
+                        || disposicion.asa.contiene(local(p))
+                        || barra.contiene(local(p))
+                };
+                let entrada = match evento {
+                    EventoOverlay::RatonMovido(p) if !fuera(p) => {
+                        Some(mesa::Entrada::Mover(local(p)))
+                    }
+                    EventoOverlay::BotonPulsado(p) if !fuera(p) => {
+                        Some(mesa::Entrada::Pulsar(local(p)))
+                    }
+                    EventoOverlay::BotonSoltado(p) => Some(mesa::Entrada::Soltar(local(p))),
+                    EventoOverlay::Rueda(d) => Some(mesa::Entrada::Rueda(
+                        d,
+                        local(pindesk_shell::entorno::posicion_del_cursor()),
+                    )),
+                    EventoOverlay::Tecla {
+                        vk, shift, ctrl, ..
+                    } => Some(mesa::Entrada::Tecla { vk, shift, ctrl }),
+                    EventoOverlay::Caracter(c) => Some(mesa::Entrada::Caracter(c)),
+                    _ => None,
+                };
+                if let Some(entrada) = entrada {
+                    match mesa.evento(entrada, &fichas, textos) {
+                        mesa::Respuesta::NoEsMio => {}
+                        mesa::Respuesta::Hecho => {
+                            if matches!(evento, EventoOverlay::RatonMovido(_)) {
+                                ventana.poner_cursor(FormaCursorWin::Flecha);
+                            }
+                            hay_que_pintar = true;
+                            continue;
+                        }
+                        mesa::Respuesta::AbrirChat(id) => {
+                            // Una pagina del arbol: de vuelta al chat, con
+                            // ese abierto (como pulsarlo en la lista).
+                            elegir_parte(&mut funciones, &mut mesa, interruptor::Parte::Chat);
+                            if let Some(i) = fichas.iter().position(|f| f.id == id)
+                                && elegida != Some(i)
+                                && pindesk_proyecto::ubicacion::preparar(
+                                    ubicacion.raiz(),
+                                    &fichas[i],
+                                )
+                                .is_ok()
+                            {
+                                marcados.clear();
+                                if let Some(a) = abierto.as_mut() {
+                                    cerrar_panel(ubicacion, a);
+                                    apagar_lienzo(ubicacion, a);
+                                }
+                                if let Some(a) = abierto.take() {
+                                    borradores.insert(a.ficha.id.clone(), a.borrador);
+                                }
+                                elegida = Some(i);
+                                let mut nuevo = abrir_proyecto(ubicacion, &fichas[i]);
+                                nuevo.borrador =
+                                    borradores.remove(&fichas[i].id).unwrap_or_default();
+                                abierto = Some(nuevo);
+                            }
+                            hay_que_pintar = true;
+                            continue;
+                        }
+                    }
+                }
+            }
             // **La raya de lo que suena con la rueda de lado y las flechas**
             // (`pindesk_ui::raya_de_audio`): antes que los dos dedos, que
             // de lado son del chat en el resto de la ventana.
@@ -2390,6 +2482,7 @@ pub fn abrir(
                                 .sin_animaciones(pindesk_shell::entorno::animaciones_quitadas());
                             let ocupado = pendientes.is_some()
                                 || arrastre.is_some()
+                                || mesa.abierta()
                                 || abierto.as_ref().is_some_and(|a| {
                                     a.hora_a_mano.is_some() || a.quien_llama.is_some()
                                 });
@@ -2511,7 +2604,9 @@ pub fn abrir(
                             },
                             abierto.as_mut(),
                         ),
-                        funciones::Respuesta::Volver => funciones.elegir(interruptor::Parte::Chat),
+                        funciones::Respuesta::Volver => {
+                            elegir_parte(&mut funciones, &mut mesa, interruptor::Parte::Chat)
+                        }
                         funciones::Respuesta::Sigue | funciones::Respuesta::NoEsMia => {}
                     }
                     hay_que_pintar = true;
@@ -2539,9 +2634,15 @@ pub fn abrir(
                                 pindesk_store::funciones_que_uso::Funcion::Chats,
                             );
                             if !con_chats {
-                                funciones.elegir(interruptor::Parte::Funciones);
-                            } else if funciones.parte() != interruptor::Parte::Chat {
-                                funciones.elegir(interruptor::Parte::Chat);
+                                elegir_parte(
+                                    &mut funciones,
+                                    &mut mesa,
+                                    interruptor::Parte::Funciones,
+                                );
+                            } else if funciones.parte() != interruptor::Parte::Chat
+                                || mesa.abierta()
+                            {
+                                elegir_parte(&mut funciones, &mut mesa, interruptor::Parte::Chat);
                             } else if !busqueda.trim().is_empty() {
                                 busqueda.vaciar();
                                 en_chats.cerrar();
@@ -3065,8 +3166,12 @@ pub fn abrir(
                         // Funciones pone su rejilla en la columna de la lista
                         // (`funciones.rs`); Chat la quita. Con los ajustes
                         // puestos, vuelve tambien de ellos.
+                        // Mesa tapa tambien el panel lateral: se cierra.
                         ajustes_chat.cerrar();
-                        funciones.elegir(parte);
+                        if parte == interruptor::Parte::Mesa {
+                            cajon.cerrar();
+                        }
+                        elegir_parte(&mut funciones, &mut mesa, parte);
                         buscando = false;
                         hay_que_pintar = true;
                     } else if let Some(boton) = disposicion.boton_barra_en(l, escala) {
@@ -6873,6 +6978,8 @@ pub fn abrir(
                 let cajon_ref = &cajon;
                 let ajustes_ref = &ajustes_chat;
                 let funciones_ref = &funciones;
+                let mesa_ref = &mesa;
+                let fichas_ref = &fichas;
                 let barra_ref = &barra;
                 let aviso_ref = aviso.as_ref().map(|(t, _)| t.as_str());
                 // Los colores de este fotograma: los del tema o, mientras se
@@ -6920,7 +7027,11 @@ pub fn abrir(
                         pindesk_store::funciones_que_uso::Funcion::Chats,
                     ) {
                         interruptor.pintar(
-                            funciones.parte(),
+                            if mesa.abierta() {
+                                interruptor::Parte::Mesa
+                            } else {
+                                funciones.parte()
+                            },
                             p,
                             &disposicion,
                             tema,
@@ -7042,6 +7153,17 @@ pub fn abrir(
                     // La pestana de Funciones, encima de la lista (estrecha,
                     // de la columna entera) y debajo de menus y avisos.
                     funciones_ref.pintar(p, &disposicion, tema, escala, textos);
+                    // Mesa (`mesa.rs`), encima de la lista y del chat; la
+                    // barra inferior queda encima.
+                    mesa_ref.pintar(
+                        p,
+                        &disposicion,
+                        tema,
+                        escala,
+                        textos,
+                        fichas_ref,
+                        std::time::Instant::now(),
+                    );
                     // La barra inferior, encima de la lista y de Funciones
                     // (tapada por los ajustes dentro del chat).
                     barra_ref.pintar(
@@ -7387,6 +7509,7 @@ pub fn abrir(
         let hasta_la_rayita = cajas_con_teclado(&busqueda, buscando, abierto.as_ref())
             .iter()
             .filter_map(|c| c.ms_hasta_parpadeo(std::time::Instant::now()))
+            .chain(mesa.ms_hasta_parpadeo(std::time::Instant::now()))
             .min();
         // El panel lateral: lo de los otros chats, si llego; al dia,
         // entrando o yendose.

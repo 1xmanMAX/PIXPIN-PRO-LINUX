@@ -6011,3 +6011,346 @@ col-formula-d-otro = if no match
 col-formula-d-relleno = padding character
 col-formula-d-largo = length
 col-formula-d-id = id
+
+## Colecciones PT5: armazon de interfaz (de strings_colecciones.xml de Android).
+col-accion-abrir = Open
+col-accion-deseleccionar = Remove from selection
+col-accion-seleccionar = Select
+col-agrupar-con-sub = { $d1 } › subgroups by { $d2 }
+col-ajustar-texto = Wrap text
+col-ajustar-texto-valor = wrap text: { $d1 }
+col-ajuste-vista-principal = Main view
+col-ajuste-vista-principal-desc = What PinDesk opens with: the usual conversation (Chat) or Desk, with your pages and collections. No data changes.
+col-alguna = Any
+col-anadir-opcion = Add option
+col-anadir-opcion-a = Add to { $d1 }
+col-anadir-orden = Sort by
+col-aplicar = Apply
+col-asc = A → Z
+col-ayuda-operadores = For the { $d1 } type you can choose
+col-bajar = Move down
+col-bajar-nombre = Move { $d1 } down
+col-borrar-nombre = Delete { $d1 }
+col-buscar = Search the collection
+col-buscar-en = Search { $d1 }
+col-calc-contar = Count
+col-calc-contar-vacias = Empty
+col-calc-contar-valores = Filled
+col-calc-distintos = Unique
+col-calc-marcadas = Checked
+col-calc-mas-tardia = Latest
+col-calc-mas-temprana = Earliest
+col-calc-max = Maximum
+col-calc-media = Average
+col-calc-mediana = Median
+col-calc-min = Minimum
+col-calc-ninguno = None
+col-calc-pct-hecho = Done (%)
+col-calc-pct-marcadas = Checked (%)
+col-calc-pct-no-vacias = Filled (%)
+col-calc-pct-vacias = Empty (%)
+col-calc-rango = Range
+col-calc-suma = Sum
+col-calc-tamano-total = Total size
+col-campo-cuantos = How many
+col-campo-desde = From
+col-campo-hasta = To
+col-campo-operador = Operator: { $d1 }
+col-campo-propiedad = Property: { $d1 }
+col-campo-valor = Value: { $d1 }
+col-cancelar-seleccion = Cancel selection
+col-cerrar-busqueda = Close search
+col-coleccion = Collection
+col-coleccion-nueva = New collection
+col-coleccion-nueva-nombre = Untitled collection
+col-colecciones = Collections
+col-color = Color
+col-color-ambar = Amber
+col-color-azul = Blue
+col-color-cian = Cyan
+col-color-gris = Gray
+col-color-rojo = Red
+col-color-rosa = Pink
+col-color-verde = Green
+col-color-violeta = Violet
+col-columnas-segun = Board columns by
+col-columnas-segun-valor = columns by { $d1 }
+col-como-mostrarla = How to show it
+col-condicion = Condition
+col-conversion-a-calculado = If you change to { $d1 }, saved values are not deleted: they are kept in “{ $d2 }”. You can undo it.
+col-conversion-cancelada = There are more than 500 different values: they can’t be turned into options.
+col-conversion-parcial = If you change to { $d1 }, { $d2 } values are converted; { $d3 } can’t be converted and are kept in “{ $d4 }”. You can undo it.
+col-convertir-en-grupo = Turn into group
+col-crear-vista = Create view
+col-de-estas = of these
+col-desc = Z → A
+col-desplegado = Expanded
+col-despues = { $d1 }, then { $d2 }
+col-editar-en-lote = Edit in bulk
+col-editar-propiedad = Edit property
+col-eje-segun = Chart axis by
+col-eje-valor = axis: { $d1 }
+col-elegir = Choose
+col-elegir-todas = Select all
+col-empezar-con = Start with
+col-en-blanco = Blank
+col-enlace = Link
+col-enlace-copiado = Link copied
+col-error-demasiadas-opciones = Too many different values to turn into options (more than 500).
+col-error-formato-futuro = This collection comes from a newer version of PinDesk: update the app to edit it.
+col-error-generico = The change couldn’t be made.
+col-error-sin-permiso = You can only view this collection: whoever shared it didn’t give you permission to edit.
+col-error-ultima-vista = A collection always has at least one view: the last one can’t be deleted.
+col-error-valor = That value isn’t valid for this property.
+col-esta-pagina = this page
+col-falta-fecha = Add a date property
+col-falta-seleccion = Add a select or status property
+col-fecha-con-hora = With time
+col-fecha-rango = With end date (range)
+col-fecha-segun = By the date of
+col-filtro-avanzado = Advanced filter created on another device: it can only be viewed here.
+col-filtro-de = Filter of “{ $d1 }”
+col-filtro-sin-propiedad = Filter without property
+col-filtro-y-grupo = { $d1 } · and an “{ $d2 }” group
+col-filtro-y-mas = { $d1 } · and { $d2 } more
+col-filtros-de = Filters of “{ $d1 }”
+col-fmt-antes = (before) { $d1 }
+col-fmt-fila-no-disponible = Row not available
+col-fmt-no = No
+col-fmt-opcion-borrada = (deleted option)
+col-fmt-otros = Others ({ $d1 })
+col-fmt-semana-del = Week of { $d1 }
+col-fmt-si = Yes
+col-fmt-sin-titulo = Untitled
+col-fmt-vacio = Empty
+col-formato = Format
+col-grupo = Group
+col-grupo-a11y = Group, { $d1 } of these, { $d2 }
+col-grupo-con-n = { $d1 } · { $d2 }
+col-grupo-en-curso = In progress
+col-grupo-hecho = Done
+col-grupo-por-hacer = To do
+col-hecho-convertida = Type changed
+col-hecho-vista-borrada = View deleted
+col-marcar-todas = Check in all
+col-mesa = Desk
+col-mesa-arbol = Pages and collections
+col-mesa-buscar = Search Desk
+col-mesa-inicio = Home
+col-mesa-nada = No collection with that name.
+col-mesa-paginas = Pages
+col-mesa-seguir = Pick up where you left off
+col-mesa-vacia = No collections yet. Create one to organize drawings, to-dos or deliverables in rows with columns.
+col-mostrar = Show
+col-mostrar-en-vista = Show { $d1 } in this view
+col-mostrar-las-filas = Show rows that match
+col-mover-a-grupo = Move to { $d1 }
+col-multilinea = Multiple lines
+col-nada-buscado = Nothing with “{ $d1 }” in this view.
+col-ninguna-cumple = No row matches this view’s filter.
+col-no-disponible = Collection not available (no access or deleted).
+col-nombre = Name
+col-nueva = New
+col-nueva-fila = New row
+col-num-decimal = Decimal
+col-num-entero = Integer
+col-num-moneda = Currency
+col-num-porcentaje = Percent
+col-num-unidad = With unit
+col-o = Or
+col-ocultar = Hide
+col-ocultar-en-vista = Hide { $d1 } in this view
+col-ocultar-vacios = Hide empty groups
+col-op-alguna-de = is any of
+col-op-antes = before
+col-op-contiene = contains
+col-op-despues = after
+col-op-distinto = not equal to
+col-op-empieza = starts with
+col-op-en-o-antes = on or before
+col-op-en-o-despues = on or after
+col-op-entre = between
+col-op-es = is
+col-op-grupo-es = group is
+col-op-igual = equal to
+col-op-marcada = is checked
+col-op-mayor = greater than
+col-op-mayor-igual = greater than or equal to
+col-op-menor = less than
+col-op-menor-igual = less than or equal to
+col-op-ninguna-de = is none of
+col-op-no-contiene = does not contain
+col-op-no-es = is not
+col-op-no-marcada = is not checked
+col-op-no-vacio = is not empty
+col-op-relativa = in the period
+col-op-soy-yo = is me
+col-op-termina = ends with
+col-op-todas-de = has all
+col-op-vacio = is empty
+col-opcion-nueva = New option
+col-opciones = Options
+col-opciones-condicion = Condition options
+col-opciones-de = Options for { $d1 }
+col-opciones-grupo = Group options
+col-opciones-por-grupo = Options by group
+col-opciones-tras-convertir = Options the conversion will create
+col-orden-asc = { $d1 } A→Z
+col-orden-desc = { $d1 } Z→A
+col-plegado = Collapsed
+col-plegar-desplegar = Collapse or expand { $d1 }
+col-por-fecha-valor = by { $d1 }
+col-prefijo = Prefix
+col-prop-nombre = Name
+col-propiedad = Property
+col-propiedad-nueva = New property
+col-quitar = Remove
+col-quitar-filtros = Remove filters
+col-quitar-nombre = Remove { $d1 }
+col-quitar-subgrupos = Remove subgroups
+col-recuento = { $d1 } of { $d2 } rows
+col-rel-ayer = yesterday
+col-rel-esta-semana = this week
+col-rel-este-anio = this year
+col-rel-este-mes = this month
+col-rel-hoy = today
+col-rel-manana = tomorrow
+col-rel-mes-pasado = last month
+col-rel-mes-que-viene = next month
+col-rel-proximas-semanas = the next { $d1 } weeks
+col-rel-proximos-dias = the next { $d1 } days
+col-rel-semana-pasada = last week
+col-rel-semana-que-viene = next week
+col-rel-ultimas-semanas = the last { $d1 } weeks
+col-rel-ultimos-dias = the last { $d1 } days
+col-renombrar = Rename
+col-reordenar = Reorder
+col-seleccionar = Select rows
+col-sin-agrupar = No grouping
+col-sin-filtro = No filter
+col-sin-nombre = Unnamed collection
+col-sin-orden = No sorting
+col-solo-en-vista = Only in the “{ $d1 }” view · live
+col-solo-lectura = Read only: whoever shared this collection didn’t give you permission to edit.
+col-subagrupar = Subgroups by
+col-subir = Move up
+col-subir-nombre = Move { $d1 } up
+col-tipo = Type
+col-tipo-archivos = Files
+col-tipo-casilla = Checkbox
+col-tipo-correo = Email
+col-tipo-creado = Created
+col-tipo-creado-por = Created by
+col-tipo-editado = Edited
+col-tipo-editado-por = Edited by
+col-tipo-estado = Status
+col-tipo-fecha = Date
+col-tipo-formula = Formula
+col-tipo-id = ID
+col-tipo-multi = Multi-select
+col-tipo-numero = Number
+col-tipo-persona = Person
+col-tipo-relacion = Relation
+col-tipo-resumen = Rollup
+col-tipo-seleccion = Select
+col-tipo-telefono = Phone
+col-tipo-texto = Text
+col-tipo-titulo = Title
+col-tipo-url = URL
+col-tipos-mas = { $d1 } more types: URL, email, phone, ID…
+col-titulo-no-cambia = A collection’s title is always text.
+col-todas = All
+col-vacia = No rows yet.
+col-vaciar = Clear
+col-varias-filas = Multiple rows
+col-varias-personas = Multiple people
+col-ver = View
+col-ver-agrupar = Group
+col-ver-calculos = Footer calculations
+col-ver-diseno = Layout
+col-ver-filtro = Filter
+col-ver-ordenar = Sort
+col-ver-propiedades = Properties
+col-ver-renombrar = Rename view
+col-ver-reordenar = Reorder views
+col-visibles = Visible
+col-vista-calendario = Calendar
+col-vista-calendario-desc = By date
+col-vista-copia = { $d1 } (copy)
+col-vista-cronograma = Timeline
+col-vista-cronograma-desc = Start and end
+col-vista-galeria = Gallery
+col-vista-galeria-desc = Cards with cover
+col-vista-grafico = Chart
+col-vista-grafico-desc = Bars or donut
+col-vista-lista = List
+col-vista-lista-desc = The essentials
+col-vista-nueva = New view
+col-vista-nueva-nombre = New view
+col-vista-tabla = Table
+col-vista-tabla-desc = Rows and columns
+col-vista-tablero = Board
+col-vista-tablero-desc = Columns by group
+col-vista-todos = All
+col-y = And
+col-conversion-conserva = { $d2 ->
+    [one] If you change to { $d1 } the value is kept ({ $d2 }). You can undo it.
+   *[other] If you change to { $d1 } all { $d2 } values are kept. You can undo it.
+}
+col-fmt-archivos = { $d1 ->
+    [one] { $d1 } file
+   *[other] { $d1 } files
+}
+col-fmt-dentro-de-dias = { $d1 ->
+    [one] in { $d1 } day
+   *[other] in { $d1 } days
+}
+col-fmt-hace-dias = { $d1 ->
+    [one] { $d1 } day ago
+   *[other] { $d1 } days ago
+}
+col-hecho-borradas = { $d1 ->
+    [one] { $d1 } row deleted
+   *[other] { $d1 } rows deleted
+}
+col-hecho-duplicadas = { $d1 ->
+    [one] { $d1 } row duplicated
+   *[other] { $d1 } rows duplicated
+}
+col-hecho-editadas = { $d1 ->
+    [one] { $d1 } row changed
+   *[other] { $d1 } rows changed
+}
+col-n-condiciones = { $d1 ->
+    [one] { $d1 } condition
+   *[other] { $d1 } conditions
+}
+col-n-filas = { $d1 ->
+    [one] { $d1 } row
+   *[other] { $d1 } rows
+}
+col-n-ocultas = { $d1 ->
+    [one] { $d1 } hidden
+   *[other] { $d1 } hidden
+}
+col-n-seleccionadas = { $d1 ->
+    [one] { $d1 } selected
+   *[other] { $d1 } selected
+}
+col-n-vistas = { $d1 ->
+    [one] { $d1 } view
+   *[other] { $d1 } views
+}
+
+## Colecciones PT5 en Windows (textos propios del escritorio).
+col-win-aviso-prueba = Preview: what you do in Desk isn't saved yet and is lost when you close PinDesk.
+col-win-deshacer = Undo (Ctrl+Z)
+col-win-rehacer = Redo (Ctrl+Y)
+col-win-listo = Done
+col-win-cancelar = Cancel
+col-win-guardar = Save
+col-win-duplicar = Duplicate
+col-win-borrar = Delete
+col-win-volver = Back
+col-win-abrir-pronto = Opening a row as a page is coming soon.
+col-win-ver-n = View ({ $d1 })

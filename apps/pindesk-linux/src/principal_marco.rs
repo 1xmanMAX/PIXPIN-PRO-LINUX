@@ -3,7 +3,7 @@
 //! `ventana_chat/funciones.rs`):
 //!
 //! - La ventana no lleva el marco del escritorio: arriba va la barra de 24
-//!   de Windows con «PinDesk», el interruptor **Chat · Funciones** en el
+//!   de Windows con «PinDesk», el interruptor **Chat · Mesa · Funciones** en el
 //!   centro y minimizar, maximizar y cerrar a la derecha. Se arrastra para
 //!   mover la ventana, doble clic la maximiza y los bordes cambian el tamano
 //!   (`app.rs`, `marco_propio`). Asi se ve igual en GNOME, KDE, XFCE, en
@@ -35,6 +35,8 @@ const DOBLE_CLIC: Duration = Duration::from_millis(400);
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub(super) enum Parte {
     Chat,
+    /// Las paginas y las colecciones (`principal_mesa.rs`).
+    Mesa,
     Funciones,
 }
 
@@ -171,6 +173,8 @@ impl Marco {
         };
         if i.funciones.contiene(p) {
             Some(EnBarra::Parte(Parte::Funciones))
+        } else if i.mesa.contiene(p) {
+            Some(EnBarra::Parte(Parte::Mesa))
         } else if i.caja.contiene(p) {
             Some(EnBarra::Parte(Parte::Chat))
         } else {
@@ -205,11 +209,13 @@ impl Principal {
         p.rellenar_redondeado(rf(i.caja), radio, c.boton_sobre);
         let puesta = match m.parte {
             Parte::Chat => i.chat,
+            Parte::Mesa => i.mesa,
             Parte::Funciones => i.funciones,
         };
         p.rellenar_redondeado(encoger(rf(puesta), 2.0), radio - 2.0, c.fila_elegida);
         for (mitad, t, elegida) in [
             (i.chat, "Chat", m.parte == Parte::Chat),
+            (i.mesa, "Mesa", m.parte == Parte::Mesa),
             (i.funciones, "Funciones", m.parte == Parte::Funciones),
         ] {
             let tam = int::INTERRUPTOR_TAM;
@@ -298,7 +304,7 @@ impl Principal {
         self.marco.parte = parte;
         self.menu = None;
         self.menu_mas = false;
-        if parte == Parte::Funciones {
+        if parte != Parte::Chat {
             self.marco.elegida = None;
             if self.archivo.is_some() {
                 self.archivo = None;

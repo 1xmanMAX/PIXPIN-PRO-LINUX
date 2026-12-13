@@ -40,6 +40,8 @@ mod archivados;
 mod barra;
 #[path = "principal_marco.rs"]
 mod marco;
+#[path = "principal_mesa.rs"]
+mod mesa;
 use barra::Celda;
 use marco::{BARRA, Parte};
 pub(crate) use marco::{
@@ -241,6 +243,8 @@ pub struct Principal {
     alto_ventana: f32,
     /// La barra de titulo y la pestana Funciones.
     marco: marco::Marco,
+    /// Mesa: las colecciones (la tercera parte del interruptor).
+    mesa: mesa::Mesa,
     /// El menu del «⋮» esta abierto.
     menu_mas: bool,
     /// Las miniaturas de los lienzos ya leidas, por su referencia.
@@ -301,6 +305,7 @@ impl Principal {
             aviso: None,
             alto_ventana: 0.0,
             marco: marco::Marco::default(),
+            mesa: mesa::Mesa::default(),
             menu_mas: false,
             lienzos: Default::default(),
         };
@@ -413,6 +418,13 @@ impl Principal {
     fn pintar_debajo(&mut self, p: &Pintor, cx: &mut Contexto, ancho: f32, alto: f32) {
         let lista = ancho_lista(ancho);
         self.alto_ventana = alto;
+        if self.marco.parte == Parte::Mesa {
+            // Mesa tapa la lista y el chat; la barra de abajo sigue.
+            let c = self.c;
+            self.mesa.pintar(p, &c, &self.chats, ancho, alto);
+            self.pintar_pie_de_lista(p, lista, alto, false);
+            return;
+        }
         if self.marco.parte == Parte::Funciones {
             self.pintar_chat(p, cx, lista, ancho, alto);
             self.pintar_funciones(p, lista, alto);
@@ -1528,7 +1540,8 @@ impl Pantalla for Principal {
         } else {
             self.zonas.en(x, y - BARRA)
         };
-        if z != self.encima || en_barra {
+        let en_mesa = self.marco.parte == Parte::Mesa && self.mesa.raton(x, y - BARRA);
+        if z != self.encima || en_barra || en_mesa {
             self.encima = z;
             return Respuesta::Repintar;
         }
@@ -1550,6 +1563,17 @@ impl Pantalla for Principal {
         }
         let y = y - BARRA;
         let z = self.zonas.en(x, y);
+        if self.marco.parte == Parte::Mesa && !matches!(z, Some(Z::Barra(_))) {
+            return match self.mesa.pulsar(x, y) {
+                mesa::Salida::Nada => Respuesta::Nada,
+                mesa::Salida::Repintar => Respuesta::Repintar,
+                mesa::Salida::AbrirChat(id) => {
+                    self.cambiar_a(Parte::Chat);
+                    self.abrir(&id);
+                    Respuesta::Repintar
+                }
+            };
+        }
         if self.menu_mas {
             // Con el menu del «⋮» abierto, el clic es para el (o lo cierra).
             self.menu_mas = false;
@@ -1613,7 +1637,7 @@ impl Pantalla for Principal {
             Some(Z::MenuArchivar | Z::MenuArchivados) => Respuesta::Nada,
             Some(Z::Barra(celda)) => match celda.orden() {
                 Some(o) => Respuesta::Hacer(o),
-                None if self.marco.parte == Parte::Funciones => self.cambiar_a(Parte::Chat),
+                None if self.marco.parte != Parte::Chat => self.cambiar_a(Parte::Chat),
                 None if self.archivo.is_some() => self.salir_de_archivados(),
                 None => {
                     self.desplazada_lista = 0.0;
@@ -1677,6 +1701,13 @@ impl Pantalla for Principal {
     }
 
     fn rueda(&mut self, pasos: f32) -> Respuesta {
+        if self.marco.parte == Parte::Mesa {
+            return if self.mesa.rueda(pasos) {
+                Respuesta::Repintar
+            } else {
+                Respuesta::Nada
+            };
+        }
         if self.encima.is_some_and(|z| {
             matches!(
                 z,
@@ -1707,6 +1738,24 @@ impl Pantalla for Principal {
             && let Some(r) = self.tecla_en_funciones(&t)
         {
             return r;
+        }
+        if self.marco.parte == Parte::Mesa {
+            if let Some(s) = self.mesa.tecla(&t, ctrl) {
+                return match s {
+                    mesa::Salida::Nada => Respuesta::Nada,
+                    mesa::Salida::Repintar => Respuesta::Repintar,
+                    mesa::Salida::AbrirChat(id) => {
+                        self.cambiar_a(Parte::Chat);
+                        self.abrir(&id);
+                        Respuesta::Repintar
+                    }
+                };
+            }
+            return match t {
+                Tecla::Esc => self.cambiar_a(Parte::Chat),
+                Tecla::Texto(s) if ctrl && s.eq_ignore_ascii_case("w") => Respuesta::Cerrar,
+                _ => Respuesta::Nada,
+            };
         }
         if self.archivo.is_some() {
             // En los archivados no se escribe: solo moverse y volver.

@@ -29,7 +29,7 @@ mod ex;
 mod filtro;
 mod formatos;
 mod funciones;
-mod lexico;
+pub(crate) mod lexico;
 mod nucleo;
 mod numeros;
 mod resumenes;
@@ -42,7 +42,7 @@ use std::sync::atomic::{AtomicU64, Ordering};
 use std::sync::{Arc, Mutex, OnceLock};
 use std::time::Instant as Reloj;
 
-pub use filtro::intervalo_relativo;
+pub use crate::consultas::intervalo_relativo;
 pub use funciones::nombres as nombres_de_funciones;
 pub use textos::{
     Arg, NombreDeDato, TextosDeFormulas, TextosFormulasEs, clave_fluent, claves, dato_fluent,

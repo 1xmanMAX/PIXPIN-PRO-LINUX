@@ -420,6 +420,50 @@ impl RepositorioDeBasesFalso {
     }
 }
 
+/// **El repositorio que ve la interfaz** (`RepositorioDeBases` de Android,
+/// sin corrutinas): el doble en memoria de hoy y el almacen de PT2 manana.
+/// Los cambios se recogen con [`RepositorioDeBases::tomar_cambios`] (en
+/// Android, el `Flow` `cambios`); cada uno es de una sola base.
+pub trait RepositorioDeBases {
+    fn bases(&self) -> Vec<ResumenBase>;
+    fn base(&self, id: &IdBase) -> Option<Base>;
+    fn filas(&self, id: &IdBase) -> InstantaneaFilas;
+    fn aplicar(&mut self, op: &Operacion) -> Resultado<Aplicado>;
+    fn tomar_cambios(&mut self) -> Vec<CambioEnBase>;
+    fn crear_base(
+        &mut self,
+        nombre: &str,
+        dentro_de: Option<IdFila>,
+        desde: Option<&PlantillaDeBase>,
+    ) -> IdBase;
+}
+
+impl RepositorioDeBases for RepositorioDeBasesFalso {
+    fn bases(&self) -> Vec<ResumenBase> {
+        RepositorioDeBasesFalso::bases(self)
+    }
+    fn base(&self, id: &IdBase) -> Option<Base> {
+        RepositorioDeBasesFalso::base(self, id).cloned()
+    }
+    fn filas(&self, id: &IdBase) -> InstantaneaFilas {
+        RepositorioDeBasesFalso::filas(self, id)
+    }
+    fn aplicar(&mut self, op: &Operacion) -> Resultado<Aplicado> {
+        RepositorioDeBasesFalso::aplicar(self, op)
+    }
+    fn tomar_cambios(&mut self) -> Vec<CambioEnBase> {
+        RepositorioDeBasesFalso::tomar_cambios(self)
+    }
+    fn crear_base(
+        &mut self,
+        nombre: &str,
+        dentro_de: Option<IdFila>,
+        desde: Option<&PlantillaDeBase>,
+    ) -> IdBase {
+        RepositorioDeBasesFalso::crear_base(self, nombre, dentro_de, desde)
+    }
+}
+
 /// Datos de muestra **inventados** para pruebas y vistas previas.
 pub struct Muestras;
 
