@@ -901,9 +901,13 @@ impl Entero {
             .unwrap_or_default();
         match ext.as_str() {
             "pdf" => Entero::Pdf,
-            "doc" | "docx" | "docm" | "dot" | "dotx" | "rtf" | "odt" => Entero::Word,
-            "ppt" | "pptx" | "pptm" | "pps" | "ppsx" | "odp" => Entero::PowerPoint,
-            "xls" | "xlsx" | "xlsm" | "xlsb" | "ods" | "csv" | "tsv" => Entero::Hoja,
+            "doc" | "docx" | "docm" | "dot" | "dotx" | "rtf" | "odt" | "ott" | "fodt" => {
+                Entero::Word
+            }
+            "ppt" | "pptx" | "pptm" | "pps" | "ppsx" | "odp" | "otp" | "fodp" => Entero::PowerPoint,
+            "xls" | "xlsx" | "xlsm" | "xlsb" | "ods" | "ots" | "fods" | "csv" | "tsv" => {
+                Entero::Hoja
+            }
             "html" | "htm" | "xhtml" | "mht" | "mhtml" => Entero::Pagina,
             _ => Entero::Documento,
         }

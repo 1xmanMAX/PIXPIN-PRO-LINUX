@@ -13,7 +13,8 @@ use pindesk_hojas::{Rango, Regional};
 
 /// Las extensiones de los libros que lee `pindesk-hojas`: los de ahora
 /// (`.xlsx`...) y los de Excel 97-2003 (`.xls`, `.xlt`), que se leen sin
-/// Office. El `.xlsb` es binario de otra clase: sigue yendo a su programa.
+/// Office. El `.xlsb` y el OpenDocument se convierten antes a `.xlsx`
+/// (`office_convertido`) y llegan aqui como su copia.
 pub fn se_abre(nombre: &str) -> bool {
     matches!(
         pindesk_docs::extension(nombre).as_str(),

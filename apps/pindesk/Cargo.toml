@@ -41,6 +41,7 @@ pindesk-pdf = { path = "../../crates/pindesk-pdf" }
 pindesk-pdf-rapido = { path = "../../crates/pindesk-pdf-rapido" }
 # Word y PowerPoint maquetados como en Office (el pin de paginas de Office).
 pindesk-office = { path = "../../crates/pindesk-office" }
+pindesk-office-antiguos = { path = "../../crates/pindesk-office-antiguos" }
 # PDF, Word, Excel y PowerPoint con contrasena (Android 0.210): descifrar y
 # la vida de la copia en claro; el dialogo es de pindesk-shell.
 pindesk-conclave = { path = "../../crates/pindesk-conclave" }

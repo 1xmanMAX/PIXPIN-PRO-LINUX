@@ -108,7 +108,7 @@ enum Fuente {
 /// El estado de «Tomar» en el lector.
 #[derive(Default)]
 pub(super) struct Tomar {
-    /// La version del dibujo de «Tomar» que se pinto
+    /// La version del dibujo de «Tomar» (y de su boton) que se pinto
     /// (`crate::icono_de_tomar::version`): otra, a repintar.
     dibujo_visto: u32,
     pub(super) activo: bool,
@@ -275,13 +275,17 @@ fn fuente(e: &mut Estado, ruta: &Path) -> Fuente {
 }
 
 /// Cada vuelta del bucle: si el PDF de un Office ya esta, si se eligio otro
-/// dibujo (en este visor, en otro o en Ajustes) y si se puso otra
+/// dibujo (en este visor, en otro o en Ajustes) o se quito el boton (en
+/// Ajustes: tomando, se deja, que su boton era la salida) y si se puso otra
 /// herramienta del riel, que deja Tomar. `true` si hay que repintar.
 pub(super) fn vuelta(e: &mut Estado, textos: &Catalogo) -> bool {
     let mut repintar = false;
     let v = crate::icono_de_tomar::version();
     if v != e.tomar.dibujo_visto {
         e.tomar.dibujo_visto = v;
+        if e.tomar.activo && !crate::icono_de_tomar::puesto() {
+            dejar(e);
+        }
         repintar = true;
     }
     // Anotar, los marcos o poner un marcador (con su boton o con su tecla)

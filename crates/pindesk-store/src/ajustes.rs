@@ -1130,6 +1130,12 @@ pub struct Pdf {
     /// Tomar tenga opciones»): uno para todos los visores. Se elige con el
     /// clic derecho sobre el boton del riel o en Ajustes › PDF.
     pub icono_de_tomar: IconoDeTomar,
+    /// **El boton «Tomar» en el riel de los visores** (Android
+    /// `Settings.botonTomarEnVisores`, 13-dic-2026, el usuario: «los botones
+    /// del ladron [...] saturan la pantalla; que se puedan activar y
+    /// desactivar en Ajustes»). De fabrica, puesto: no se le esconde a quien
+    /// ya lo usa, y un fichero viejo sin la clave lo deja puesto.
+    pub boton_de_tomar: bool,
 }
 
 impl Default for Pdf {
@@ -1138,6 +1144,7 @@ impl Default for Pdf {
             aligerar_al_entrar: true,
             nivel: NivelPdf::default(),
             icono_de_tomar: IconoDeTomar::DE_FABRICA,
+            boton_de_tomar: true,
         }
     }
 }
@@ -1896,6 +1903,7 @@ leer_respuestas = true
                 aligerar_al_entrar: false,
                 nivel: NivelPdf::Extremo,
                 icono_de_tomar: IconoDeTomar::Estudiante,
+                boton_de_tomar: false,
             },
             herramientas: crate::herramientas::Herramientas {
                 apagadas: vec!["lazo".into(), "mosaico".into()],
@@ -2796,6 +2804,7 @@ alto = 200
                 aligerar_al_entrar: false,
                 nivel: NivelPdf::SinPerdida,
                 icono_de_tomar: IconoDeTomar::Cirujano,
+                boton_de_tomar: false,
             },
             ..Ajustes::default()
         };
@@ -2828,6 +2837,25 @@ alto = 200
             toml::from_str("[pdf]\nicono_de_tomar = \"pirata\"\nnivel = \"pequeno\"\n").unwrap();
         assert_eq!(c.pdf.icono_de_tomar, IconoDeTomar::DE_FABRICA);
         assert_eq!(c.pdf.nivel, NivelPdf::Pequeno);
+    }
+
+    #[test]
+    fn el_boton_de_tomar_esta_puesto_de_fabrica_y_en_ficheros_viejos() {
+        // De fabrica, puesto (Android `botonTomarEnVisores = true`).
+        assert!(Ajustes::default().pdf.boton_de_tomar);
+        // Un fichero de antes, sin la clave: sigue puesto, y lo demas de
+        // `[pdf]` se respeta.
+        let viejo: Ajustes =
+            toml::from_str("[pdf]\nicono_de_tomar = \"cirujano\"\nnivel = \"pequeno\"\n").unwrap();
+        assert!(viejo.pdf.boton_de_tomar);
+        assert_eq!(viejo.pdf.icono_de_tomar, IconoDeTomar::Cirujano);
+        // Quitado, va y vuelve por el fichero.
+        let quitado: Ajustes = toml::from_str("[pdf]\nboton_de_tomar = false\n").unwrap();
+        assert!(!quitado.pdf.boton_de_tomar);
+        let texto = toml::to_string(&quitado).unwrap();
+        assert!(texto.contains("boton_de_tomar = false"), "{texto}");
+        // Caso negativo: un valor que no es si/no no se toma por bueno.
+        assert!(toml::from_str::<Ajustes>("[pdf]\nboton_de_tomar = \"quiza\"\n").is_err());
     }
 
     #[test]

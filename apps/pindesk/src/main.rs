@@ -877,8 +877,9 @@ fn arrancar(
     // Aligerar los PDF que entran al chat: el nivel lo lee el trabajador de
     // `aligerar` cada vez, asi que cambiarlo en Ajustes vale sin reiniciar.
     aligerar::configurar(&config.pdf);
-    // El dibujo de «Tomar» de los visores (`[pdf] icono_de_tomar`).
-    icono_de_tomar::poner(config.pdf.icono_de_tomar);
+    // El dibujo de «Tomar» de los visores (`[pdf] icono_de_tomar`) y si sale
+    // su boton (`[pdf] boton_de_tomar`).
+    icono_de_tomar::aplicar(&config.pdf);
 
     // 5. Reflejar en el registro de Windows lo que digan los ajustes.
     //
@@ -1516,8 +1517,9 @@ fn arrancar(
             fijar_ahorro(&config);
             tareas::frase::fijar(config.tareas.palabras());
             aligerar::configurar(&config.pdf);
-            // Y el dibujo de «Tomar», al momento en los visores abiertos.
-            icono_de_tomar::poner(config.pdf.icono_de_tomar);
+            // Y el dibujo de «Tomar» y su boton, al momento en los visores
+            // abiertos.
+            icono_de_tomar::aplicar(&config.pdf);
             // El motor de OCR vale desde la siguiente lectura.
             ocr_motor::aplicar(&ubicacion, &config);
             // Y el de pasar a texto, desde la siguiente nota.

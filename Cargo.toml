@@ -11,7 +11,7 @@ members = ["crates/*", "apps/*"]
 exclude = ["apple", "librerias"]
 
 [workspace.package]
-version = "0.25.24"
+version = "0.25.25"
 edition = "2024"
 rust-version = "1.85"
 license = "LicenseRef-PinDesk-Propietaria"
@@ -51,6 +51,10 @@ pindesk-hojas = { path = "crates/pindesk-hojas" }
 # para el visor (Android v0.181.0). Portable, como pindesk-docs.
 pindesk-cronogramas = { path = "crates/pindesk-cronogramas" }
 pindesk-office = { path = "crates/pindesk-office" }
+# Los formatos de oficina antiguos y alternativos (.doc, .rtf, .odt, .ppt,
+# .odp, .ods, .xlsb...) leidos aqui y escritos como copia .docx/.pptx/.xlsx
+# (Android cc31babd..c19b0eb7). Portable, sin Office.
+pindesk-office-antiguos = { path = "crates/pindesk-office-antiguos" }
 # Abrir un PDF, Word, Excel o PowerPoint con contrasena (Android 0.210):
 # descifrar desde las normas y la vida de la copia en claro. Portable.
 pindesk-conclave = { path = "crates/pindesk-conclave" }

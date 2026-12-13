@@ -487,6 +487,9 @@ enum Clave {
     /// Android 18c99979): el ladron, el cirujano o el estudiante, en tres
     /// tarjetas con su dibujo.
     PdfIconoTomar,
+    /// **Si sale el boton «Tomar»** en el riel de los visores (`[pdf]
+    /// boton_de_tomar`, Android `BotonesDeLosVisores`): en la misma tarjeta.
+    PdfBotonTomar,
     // Privacidad y datos (1-nov-2026, `privacidad`)
     /// Abrir la politica de privacidad.
     PrivPolitica,
@@ -1558,7 +1561,8 @@ fn opcion(opciones: Vec<String>, elegida: usize) -> Control {
 
 /// **El dibujo de «Tomar»** (Android `IconoDeTomarCard`, Ajustes › PDF):
 /// su nombre y para que es, y los tres en tarjetas con su dibujo
-/// ([`dibujar_tarjeta`]). Vale para todos los visores.
+/// ([`dibujar_tarjeta`]). Vale para todos los visores. Antes, el
+/// interruptor que quita el boton del riel (Android `BotonesDeLosVisores`).
 fn filas_del_icono_de_tomar(a: &Ajustes, cx: &Contexto) -> Vec<(Clave, Fila)> {
     use pindesk_store::ajustes::IconoDeTomar;
     let tt = |k: &str| cx.t.t(k);
@@ -1574,6 +1578,13 @@ fn filas_del_icono_de_tomar(a: &Ajustes, cx: &Contexto) -> Vec<(Clave, Fila)> {
                 alto_de_textos: 0,
                 anchos_de_control: Vec::new(),
             },
+        ),
+        op(
+            a,
+            Clave::PdfBotonTomar,
+            tt("tomar-boton-mostrar"),
+            tt("tomar-boton-mostrar-desc"),
+            Control::Interruptor(a.pdf.boton_de_tomar),
         ),
         op(
             a,
@@ -3552,6 +3563,7 @@ fn restablecer(clave: Clave, a: &mut Ajustes) {
         Clave::PdfAligerar => a.pdf.aligerar_al_entrar = d.pdf.aligerar_al_entrar,
         Clave::PdfNivel => a.pdf.nivel = d.pdf.nivel,
         Clave::PdfIconoTomar => a.pdf.icono_de_tomar = d.pdf.icono_de_tomar,
+        Clave::PdfBotonTomar => a.pdf.boton_de_tomar = d.pdf.boton_de_tomar,
         Clave::OcrMotor => a.ocr.motor = d.ocr.motor,
         Clave::OcrCorregir => a.ocr.corregir = d.ocr.corregir,
         Clave::OcrVocabulario => a.ocr.vocabulario = d.ocr.vocabulario.clone(),
@@ -3887,6 +3899,7 @@ fn aplicar_interruptor(a: &mut Ajustes, clave: Clave) {
             }
         }
         Clave::PdfAligerar => a.pdf.aligerar_al_entrar = !a.pdf.aligerar_al_entrar,
+        Clave::PdfBotonTomar => a.pdf.boton_de_tomar = !a.pdf.boton_de_tomar,
         Clave::RendInercia => {
             a.rendimiento.inercia_planos = !a.rendimiento.inercia_planos;
             pindesk_cad::inercia::fijar(a.rendimiento.inercia_planos);
@@ -4271,6 +4284,12 @@ impl Copia {
         if self.a.funciones_que_uso != antes.funciones_que_uso {
             crate::funciones_que_uso::poner_de(&self.a);
         }
+        // El boton «Tomar», al momento en los visores abiertos (como su
+        // dibujo): al tocarlo, al restablecerlo o con la seccion entera. Se
+        // guarda al cerrar, con lo demas.
+        if self.a.pdf.boton_de_tomar != antes.pdf.boton_de_tomar {
+            crate::icono_de_tomar::poner_boton(self.a.pdf.boton_de_tomar);
+        }
         if self.a != antes {
             self.historial.push(antes);
             if self.historial.len() > HISTORIAL {
@@ -4284,6 +4303,9 @@ impl Copia {
             Some(a) => {
                 if a.funciones_que_uso != self.a.funciones_que_uso {
                     crate::funciones_que_uso::poner_de(&a);
+                }
+                if a.pdf.boton_de_tomar != self.a.pdf.boton_de_tomar {
+                    crate::icono_de_tomar::poner_boton(a.pdf.boton_de_tomar);
                 }
                 self.a = a;
                 true
@@ -7342,6 +7364,7 @@ mod pruebas {
             Clave::PdfAligerar,
             Clave::PdfNivel,
             Clave::PdfIconoTomar,
+            Clave::PdfBotonTomar,
             Clave::RetardoCaptura,
             Clave::Color,
             Clave::LimiteScroll,

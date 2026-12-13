@@ -265,7 +265,11 @@ fn ver(idioma: Idioma, ruta: &Path, t0: Instant) {
         "visor de hojas: libro abierto"
     );
     let textos = Catalogo::nuevo(idioma);
-    let nombre = crate::lector_pin::nombre_limpio(&pindesk_docs::nombre(ruta));
+    // Un `.ods` o un `.xlsb` convertido (`office_convertido`) lleva el
+    // nombre del suyo, no el de la copia.
+    let nombre = crate::lector_pin::nombre_limpio(&pindesk_docs::nombre(
+        &pindesk_proyecto::anotado::original_de(ruta).unwrap_or_else(|| ruta.to_path_buf()),
+    ));
     let hecho = crate::dispositivo_perdido::con_recursos("visor-hoja", |r| {
         abrir(r, &textos, &mut libro, Some(ruta), &nombre, t0, None)
     });

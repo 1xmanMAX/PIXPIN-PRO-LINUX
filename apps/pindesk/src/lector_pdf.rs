@@ -3738,9 +3738,16 @@ fn que_hay_debajo(e: &Estado) -> Option<Accion> {
 }
 
 /// El riel del lector, con **«Tomar» como cuarta opcion**: el PDF y el
-/// Word o PowerPoint maquetado son donde se puede tomar.
+/// Word o PowerPoint maquetado son donde se puede tomar. Sin el, si se quito
+/// en Ajustes › PDF (`crate::icono_de_tomar::puesto`; la isla se queda sin
+/// su hueco).
 fn riel_de(e: &Estado, m: Marco) -> pindesk_ui::riel_marcas::Riel {
-    lector::riel_con_tomar(
+    let colocar = if crate::icono_de_tomar::puesto() {
+        lector::riel_con_tomar
+    } else {
+        lector::riel
+    };
+    colocar(
         m.ancho,
         m.alto,
         m.riel_por_cien,

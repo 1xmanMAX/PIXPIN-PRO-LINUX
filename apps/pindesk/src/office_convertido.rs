@@ -20,6 +20,15 @@
 //! Sin Office en el equipo, o si no se deja convertir (con contrasena, roto),
 //! se queda el pin de Office.
 //!
+//! **Sin Office** (13-dic-2026, puerto de Android): primero se convierte con
+//! los lectores propios de `pindesk-office-antiguos` (Word 97-2003 y 6/95,
+//! RTF, PowerPoint 97-2003, OpenDocument de texto, presentacion y hoja, el
+//! Excel binario `.xlsb`), en un momento y sin lanzar nada. Office por COM
+//! queda de respaldo para un Word o un PowerPoint que el lector propio no
+//! entiende. Un archivo sin extension se reconoce por dentro. Con
+//! contrasena, de una version demasiado antigua o demasiado grande: se avisa
+//! ([`Motivo::clave`], claves `antiguo-*` del catalogo).
+//!
 //! Este modulo no lleva `unsafe`: Office se maneja desde un PowerShell
 //! escondido.
 
@@ -27,26 +36,33 @@ use std::path::{Path, PathBuf};
 use std::time::{Duration, Instant};
 
 use anyhow::{Context, Result};
+pub use pindesk_office_antiguos::Motivo;
 
 /// Lo mas que se espera a Office (arranca cada vez).
 const TOPE: Duration = Duration::from_secs(90);
 
 /// A que formato se convierte cada extension (sin punto, en minusculas):
-/// `None` si no se convierte (Excel ya lo lee el visor de hojas; Visio y los
-/// correos no tienen visor propio).
+/// `docx`, `pptx` o `xlsx`; `None` si no se convierte (un `.xls` ya lo lee el
+/// visor de hojas; Visio y los correos no tienen visor propio).
 pub fn destino(ext: &str) -> Option<&'static str> {
-    match ext {
-        "doc" | "dot" | "rtf" | "odt" => Some("docx"),
-        "ppt" | "pps" | "pot" | "odp" => Some("pptx"),
-        _ => None,
+    pindesk_office_antiguos::destino(ext)
+}
+
+/// A que formato se convierte `ruta`: por su extension o, si no la tiene,
+/// por su contenido (la huella de `pindesk-office-antiguos`).
+pub fn se_convierte(ruta: &Path) -> Option<&'static str> {
+    let ext = pindesk_shell::vista_previa::extension_de(ruta);
+    if ext.is_empty() {
+        pindesk_office_antiguos::que_es(ruta)
+    } else {
+        destino(&ext)
     }
 }
 
 /// **Donde va la copia** de `original` en la cache: cambia si cambia el
 /// original (ruta, tamano o fecha). `None` si no se convierte o no se lee.
 pub fn copia_de(raiz: &Path, original: &Path) -> Option<PathBuf> {
-    let ext = pindesk_shell::vista_previa::extension_de(original);
-    let a = destino(&ext)?;
+    let a = se_convierte(original)?;
     let clave = crate::plano_cad::clave(original)?;
     let tronco = pindesk_docs::sin_extension(&pindesk_docs::nombre(original));
     Some(
@@ -65,17 +81,56 @@ pub fn lista(raiz: &Path, original: &Path) -> Option<PathBuf> {
     Some(c)
 }
 
-/// **Convierte** `original` a su copia con Office (bloquea: va en su hilo).
+/// **Convierte** `original` con los lectores propios, sin Office (bloquea,
+/// pero es cosa de un momento). Devuelve la copia, ya leida en nombre del
+/// original, o por que no se pudo ([`Motivo`]).
+pub fn convertir_sin_office(raiz: &Path, original: &Path) -> Result<PathBuf, Motivo> {
+    let copia = copia_de(raiz, original).ok_or(Motivo::Danado)?;
+    if copia.is_file() {
+        pindesk_proyecto::anotado::suplir(&copia, original);
+        return Ok(copia);
+    }
+    let carpeta = copia.parent().ok_or(Motivo::Danado)?;
+    std::fs::create_dir_all(carpeta).map_err(|_| Motivo::Danado)?;
+    let tronco = pindesk_docs::sin_extension(&pindesk_docs::nombre(&copia));
+    let desde = Instant::now();
+    let hecha = pindesk_office_antiguos::convertir(original, carpeta, &tronco)?;
+    // Un `.doc` que era un `.docx` renombrado sale tal cual: con el nombre
+    // que se busca la proxima vez.
+    if hecha != copia {
+        std::fs::rename(&hecha, &copia).map_err(|_| Motivo::Danado)?;
+    }
+    tracing::info!(original = %original.display(), ms = desde.elapsed().as_millis() as u64, "Office antiguo convertido sin Office");
+    pindesk_proyecto::anotado::suplir(&copia, original);
+    Ok(copia)
+}
+
+/// **Convierte** `original` a su copia: sin Office si se puede y, si el
+/// lector propio no lo entiende, con Office (bloquea: va en su hilo).
 /// Devuelve la copia, ya leida en nombre del original.
 pub fn convertir(raiz: &Path, original: &Path) -> Result<PathBuf> {
+    match convertir_sin_office(raiz, original) {
+        Ok(c) => return Ok(c),
+        // Con contrasena, antiguo o grande: Office tampoco lo abriria sin
+        // preguntar.
+        Err(m) if m != Motivo::Danado => anyhow::bail!("{m}"),
+        Err(_) => {}
+    }
+    convertir_con_office(raiz, original)
+}
+
+/// **Convierte** `original` a su copia con Office (bloquea: va en su hilo).
+/// Solo Word y PowerPoint: las hojas no tienen guion.
+fn convertir_con_office(raiz: &Path, original: &Path) -> Result<PathBuf> {
     let copia = copia_de(raiz, original).context("no se convierte")?;
     if copia.is_file() {
         pindesk_proyecto::anotado::suplir(&copia, original);
         return Ok(copia);
     }
+    let a = pindesk_shell::vista_previa::extension_de(&copia);
+    anyhow::ensure!(a == "docx" || a == "pptx", "Office no convierte a {a}");
     let carpeta = copia.parent().context("sin carpeta")?;
     std::fs::create_dir_all(carpeta)?;
-    let a = pindesk_shell::vista_previa::extension_de(&copia);
     // A medio escribir no vale: Office escribe en `.tmp` y se renombra.
     let medio = carpeta.join(format!("convirtiendo.{a}"));
     let _ = std::fs::remove_file(&medio);
@@ -172,15 +227,18 @@ mod pruebas {
 
     #[test]
     fn se_convierten_los_word_y_powerpoint_de_antes() {
-        for e in ["doc", "dot", "rtf", "odt"] {
+        for e in ["doc", "dot", "rtf", "odt", "ott", "fodt"] {
             assert_eq!(destino(e), Some("docx"), "{e}");
         }
-        for e in ["ppt", "pps", "pot", "odp"] {
+        for e in ["ppt", "pps", "pot", "odp", "otp", "fodp"] {
             assert_eq!(destino(e), Some("pptx"), "{e}");
         }
-        // Caso negativo: Excel lo lee el visor de hojas; Visio y los correos
-        // no tienen visor propio; lo de ahora no hace falta.
-        for e in ["xls", "ods", "vsd", "msg", "docx", "pptx", "pdf", ""] {
+        for e in ["ods", "ots", "fods", "xlsb"] {
+            assert_eq!(destino(e), Some("xlsx"), "{e}");
+        }
+        // Caso negativo: el `.xls` lo lee el visor de hojas; Visio y los
+        // correos no tienen visor propio; lo de ahora no hace falta.
+        for e in ["xls", "vsd", "msg", "docx", "pptx", "xlsx", "pdf", ""] {
             assert_eq!(destino(e), None, "{e}");
         }
     }
@@ -219,6 +277,52 @@ mod pruebas {
         let xls = d.join("libro.xls");
         std::fs::write(&xls, "x").unwrap();
         assert_eq!(copia_de(&raiz, &xls), None);
+        let _ = std::fs::remove_dir_all(&d);
+    }
+
+    /// Sin Office: las muestras de `pindesk-office-antiguos` se convierten
+    /// con los lectores propios, y lo cifrado se avisa en vez de abrirse.
+    #[test]
+    fn se_convierten_sin_office_y_lo_cifrado_se_avisa() {
+        let d = temporal("sin-office");
+        let raiz = d.join("datos");
+        let muestras = Path::new(env!("CARGO_MANIFEST_DIR"))
+            .join("../../crates/pindesk-office-antiguos/pruebas/antiguos");
+        for (n, a) in [
+            ("documento.doc", "docx"),
+            ("documento.rtf", "docx"),
+            ("documento.odt", "docx"),
+            ("presentacion.ppt", "pptx"),
+            ("presentacion.odp", "pptx"),
+            ("libro.ods", "xlsx"),
+            ("libro.fods", "xlsx"),
+        ] {
+            let original = d.join(n);
+            std::fs::copy(muestras.join(n), &original).unwrap();
+            let c = convertir_sin_office(&raiz, &original).expect(n);
+            assert_eq!(c.extension().unwrap(), a, "{n}");
+            assert_eq!(lista(&raiz, &original), Some(c.clone()), "{n}");
+            assert_eq!(
+                pindesk_proyecto::anotado::original_de(&c),
+                Some(original.clone())
+            );
+        }
+        // Sin extension: se reconoce por dentro.
+        let sin = d.join("adjunto");
+        std::fs::copy(muestras.join("documento.doc"), &sin).unwrap();
+        assert_eq!(se_convierte(&sin), Some("docx"));
+        assert!(convertir_sin_office(&raiz, &sin).is_ok());
+        // Caso negativo: con contrasena, un aviso y ninguna copia.
+        for n in ["cifrado.doc", "cifrado.ppt", "cifrado.odt"] {
+            let original = d.join(n);
+            std::fs::copy(muestras.join(n), &original).unwrap();
+            assert_eq!(
+                convertir_sin_office(&raiz, &original),
+                Err(Motivo::Cifrado),
+                "{n}"
+            );
+            assert_eq!(lista(&raiz, &original), None, "{n}");
+        }
         let _ = std::fs::remove_dir_all(&d);
     }
 

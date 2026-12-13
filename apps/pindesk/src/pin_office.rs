@@ -9,6 +9,15 @@
 //! (`office_convertido`) y el pin se cambia al visor propio, donde se anota y
 //! viaja; desde entonces se abre ahi directamente (20-oct-2026).
 //!
+//! Desde el 13-dic-2026 (puerto de Android) ni siquiera la primera vez: los
+//! lectores propios (`pindesk-office-antiguos`) convierten en un momento,
+//! sin Office, el Word 97-2003 y 6/95, el RTF, el PowerPoint 97-2003, el
+//! OpenDocument (tambien sus plantillas y los «planos» `.fodt`/`.fodp`/
+//! `.fods`) y el `.xlsb`, y lo abren en el visor de siempre con el nombre
+//! del original; un archivo sin extension se reconoce por dentro. Con
+//! contrasena, demasiado antiguo o demasiado grande: un aviso. Solo lo que
+//! el lector propio no entiende sigue viniendo al pin de Office.
+//!
 //! Los OOXML (`.docx`, `.xlsx`, `.pptx` y sus primos) NO pasan por aqui: los
 //! abrira el motor nativo de PinDesk, sin Office. Y Office solo vive mientras
 //! el pin esta abierto (el usuario, 10-oct: «no es buena idea tener Office
@@ -80,7 +89,12 @@ pub fn va_al_pin(ext: &str, hay_previsualizador: bool, atascado: bool) -> bool {
 }
 
 /// **Si este fichero se abre en el pin de Office** en este equipo, ahora.
+/// Tambien lo que se convierte sin Office (`office_convertido`), aunque no
+/// haya previsualizador: [`lanzar`] lo lleva al visor propio.
 pub fn se_abre(ruta: &Path) -> bool {
+    if crate::office_convertido::se_convierte(ruta).is_some() {
+        return true;
+    }
     let ext = vista_previa::extension_de(ruta);
     if !es_de_office(&ext) {
         return false;
@@ -129,6 +143,38 @@ pub fn lanzar(idioma: pindesk_store::Idioma, ubicacion: Ubicacion, ruta: &Path) 
             {
                 return;
             }
+            // **Sin Office** (13-dic-2026): los lectores propios lo
+            // convierten en un momento y va al visor propio. Lo que no
+            // entienden se queda en el pin de Office (que aun prueba con
+            // Office detras); con contrasena, antiguo o grande, un aviso.
+            if crate::office_convertido::se_convierte(&ruta).is_some() {
+                match crate::office_convertido::convertir_sin_office(ubicacion.raiz(), &ruta) {
+                    Ok(c) => {
+                        if crate::lector::abrir_en_su_lector(
+                            idioma,
+                            &ubicacion,
+                            &c,
+                            &pindesk_docs::nombre(&c),
+                        ) {
+                            return;
+                        }
+                    }
+                    Err(m) => {
+                        let ext = vista_previa::extension_de(&ruta);
+                        let respaldo = m == crate::office_convertido::Motivo::Danado
+                            && va_al_pin(
+                                &ext,
+                                vista_previa::manejador_de_extension(&ext).is_some(),
+                                vista_previa::atascado(),
+                            );
+                        if !respaldo {
+                            tracing::info!(motivo = %m, ruta = %ruta.display(), "Office antiguo: no se abre");
+                            avisar(idioma, &ruta, m);
+                            return;
+                        }
+                    }
+                }
+            }
             let _com = pindesk_shell::ComDelHilo::iniciar();
             let textos = Catalogo::nuevo(idioma);
             let hecho = crate::dispositivo_perdido::con_recursos("pin-office", |r| {
@@ -141,6 +187,18 @@ pub fn lanzar(idioma: pindesk_store::Idioma, ubicacion: Ubicacion, ruta: &Path) 
     if let Err(e) = lanzado {
         tracing::warn!(?e, "no se pudo lanzar el hilo del pin de Office");
     }
+}
+
+/// El aviso de un Office antiguo que no se abre: con contrasena, danado,
+/// demasiado antiguo o demasiado grande (las claves `antiguo-*`).
+fn avisar(idioma: pindesk_store::Idioma, ruta: &Path, m: crate::office_convertido::Motivo) {
+    let t = Catalogo::nuevo(idioma);
+    let toast = pindesk_shell::notificacion::Toast {
+        titulo: pindesk_docs::nombre(ruta),
+        texto: t.t(m.clave()),
+        ..Default::default()
+    };
+    pindesk_shell::notificacion::mostrar_o(toast, |_| {});
 }
 
 /// Los botones propios de la barra: presentar, en un PowerPoint, y
@@ -235,9 +293,7 @@ fn abrir(
     // y, cuando esta, el pin se cambia al visor propio. Lo de internet no: es
     // lo que Windows no deja abrir sin preguntar.
     let (dar_copia, copia_lista) = std::sync::mpsc::channel::<PathBuf>();
-    if !de_internet
-        && crate::office_convertido::destino(&vista_previa::extension_de(ruta)).is_some()
-    {
+    if !de_internet && crate::office_convertido::se_convierte(ruta).is_some() {
         let (raiz, original) = (ubicacion.raiz().to_path_buf(), ruta.to_path_buf());
         let _ = std::thread::Builder::new().name("office-convertir".into()).spawn(move || match crate::office_convertido::convertir(&raiz, &original) {
             Ok(c) => {
@@ -517,6 +573,26 @@ mod pruebas {
         for ext in ["pdf", "png", "csv", "txt", "zip", "", "doc.txt"] {
             assert!(!va_al_pin(ext, true, false), "{ext}");
         }
+    }
+
+    #[test]
+    fn lo_que_se_convierte_sin_office_se_abre_aunque_no_haya_previsualizador() {
+        let d = std::env::temp_dir().join(format!("pixpin-pin-office-{}", std::process::id()));
+        let _ = std::fs::create_dir_all(&d);
+        let muestras = Path::new(env!("CARGO_MANIFEST_DIR"))
+            .join("../../crates/pindesk-office-antiguos/pruebas/antiguos");
+        for n in ["Carta.ott", "Charla.fodp", "Cuentas.fods", "Libro.xlsb"] {
+            assert!(se_abre(Path::new(n)), "{n}");
+        }
+        // Sin extension, por dentro.
+        let sin = d.join("adjunto");
+        std::fs::copy(muestras.join("presentacion.ppt"), &sin).unwrap();
+        assert!(se_abre(&sin));
+        // Caso negativo: un texto sin extension no es de Office.
+        let texto = d.join("leeme");
+        std::fs::write(&texto, "hola, esto es un texto cualquiera").unwrap();
+        assert!(crate::office_convertido::se_convierte(&texto).is_none());
+        let _ = std::fs::remove_dir_all(&d);
     }
 
     #[test]
