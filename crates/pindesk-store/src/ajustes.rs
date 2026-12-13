@@ -1210,29 +1210,19 @@ impl From<IconoDeTomar> for String {
     }
 }
 
-/// En que esquina del monitor aparece el icono de la pila de capturas.
-///
-/// Los nombres van en kebab-case en el TOML (`esquina = "abajo-derecha"`) y
-/// un nombre desconocido da error en vez de caer al de por defecto: si
-/// alguien escribe `"abajo derecha"` sin el guion, es mejor que PinDesk lo
-/// diga a que el icono aparezca en otro sitio sin explicacion.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, Default)]
-#[serde(rename_all = "kebab-case")]
-pub enum EsquinaPila {
-    ArribaIzquierda,
-    ArribaDerecha,
-    AbajoIzquierda,
-    #[default]
-    AbajoDerecha,
-}
-
-/// Seccion `[capturas]`: la pila de capturas.
+/// Seccion `[capturas]`: las capturas agrupadas y la bandeja temporal.
 ///
 /// El usuario la pidio asi: varias capturas seguidas se juntan en un
-/// montoncito y un solo Ctrl+V las pega todas. Se apaga entera poniendo
-/// `apilar_segundos = 0`, y entonces todo se comporta como antes de que esto
-/// existiera: una captura, una imagen en el portapapeles y ninguna ventana en
-/// la esquina.
+/// montoncito y un solo Ctrl+V las pega todas. Desde el 13-dic-2026 el
+/// montoncito ya no es un recuadro aparte en una esquina: es **un elemento
+/// de grupo de la bandeja temporal**, y lo que hacia el recuadro (ensenar la
+/// captura un momento, armar la agrupacion) lo hace la pestana del borde de
+/// la pantalla. Se apaga entera poniendo `apilar_segundos = 0`: una captura,
+/// una imagen en el portapapeles y un elemento suelto en la bandeja.
+///
+/// La clave vieja `esquina` (donde salia el recuadro) ya no se usa: un TOML
+/// que la traiga se sigue leyendo (sin `deny_unknown_fields`) y al guardar
+/// desaparece.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(default)]
 pub struct Capturas {
@@ -1240,19 +1230,28 @@ pub struct Capturas {
     ///
     /// Nacio como un plazo (segundos desde la ultima captura para que la
     /// siguiente se apilara) y el 2-oct el usuario lo cambio por un
-    /// interruptor: un clic en el recuadro de la esquina lo arma y agrupa
-    /// sin plazo hasta otro clic. El numero ya no mide nada; se conserva el
-    /// nombre para no romper los TOML que ya lo llevan.
+    /// interruptor: «Agrupar» (en la ventana de la bandeja o en el menu de su
+    /// pestana) arma la tanda y agrupa sin plazo hasta soltarla. El numero ya
+    /// no mide nada; se conserva el nombre para no romper los TOML que ya lo
+    /// llevan.
     pub apilar_segundos: u32,
-    /// Donde se planta el icono, dentro del monitor donde se hizo la captura.
-    pub esquina: EsquinaPila,
-    /// Segundos que el recuadro SIN ARMAR sigue ahi despues de la ultima
-    /// captura. Cero lo deja hasta que el usuario lo quite. Armado no se va
-    /// solo nunca.
+    /// Segundos que la pestana de la bandeja ensena la ultima captura; una
+    /// captura dentro de ese plazo se suma a la misma tanda (lo que hacia el
+    /// recuadro de la esquina mientras se veia). Cero: sin destello, y solo
+    /// se agrupa con la tanda armada.
     ///
-    /// Ocho porque son los justos para ver que la captura se hizo y decidir
-    /// si se abre el montoncito, sin quedarse tapando la esquina.
+    /// Ocho porque son los justos para ver que la captura se hizo y tomar la
+    /// siguiente si van juntas.
     pub icono_segundos: u32,
+    /// **La pestana de la bandeja en el borde de la pantalla** (13-dic-2026),
+    /// en todo Windows. Encendida de fabrica.
+    #[serde(default = "encendido")]
+    pub pestana_bandeja: bool,
+    /// **Guardar lo que copio** en la bandeja (13-dic-2026): todo lo que se
+    /// copia al portapapeles en cualquier aplicacion (salvo lo que pide no
+    /// guardarse, como las contrasenas). Encendido de fabrica.
+    #[serde(default = "encendido")]
+    pub guardar_copiado: bool,
     /// **Dias que aguanta una captura antes de irse sola** a la papelera de
     /// Windows (`apps/pindesk/src/caducidad_capturas.rs`), salvo las
     /// conservadas. Cero = no se va ninguna. Siete de fabrica: lo que pidio
@@ -1266,12 +1265,17 @@ fn dias_caducidad_de_fabrica() -> u32 {
     7
 }
 
+fn encendido() -> bool {
+    true
+}
+
 impl Default for Capturas {
     fn default() -> Self {
         Self {
             apilar_segundos: 10,
-            esquina: EsquinaPila::default(),
             icono_segundos: 8,
+            pestana_bandeja: true,
+            guardar_copiado: true,
             dias_caducidad: dias_caducidad_de_fabrica(),
         }
     }
@@ -1880,8 +1884,9 @@ leer_respuestas = true
             },
             capturas: Capturas {
                 apilar_segundos: 25,
-                esquina: EsquinaPila::ArribaIzquierda,
                 icono_segundos: 3,
+                pestana_bandeja: false,
+                guardar_copiado: false,
                 dias_caducidad: 30,
             },
             pdf: Pdf {
@@ -2084,11 +2089,19 @@ arranque_con_windows = true
     }
 
     #[test]
-    fn la_pila_de_capturas_nace_encendida_con_diez_segundos_abajo_a_la_derecha() {
+    fn la_pila_de_capturas_y_la_bandeja_nacen_encendidas() {
         let a = Ajustes::default();
         assert_eq!(a.capturas.apilar_segundos, 10);
-        assert_eq!(a.capturas.esquina, EsquinaPila::AbajoDerecha);
         assert_eq!(a.capturas.icono_segundos, 8);
+        assert!(a.capturas.pestana_bandeja);
+        assert!(a.capturas.guardar_copiado);
+        // Un fichero de antes, sin las claves nuevas: encendidas.
+        let viejo: Ajustes = toml::from_str("[capturas]\napilar_segundos = 25").unwrap();
+        assert!(viejo.capturas.pestana_bandeja && viejo.capturas.guardar_copiado);
+        // Caso negativo: apagadas a mano se quedan apagadas.
+        let no: Ajustes =
+            toml::from_str("[capturas]\npestana_bandeja = false\nguardar_copiado = false").unwrap();
+        assert!(!no.capturas.pestana_bandeja && !no.capturas.guardar_copiado);
     }
 
     #[test]
@@ -2096,8 +2109,8 @@ arranque_con_windows = true
         let a: Ajustes =
             toml::from_str("[capturas]\napilar_segundos = 25\nesquina = \"arriba-izquierda\"")
                 .unwrap();
+        // La `esquina` del recuadro de antes ya no se usa, pero se lee igual.
         assert_eq!(a.capturas.apilar_segundos, 25);
-        assert_eq!(a.capturas.esquina, EsquinaPila::ArribaIzquierda);
         // Lo que no se nombra conserva su valor de fabrica, como el resto.
         assert_eq!(a.capturas.icono_segundos, 8);
 
@@ -2126,11 +2139,13 @@ arranque_con_windows = true
     }
 
     #[test]
-    fn una_esquina_desconocida_da_error_en_vez_de_adivinar() {
-        // Caso negativo: sin el guion no es ninguna de las cuatro, y caer a
-        // la de por defecto dejaria el icono en otro sitio sin decir nada.
-        assert!(toml::from_str::<Ajustes>("[capturas]\nesquina = \"abajo derecha\"").is_err());
-        assert!(toml::from_str::<Ajustes>("[capturas]\nesquina = \"centro\"").is_err());
+    fn la_esquina_del_recuadro_de_antes_ya_no_cuenta_ni_rompe() {
+        // El recuadro de la esquina se fundio con la bandeja (13-dic-2026):
+        // un TOML con cualquier `esquina` se sigue leyendo.
+        let a: Ajustes = toml::from_str("[capturas]\nesquina = \"centro\"").unwrap();
+        assert_eq!(a.capturas, Capturas::default());
+        // Caso negativo: al guardar ya no se escribe.
+        assert!(!toml::to_string(&a).unwrap().contains("esquina ="));
     }
 
     #[test]

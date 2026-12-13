@@ -177,6 +177,27 @@ pub(super) fn pintar_avatar(
     }
 }
 
+/// **El avatar de un chat**, el mismo en todas partes (13-dic-2026, como
+/// `AvatarDelChat` de Android): la lista, la cabecera, la ficha, el buscador
+/// y el chat vacio. Su foto si le puso una, el logo de fabrica de los chats
+/// de la app (el marcador, solo en «Mensajes guardados»), o el circulo de su
+/// color con sus iniciales. Sin ficha (un chat que ya no esta), el circulo
+/// va de `sin_ficha`.
+pub(super) fn pintar_avatar_del_chat(
+    p: &Pintor,
+    ficha: Option<&Ficha>,
+    nombre: &str,
+    caja: RectF,
+    sin_ficha: Color,
+) {
+    if ficha.is_some_and(|f| pintar(p, f, caja)) {
+        return;
+    }
+    let color = ficha.map_or(sin_ficha, |f| color_avatar(&f.codigo_unico()));
+    p.rellenar_redondeado(caja, caja.ancho / 2.0, color);
+    pintar_letras(p, caja, nombre);
+}
+
 // --- La cache, del hilo del chat ----------------------------------------
 
 /// Una imagen leida: sus pixeles (ya en circulo) y, si ya se subio, su

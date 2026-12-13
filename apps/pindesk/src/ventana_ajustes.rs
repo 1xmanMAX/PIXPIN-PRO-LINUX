@@ -38,8 +38,8 @@ use pindesk_render::{Color, Pintor, RectF};
 use pindesk_shell::Atajo;
 use pindesk_shell::overlay::EventoOverlay;
 use pindesk_store::ajustes::{
-    Ajustes, ColorTema, EsquinaPila, EstiloColor, FormatoColor, ModoDeIdiomas, ModoNoche, MotorOcr,
-    NivelPdf, PreferenciaAhorro, PreferenciaIdioma, PreferenciaNivel, Suavizado,
+    Ajustes, ColorTema, EstiloColor, FormatoColor, ModoDeIdiomas, ModoNoche, MotorOcr, NivelPdf,
+    PreferenciaAhorro, PreferenciaIdioma, PreferenciaNivel, Suavizado,
 };
 use pindesk_store::comandos::{CATALOGO, Comando, Enlaces};
 use pindesk_store::funciones_que_uso::{Eleccion, Funcion, Inicio, Preset, preset_de};
@@ -507,8 +507,11 @@ enum Clave {
     GifRetardo,
     Carpeta,
     Caducidad,
+    /// La pestana de la bandeja en el borde de la pantalla (13-dic-2026).
+    PestanaBandeja,
+    /// «Guardar lo que copio» en la bandeja (13-dic-2026).
+    GuardarCopiado,
     Apilar,
-    Esquina,
     IconoSegundos,
     /// Un programa de `ignorar_programas`, por su posicion.
     Ignorado(usize),
@@ -740,7 +743,6 @@ impl Clave {
                 | Clave::LimiteScroll
                 | Clave::GifRitmo
                 | Clave::GifRetardo
-                | Clave::Esquina
                 | Clave::IconoSegundos
                 | Clave::OcrLicencia
                 | Clave::OcrCorregir
@@ -974,14 +976,6 @@ const SEGUNDOS_IDIOMAS: [(&str, &str); 4] = [
     ("en", "ajustes-voz-ingles"),
     ("es", "ajustes-voz-espanol"),
     ("pt", "ajustes-voz-portugues"),
-];
-
-/// Las esquinas de la pila, en el orden de los botones.
-const ESQUINAS: [(EsquinaPila, &str); 4] = [
-    (EsquinaPila::ArribaIzquierda, "↖"),
-    (EsquinaPila::ArribaDerecha, "↗"),
-    (EsquinaPila::AbajoIzquierda, "↙"),
-    (EsquinaPila::AbajoDerecha, "↘"),
 ];
 
 /// Lo que las filas necesitan saber y no esta en `Ajustes`.
@@ -2349,32 +2343,33 @@ fn filas_de_seccion(s: Seccion, a: &Ajustes, cx: &Contexto) -> Vec<(Clave, Fila)
                         },
                     ),
                 ),
-                grupo(t, "ajustes2-g-pila"),
+                grupo(t, "ajustes2-g-bandeja"),
+                op(
+                    a,
+                    Clave::PestanaBandeja,
+                    tt("ajustes2-pestana-bandeja"),
+                    tt("ajustes2-ayuda-pestana-bandeja"),
+                    Control::Interruptor(a.capturas.pestana_bandeja),
+                ),
+                op(
+                    a,
+                    Clave::GuardarCopiado,
+                    tt("ajustes2-guardar-copiado"),
+                    tt("ajustes2-ayuda-guardar-copiado"),
+                    Control::Interruptor(a.capturas.guardar_copiado),
+                ),
                 op(
                     a,
                     Clave::Apilar,
-                    tt("ajustes2-apilar"),
-                    tt("ajustes2-ayuda-apilar"),
+                    tt("ajustes2-agrupar-bandeja"),
+                    tt("ajustes2-ayuda-agrupar-bandeja"),
                     Control::Interruptor(a.capturas.apilar_segundos != 0),
                 ),
                 op(
                     a,
-                    Clave::Esquina,
-                    tt("ajustes2-esquina"),
-                    tt("ajustes2-ayuda-esquina"),
-                    opcion(
-                        ESQUINAS.iter().map(|(_, f)| f.to_string()).collect(),
-                        ESQUINAS
-                            .iter()
-                            .position(|(e, _)| *e == a.capturas.esquina)
-                            .unwrap_or(3),
-                    ),
-                ),
-                op(
-                    a,
                     Clave::IconoSegundos,
-                    tt("ajustes2-icono"),
-                    tt("ajustes2-ayuda-icono"),
+                    tt("ajustes2-destello"),
+                    tt("ajustes2-ayuda-destello"),
                     numero(
                         a.capturas.icono_segundos,
                         0,
@@ -3496,7 +3491,7 @@ fn medir_filas(
             |texto: &str, tam: f32| (medir(texto, tam * e, SIN_PARTIR).0 / e).ceil() as u32;
         fila.anchos_de_control = match &fila.control {
             Control::Opcion { opciones, .. } => {
-                let tam = if *clave == Clave::Esquina { 16.0 } else { 13.0 };
+                let tam = 13.0;
                 opciones.iter().map(|o| ancho_de(o, tam)).collect()
             }
             Control::Boton(rotulo) => vec![ancho_de(rotulo, 13.0)],
@@ -3567,7 +3562,8 @@ fn restablecer(clave: Clave, a: &mut Ajustes) {
         Clave::GifRetardo => a.gif.retardo_s = d.gif.retardo_s,
         Clave::Caducidad => a.capturas.dias_caducidad = d.capturas.dias_caducidad,
         Clave::Apilar => a.capturas.apilar_segundos = d.capturas.apilar_segundos,
-        Clave::Esquina => a.capturas.esquina = d.capturas.esquina,
+        Clave::PestanaBandeja => a.capturas.pestana_bandeja = d.capturas.pestana_bandeja,
+        Clave::GuardarCopiado => a.capturas.guardar_copiado = d.capturas.guardar_copiado,
         Clave::IconoSegundos => a.capturas.icono_segundos = d.capturas.icono_segundos,
         Clave::ImanActivo => a.enganche.activo = d.enganche.activo,
         Clave::ImanEsquinas => a.enganche.esquinas = d.enganche.esquinas,
@@ -3911,6 +3907,8 @@ fn aplicar_interruptor(a: &mut Ajustes, clave: Clave) {
                 0
             };
         }
+        Clave::PestanaBandeja => a.capturas.pestana_bandeja = !a.capturas.pestana_bandeja,
+        Clave::GuardarCopiado => a.capturas.guardar_copiado = !a.capturas.guardar_copiado,
         Clave::ImanActivo => a.enganche.activo = !a.enganche.activo,
         Clave::ImanEsquinas => a.enganche.esquinas = !a.enganche.esquinas,
         Clave::ImanMedios => a.enganche.medios = !a.enganche.medios,
@@ -4153,11 +4151,6 @@ fn aplicar_opcion(a: &mut Ajustes, clave: Clave, cual: usize) {
                 2 => NivelPdf::Pequeno,
                 3 => NivelPdf::Extremo,
                 _ => NivelPdf::Equilibrado,
-            }
-        }
-        Clave::Esquina => {
-            if let Some((e, _)) = ESQUINAS.get(cual) {
-                a.capturas.esquina = *e;
             }
         }
         Clave::Suavizado => {
@@ -6616,7 +6609,7 @@ fn dibujar_fila(
                 } else if sobre(*parte) {
                     p.rellenar_redondeado(caja, 7.0 * e, velo(0.07));
                 }
-                let tam = if clave == Clave::Esquina { 16.0 } else { 13.0 };
+                let tam = 13.0;
                 centrar(
                     p,
                     &opciones[*k],
@@ -7355,8 +7348,9 @@ mod pruebas {
             Clave::GifRitmo,
             Clave::GifRetardo,
             Clave::Caducidad,
+            Clave::PestanaBandeja,
+            Clave::GuardarCopiado,
             Clave::Apilar,
-            Clave::Esquina,
             Clave::IconoSegundos,
             Clave::AnadirIgnorado,
             Clave::ImanActivo,
@@ -7575,7 +7569,8 @@ mod pruebas {
         let mut a = Ajustes::default();
         aplicar_numero(&mut a, Clave::Caducidad, 30);
         aplicar_interruptor(&mut a, Clave::Apilar);
-        aplicar_opcion(&mut a, Clave::Esquina, 0);
+        aplicar_interruptor(&mut a, Clave::PestanaBandeja);
+        aplicar_interruptor(&mut a, Clave::GuardarCopiado);
         assert!(anadir_ignorado(&mut a, "keepassxc.exe"));
         aplicar_opcion(&mut a, Clave::Aspecto, 0);
         restablecer_seccion(Seccion::Captura, &mut a, &cx);
@@ -7651,6 +7646,18 @@ mod pruebas {
         assert_eq!(a.ignorar_programas, vec!["KeePassXC.exe", "banca.exe"]);
         quitar(&mut a, Clave::Ignorado(0));
         assert_eq!(a.ignorar_programas, vec!["banca.exe"]);
+    }
+
+    #[test]
+    fn la_pestana_y_guardar_lo_copiado_son_interruptores() {
+        let mut a = Ajustes::default();
+        assert!(a.capturas.pestana_bandeja && a.capturas.guardar_copiado);
+        aplicar_interruptor(&mut a, Clave::PestanaBandeja);
+        aplicar_interruptor(&mut a, Clave::GuardarCopiado);
+        assert!(!a.capturas.pestana_bandeja && !a.capturas.guardar_copiado);
+        // Caso negativo: tocar uno no mueve el otro.
+        aplicar_interruptor(&mut a, Clave::PestanaBandeja);
+        assert!(a.capturas.pestana_bandeja && !a.capturas.guardar_copiado);
     }
 
     #[test]

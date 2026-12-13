@@ -81,6 +81,8 @@ pub mod ventanas_visibles;
 /// El vigia de cuelgues y de fallos nativos: que dejen informe.
 pub mod vigia;
 pub mod vigia_carpeta;
+/// El vigia del portapapeles: avisa al copiar (la bandeja temporal).
+pub mod vigia_portapapeles;
 pub mod vista_previa;
 
 pub use abrir::{abrir, abrir_ubicacion, imprimir_con_su_app};

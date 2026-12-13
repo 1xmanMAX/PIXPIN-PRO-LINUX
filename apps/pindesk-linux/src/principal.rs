@@ -1249,7 +1249,7 @@ fn avatar_de_chat(p: &Pintor, f: &Ficha, centro: (f32, f32), radio: f32) {
     }
     if let Some(a) = &propio {
         let fondo = a.fondo().unwrap_or_else(|| {
-            let c = color_de_avatar(&f.id);
+            let c = color_de_avatar(&f.codigo_unico());
             let u = |v: f32| (v * 255.0).round() as u32;
             let x = (u(c.r) << 16) | (u(c.g) << 8) | u(c.b);
             (x, x)
@@ -1268,9 +1268,11 @@ fn avatar_de_chat(p: &Pintor, f: &Ficha, centro: (f32, f32), radio: f32) {
             return;
         }
     } else {
-        p.circulo(centro, radio, color_de_avatar(&f.id));
+        // Sin foto: el circulo del color del chat (el mismo en Windows y en
+        // Android, por su codigo) con sus iniciales.
+        p.circulo(centro, radio, color_de_avatar(&f.codigo_unico()));
     }
-    let i = ui::iniciales(&f.nombre);
+    let i = pindesk_ui::foto_del_chat::iniciales_del_chat(&f.nombre);
     let tam = radio * 0.75;
     let (ancho, alto) = p.medir_texto(&i, tam);
     p.texto(
@@ -1285,11 +1287,7 @@ fn avatar_de_chat(p: &Pintor, f: &Ficha, centro: (f32, f32), radio: f32) {
 /// Los siete de Telegram, elegidos por el codigo del chat como en Windows
 /// (`color_avatar`): un chat tiene el mismo color en todos los aparatos.
 fn color_de_avatar(codigo: &str) -> Color {
-    const COLORES: [u32; 7] = [
-        0xe17076, 0xfaa774, 0xa695e7, 0x7bc862, 0x6ec9cb, 0x65aadd, 0xee7aae,
-    ];
-    let suma: u32 = codigo.bytes().map(u32::from).sum();
-    rgb(COLORES[suma as usize % COLORES.len()])
+    rgb(pindesk_ui::foto_del_chat::color_del_chat(codigo))
 }
 
 fn mezclar(a: Color, b: Color, t: f32) -> Color {

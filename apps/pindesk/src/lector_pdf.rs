@@ -126,7 +126,7 @@ mod medir;
 mod niveles;
 pub(crate) mod office;
 /// La barra lateral de los marcos: sus miniaturas, ir, ordenar y sacarlas.
-mod panel_de_marcos;
+pub(crate) mod panel_de_marcos;
 /// Solo el texto, refluido como un libro (el libro abierto de la barra).
 mod solo_texto;
 /// De cerca, las teselas nitidas del motor propio encima de la hoja base.

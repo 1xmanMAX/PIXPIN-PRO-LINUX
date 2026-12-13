@@ -50,7 +50,7 @@ use crate::bandeja_temporal::{self as bandeja, Fila, fila::Miniaturas};
 
 /// El lado mayor de la imagen de un recorte: nitida en la miniatura y
 /// suficiente al soltarla en un chat o un documento.
-const LADO_DEL_RECORTE: u32 = 1400;
+pub(crate) const LADO_DEL_RECORTE: u32 = 1400;
 /// Lo que se ve el aviso de lo hecho.
 const MS_AVISO: u64 = 3000;
 
@@ -86,6 +86,10 @@ pub(super) struct PanelDelLector {
     filas: Vec<Fila>,
     version: u64,
     minis: Miniaturas,
+    /// Lo elegido y el doble clic de las filas (como en la ventana de la
+    /// bandeja, `bandeja::clic_en_fila`).
+    seleccion: pindesk_ui::lista_de_la_bandeja::Seleccion,
+    doble: pindesk_ui::lista_de_la_bandeja::DobleClic,
     /// El nombre del fichero (con su extension, para el logo de su tipo).
     fichero: String,
     /// Si ya se decidio como nace (plegada sin marcos), si el usuario la
@@ -139,6 +143,7 @@ pub(super) fn recoger(e: &mut Estado, motor: &pindesk_render::MotorRender, ruta:
     if v != p.version {
         p.version = v;
         p.filas = bandeja::filas();
+        p.seleccion.retener(&bandeja::claves(&p.filas));
         repintar = true;
     }
     p.panel.bandeja = Some(p.filas.len());
@@ -260,8 +265,19 @@ fn arrancar(
 /// Pinta cada trozo de hoja y los junta en la imagen del recorte (blanco
 /// donde no hay hoja). `None` si no salio ninguno.
 fn pintar_recorte(d: &pindesk_pdf::Documento, encargo: &Encargo) -> Option<ImagenRgba> {
+    pintar_piezas(d, &encargo.piezas, encargo.salida)
+}
+
+/// Pinta los trozos de hoja `piezas` de un PDF abierto y los junta en una
+/// imagen de `salida` pixeles (tambien la usa la seccion «Marcos» de la
+/// bandeja, `bandeja_temporal::marcos`).
+pub(crate) fn pintar_piezas(
+    d: &pindesk_pdf::Documento,
+    piezas: &[pm::Pieza],
+    salida: (u32, u32),
+) -> Option<ImagenRgba> {
     let mut trozos = Vec::new();
-    for p in &encargo.piezas {
+    for p in piezas {
         let f = p.fraccion;
         match d.renderizar_trozo(
             p.hoja as u32,
@@ -280,7 +296,7 @@ fn pintar_recorte(d: &pindesk_pdf::Documento, encargo: &Encargo) -> Option<Image
         .iter()
         .map(|(dest, img)| (*dest, img.ancho, img.alto, img.pixeles.as_slice()))
         .collect();
-    let (ancho, alto) = encargo.salida;
+    let (ancho, alto) = salida;
     Some(ImagenRgba {
         ancho,
         alto,
@@ -323,9 +339,12 @@ pub(super) fn soltar(e: &mut Estado, m: Marco, q: (f32, f32), ruta: &Path, texto
             e.marcos.guardar();
         }
         pm::Pedido::GuardarMarco(i) => guardar_marco(e, i, ruta, textos),
-        pm::Pedido::AbrirFila(k) => {
-            if let Some(f) = e.panel_marcos.filas.get(k) {
-                bandeja::abrir(f);
+        pm::Pedido::ClicFila(k) => {
+            let p = &mut e.panel_marcos;
+            if let Some(t) =
+                bandeja::clic_en_fila(&mut p.seleccion, &mut p.doble, &p.filas, k, textos)
+            {
+                avisar(e, t);
             }
         }
         pm::Pedido::Aparte => bandeja::ventana::abrir(),
@@ -445,7 +464,15 @@ pub(super) fn menu(
     match zona_en(e, m, q) {
         Some(pm::Zona::Tarjeta(i)) => menu_de_marco(e, m, i, ruta, textos),
         Some(pm::Zona::Fila(k)) => {
-            if let Some(f) = e.panel_marcos.filas.get(k).cloned()
+            let p = &e.panel_marcos;
+            let varias = p
+                .filas
+                .get(k)
+                .map(|f| p.seleccion.las_de(f.clave(), &bandeja::claves(&p.filas)))
+                .unwrap_or_default();
+            if varias.len() > 1 {
+                menu_de_varias(e, &varias, textos);
+            } else if let Some(f) = e.panel_marcos.filas.get(k).cloned()
                 && let Some(t) = bandeja::menu_de_fila(hwnd_de(e), &f, textos)
             {
                 avisar(e, t);
@@ -455,6 +482,20 @@ pub(super) fn menu(
         _ => {}
     }
     true
+}
+
+/// El clic derecho con varias filas elegidas: copiarlas, abrirlas como pin
+/// o quitarlas todas.
+fn menu_de_varias(e: &mut Estado, claves: &[u64], textos: &Catalogo) {
+    let filas: Vec<Fila> = bandeja::de_las_claves(&e.panel_marcos.filas, claves)
+        .into_iter()
+        .cloned()
+        .collect();
+    let refs: Vec<&Fila> = filas.iter().collect();
+    if let Some(t) = bandeja::menu_de_varias(hwnd_de(e), &refs, textos) {
+        e.panel_marcos.seleccion.ninguna();
+        avisar(e, t);
+    }
 }
 
 fn menu_de_marco(e: &mut Estado, m: Marco, i: usize, ruta: &Path, textos: &Catalogo) {
@@ -577,9 +618,16 @@ pub(super) fn sacar(e: &mut Estado, pedido: pm::Pedido, ruta: &Path, textos: &Ca
             }
         }
         pm::Pedido::SacarFila(k) => {
-            if let Some(f) = e.panel_marcos.filas.get(k).cloned()
-                && bandeja::sacar(&f)
-            {
+            // Arrastrar una de las elegidas se lleva todas, en un arrastre.
+            let p = &e.panel_marcos;
+            let Some(f) = p.filas.get(k) else { return };
+            let claves = p.seleccion.las_de(f.clave(), &bandeja::claves(&p.filas));
+            let filas: Vec<Fila> = bandeja::de_las_claves(&p.filas, &claves)
+                .into_iter()
+                .cloned()
+                .collect();
+            let refs: Vec<&Fila> = filas.iter().collect();
+            if bandeja::sacar_filas(&refs) {
                 avisar(e, textos.t("btemp-soltado"));
             }
         }
@@ -641,6 +689,31 @@ pub(super) fn pintar(e: &Estado, p: &Pintor, m: Marco, textos: &Catalogo) {
         .is_none()
         .then(|| g.zona(e.raton))
         .flatten();
+    let n = e.marcos.lista.len();
+    let filas = &e.panel_marcos.filas;
+    if g.plegada {
+        // La misma pestana que la del borde de la pantalla (`fila::pintar_pestana`).
+        let sobre = encima == Some(pm::Zona::Desplegar);
+        crate::bandeja_temporal::fila::pintar_pestana(p, caja, sobre, n == 0, 1.0, s);
+        if sobre {
+            let clave = if n > 0 {
+                "marcos-panel-desplegar"
+            } else {
+                "btemp-desplegar"
+            };
+            rotulo_al_lado(p, caja, &textos.t(clave), s);
+        }
+        if n > 0 {
+            numero(
+                p,
+                caja.x + (caja.ancho - 22.0 * s) / 2.0,
+                caja.y + 34.0 * s,
+                n,
+                s,
+            );
+        }
+        return;
+    }
     // La sombra y el fondo del panel, del tema.
     p.rellenar_redondeado(
         RectF {
@@ -657,52 +730,6 @@ pub(super) fn pintar(e: &Estado, p: &Pintor, m: Marco, textos: &Catalogo) {
     );
     p.rellenar_redondeado(caja, 12.0 * s, t.panel);
     p.trazar_redondeado(caja, 12.0 * s, 1.0 * s, t.borde);
-    let n = e.marcos.lista.len();
-    let filas = &e.panel_marcos.filas;
-    if g.plegada {
-        let lado = 18.0 * s;
-        if encima == Some(pm::Zona::Desplegar) {
-            p.rellenar_redondeado(caja, 12.0 * s, t.velo(0.08));
-            let clave = if n > 0 {
-                "marcos-panel-desplegar"
-            } else {
-                "btemp-desplegar"
-            };
-            rotulo_al_lado(p, caja, &textos.t(clave), s);
-        }
-        p.icono(
-            &material::CHEVRON_LEFT,
-            RectF {
-                x: caja.x + (caja.ancho - lado) / 2.0,
-                y: caja.y + 8.0 * s,
-                ancho: lado,
-                alto: lado,
-            },
-            t.texto,
-        );
-        if n > 0 {
-            numero(
-                p,
-                caja.x + (caja.ancho - 22.0 * s) / 2.0,
-                caja.y + 34.0 * s,
-                n,
-                s,
-            );
-        } else {
-            // Sin marcos: el icono de la bandeja.
-            p.icono(
-                &material::INBOX,
-                RectF {
-                    x: caja.x + (caja.ancho - lado) / 2.0,
-                    y: caja.y + 36.0 * s,
-                    ancho: lado,
-                    alto: lado,
-                },
-                t.suave,
-            );
-        }
-        return;
-    }
     // La cabecera: el titulo y los botones de abrir aparte y plegar.
     let mut a = fluent_bundle::FluentArgs::new();
     a.set("n", n);
@@ -792,13 +819,18 @@ pub(super) fn pintar(e: &Estado, p: &Pintor, m: Marco, textos: &Catalogo) {
             );
         }
         for (k, (c, f)) in g.filas.iter().zip(filas).enumerate() {
-            let sobre = encima == Some(pm::Zona::Fila(k));
+            let sel = &e.panel_marcos.seleccion;
+            let marca = crate::bandeja_temporal::fila::Marca {
+                encima: encima == Some(pm::Zona::Fila(k)),
+                elegida: sel.eligiendo() && sel.contiene(f.clave()),
+                casilla: false,
+            };
             crate::bandeja_temporal::fila::pintar(
                 p,
                 rf(*c),
                 f,
                 &e.panel_marcos.minis,
-                sobre,
+                marca,
                 textos,
                 s,
             );
@@ -824,7 +856,10 @@ pub(super) fn pintar(e: &Estado, p: &Pintor, m: Marco, textos: &Catalogo) {
             .get(k)
             .map(|c| (*c, textos.t("marcos-panel-pista"))),
         Some(pm::Zona::Archivo) => g.archivo.map(|c| (c, textos.t("btemp-pista-archivo"))),
-        Some(pm::Zona::Fila(k)) => g.filas.get(k).map(|c| (*c, textos.t("btemp-pista-fila"))),
+        Some(pm::Zona::Fila(k)) => g
+            .filas
+            .get(k)
+            .map(|c| (*c, textos.t("btemp-pista-fila-clic"))),
         _ => None,
     };
     if let Some((c, texto)) = pista

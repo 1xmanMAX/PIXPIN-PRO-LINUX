@@ -9,7 +9,8 @@
 //!
 //! - **Hilo principal** ([`rehacer_si_se_perdio`]): dispositivo y motor
 //!   nuevos (`Recursos`), cada pin rehace su superficie y su bitmap en su
-//!   sitio y con su zoom y sus anotaciones, y el icono de la pila renace.
+//!   sitio y con su zoom y sus anotaciones. (La pila de capturas ya no
+//!   tiene icono propio: es la bandeja temporal, que va por [`con_recursos`].)
 //!   Se mira en cada vuelta del bucle (es una consulta barata) y ademas el
 //!   primer fallo despierta al bucle, que si no podria estar dormido.
 //! - **Ventanas con su propio hilo y su propio dispositivo** (galeria,
@@ -20,11 +21,9 @@
 use std::time::Instant;
 
 use anyhow::Result;
-use pindesk_store::Catalogo;
 use windows::core::HRESULT;
 
 use crate::overlay::Recursos;
-use crate::pila_capturas::PilaCapturas;
 use crate::pines::Pines;
 
 /// Cuantas veces seguidas se vuelve a abrir una ventana cuyo dispositivo se
@@ -68,12 +67,7 @@ pub fn instalar_aviso(hwnd: windows::Win32::Foundation::HWND) {
 
 /// Si el dispositivo del hilo principal se perdio, lo rehace todo encima de
 /// uno nuevo. Devuelve si lo hizo.
-pub fn rehacer_si_se_perdio(
-    recursos: &mut Option<Recursos>,
-    pines: &mut Option<Pines>,
-    pila: &mut PilaCapturas,
-    textos: &Catalogo,
-) -> bool {
+pub fn rehacer_si_se_perdio(recursos: &mut Option<Recursos>, pines: &mut Option<Pines>) -> bool {
     // El aviso se recoge siempre: si era de otro hilo, ya esta atendido
     // (ese hilo se rehace solo) y el siguiente fallo volvera a avisar.
     let _ = pindesk_render::perdida::tomar_aviso();
@@ -101,7 +95,6 @@ pub fn rehacer_si_se_perdio(
         .as_mut()
         .map(|p| p.cambiar_dispositivo(nuevos.dispositivo(), nuevos.motor()))
         .unwrap_or_default();
-    pila.cambiar_dispositivo(&nuevos, textos);
     let grafica = nuevos.dispositivo().adaptador();
     *recursos = Some(nuevos);
     let ms = t0.elapsed().as_millis() as u64;
@@ -186,7 +179,7 @@ mod pruebas {
         let _ = std::fs::remove_dir_all(&dir);
         std::fs::create_dir_all(&dir).unwrap();
         let ubicacion = pindesk_store::rutas::resolver(&dir, &dir.join("appdata"));
-        let textos = Catalogo::nuevo(pindesk_store::Idioma::Espanol);
+        let textos = pindesk_store::Catalogo::nuevo(pindesk_store::Idioma::Espanol);
         let hwnd = windows::Win32::Foundation::HWND::default();
         let mut recursos = Some(Recursos::nuevos().unwrap());
         let r = recursos.as_ref().unwrap();
@@ -204,7 +197,6 @@ mod pruebas {
             )
             .unwrap(),
         );
-        let mut pila = PilaCapturas::nueva(&pindesk_store::ajustes::Capturas::default(), hwnd);
         let monitores = pindesk_capture::enumerar_monitores().unwrap();
         let monitor = monitores.principal().unwrap().to_owned();
         let imagen = pindesk_codec::ImagenRgba {
@@ -217,12 +209,7 @@ mod pruebas {
         assert!(p.todos_pintan_bien());
 
         // Caso negativo: con la GPU sana no se rehace nada.
-        assert!(!rehacer_si_se_perdio(
-            &mut recursos,
-            &mut pines,
-            &mut pila,
-            &textos
-        ));
+        assert!(!rehacer_si_se_perdio(&mut recursos, &mut pines));
 
         let viejo = recursos.as_ref().unwrap().d3d();
         perdida::inyectar_perdida(&viejo, Some(perdida::DEVICE_REMOVED));
@@ -233,12 +220,7 @@ mod pruebas {
         );
         assert!(perdida::tomar_aviso(), "el fallo avisa al bucle");
         // `tomar_aviso` lo recogio; rehacer mira el dispositivo, no el aviso.
-        assert!(rehacer_si_se_perdio(
-            &mut recursos,
-            &mut pines,
-            &mut pila,
-            &textos
-        ));
+        assert!(rehacer_si_se_perdio(&mut recursos, &mut pines));
         perdida::inyectar_perdida(&viejo, None);
         assert!(
             pines.as_ref().unwrap().todos_pintan_bien(),

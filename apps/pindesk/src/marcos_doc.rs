@@ -124,6 +124,8 @@ pub struct Marcos {
     nuevo: Option<([f64; 2], [f64; 2], u32)>,
     /// Donde se guardan (`None`: solo esta sesion).
     fichero: Option<Guardado>,
+    /// El documento de estos marcos (para la seccion «Marcos» de la bandeja).
+    doc: Option<PathBuf>,
     /// La ventanita de los marcos, encima de las fichas: ir, quitar y
     /// ordenar arrastrando.
     pub ventanita: ListaDeMarcos<Marco>,
@@ -174,16 +176,31 @@ impl Guardado {
 impl Marcos {
     /// Los de `doc` (los de su mensaje si es un adjunto del chat; si no, los
     /// que tenga a su lado), o ninguno.
+    ///
+    /// La bandeja se entera (`bandeja_temporal::marcos`) si tiene alguno.
     pub fn de(doc: Option<&Path>) -> Marcos {
-        let fichero = doc.map(|d| Guardado::de(d, pindesk_sincro::anotado::MARCOS, ruta(d)));
-        let lista = fichero
-            .as_ref()
-            .map(Guardado::leer::<Vec<Marco>>)
-            .unwrap_or_default();
-        Marcos {
+        let (lista, fichero) = doc.map(leer).unwrap_or_default();
+        let m = Marcos {
             lista,
-            fichero,
+            fichero: fichero.clone(),
+            doc: doc.map(Path::to_path_buf),
             ..Marcos::default()
+        };
+        if !m.lista.is_empty() {
+            m.contar_a_la_bandeja();
+        }
+        m
+    }
+
+    /// La seccion «Marcos» de la bandeja recoge los de este documento (o
+    /// los olvida si ya no tiene ninguno).
+    fn contar_a_la_bandeja(&self) {
+        if let Some(d) = &self.doc {
+            crate::bandeja_temporal::marcos::conocer(
+                d,
+                &self.lista,
+                self.fichero.as_ref().map(|f| f.ruta.as_path()),
+            );
         }
     }
 
@@ -201,6 +218,7 @@ impl Marcos {
             Ok(t) => f.escribir(&t, self.lista.is_empty()),
             Err(e) => tracing::warn!(?e, "marcos: no se pudieron escribir"),
         }
+        self.contar_a_la_bandeja();
     }
 
     /// El boton del marco o la I: entrar o salir del modo.
@@ -822,6 +840,13 @@ pub fn px_para_llenar(m: &Marco, ancho: f32, alto: f32) -> f64 {
 
 /// Donde iban (y van, si no es un adjunto del chat) los marcos de `doc`.
 /// De paso, en su carpeta temporal (`pindesk_docs::junto`).
+/// **Los marcos guardados de `doc`** y donde estan, sin avisar a nadie (la
+/// bandeja los relee asi).
+pub fn leer(doc: &Path) -> (Vec<Marco>, Option<Guardado>) {
+    let f = Guardado::de(doc, pindesk_sincro::anotado::MARCOS, ruta(doc));
+    (f.leer::<Vec<Marco>>(), Some(f))
+}
+
 pub fn ruta(doc: &Path) -> PathBuf {
     pindesk_docs::junto::al_lado(doc, ".pixpin-marcos")
 }

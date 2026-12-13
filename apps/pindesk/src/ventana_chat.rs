@@ -8392,24 +8392,17 @@ fn pie_archivados(busqueda: &redaccion::CajaLinea, n: usize) -> usize {
 /// Los colores de los avatares, los mismos siete de Telegram. Cual toca sale
 /// del codigo unico del proyecto, asi que un proyecto tiene siempre el suyo,
 /// aqui y en el telefono.
-const COLORES_AVATAR: [u32; 7] = [
-    0xe17076, 0xfaa774, 0xa695e7, 0x7bc862, 0x6ec9cb, 0x65aadd, 0xee7aae,
-];
+const COLORES_AVATAR: [u32; 7] = pindesk_ui::foto_del_chat::COLORES_DEL_CHAT;
 
-/// Las letras del avatar: la inicial de las dos primeras palabras.
+/// Las letras del avatar: la inicial de las dos primeras palabras («·» si
+/// no tiene nombre).
 fn iniciales(nombre: &str) -> String {
-    nombre
-        .split_whitespace()
-        .take(2)
-        .filter_map(|p| p.chars().next())
-        .flat_map(|c| c.to_uppercase())
-        .collect()
+    pindesk_ui::foto_del_chat::iniciales_del_chat(nombre)
 }
 
 /// El universo pinta cada galaxia con este mismo color (D217).
 pub(crate) fn color_avatar(codigo: &str) -> Color {
-    let suma: u32 = codigo.bytes().map(u32::from).sum();
-    hex(COLORES_AVATAR[suma as usize % COLORES_AVATAR.len()])
+    hex(pindesk_ui::foto_del_chat::color_del_chat(codigo))
 }
 
 /// El color de una persona en un chat compartido: su nombre encima de sus
@@ -8928,19 +8921,7 @@ fn pintar_filas(p: &Pintor, d: &Disposicion, tema: &Tema, escala: u32, lista: &L
         // El avatar: su foto si le puso una (imagen, emoji o color), o un
         // circulo de su color con las iniciales.
         let a = rf(partes.avatar);
-        if !logo::pintar(p, ficha, a) {
-            p.rellenar_redondeado(a, a.ancho / 2.0, color_avatar(&ficha.codigo_unico()));
-            let letras = iniciales(&ficha.nombre);
-            let tam = a.alto * 0.4;
-            let (w, h) = p.medir_texto(&letras, tam);
-            p.texto(
-                &letras,
-                a.x + (a.ancho - w) / 2.0,
-                a.y + (a.alto - h) / 2.0,
-                tam,
-                Color::BLANCO,
-            );
-        }
+        logo::pintar_avatar_del_chat(p, Some(ficha), &ficha.nombre, a, tema.apagado);
         let compartido =
             crate::sincronizar::compartidos_ui::personas_del_chat(lista.raiz, &ficha.id);
         if compartido.is_some() {
@@ -9953,12 +9934,28 @@ fn pintar_las_burbujas(p: &Pintor, d: &Disposicion, c: &Pinta, a: &Abierto) {
     // El area de los mensajes: entre la cabecera (o el fijado) y la caja.
     let area = area_del_historial(d, a, escala);
     if a.mensajes.is_empty() {
+        // El chat vacio lleva el avatar del propio chat encima del texto
+        // (13-dic-2026, como Android 1087293a), no el de «Mensajes
+        // guardados»: se ve de que chat es aun sin nada dentro.
         let vacio = textos.t("chat-sin-mensajes");
         let (w, alto) = p.medir_texto(&vacio, 13.0 * e);
+        let (lado, hueco) = (84.0 * e, 12.0 * e);
+        let cabe = (area.alto as f32) >= lado + hueco + alto && (area.ancho as f32) >= lado;
+        let total = if cabe { lado + hueco + alto } else { alto };
+        let y = area.y as f32 + (area.alto as f32 - total) / 2.0;
+        if cabe {
+            let caja = RectF {
+                x: area.x as f32 + (area.ancho as f32 - lado) / 2.0,
+                y,
+                ancho: lado,
+                alto: lado,
+            };
+            logo::pintar_avatar_del_chat(p, Some(&a.ficha), &a.ficha.nombre, caja, tema.apagado);
+        }
         p.texto(
             &vacio,
             area.x as f32 + (area.ancho as f32 - w) / 2.0,
-            area.y as f32 + (area.alto as f32 - alto) / 2.0,
+            y + total - alto,
             13.0 * e,
             tema.apagado,
         );
@@ -13041,27 +13038,11 @@ fn pintar_cabecera(p: &Pintor, d: &Disposicion, c: &Pinta, a: &Abierto) {
         ancho: disco,
         alto: disco,
     };
-    // Con logo puesto, el logo ocupa el disco de la carpeta: es el mismo
-    // proyecto que en la lista y tiene que reconocerse igual.
-    if !logo::pintar(p, &a.ficha, circulo) {
-        p.rellenar_redondeado(circulo, disco / 2.0, tema.carpeta);
-        let icono: &Icono = if a.ficha.es_guardados() {
-            &mi::BOOKMARK_BORDER
-        } else {
-            &mi::FOLDER
-        };
-        let lado = 17.0 * e;
-        p.icono(
-            icono,
-            RectF {
-                x: x0 + (disco - lado) / 2.0,
-                y: y0 + (disco - lado) / 2.0,
-                ancho: lado,
-                alto: lado,
-            },
-            tema.carpeta_icono,
-        );
-    }
+    // El avatar de la lista (13-dic-2026, como Android 0135d007): es el
+    // mismo chat y tiene que reconocerse igual. Antes, sin foto, salia una
+    // carpeta en cualquier chat; el marcador queda solo para «Mensajes
+    // guardados» (su logo de fabrica).
+    logo::pintar_avatar_del_chat(p, Some(&a.ficha), &a.ficha.nombre, circulo, tema.apagado);
     let chapa = compartido
         .as_ref()
         .map(|_| pintar_chapa_compartido(p, circulo, tema.pildora));

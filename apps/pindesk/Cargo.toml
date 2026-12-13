@@ -59,7 +59,6 @@ pindesk-pin = { path = "../../crates/pindesk-pin" }
 # PixAgent, el agente avanzado de este equipo: su HTTP y su WebSocket
 # («Enviar a PixAgent», docs/integraciones.md). Portable, sin Windows.
 pindesk-pixagent = { path = "../../crates/pindesk-pixagent" }
-pindesk-pila = { path = "../../crates/pindesk-pila" }
 pindesk-record = { path = "../../crates/pindesk-record" }
 # El video de «Grabar clase»: la pantalla por la GPU hasta el codificador de
 # la grafica (ver docs/motor-de-video.md).

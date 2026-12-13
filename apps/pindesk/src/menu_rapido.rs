@@ -144,6 +144,15 @@ pub fn pin_de_texto(hwnd_app: isize, idioma: Idioma, ubicacion: Ubicacion) {
     }
 }
 
+/// **Apunta un texto para salir como pin** (desde el hilo principal: la
+/// bandeja temporal, al abrir un texto copiado con doble clic). Sale en la
+/// misma vuelta, por [`tomar_pines_de_texto`].
+pub fn encolar_pin_de_texto(texto: String) {
+    if let Ok(mut v) = PINES_DE_TEXTO.lock() {
+        v.push(texto);
+    }
+}
+
 /// Lo que espera a salir como pin (lo vacia).
 pub fn tomar_pines_de_texto() -> Vec<String> {
     PINES_DE_TEXTO

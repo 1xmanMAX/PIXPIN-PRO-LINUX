@@ -6,8 +6,12 @@
 //!   al chat, ver `App::a_la_galeria`).
 //! - **Entra soltandolo encima**: ficheros y carpetas del gestor de
 //!   archivos.
-//! - Un clic lo abre con su programa (`xdg-open`); el clic derecho:
-//!   abrir, copiar, mostrar en la carpeta, fijar o quitar. «⋮»: vaciar el
+//! - **Entra lo que se copia** en cualquier aplicacion (ficheros, imagenes y
+//!   textos), salvo lo privado: `vigia_portapapeles`.
+//! - Como en Windows desde el 13-dic-2026: **un clic lo copia** y **doble
+//!   clic lo abre como pin** (una imagen; lo demas, con su programa,
+//!   `xdg-open`). El clic derecho: abrir, abrir como pin, copiar, mostrar en
+//!   la carpeta, fijar o quitar. «⋮»: vaciar el
 //!   historial (lo fijado se queda) y abrir la carpeta de la bandeja.
 //!
 //! Lo puro (el historial, los limites con su limpieza: 200 elementos, 2 GB,
@@ -57,6 +61,26 @@ fn ahora() -> u64 {
     }
 }
 
+/// La hora de [`ahora`], para quien mete cosas desde fuera (el vigia del
+/// portapapeles).
+pub(crate) fn ahora_ms() -> u64 {
+    ahora()
+}
+
+/// «2026-12-13 05.12.40», en hora local: lo que lleva el nombre de un texto
+/// o una imagen copiados (`btemp-nombre-texto = Texto { $cuando }`).
+pub(crate) fn sello(utc_ms: u64) -> String {
+    let local = utc_ms as i64 + pindesk_sistema::entorno::desfase_local_ms();
+    pindesk_sistema::informe_de_fallo::sello(local.max(0) as u128)
+        .trim_end_matches(" UTC")
+        .replace(':', ".")
+}
+
+/// [`con`] para fuera del modulo.
+pub(crate) fn con_almacen<R>(raiz: &Path, f: impl FnOnce(&mut Almacen) -> R) -> R {
+    con(raiz, f)
+}
+
 /// Abre la bandeja, hace `f` y la guarda, con el candado puesto.
 fn con<R>(raiz: &Path, f: impl FnOnce(&mut Almacen) -> R) -> R {
     let _g = CANDADO.lock().unwrap_or_else(|e| e.into_inner());
@@ -87,6 +111,7 @@ fn origen(o: Origen) -> &'static str {
         Origen::Exportado => "Exportado",
         Origen::Marco => "Marco",
         Origen::Archivo => "Archivo",
+        Origen::Copiado => "Copiado",
     }
 }
 
@@ -130,6 +155,7 @@ enum Z {
 #[derive(Debug, Clone, Copy, PartialEq)]
 enum Que {
     Abrir,
+    Pin,
     Copiar,
     Carpeta,
     Fijar,
@@ -142,6 +168,7 @@ impl Que {
     fn rotulo(self, fijado: bool) -> &'static str {
         match self {
             Que::Abrir => "Abrir",
+            Que::Pin => "Abrir como pin",
             Que::Copiar => "Copiar",
             Que::Carpeta => "Mostrar en la carpeta",
             Que::Fijar if fijado => "Soltar (puede borrarse)",
@@ -155,9 +182,10 @@ impl Que {
     fn icono(self) -> &'static Icono {
         match self {
             Que::Abrir => &material::OPEN_IN_NEW,
+            Que::Pin => &material::PUSH_PIN,
             Que::Copiar => &material::CONTENT_COPY,
             Que::Carpeta | Que::AbrirCarpeta => &material::FOLDER,
-            Que::Fijar => &material::PUSH_PIN,
+            Que::Fijar => &material::BOOKMARK,
             Que::Quitar | Que::Vaciar => &material::DELETE,
         }
     }
@@ -178,6 +206,8 @@ pub struct Bandeja {
     encima: Option<Z>,
     menu: Option<MenuAbierto>,
     aviso: Option<String>,
+    /// La fila y cuando se pulso, para el doble clic.
+    ultimo_clic: Option<(usize, std::time::Instant)>,
 }
 
 impl Bandeja {
@@ -199,6 +229,7 @@ impl Bandeja {
             encima: None,
             menu: None,
             aviso: None,
+            ultimo_clic: None,
         };
         b.refrescar();
         b
@@ -209,12 +240,22 @@ impl Bandeja {
         let el = i.and_then(|i| Some((self.elementos.get(i)?.clone(), self.rutas[i].clone())));
         match (que, el) {
             (Que::Abrir, Some((_, r))) => Respuesta::AbrirFuera(r),
+            (Que::Pin, Some((e, r))) if e.tipo() == Tipo::Imagen => {
+                self.aviso = Some("Abierto como pin".into());
+                Respuesta::Hacer(crate::orden::Orden::Pinear(r))
+            }
+            (Que::Pin, Some((_, r))) => Respuesta::AbrirFuera(r),
             (Que::Copiar, Some((e, r))) => {
                 self.aviso = Some("Copiado".into());
-                if e.tipo() == Tipo::Imagen {
-                    Respuesta::CopiarImagen(r)
-                } else {
-                    Respuesta::CopiarTexto(r.display().to_string())
+                match e.tipo() {
+                    Tipo::Imagen => Respuesta::CopiarImagen(r),
+                    // Un texto se copia como texto (lo copiado de otra app
+                    // vuelve tal cual), no su ruta.
+                    Tipo::Texto => match std::fs::read_to_string(&r) {
+                        Ok(t) => Respuesta::CopiarTexto(t),
+                        Err(_) => Respuesta::CopiarTexto(r.display().to_string()),
+                    },
+                    _ => Respuesta::CopiarTexto(r.display().to_string()),
                 }
             }
             (Que::Carpeta, Some((_, r))) => match r.parent() {
@@ -398,6 +439,7 @@ impl Bandeja {
         let opciones: &[Que] = if i.is_some() {
             &[
                 Que::Abrir,
+                Que::Pin,
                 Que::Copiar,
                 Que::Carpeta,
                 Que::Fijar,
@@ -492,7 +534,7 @@ impl Pantalla for Bandeja {
                 Self::pintar_hueco(
                     p,
                     caja(MARGEN, y, ancho - 2.0 * MARGEN, hueco - 10.0),
-                    "Suelta aquí para guardar · clic para abrir",
+                    "Clic: copiar · doble clic: pin · suelta aquí para guardar",
                     "",
                 );
                 y += hueco;
@@ -595,7 +637,19 @@ impl Pantalla for Bandeja {
                 self.menu = Some((Some(i), x, y));
                 Respuesta::Repintar
             }
-            (Some(Z::Fila(i)), false) => self.hacer(Que::Abrir, Some(i)),
+            (Some(Z::Fila(i)), false) => {
+                let ahora = std::time::Instant::now();
+                let doble = self
+                    .ultimo_clic
+                    .is_some_and(|(j, t)| j == i && ahora.duration_since(t).as_millis() < 450);
+                if doble {
+                    self.ultimo_clic = None;
+                    self.hacer(Que::Pin, Some(i))
+                } else {
+                    self.ultimo_clic = Some((i, ahora));
+                    self.hacer(Que::Copiar, Some(i))
+                }
+            }
             (Some(Z::Mas), _) => {
                 self.menu = Some((None, x - 230.0, y + 14.0));
                 Respuesta::Repintar

@@ -1213,9 +1213,11 @@ fn arrancar(
     // Mandar al movil acaba en otro hilo: deja su aviso y despierta el bucle.
     sincronizar::al_movil::fijar_despertador(hwnd.0 as isize);
     // La pila de capturas: toda captura que va al portapapeles pasa por
-    // ella. Nace sin ventana y sin temporizador; con `apilar_segundos = 0`
-    // se limita a copiar, como antes de existir.
-    let mut pila = pila_capturas::PilaCapturas::nueva(&config.capturas, hwnd);
+    // ella y de ahi a la bandeja temporal (una sola vez, en su tanda si toca).
+    let mut pila = pila_capturas::PilaCapturas::nueva(&config.capturas);
+    // La bandeja en todo Windows (13-dic-2026): la pestana del borde y el
+    // vigia del portapapeles, segun los ajustes.
+    bandeja_temporal::arrancar(hwnd, &config.capturas);
 
     // 8b. Restauracion al arrancar (spec S2 5.2): el coste de crear los
     // recursos solo se paga si el almacen tiene pines abiertos, y la
@@ -1478,12 +1480,7 @@ fn arrancar(
         // Antes de nada: si la GPU se perdio, todo lo de abajo (capturar,
         // pinear) fallaria sobre el dispositivo muerto. Mirarlo es una
         // consulta barata; rehacerlo, solo cuando de verdad se perdio.
-        dispositivo_perdido::rehacer_si_se_perdio(
-            &mut recursos_overlay,
-            &mut pines,
-            &mut pila,
-            &textos,
-        );
+        dispositivo_perdido::rehacer_si_se_perdio(&mut recursos_overlay, &mut pines);
         // La ventana de ajustes vive en su hilo (10-oct): si se cerro con
         // cambios, se aplican aqui, que es donde viven los atajos.
         if let Some(nuevos) = ventana_ajustes::tomar_cambios() {
@@ -1496,6 +1493,8 @@ fn arrancar(
             // aplicar sin reiniciar (el idioma, el nivel de rendimiento) queda
             // guardado y entra en el siguiente arranque.
             config = nuevos;
+            pila.ajustar(&config.capturas);
+            bandeja_temporal::ajustar(&config.capturas);
             funciones_que_uso::poner_de(&config);
             pindesk_shell::abrir::fijar_rustyfiles(config.integraciones.rustyfiles);
             ventana_editor::fijar_guias_al_mover(config.guias);
@@ -1861,7 +1860,7 @@ fn arrancar(
                                 .context("sin monitor para la region")?
                                 .to_owned();
                             let imagen = scroll::capturar(r, &m, region)?;
-                            pila.entrar(imagen, region, r, &ubicacion, &textos)
+                            pila.entrar(imagen, &ubicacion)
                         });
                         match hecho {
                             Ok(()) => tracing::info!(?region, "ultima region repetida y copiada"),
@@ -1896,7 +1895,7 @@ fn arrancar(
                         .context("la region guardada no cae en ningun monitor")?
                         .to_owned();
                     let imagen = scroll::capturar(rec, &m, region)?;
-                    pila.entrar(imagen, region, rec, &ubicacion, &textos)
+                    pila.entrar(imagen, &ubicacion)
                 });
                 match hecho {
                     Ok(()) => {
@@ -2803,15 +2802,12 @@ fn arrancar(
                         );
                         Ok(None)
                     }
-                    // Copiar pasa por la pila de capturas, que necesita los
-                    // recursos de dibujo para su icono: por eso se atiende
-                    // aqui y no en `ejecutar_accion`.
+                    // Copiar pasa por la pila de capturas (la bandeja
+                    // temporal y sus tandas): por eso se atiende aqui y no en
+                    // `ejecutar_accion`.
                     AccionFinal::Copiar { imagen, region } => {
                         ultima_region = Some(region);
-                        let r = recursos_overlay
-                            .as_ref()
-                            .context("sin recursos para la pila de capturas")?;
-                        pila.entrar(imagen, region, r, &ubicacion, &textos)?;
+                        pila.entrar(imagen, &ubicacion)?;
                         Ok(None)
                     }
                     // A PixAgent (8-nov-2026): la captura en PNG, y la caja
@@ -3135,9 +3131,28 @@ fn arrancar(
                 }
             }
         }
-        // Lo que se haya pulsado en el panel de la pila de capturas. Como
-        // `purgar`: la ventanita solo apunta el pedido y da un toque.
-        pila.atender(&textos, &mut bandeja);
+        // Lo que la bandeja temporal pide abrir como pin (doble clic en una
+        // fila): los ficheros como al abrirlos con PinDesk, un texto como
+        // pin de texto.
+        for pedido in bandeja_temporal::tomar_pines() {
+            match pedido {
+                bandeja_temporal::PinPedido::Ficheros(rutas) => abrir_ficheros(
+                    rutas,
+                    lengua,
+                    &ubicacion,
+                    &identidad_equipo,
+                    &mut recursos_overlay,
+                    &mut pines,
+                    &textos,
+                    hwnd,
+                    ritmo_video,
+                    false,
+                ),
+                bandeja_temporal::PinPedido::Texto(texto) => {
+                    menu_rapido::encolar_pin_de_texto(texto);
+                }
+            }
+        }
         // Lo escrito en la cajita de «Pinear lo copiado» (sale si no habia
         // nada copiado): una nota, o la herramienta de su palabra magica
         // («timer 5m»).

@@ -131,6 +131,11 @@ fn arrancar(primera: Vec<Orden>) -> Result<(), String> {
     .ok_or("ya hay otra PinDesk escuchando")?;
 
     let raiz = datos::raiz();
+    // Lo que se copia en cualquier aplicacion, a la bandeja temporal.
+    let p = proxy.clone();
+    crate::vigia_portapapeles::escuchar(raiz.clone(), move || {
+        let _ = p.send_event(Evento::Refrescar);
+    });
     let atajo = datos::atajo_de_capturar(&raiz);
     // «Silenciar los atajos» del panel: el atajo sigue cogido (en X11 soltar
     // y volver a coger es otra conexion), pero no hace nada.
@@ -353,10 +358,17 @@ impl App {
     }
 
     fn copiar_imagen(&mut self, img: &Imagen) {
+        // Lo copiado por PinDesk no vuelve a entrar en la bandeja.
+        let rgba = img.rgba();
+        crate::vigia_portapapeles::propio(crate::vigia_portapapeles::huella_de_pixeles(
+            img.ancho as usize,
+            img.alto as usize,
+            &rgba,
+        ));
         let datos = arboard::ImageData {
             width: img.ancho as usize,
             height: img.alto as usize,
-            bytes: img.rgba().into(),
+            bytes: rgba.into(),
         };
         if let Some(p) = self.portapapeles()
             && let Err(e) = p.set_image(datos)
@@ -366,6 +378,7 @@ impl App {
     }
 
     fn copiar_texto(&mut self, t: &str) {
+        crate::vigia_portapapeles::propio(crate::vigia_portapapeles::huella_de_texto(t));
         if let Some(p) = self.portapapeles()
             && let Err(e) = p.set_text(t)
         {

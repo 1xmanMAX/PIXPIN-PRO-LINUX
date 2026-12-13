@@ -87,8 +87,8 @@ fn capa(nombre: &str) -> Option<u8> {
         "pindesk-ui" | "pindesk-render" | "pindesk-motor-video" => 3,
         // `pindesk-notas` es la ventana del editor de notas Markdown (H12): usa
         // los componentes de `pindesk-ui` y `pindesk-render`, asi que va encima.
-        // Los pines y la pila tambien pintan con `pindesk-render`.
-        "pindesk-notas" | "pindesk-pin" | "pindesk-pila" => 4,
+        // Los pines tambien pintan con `pindesk-render`.
+        "pindesk-notas" | "pindesk-pin" => 4,
         // El asistente usa el editor de notas, el OCR, los PDF y la voz.
         "pindesk-ia" => 5,
         // La app y el servidor MCP, que usan el asistente.

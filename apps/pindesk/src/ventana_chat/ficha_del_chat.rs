@@ -51,8 +51,8 @@ use pindesk_ui::info::{self as ui, Cosa, Isla, Pieza};
 
 use super::{
     Abierto, Ojeada, Pinta, color_avatar, colores_de_caja, con_alfa, encoger,
-    indices_de_la_seccion, iniciales, logo, mi, negritas, papel_de_vista, pintar_lienzo,
-    pintar_ojeada_tabla, pintar_tarjeta_galeria, rf, ruta_del_mensaje, tarjetas,
+    indices_de_la_seccion, logo, mi, negritas, papel_de_vista, pintar_lienzo, pintar_ojeada_tabla,
+    pintar_tarjeta_galeria, rf, ruta_del_mensaje, tarjetas,
 };
 
 /// En que orden salen las pestanas: primero lo que se mira, luego lo que se
@@ -756,24 +756,9 @@ fn boton_redondo(p: &Pintor, c: &Pinta, r: Rect, icono: &Icono, encima: bool, pu
     );
 }
 
-/// El avatar del chat, como en su fila de la lista: su foto (imagen, emoji
-/// o color), o el circulo de su color con las iniciales.
-fn avatar(p: &Pintor, f: &Ficha, caja: Rect) {
-    let av = rf(caja);
-    if logo::pintar(p, f, av) {
-        return;
-    }
-    p.rellenar_redondeado(av, av.ancho / 2.0, color_avatar(&f.codigo_unico()));
-    let letras = iniciales(&f.nombre);
-    let tam = av.alto * 0.4;
-    let (w, h) = p.medir_texto(&letras, tam);
-    p.texto(
-        &letras,
-        av.x + (av.ancho - w) / 2.0,
-        av.y + (av.alto - h) / 2.0,
-        tam,
-        Color::BLANCO,
-    );
+/// El avatar del chat, el mismo de su fila de la lista.
+fn avatar(p: &Pintor, f: &Ficha, caja: Rect, sin_ficha: Color) {
+    logo::pintar_avatar_del_chat(p, Some(f), &f.nombre, rf(caja), sin_ficha);
 }
 
 fn pintar_cabecera(p: &Pintor, c: &Pinta, a: &Abierto, i: &Isla, sobre: ZonaInfo) {
@@ -810,7 +795,7 @@ fn pintar_cabecera(p: &Pintor, c: &Pinta, a: &Abierto, i: &Isla, sobre: ZonaInfo
         );
         return;
     }
-    avatar(p, &a.ficha, i.avatar);
+    avatar(p, &a.ficha, i.avatar, tema.apagado);
     // Se puede pulsar: cambia la foto del chat. Con el raton encima, un aro.
     if sobre == ZonaInfo::Avatar {
         let av = rf(i.avatar);

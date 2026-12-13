@@ -40,7 +40,7 @@ use pindesk_store::Catalogo;
 use pindesk_ui::buscar_en_chats::{self as b, Elemento, Pestana, Seccion};
 use pindesk_ui::chat::{self, Disposicion};
 
-use super::{Abierto, Lista, Tema, color_avatar, icono_de_tipo, iniciales, logo, rf};
+use super::{Abierto, Lista, Tema, icono_de_tipo, logo, rf};
 
 /// Cuantos caracteres del mensaje se ensenan antes de lo encontrado, y
 /// cuantos como mucho en la linea.
@@ -966,8 +966,7 @@ pub(super) fn pintar(
     p.soltar_recorte();
 }
 
-/// El avatar de un chat en `a`, como en su fila: su logo o su color con
-/// iniciales.
+/// El avatar de un chat en `a`, el mismo de su fila.
 fn pintar_avatar_del_chat(
     p: &Pintor,
     tema: &Tema,
@@ -975,21 +974,7 @@ fn pintar_avatar_del_chat(
     nombre: &str,
     a: RectF,
 ) {
-    if ficha.is_some_and(|f| logo::pintar(p, f, a)) {
-        return;
-    }
-    let color = ficha.map_or(tema.apagado, |f| color_avatar(&f.codigo_unico()));
-    p.rellenar_redondeado(a, a.ancho / 2.0, color);
-    let letras = iniciales(nombre);
-    let tam = a.alto * 0.4;
-    let (w, h) = p.medir_texto(&letras, tam);
-    p.texto(
-        &letras,
-        a.x + (a.ancho - w) / 2.0,
-        a.y + (a.alto - h) / 2.0,
-        tam,
-        Color::BLANCO,
-    );
+    logo::pintar_avatar_del_chat(p, ficha, nombre, a, tema.apagado);
 }
 
 /// El icono de lo que no tiene miniatura, por su tipo.

@@ -721,7 +721,7 @@ flowchart TB
     L5["<b>Capa 5 · la app</b><br/>pixpin → pindesk.exe"]
     L4["<b>Capa 4 · ventanas propias</b><br/>pindesk-notas (editor de notas)"]
     L3["<b>Capa 3 · interfaz</b><br/>pindesk-ui · pindesk-flow · pindesk-plugin"]
-    L2["<b>Capa 2 · funciones</b><br/>pindesk-capture · pindesk-pin · pindesk-pila · pindesk-proyecto<br/>pindesk-pdf · pindesk-docs · pindesk-ocr · pindesk-record · pindesk-store<br/>pindesk-lanzador (Flow) · pindesk-aligerar (PDF)<br/>pindesk-cad (planos y 3D) · pindesk-bim (Revit, IFC, Civil 3D)"]
+    L2["<b>Capa 2 · funciones</b><br/>pindesk-capture · pindesk-pin · pindesk-bandeja · pindesk-proyecto<br/>pindesk-pdf · pindesk-docs · pindesk-ocr · pindesk-record · pindesk-store<br/>pindesk-lanzador (Flow) · pindesk-aligerar (PDF)<br/>pindesk-cad (planos y 3D) · pindesk-bim (Revit, IFC, Civil 3D)"]
     L1["<b>Capa 1 · Windows y motores</b><br/>pindesk-shell · pindesk-render · pindesk-gpu · pindesk-codec<br/>pindesk-motor2d · pindesk-tinta · pindesk-sincro · pindesk-audio<br/>pindesk-voz · pindesk-web · pdfsqueeze-core"]
     L0["<b>Capa 0 · cimientos puros</b><br/>pindesk-geom · pindesk-model · pindesk-nivel · pindesk-lecciones"]
     L5 --> L4 --> L3 --> L2 --> L1 --> L0
@@ -731,7 +731,7 @@ flowchart TB
 |---|---|
 | `pindesk-render`, `pindesk-gpu` | Pintar con Direct2D/DirectWrite sobre un dispositivo D3D11 compartido |
 | `pindesk-motor2d`, `pindesk-tinta` | El lienzo (formato de Excalidraw) y el trazo a mano |
-| `pindesk-capture`, `pindesk-record`, `pindesk-pila` | Captura, GIF/MP4 y la pila de capturas de la esquina |
+| `pindesk-capture`, `pindesk-record`, `pindesk-bandeja` | Captura, GIF/MP4 y la bandeja temporal (con las capturas agrupadas) |
 | `pindesk-pin` | Las ventanas flotantes: imagen, vídeo, PDF, en vivo, herramientas |
 | `pindesk-proyecto`, `pindesk-sincro` | Proyectos en disco (mismo formato que Android) y la sincronización por Wi‑Fi |
 | `pindesk-pdf`, `pindesk-docs`, `pdfsqueeze-core` | Leer y anotar PDF, Word y EPUB, y aligerar PDF |

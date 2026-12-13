@@ -11,7 +11,7 @@ members = ["crates/*", "apps/*"]
 exclude = ["apple", "librerias"]
 
 [workspace.package]
-version = "0.25.21"
+version = "0.25.22"
 edition = "2024"
 rust-version = "1.85"
 license = "LicenseRef-PinDesk-Propietaria"
@@ -43,10 +43,6 @@ pindesk-voz = { path = "crates/pindesk-voz" }
 pindesk-ia = { path = "crates/pindesk-ia" }
 pindesk-capture = { path = "crates/pindesk-capture" }
 pindesk-pin = { path = "crates/pindesk-pin" }
-# La pila de capturas: el icono de la esquina que junta varias capturas
-# seguidas para pegarlas todas de un Ctrl+V. Capa L2 como el pin, y por eso
-# tampoco puede ver pindesk-store: los ajustes le llegan ya masticados.
-pindesk-pila = { path = "crates/pindesk-pila" }
 pindesk-pdf = { path = "crates/pindesk-pdf" }
 # Word, libros y paginas leidos dentro (visor de documentos, tanda 2.1).
 pindesk-docs = { path = "crates/pindesk-docs" }

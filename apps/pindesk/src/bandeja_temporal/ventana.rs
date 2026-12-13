@@ -13,6 +13,10 @@
 //! - **«⋯»**: vaciar el historial y abrir su carpeta. La cabecera la mueve;
 //!   `Esc` o la X la cierran.
 //!
+//! - **Dos secciones**: «Historial · n» (lo guardado) y «Marcos · n» (los
+//!   marcos de los visores por documento, `super::marcos`), con los mismos
+//!   gestos; los marcos no se quitan aqui (se quitan en su visor).
+//!
 //! Donde va cada cosa, puro: `pindesk_ui::lista_de_la_bandeja`.
 
 use std::sync::Mutex;
@@ -36,6 +40,7 @@ use crate::v2;
 use crate::ventanita::Botones;
 
 const VK_ESCAPE: u32 = 0x1B;
+const VK_SUPR: u32 = 0x2E;
 const AVISO: Duration = Duration::from_millis(2_500);
 const MENU_VACIAR: u32 = 1;
 const MENU_CARPETA: u32 = 2;
@@ -43,6 +48,23 @@ const MENU_CARPETA: u32 = 2;
 /// La ventana abierta (su `hwnd`; -1 mientras nace) y si la piden delante.
 static ABIERTA: Mutex<Option<isize>> = Mutex::new(None);
 static TRAER: AtomicBool = AtomicBool::new(false);
+static CERRAR: AtomicBool = AtomicBool::new(false);
+
+/// Si la ventana esta abierta (o naciendo).
+pub(crate) fn abierta() -> bool {
+    ABIERTA.lock().unwrap_or_else(|e| e.into_inner()).is_some()
+}
+
+/// **Cierra la ventana**, si esta abierta (otro clic en la pestana).
+pub(crate) fn cerrar() {
+    let h = *ABIERTA.lock().unwrap_or_else(|e| e.into_inner());
+    if let Some(h) = h {
+        CERRAR.store(true, Ordering::Relaxed);
+        if h > 0 {
+            pindesk_shell::overlay::despertar(h);
+        }
+    }
+}
 
 /// **Abre la ventana de la bandeja**, o trae delante la que ya esta.
 pub(crate) fn abrir() {
@@ -57,6 +79,7 @@ pub(crate) fn abrir() {
         }
         *a = Some(-1);
     }
+    CERRAR.store(false, Ordering::Relaxed);
     let lanzado = std::thread::Builder::new()
         .name("bandeja-ventana".into())
         .spawn(|| {
@@ -78,7 +101,12 @@ pub(crate) fn abrir() {
 
 #[derive(Default)]
 struct Estado {
+    /// Las filas de la seccion a la vista.
     filas: Vec<Fila>,
+    /// 0, el historial; 1, los marcos.
+    seccion: usize,
+    historial: Vec<Fila>,
+    marcos: Vec<Fila>,
     version: u64,
     minis: Miniaturas,
     desplazado: f32,
@@ -86,11 +114,28 @@ struct Estado {
     /// Algo de fuera pasando por encima.
     soltando: bool,
     aviso: Option<(String, Instant)>,
+    seleccion: lista::Seleccion,
+    doble: lista::DobleClic,
 }
 
 impl Estado {
     fn avisar(&mut self, t: String) {
         self.aviso = Some((t, Instant::now()));
+    }
+
+    /// Pone a la vista las filas de su seccion.
+    fn poner_seccion(&mut self) {
+        self.filas = if self.seccion == 1 {
+            self.marcos.clone()
+        } else {
+            self.historial.clone()
+        };
+        self.seleccion.retener(&super::claves(&self.filas));
+    }
+
+    /// Que filas son cabeceras de documento (para colocarlas).
+    fn cabeceras(&self) -> Vec<bool> {
+        self.filas.iter().map(|f| f.cabecera).collect()
     }
 }
 
@@ -122,6 +167,12 @@ fn flotar(recursos: &Recursos, textos: &Catalogo, e: &mut Estado) -> Result<()> 
         ancho: w,
         alto: h,
     };
+    // Con la pestana del borde: junto a ella, a su altura.
+    if let Some(p) = super::pestana::sitio() {
+        let cy = p.y + p.alto as i32 / 2;
+        marco.x = p.x - w as i32 - (8.0 * s) as i32;
+        marco.y = (cy - h as i32 / 2).clamp(area.y, area.y + area.alto as i32 - h as i32);
+    }
     let mut ventana = VentanaOverlay::nueva(marco).context("no se pudo abrir la bandeja")?;
     let motor = recursos.motor();
     let superficie = Superficie::nueva(&motor, &recursos.d3d(), ventana.handle(), w, h)
@@ -152,18 +203,25 @@ fn flotar(recursos: &Recursos, textos: &Catalogo, e: &mut Estado) -> Result<()> 
             ventana.traer_encima();
             ventana.enfocar();
         }
+        if CERRAR.swap(false, Ordering::Relaxed) {
+            break;
+        }
         let v = super::version();
         if v != e.version {
             e.version = v;
-            e.filas = super::filas();
+            e.historial = super::filas();
+            e.marcos = super::marcos::filas(textos);
+            e.poner_seccion();
             hay_que_pintar = true;
         }
         if e.minis.subir(&motor, &e.filas) {
             hay_que_pintar = true;
         }
+        // Los marcos cambiados por fuera (como mucho cada pocos segundos).
+        super::marcos::releer();
         pindesk_shell::overlay::bombear_pendientes();
         ventana.seguir_sitio(&mut marco);
-        let l = Lista::colocar(tam, s, e.filas.len(), e.desplazado);
+        let l = Lista::colocar_con(tam, s, &e.cabeceras(), e.desplazado);
         let mut sacar: Option<usize> = None;
         let mut pulsar: Option<Zona> = None;
         let mut menu: Option<Zona> = None;
@@ -175,7 +233,25 @@ fn flotar(recursos: &Recursos, textos: &Catalogo, e: &mut Estado) -> Result<()> 
             let local = |p: Punto, m: Rect| ((p.x - m.x) as f32, (p.y - m.y) as f32);
             match ev {
                 EventoOverlay::Cerrar => vivo = false,
-                EventoOverlay::Tecla { vk: VK_ESCAPE, .. } => vivo = false,
+                EventoOverlay::Tecla { vk: VK_ESCAPE, .. } => {
+                    // Eligiendo, Esc deja de elegir; si no, cierra.
+                    if e.seleccion.eligiendo() || e.seleccion.cuantas() > 0 {
+                        e.seleccion.ninguna();
+                    } else {
+                        vivo = false;
+                    }
+                }
+                EventoOverlay::Tecla { vk, ctrl: true, .. } if vk == u32::from(b'A') => {
+                    e.seleccion.todas(&super::claves(&e.filas));
+                }
+                EventoOverlay::Tecla { vk, ctrl: true, .. } if vk == u32::from(b'C') => {
+                    if let Some(t) = copiar_elegidas(e, textos) {
+                        e.avisar(t);
+                    }
+                }
+                EventoOverlay::Tecla { vk: VK_SUPR, .. } if e.seleccion.cuantas() > 0 => {
+                    quitar_elegidas(e, textos);
+                }
                 EventoOverlay::RatonMovido(p) => {
                     e.raton = local(p, marco);
                     if let Some((desde, origen, zona)) = pulsado {
@@ -237,21 +313,46 @@ fn flotar(recursos: &Recursos, textos: &Catalogo, e: &mut Estado) -> Result<()> 
             Some(Zona::Cerrar) => vivo = false,
             Some(Zona::Mas) => menu = Some(Zona::Mas),
             Some(Zona::Fila(k)) => {
-                if let Some(f) = e.filas.get(k) {
-                    super::abrir(f);
+                if let Some(t) =
+                    super::clic_en_fila(&mut e.seleccion, &mut e.doble, &e.filas, k, textos)
+                {
+                    e.avisar(t);
                 }
+            }
+            Some(Zona::Boton(k)) => boton(e, k, hwnd, textos),
+            Some(Zona::Seccion(k)) if k != e.seccion => {
+                e.seccion = k;
+                e.seleccion.ninguna();
+                e.desplazado = 0.0;
+                e.poner_seccion();
             }
             _ => {}
         }
         match menu {
             Some(Zona::Fila(k)) => {
-                if let Some(f) = e.filas.get(k).cloned()
+                let varias = e
+                    .filas
+                    .get(k)
+                    .map(|f| e.seleccion.las_de(f.clave(), &super::claves(&e.filas)))
+                    .unwrap_or_default();
+                if varias.len() > 1 {
+                    let filas: Vec<Fila> = super::de_las_claves(&e.filas, &varias)
+                        .into_iter()
+                        .cloned()
+                        .collect();
+                    let refs: Vec<&Fila> = filas.iter().collect();
+                    if let Some(t) = super::menu_de_varias(hwnd, &refs, textos) {
+                        e.seleccion.ninguna();
+                        e.avisar(t);
+                    }
+                } else if let Some(f) = e.filas.get(k).cloned()
                     && let Some(t) = super::menu_de_fila(hwnd, &f, textos)
                 {
                     e.avisar(t);
                 }
                 hay_que_pintar = true;
             }
+            Some(Zona::Boton(_) | Zona::Seccion(_)) => {}
             Some(_) => {
                 if let Some(t) = menu_mas(hwnd, textos) {
                     e.avisar(t);
@@ -264,11 +365,18 @@ fn flotar(recursos: &Recursos, textos: &Catalogo, e: &mut Estado) -> Result<()> 
             break;
         }
         if let Some(k) = sacar
-            && let Some(f) = e.filas.get(k).cloned()
+            && let Some(f) = e.filas.get(k)
         {
-            // `DoDragDrop` lleva el raton el solo.
+            // `DoDragDrop` lleva el raton el solo. Una de las elegidas se
+            // lleva todas, en un solo arrastre.
             ventana.soltar_raton();
-            if super::sacar(&f) {
+            let claves = e.seleccion.las_de(f.clave(), &super::claves(&e.filas));
+            let filas: Vec<Fila> = super::de_las_claves(&e.filas, &claves)
+                .into_iter()
+                .cloned()
+                .collect();
+            let refs: Vec<&Fila> = filas.iter().collect();
+            if super::sacar_filas(&refs) {
                 e.avisar(textos.t("btemp-soltado"));
             }
             hay_que_pintar = true;
@@ -278,12 +386,13 @@ fn flotar(recursos: &Recursos, textos: &Catalogo, e: &mut Estado) -> Result<()> 
             hay_que_pintar = true;
         }
         ventana.poner_cursor(match l.zona(e.raton) {
-            Zona::Fila(_) | Zona::Cabecera => FormaCursorWin::Mover,
+            Zona::Cabecera => FormaCursorWin::Mover,
+            Zona::Fila(k) if e.filas.get(k).is_some_and(|f| !f.cabecera) => FormaCursorWin::Giro,
             _ => FormaCursorWin::Flecha,
         });
         if hay_que_pintar {
             hay_que_pintar = false;
-            let l = Lista::colocar(tam, s, e.filas.len(), e.desplazado);
+            let l = Lista::colocar_con(tam, s, &e.cabeceras(), e.desplazado);
             e.desplazado = e.desplazado.min(l.desplazado_maximo());
             if let Ok(destino) = superficie.empezar(&motor) {
                 let _ = motor.dibujar(&destino, |p: &Pintor| {
@@ -299,6 +408,72 @@ fn flotar(recursos: &Recursos, textos: &Catalogo, e: &mut Estado) -> Result<()> 
     super::dejar_de_vigilar(h_isize);
     ventana.ocultar();
     Ok(())
+}
+
+/// Copia las elegidas (o nada). Devuelve el aviso.
+fn copiar_elegidas(e: &mut Estado, textos: &Catalogo) -> Option<String> {
+    let claves = e.seleccion.en_orden(&super::claves(&e.filas));
+    let filas = super::de_las_claves(&e.filas, &claves);
+    if filas.is_empty() || !super::copiar_filas(&filas) {
+        return None;
+    }
+    let mut a = fluent_bundle::FluentArgs::new();
+    a.set("n", filas.len());
+    Some(textos.t_args("btemp-copiadas-n", &a))
+}
+
+fn quitar_elegidas(e: &mut Estado, textos: &Catalogo) {
+    // Los marcos se quitan en su visor.
+    if e.seccion == 1 {
+        return;
+    }
+    let claves = e.seleccion.en_orden(&super::claves(&e.filas));
+    let filas = super::de_las_claves(&e.filas, &claves);
+    if filas.is_empty() {
+        return;
+    }
+    let mut a = fluent_bundle::FluentArgs::new();
+    a.set("n", filas.len());
+    super::quitar_filas(&filas);
+    e.seleccion.ninguna();
+    e.avisar(textos.t_args("btemp-quitadas-n", &a));
+}
+
+/// **Un boton de la barra**: en reposo «Seleccionar», «Agrupar» y
+/// «Limpiar»; eligiendo, «Copiar», «Quitar» y «Listo».
+fn boton(e: &mut Estado, k: usize, hwnd: HWND, textos: &Catalogo) {
+    if e.seleccion.eligiendo() {
+        match k {
+            0 => {
+                if let Some(t) = copiar_elegidas(e, textos) {
+                    e.avisar(t);
+                }
+            }
+            1 => quitar_elegidas(e, textos),
+            _ => e.seleccion.ninguna(),
+        }
+        return;
+    }
+    match k {
+        0 => e.seleccion.casillas = true,
+        1 if super::agrupar_encendido() => {
+            let si = !super::agrupando();
+            super::armar(si);
+            e.avisar(textos.t(if si {
+                "btemp-agrupando"
+            } else {
+                "btemp-sin-agrupar"
+            }));
+        }
+        1 => e.avisar(textos.t("btemp-agrupar-apagado")),
+        _ if e.seccion == 1 => {}
+        _ => {
+            if let Some(t) = super::preguntar_y_vaciar(hwnd, textos) {
+                e.seleccion.ninguna();
+                e.avisar(t);
+            }
+        }
+    }
 }
 
 /// «⋯»: vaciar el historial y abrir la carpeta de la bandeja.
@@ -354,7 +529,7 @@ fn pintar(
         t.acento,
     );
     let mut a = fluent_bundle::FluentArgs::new();
-    a.set("n", e.filas.len());
+    a.set("n", e.historial.len());
     let titulo = textos.t_args("btemp-titulo-n", &a);
     let tam = v2::LETRA_TITULO_TARJETA * s;
     let (_, th) = p.medir_texto(&titulo, tam);
@@ -389,11 +564,93 @@ fn pintar(
         s,
     );
 
+    // La barra de botones.
+    let eligiendo = e.seleccion.eligiendo();
+    let n = e.seleccion.cuantas();
+    let mut a = fluent_bundle::FluentArgs::new();
+    a.set("n", n);
+    let botones_de_la_barra: [(&pindesk_render::icono::Icono, String, bool, bool); 3] = if eligiendo
+    {
+        [
+            (
+                &mi::CONTENT_COPY,
+                textos.t_args("btemp-copiar-n", &a),
+                false,
+                n > 0,
+            ),
+            (
+                &mi::CLOSE,
+                textos.t("btemp-quitar-corto"),
+                false,
+                n > 0 && e.seccion == 0,
+            ),
+            (&mi::CHECK, textos.t("btemp-listo"), false, true),
+        ]
+    } else {
+        [
+            (
+                &mi::CHECKLIST,
+                textos.t("btemp-seleccionar"),
+                false,
+                !e.filas.is_empty(),
+            ),
+            (
+                &mi::PHOTO_LIBRARY,
+                textos.t("btemp-agrupar"),
+                super::agrupando(),
+                super::agrupar_encendido(),
+            ),
+            (
+                &mi::DELETE,
+                textos.t("btemp-limpiar"),
+                false,
+                !e.filas.is_empty() && e.seccion == 0,
+            ),
+        ]
+    };
+    for (k, (icono, texto, activo, vivo)) in botones_de_la_barra.iter().enumerate() {
+        boton_de_texto(
+            p,
+            botones,
+            rf(l.botones[k]),
+            Zona::Boton(k),
+            icono,
+            texto,
+            *activo,
+            *vivo,
+            s,
+        );
+    }
+
+    // Las dos secciones: «Historial · n» y «Marcos · n».
+    let n_marcos = e.marcos.iter().filter(|f| !f.cabecera).count();
+    for (k, (icono, clave, n)) in [
+        (&mi::INBOX, "btemp-historial", e.historial.len()),
+        (&mi::CROP_FREE, "marcos-panel-titulo", n_marcos),
+    ]
+    .into_iter()
+    .enumerate()
+    {
+        let mut a = fluent_bundle::FluentArgs::new();
+        a.set("n", n);
+        boton_de_texto(
+            p,
+            botones,
+            rf(l.secciones[k]),
+            Zona::Seccion(k),
+            icono,
+            &textos.t_args(clave, &a),
+            e.seccion == k,
+            true,
+            s,
+        );
+    }
+
     // La pista o el aviso de lo hecho.
     let pista = rf(l.pista);
     let (linea, color) = match &e.aviso {
         Some((texto, _)) => (texto.clone(), t.verde),
-        None => (textos.t("btemp-pista"), t.gris),
+        None => (textos.t("btemp-pista-clic"), t.gris),
     };
     p.texto_linea(
         &linea,
@@ -407,7 +664,9 @@ fn pintar(
     // Las filas, recortadas a lo de dentro; vacia, el hueco de soltar.
     let dentro = rf(l.contenido);
     if let Some(v) = l.vacia {
-        let texto = textos.t(if con_ole {
+        let texto = textos.t(if e.seccion == 1 {
+            "btemp-marcos-vacia"
+        } else if con_ole {
             "btemp-vacia"
         } else {
             "btemp-vacia-ficheros"
@@ -421,13 +680,78 @@ fn pintar(
             if c.y > dentro.y + dentro.alto || c.y + c.alto < dentro.y {
                 continue;
             }
-            let encima = l.zona(e.raton) == Zona::Fila(k);
-            fila::pintar(p, c, f, &e.minis, encima, textos, s);
+            let marca = fila::Marca {
+                encima: l.zona(e.raton) == Zona::Fila(k),
+                elegida: (e.seleccion.eligiendo() || e.seleccion.casillas)
+                    && e.seleccion.contiene(f.clave()),
+                casilla: e.seleccion.casillas && !f.cabecera,
+            };
+            fila::pintar(p, c, f, &e.minis, marca, textos, s);
         }
     });
     if e.soltando {
         let r = v2::geom::encoger(dentro, 6.0 * s);
         p.rellenar_redondeado(r, 10.0 * s, t.velo(0.06));
         p.trazar_discontinuo(r, (1.6 * s).max(1.0), t.acento);
+    }
+}
+
+/// Un boton de la barra: su icono y su texto en una pastilla. `activo`:
+/// encendido (Agrupar armado); `vivo`: se puede pulsar.
+#[allow(clippy::too_many_arguments)]
+fn boton_de_texto(
+    p: &Pintor,
+    botones: &mut Botones<Zona>,
+    c: RectF,
+    que: Zona,
+    icono: &pindesk_render::icono::Icono,
+    texto: &str,
+    activo: bool,
+    vivo: bool,
+    s: f32,
+) {
+    let t = v2::pal();
+    let encima = vivo && botones.encima(c);
+    let fondo = if activo {
+        t.acento
+    } else if encima {
+        t.caja_encima
+    } else {
+        t.caja
+    };
+    p.rellenar_redondeado(c, c.alto / 2.0, fondo);
+    let tinta = if activo {
+        pindesk_render::Color::BLANCO
+    } else if vivo {
+        t.texto
+    } else {
+        t.gris
+    };
+    let lado = 15.0 * s;
+    let tam = 11.5 * s;
+    let (tw, th) = p.medir_texto(texto, tam);
+    let hueco = 4.0 * s;
+    let ancho = (lado + hueco + tw).min(c.ancho - 8.0 * s);
+    let x = c.x + (c.ancho - ancho) / 2.0;
+    p.icono(
+        icono,
+        RectF {
+            x,
+            y: c.y + (c.alto - lado) / 2.0,
+            ancho: lado,
+            alto: lado,
+        },
+        tinta,
+    );
+    p.texto_linea(
+        texto,
+        x + lado + hueco,
+        c.y + (c.alto - th) / 2.0,
+        tam,
+        (c.x + c.ancho - 4.0 * s - (x + lado + hueco)).max(0.0),
+        tinta,
+    );
+    if vivo {
+        botones.zona(c, que);
     }
 }

@@ -45,7 +45,7 @@ pindesk-motor2d = { path = "../../crates/pindesk-motor2d" }
 pindesk-store = { path = "../../crates/pindesk-store" }
 winit = { version = "0.30", default-features = false, features = ["x11", "wayland", "wayland-dlopen", "wayland-csd-adwaita-notitle", "rwh_06"] }
 softbuffer = { version = "0.4", default-features = false, features = ["x11", "x11-dlopen", "wayland", "wayland-dlopen"] }
-x11rb = { version = "0.13", features = ["randr"] }
+x11rb = { version = "0.13", features = ["randr", "xfixes"] }
 zbus = { version = "5", default-features = false, features = ["blocking-api", "async-io"] }
 ksni = { version = "0.3", default-features = false, features = ["blocking", "async-io"] }
 arboard = { version = "3", default-features = false, features = ["image-data", "wayland-data-control"] }
