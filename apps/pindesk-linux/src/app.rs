@@ -1342,11 +1342,15 @@ impl App {
                 ..
             } => pantalla.soltar(raton.0, raton.1),
             WindowEvent::MouseWheel { delta, .. } => {
-                let pasos = match delta {
-                    MouseScrollDelta::LineDelta(_, y) => y,
-                    MouseScrollDelta::PixelDelta(p) => (p.y / 60.0) as f32,
+                let (lado, pasos) = match delta {
+                    MouseScrollDelta::LineDelta(x, y) => (x, y),
+                    MouseScrollDelta::PixelDelta(p) => ((p.x / 60.0) as f32, (p.y / 60.0) as f32),
                 };
-                pantalla.rueda(pasos)
+                if lado != 0.0 && pasos == 0.0 {
+                    pantalla.rueda_lado(lado)
+                } else {
+                    pantalla.rueda(pasos)
+                }
             }
             WindowEvent::KeyboardInput { event, .. } if event.state == ElementState::Pressed => {
                 match tecla_ui(&event, ctrl) {

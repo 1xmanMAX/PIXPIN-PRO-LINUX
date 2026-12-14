@@ -131,6 +131,10 @@ pub trait Pantalla {
     fn rueda(&mut self, _pasos: f32) -> Respuesta {
         Respuesta::Nada
     }
+    /// La rueda de lado (o el panel tactil en horizontal).
+    fn rueda_lado(&mut self, _pasos: f32) -> Respuesta {
+        Respuesta::Nada
+    }
     fn tecla(&mut self, _t: Tecla, _ctrl: bool) -> Respuesta {
         Respuesta::Nada
     }

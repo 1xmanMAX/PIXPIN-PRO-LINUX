@@ -955,6 +955,18 @@ dependencies = [
 ]
 
 [[package]]
+name = "fallible-iterator"
+version = "0.3.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "2acce4a10f12dc2fb14a218589d4f1f62ef011b2d0cc4b3cb1bba8e94da14649"
+
+[[package]]
+name = "fallible-streaming-iterator"
+version = "0.1.9"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "7360491ce676a36bf9bb3c56c1aa791658183a54d2744120f27285738d90465a"
+
+[[package]]
 name = "fastrand"
 version = "2.5.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -1251,6 +1263,15 @@ dependencies = [
 
 [[package]]
 name = "hashbrown"
+version = "0.14.5"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "e5274423e17b7c9fc20b6e7e208532f9b19825d82dfd615708b70edd83df41f1"
+dependencies = [
+ "ahash",
+]
+
+[[package]]
+name = "hashbrown"
 version = "0.15.5"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "9229cfe53dfd69f0609a49f65461bd93001ea1ef889cd5529dd176593f5338a1"
@@ -1265,6 +1286,15 @@ name = "hashbrown"
 version = "0.17.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "ed5909b6e89a2db4456e54cd5f673791d7eca6732202bbf2a9cc504fe2f9b84a"
+
+[[package]]
+name = "hashlink"
+version = "0.9.1"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "6ba4ff7128dee98c7dc9794b6a411377e1404dba1c97deb8d1a55297bd25d8af"
+dependencies = [
+ "hashbrown 0.14.5",
+]
 
 [[package]]
 name = "hermit-abi"
@@ -1553,6 +1583,17 @@ dependencies = [
  "libc",
  "plain",
  "redox_syscall 0.9.5",
+]
+
+[[package]]
+name = "libsqlite3-sys"
+version = "0.30.1"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "2e99fb7a497b1e3339bc746195567ed8d3e24945ecd636e3619d20b9de9e9149"
+dependencies = [
+ "cc",
+ "pkg-config",
+ "vcpkg",
 ]
 
 [[package]]
@@ -2273,7 +2314,7 @@ checksum = "a89322df9ebe1c1578d689c92318e070967d1042b512afbe49518723f4e6d5cd"
 
 [[package]]
 name = "pindesk"
-version = "0.25.26"
+version = "0.25.27"
 dependencies = [
  "anyhow",
  "embed-resource",
@@ -2348,7 +2389,7 @@ dependencies = [
 
 [[package]]
 name = "pindesk-agente"
-version = "0.25.26"
+version = "0.25.27"
 dependencies = [
  "base64",
  "pindesk-frase",
@@ -2360,7 +2401,7 @@ dependencies = [
 
 [[package]]
 name = "pindesk-aligerar"
-version = "0.25.26"
+version = "0.25.27"
 dependencies = [
  "libc",
  "lopdf",
@@ -2370,8 +2411,23 @@ dependencies = [
 ]
 
 [[package]]
+name = "pindesk-almacen"
+version = "0.25.27"
+dependencies = [
+ "pindesk-bases",
+ "pindesk-proyecto",
+ "pindesk-sincro",
+ "pindesk-sistema",
+ "rusqlite",
+ "serde",
+ "serde_json",
+ "thiserror 2.0.20",
+ "unicode-normalization",
+]
+
+[[package]]
 name = "pindesk-anki"
-version = "0.25.26"
+version = "0.25.27"
 dependencies = [
  "base64",
  "serde_json",
@@ -2379,14 +2435,14 @@ dependencies = [
 
 [[package]]
 name = "pindesk-artefactos"
-version = "0.25.26"
+version = "0.25.27"
 dependencies = [
  "serde_json",
 ]
 
 [[package]]
 name = "pindesk-audio"
-version = "0.25.26"
+version = "0.25.27"
 dependencies = [
  "pindesk-motor-audio",
  "pindesk-sistema",
@@ -2398,7 +2454,7 @@ dependencies = [
 
 [[package]]
 name = "pindesk-bandeja"
-version = "0.25.26"
+version = "0.25.27"
 dependencies = [
  "pindesk-sistema",
  "serde",
@@ -2407,11 +2463,14 @@ dependencies = [
 
 [[package]]
 name = "pindesk-bases"
-version = "0.25.26"
+version = "0.25.27"
+dependencies = [
+ "pindesk-hojas",
+]
 
 [[package]]
 name = "pindesk-bim"
-version = "0.25.26"
+version = "0.25.27"
 dependencies = [
  "delaunator",
  "lector-estructural",
@@ -2426,7 +2485,7 @@ dependencies = [
 
 [[package]]
 name = "pindesk-cad"
-version = "0.25.26"
+version = "0.25.27"
 dependencies = [
  "flate2",
  "lector-cad",
@@ -2448,7 +2507,7 @@ dependencies = [
 
 [[package]]
 name = "pindesk-calculadora"
-version = "0.25.26"
+version = "0.25.27"
 dependencies = [
  "promax-core",
  "serde_json",
@@ -2456,7 +2515,7 @@ dependencies = [
 
 [[package]]
 name = "pindesk-capture"
-version = "0.25.26"
+version = "0.25.27"
 dependencies = [
  "pindesk-codec",
  "pindesk-geom",
@@ -2466,7 +2525,7 @@ dependencies = [
 
 [[package]]
 name = "pindesk-codec"
-version = "0.25.26"
+version = "0.25.27"
 dependencies = [
  "arboard",
  "image",
@@ -2476,7 +2535,7 @@ dependencies = [
 
 [[package]]
 name = "pindesk-comentarios"
-version = "0.25.26"
+version = "0.25.27"
 dependencies = [
  "serde",
  "serde_json",
@@ -2484,7 +2543,7 @@ dependencies = [
 
 [[package]]
 name = "pindesk-conclave"
-version = "0.25.26"
+version = "0.25.27"
 dependencies = [
  "aes",
  "base64",
@@ -2498,7 +2557,7 @@ dependencies = [
 
 [[package]]
 name = "pindesk-cronogramas"
-version = "0.25.26"
+version = "0.25.27"
 dependencies = [
  "lector-project",
  "pindesk-docs",
@@ -2506,7 +2565,7 @@ dependencies = [
 
 [[package]]
 name = "pindesk-cuenta"
-version = "0.25.26"
+version = "0.25.27"
 dependencies = [
  "pindesk-ia",
  "pindesk-licencia",
@@ -2519,7 +2578,7 @@ dependencies = [
 
 [[package]]
 name = "pindesk-docs"
-version = "0.25.26"
+version = "0.25.27"
 dependencies = [
  "pindesk-conclave",
  "pindesk-geom",
@@ -2532,19 +2591,19 @@ dependencies = [
 
 [[package]]
 name = "pindesk-explorador"
-version = "0.25.26"
+version = "0.25.27"
 
 [[package]]
 name = "pindesk-frase"
-version = "0.25.26"
+version = "0.25.27"
 
 [[package]]
 name = "pindesk-geom"
-version = "0.25.26"
+version = "0.25.27"
 
 [[package]]
 name = "pindesk-hojas"
-version = "0.25.26"
+version = "0.25.27"
 dependencies = [
  "flate2",
  "pindesk-conclave",
@@ -2554,11 +2613,12 @@ dependencies = [
 
 [[package]]
 name = "pindesk-ia"
-version = "0.25.26"
+version = "0.25.27"
 dependencies = [
  "image",
  "pindesk-agente",
  "pindesk-artefactos",
+ "pindesk-bases",
  "pindesk-calculadora",
  "pindesk-codec",
  "pindesk-frase",
@@ -2581,7 +2641,7 @@ dependencies = [
 
 [[package]]
 name = "pindesk-indra"
-version = "0.25.26"
+version = "0.25.27"
 dependencies = [
  "serde_json",
  "zip",
@@ -2589,7 +2649,7 @@ dependencies = [
 
 [[package]]
 name = "pindesk-instalador"
-version = "0.25.26"
+version = "0.25.27"
 dependencies = [
  "embed-resource",
  "flate2",
@@ -2599,7 +2659,7 @@ dependencies = [
 
 [[package]]
 name = "pindesk-lanzador"
-version = "0.25.26"
+version = "0.25.27"
 dependencies = [
  "libc",
  "pindesk-calculadora",
@@ -2612,14 +2672,14 @@ dependencies = [
 
 [[package]]
 name = "pindesk-lecciones"
-version = "0.25.26"
+version = "0.25.27"
 dependencies = [
  "serde_json",
 ]
 
 [[package]]
 name = "pindesk-licencia"
-version = "0.25.26"
+version = "0.25.27"
 dependencies = [
  "base64",
  "p256",
@@ -2630,7 +2690,7 @@ dependencies = [
 
 [[package]]
 name = "pindesk-linux"
-version = "0.25.26"
+version = "0.25.27"
 dependencies = [
  "ab_glyph",
  "arboard",
@@ -2638,6 +2698,7 @@ dependencies = [
  "image",
  "ksni",
  "libc",
+ "pindesk-almacen",
  "pindesk-bandeja",
  "pindesk-bases",
  "pindesk-geom",
@@ -2657,7 +2718,7 @@ dependencies = [
 
 [[package]]
 name = "pindesk-mcp"
-version = "0.25.26"
+version = "0.25.27"
 dependencies = [
  "pindesk-capture",
  "pindesk-codec",
@@ -2678,7 +2739,7 @@ dependencies = [
 
 [[package]]
 name = "pindesk-motor-audio"
-version = "0.25.26"
+version = "0.25.27"
 dependencies = [
  "thiserror 2.0.20",
  "tracing",
@@ -2688,7 +2749,7 @@ dependencies = [
 
 [[package]]
 name = "pindesk-motor-video"
-version = "0.25.26"
+version = "0.25.27"
 dependencies = [
  "pindesk-capture",
  "pindesk-record",
@@ -2700,7 +2761,7 @@ dependencies = [
 
 [[package]]
 name = "pindesk-motor2d"
-version = "0.25.26"
+version = "0.25.27"
 dependencies = [
  "pindesk-geom",
  "serde",
@@ -2711,7 +2772,7 @@ dependencies = [
 
 [[package]]
 name = "pindesk-navegar"
-version = "0.25.26"
+version = "0.25.27"
 dependencies = [
  "base64",
  "pindesk-frase",
@@ -2721,11 +2782,11 @@ dependencies = [
 
 [[package]]
 name = "pindesk-nivel"
-version = "0.25.26"
+version = "0.25.27"
 
 [[package]]
 name = "pindesk-notas"
-version = "0.25.26"
+version = "0.25.27"
 dependencies = [
  "pindesk-codec",
  "pindesk-docs",
@@ -2740,7 +2801,7 @@ dependencies = [
 
 [[package]]
 name = "pindesk-ocr"
-version = "0.25.26"
+version = "0.25.27"
 dependencies = [
  "flate2",
  "pindesk-geom",
@@ -2755,7 +2816,7 @@ dependencies = [
 
 [[package]]
 name = "pindesk-office"
-version = "0.25.26"
+version = "0.25.27"
 dependencies = [
  "memchr",
  "pindesk-conclave",
@@ -2765,7 +2826,7 @@ dependencies = [
 
 [[package]]
 name = "pindesk-office-antiguos"
-version = "0.25.26"
+version = "0.25.27"
 dependencies = [
  "base64",
  "encoding_rs",
@@ -2778,14 +2839,14 @@ dependencies = [
 
 [[package]]
 name = "pindesk-paginas"
-version = "0.25.26"
+version = "0.25.27"
 dependencies = [
  "serde_json",
 ]
 
 [[package]]
 name = "pindesk-pdf"
-version = "0.25.26"
+version = "0.25.27"
 dependencies = [
  "flate2",
  "memchr",
@@ -2803,7 +2864,7 @@ dependencies = [
 
 [[package]]
 name = "pindesk-pdf-rapido"
-version = "0.25.26"
+version = "0.25.27"
 dependencies = [
  "lector-pdf",
  "pindesk-geom",
@@ -2812,7 +2873,7 @@ dependencies = [
 
 [[package]]
 name = "pindesk-pin"
-version = "0.25.26"
+version = "0.25.27"
 dependencies = [
  "pindesk-codec",
  "pindesk-geom",
@@ -2830,14 +2891,14 @@ dependencies = [
 
 [[package]]
 name = "pindesk-pixagent"
-version = "0.25.26"
+version = "0.25.27"
 dependencies = [
  "serde_json",
 ]
 
 [[package]]
 name = "pindesk-plantillas"
-version = "0.25.26"
+version = "0.25.27"
 dependencies = [
  "ab_glyph",
  "flate2",
@@ -2851,7 +2912,7 @@ dependencies = [
 
 [[package]]
 name = "pindesk-plantillas-app"
-version = "0.25.26"
+version = "0.25.27"
 dependencies = [
  "embed-resource",
  "pindesk-capture",
@@ -2869,9 +2930,10 @@ dependencies = [
 
 [[package]]
 name = "pindesk-proyecto"
-version = "0.25.26"
+version = "0.25.27"
 dependencies = [
  "flate2",
+ "pindesk-bases",
  "pindesk-frase",
  "pindesk-motor2d",
  "pindesk-sincro",
@@ -2886,7 +2948,7 @@ dependencies = [
 
 [[package]]
 name = "pindesk-puente"
-version = "0.25.26"
+version = "0.25.27"
 dependencies = [
  "pindesk-shell",
  "pindesk-sistema",
@@ -2897,7 +2959,7 @@ dependencies = [
 
 [[package]]
 name = "pindesk-record"
-version = "0.25.26"
+version = "0.25.27"
 dependencies = [
  "pindesk-codec",
  "thiserror 2.0.20",
@@ -2906,7 +2968,7 @@ dependencies = [
 
 [[package]]
 name = "pindesk-render"
-version = "0.25.26"
+version = "0.25.27"
 dependencies = [
  "ab_glyph",
  "image",
@@ -2926,14 +2988,14 @@ dependencies = [
 
 [[package]]
 name = "pindesk-replanteo"
-version = "0.25.26"
+version = "0.25.27"
 dependencies = [
  "pindesk-geom",
 ]
 
 [[package]]
 name = "pindesk-shell"
-version = "0.25.26"
+version = "0.25.27"
 dependencies = [
  "hmac",
  "pindesk-docs",
@@ -2954,7 +3016,7 @@ dependencies = [
 
 [[package]]
 name = "pindesk-sincro"
-version = "0.25.26"
+version = "0.25.27"
 dependencies = [
  "aes-gcm",
  "base64",
@@ -2963,6 +3025,7 @@ dependencies = [
  "hmac",
  "p256",
  "pbkdf2",
+ "pindesk-bases",
  "pindesk-comentarios",
  "pindesk-lecciones",
  "pindesk-replanteo",
@@ -2977,7 +3040,7 @@ dependencies = [
 
 [[package]]
 name = "pindesk-sistema"
-version = "0.25.26"
+version = "0.25.27"
 dependencies = [
  "libc",
  "serde",
@@ -2988,7 +3051,7 @@ dependencies = [
 
 [[package]]
 name = "pindesk-store"
-version = "0.25.26"
+version = "0.25.27"
 dependencies = [
  "fluent-bundle",
  "fluent-syntax",
@@ -3007,7 +3070,7 @@ dependencies = [
 
 [[package]]
 name = "pindesk-timeline"
-version = "0.25.26"
+version = "0.25.27"
 dependencies = [
  "pindesk-sistema",
  "serde",
@@ -3016,11 +3079,11 @@ dependencies = [
 
 [[package]]
 name = "pindesk-tinta"
-version = "0.25.26"
+version = "0.25.27"
 
 [[package]]
 name = "pindesk-typesafe"
-version = "0.25.26"
+version = "0.25.27"
 dependencies = [
  "base64",
  "pindesk-sistema",
@@ -3033,7 +3096,7 @@ dependencies = [
 
 [[package]]
 name = "pindesk-ui"
-version = "0.25.26"
+version = "0.25.27"
 dependencies = [
  "ab_glyph",
  "pindesk-comentarios",
@@ -3047,7 +3110,7 @@ dependencies = [
 
 [[package]]
 name = "pindesk-voz"
-version = "0.25.26"
+version = "0.25.27"
 dependencies = [
  "eco-de-voz",
  "serde_json",
@@ -3060,7 +3123,7 @@ dependencies = [
 
 [[package]]
 name = "pindesk-web"
-version = "0.25.26"
+version = "0.25.27"
 dependencies = [
  "pindesk-geom",
  "thiserror 2.0.20",
@@ -3354,6 +3417,20 @@ name = "roxmltree"
 version = "0.20.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "6c20b6793b5c2fa6553b250154b78d6d0db37e72700ae35fad9387a46f487c97"
+
+[[package]]
+name = "rusqlite"
+version = "0.32.1"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "7753b721174eb8ff87a9a0e799e2d7bc3749323e773db92e0984debb00019d6e"
+dependencies = [
+ "bitflags 2.13.1",
+ "fallible-iterator",
+ "fallible-streaming-iterator",
+ "hashlink",
+ "libsqlite3-sys",
+ "smallvec",
+]
 
 [[package]]
 name = "rustc-hash"
@@ -4231,6 +4308,12 @@ name = "valuable"
 version = "0.1.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "ba73ea9cf16a25df0c8caa16c51acb937d5712a8429db78a3ee29d5dcacd3a65"
+
+[[package]]
+name = "vcpkg"
+version = "0.2.15"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "accd4ea62f7bb7a82fe23066fb0957d48ef677f6eeb8215f372f52e48bb32426"
 
 [[package]]
 name = "version_check"

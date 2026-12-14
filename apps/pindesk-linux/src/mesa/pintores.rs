@@ -21,6 +21,7 @@ use std::collections::{BTreeMap, BTreeSet, HashMap};
 use pindesk_bases::consultas::{GrupoResultado, ResultadoConsulta};
 use pindesk_bases::fecha::Dia;
 use pindesk_bases::formateador::Formateador;
+use pindesk_bases::interfaz::valores::ValoresDeFila;
 use pindesk_bases::modelo::*;
 use pindesk_bases::repositorio::InstantaneaFilas;
 use pindesk_render::RectF;
@@ -36,17 +37,66 @@ pub(super) struct DatosDeVista<'a> {
     pub seleccion: &'a BTreeSet<IdFila>,
     pub seleccionando: bool,
     pub solo_lectura: bool,
-    pub busqueda: Option<&'a str>,
     pub formateador: &'a Formateador,
     pub hoy: Dia,
     /// La fila con el foco (el ultimo clic), resaltada.
     pub enfocada: Option<&'a IdFila>,
+    /// Lo que se ha desplazado de lado (la tabla, el tablero).
+    pub scroll_x: f32,
+    /// Un arrastre con el raton en marcha (una tarjeta, el borde de una
+    /// columna, una barra del cronograma).
+    pub arrastre: Option<&'a Arrastre>,
+    /// La celda activa de la tabla (teclado) y la que se esta editando.
+    pub celda: Option<&'a (IdFila, IdProp)>,
+    pub editando: Option<&'a (IdFila, IdProp)>,
+    /// Lo que vale cada celda, tambien las calculadas.
+    pub valores: &'a ValoresDeFila<'a>,
+}
+
+/// **Un arrastre con el raton** (el dedo de Android): que se agarro, donde
+/// empezo y donde va. `activo` cuando ya se ha movido lo bastante (antes es
+/// un clic).
+#[derive(Debug, Clone, PartialEq)]
+pub(in super::super) struct Arrastre {
+    pub agarre: Agarre,
+    pub desde: (f32, f32),
+    pub punto: (f32, f32),
+    pub activo: bool,
+}
+
+impl Arrastre {
+    pub fn dx(&self) -> f32 {
+        self.punto.0 - self.desde.0
+    }
+    pub fn dy(&self) -> f32 {
+        self.punto.1 - self.desde.1
+    }
+}
+
+/// Lo que se agarra.
+#[derive(Debug, Clone, PartialEq)]
+pub(in super::super) enum Agarre {
+    /// Una tarjeta del tablero o una fila de la lista.
+    Fila(IdFila),
+    /// El borde derecho de la cabecera de una columna de la tabla, con su
+    /// ancho de partida (px a escala 100).
+    BordeColumna(IdProp, i32),
+    /// Una barra del cronograma: moverla entera, o solo su inicio o su fin.
+    /// Un bloque del documento de una fila (PT7), con sus hijos.
+    Bloque(IdBloque),
+    Barra(IdFila, ParteDeBarra),
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub(in super::super) enum ParteDeBarra {
+    Entera,
+    Inicio,
+    Fin,
 }
 
 /// **Lo que un pintor puede pedir** (`AccionesDeVista`): la pantalla lo hace
 /// con el estado de la coleccion, y entra en deshacer.
 #[derive(Debug, Clone, PartialEq)]
-#[allow(dead_code)] // los de editar en su sitio los usaran los pintores de PT6
 pub(in super::super) enum PedidoDeVista {
     /// Un clic en la fila: en modo seleccion la alterna; si no, la enfoca
     /// (y el doble clic la abre, PT7).
@@ -59,8 +109,66 @@ pub(in super::super) enum PedidoDeVista {
     CrearFila(BTreeMap<IdProp, Valor>),
     /// Abrir el editor de la propiedad; nada = una nueva.
     EditarPropiedad(Option<IdProp>),
-    /// Plegar o desplegar un grupo (se guarda en la vista).
-    PlegarGrupo(String, bool),
+    /// Abrir la fila como documento (PT7).
+    Abrir(IdFila),
+    /// Pulsar sobre algo que se puede arrastrar: empieza un arrastre (si el
+    /// raton no se mueve, es un clic y se hace `y_ademas`).
+    Agarrar(Agarre, Box<Option<PedidoDeVista>>),
+    /// Mover una fila (otra columna, otro carril, otro sitio): valores y
+    /// orden manual como un solo paso de deshacer.
+    MoverFila {
+        fila: IdFila,
+        valores: BTreeMap<IdProp, Option<Valor>>,
+        ordenes: Vec<(IdFila, Option<Orden>)>,
+    },
+    /// Varios valores de varias filas como un solo paso (el cronograma al
+    /// empujar las que dependen de una barra).
+    PonerValores(Vec<(IdFila, IdProp, Option<Valor>)>),
+    /// Guardar la vista cambiada (ancho, orden y fijas de columnas, columnas
+    /// plegadas u ocultas del tablero, escala del cronograma…).
+    CambiarVista(Box<Vista>),
+    /// Un clic en una celda: la hace activa (y el doble clic la edita).
+    Celda(IdFila, IdProp),
+    /// Editar la celda en su sitio.
+    EditarCelda(IdFila, IdProp),
+    /// Ctrl+V en una celda: el texto convertido al tipo (si no se puede,
+    /// nada).
+    Pegar(IdFila, IdProp, String),
+    /// Cerrar el documento de la fila (PT7) y volver a la vista.
+    CerrarFila,
+    /// Pasar a otra fila sin cerrar el documento (anterior, siguiente).
+    IrAFila(IdFila),
+    /// Un gesto sobre el cuerpo de bloques de la fila abierta.
+    Bloque(AccionDeBloque),
+    /// Copiar la fila abierta como texto.
+    CopiarFila,
+    /// Mover una barra del cronograma (entera, su inicio o su fin) tantos
+    /// dias: Mesa lo resuelve con las dependientes («Al mover»).
+    MoverBarra(IdFila, ParteDeBarra, i64),
+    /// Un menu hecho por el pintor, junto al raton (preguntar si se empujan
+    /// las dependientes).
+    Menu(Vec<super::OpcionDeMenu>),
+    /// Algo que solo entiende el pintor de la vista (el mes que ensena el
+    /// calendario…): se le devuelve con [`PintorDeVista::interno`].
+    Interno(i64),
+}
+
+/// **Lo que se hace con el cuerpo de una fila** (PT7, `CuerpoDeBloques`):
+/// cada uno es un paso de deshacer.
+#[derive(Debug, Clone, PartialEq)]
+pub(in super::super) enum AccionDeBloque {
+    /// Escribir en el bloque (el editor de una linea encima).
+    Editar(IdBloque),
+    /// Un bloque nuevo detras de otro (nada = al principio).
+    Nuevo(Option<IdBloque>, EstiloTexto),
+    Estilo(IdBloque, EstiloTexto, bool),
+    Sangrar(IdBloque, i32),
+    Mover(IdBloque, bool),
+    MoverAntesDe(IdBloque, Option<IdBloque>),
+    Quitar(IdBloque),
+    Duplicar(IdBloque),
+    Casilla(IdBloque, bool),
+    Plegar(IdBloque),
 }
 
 /// Un pintor de un tipo de vista.
@@ -70,6 +178,36 @@ pub(super) trait PintorDeVista {
     /// sus zonas con `pz`. Devuelve lo que mide de alto todo lo pintable
     /// (para el tope del scroll).
     fn pintar(&self, pz: &Pz, zona: RectF, datos: &DatosDeVista, scroll: f32) -> f32;
+    /// Lo maximo que se puede desplazar de lado (lo apunta al pintar).
+    fn tope_x(&self) -> f32 {
+        0.0
+    }
+    /// Al soltar un arrastre activo: lo que hay que hacer (con lo que se
+    /// apunto al pintar el ultimo fotograma).
+    fn soltar(&self, _a: &Arrastre, _datos: &DatosDeVista) -> Option<PedidoDeVista> {
+        None
+    }
+    /// La caja de una celda en el ultimo fotograma (para poner encima el
+    /// editor de una linea).
+    fn caja_de(&self, _fila: &IdFila, _prop: &IdProp) -> Option<RectF> {
+        None
+    }
+    /// Una tecla con la vista delante (la tabla se mueve por celdas).
+    fn tecla(
+        &self,
+        _vk: u32,
+        _shift: bool,
+        _ctrl: bool,
+        _datos: &DatosDeVista,
+    ) -> Option<Vec<PedidoDeVista>> {
+        None
+    }
+    /// Un [`PedidoDeVista::Interno`] de este pintor.
+    fn interno(&self, _valor: i64, _datos: &DatosDeVista) {}
+    /// Ctrl+rueda: el zoom de la vista (el cronograma). Devuelve si lo uso.
+    fn zoom(&self, _delta: i32, _datos: &DatosDeVista) -> Option<PedidoDeVista> {
+        None
+    }
 }
 
 /// **El registro de pintores**: uno por tipo; el ultimo que se registra
@@ -80,7 +218,7 @@ pub(super) struct RegistroDePintores {
     pintores: HashMap<TipoVista, Box<dyn PintorDeVista>>,
 }
 
-#[allow(dead_code)] // registrar/quitar/tiene son para PT6
+#[allow(dead_code)] // quitar/tiene, para las pruebas
 impl RegistroDePintores {
     pub fn registrar(&mut self, p: Box<dyn PintorDeVista>) {
         self.pintores.insert(p.tipo(), p);

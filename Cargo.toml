@@ -11,7 +11,7 @@ members = ["crates/*", "apps/*"]
 exclude = ["apple", "librerias"]
 
 [workspace.package]
-version = "0.25.26"
+version = "0.25.27"
 edition = "2024"
 rust-version = "1.85"
 license = "LicenseRef-PinDesk-Propietaria"
@@ -90,6 +90,13 @@ promax-core = { path = "crates/promax-core" }
 # `calcular` del asistente y la calculadora de Flow Launcher. Portable.
 pindesk-calculadora = { path = "crates/pindesk-calculadora" }
 pindesk-aligerar = { path = "apps/pindesk-aligerar" }
+# El almacen de mensajes (S1–S3 de Android, dic-2026): el contrato, el
+# JSONL de siempre, SQLite en sombra y el repositorio de colecciones de
+# verdad (PT2). Portable. Ver docs/almacen-sqlite-windows.md.
+pindesk-almacen = { path = "crates/pindesk-almacen" }
+# SQLite empaquetado (MIT; el codigo de SQLite es de dominio publico): sin
+# depender del `winsqlite3.dll` de cada Windows. FTS4 va en el empaquetado.
+rusqlite = { version = "0.32.1", features = ["bundled"] }
 
 [profile.release]
 lto = "fat"

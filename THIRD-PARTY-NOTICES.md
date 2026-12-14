@@ -132,3 +132,11 @@ AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
 LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
+
+## SQLite (rusqlite 0.32.1, libsqlite3-sys 0.30.1)
+
+Módulo: `crates/pindesk-almacen` (el almacén de mensajes). `rusqlite` y
+`libsqlite3-sys` son MIT; con la característica `bundled` traen el código de
+SQLite, que es de **dominio público** (https://sqlite.org/copyright.html), y
+lo compilan con `cc`. No se cargan extensiones.
+

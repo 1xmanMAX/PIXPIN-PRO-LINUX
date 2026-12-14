@@ -1,21 +1,84 @@
-# El almacén de PinDesk Windows sobre SQLite (plan; aún no se migra)
+# El almacén de PinDesk Windows sobre SQLite
 
-13-dic-2026. Port de la decisión de PinDesk Android (`4abd9b5b`, `77d0bcc6`,
-`f0a66676`, `d3bce2f0`): **toda la app pasa a SQLite con la arquitectura que
-se conoce públicamente de los clientes de mensajería grandes** (un escritor
-serie que agrupa, WAL, cachés en memoria), en sala limpia: solo lo público,
-**nada de código GPL** de Telegram ni de TDLib. Las fuentes de Android son
-`docs/bases-de-datos/evaluacion-almacen.md`, `docs/bases-de-datos/checklist.md`
-(sección «Almacén», paquetes S1–S6), `docs/almacen/arquitectura-telegram-android.md`
-y `docs/almacen/arquitectura-tdlib.md` del repositorio de Android.
+13-dic-2026 (plan) y 14-dic-2026 (port). Port de la decisión de PinDesk
+Android (`4abd9b5b`, `77d0bcc6`, `f0a66676`, `d3bce2f0`, y el código de la
+rama de integración `231537ab3b`): **toda la app pasa a SQLite con la
+arquitectura que se conoce públicamente de los clientes de mensajería
+grandes** (un escritor serie que agrupa, WAL, cachés en memoria), en sala
+limpia: solo lo público, **nada de código GPL** de Telegram ni de TDLib.
 
-**Estado de Android a esta fecha:** S1–S4 y S6 «en curso», S5 sin empezar, y
-**ningún código del almacén publicado aún en `origin/main`** (solo los
-documentos y el banco de evaluación, que no se porta). Por eso esta ronda de
-Windows hace el **paso 0** (abajo, ya hecho) y deja escrito cómo se trasladan
-S1–S6; la migración de Windows a SQLite **no se empieza** hasta que Android
-publique S1/S2 en código y el esquema quede cerrado: la sincronización entre
-los dos tiene que dar el mismo SHA de cada mensaje.
+## Estado en Windows (14-dic-2026)
+
+Portado en `crates/pindesk-almacen` (nuevo, portable) desde `almacen/**` y
+`bases/almacen/**` de Android:
+
+| Módulo | Android | Qué hace en Windows |
+|---|---|---|
+| `contrato` | `AlmacenDeMensajes.kt` | el trait (`chats`, `del_chat`, `por_uid`, `buscar`, `resumenes`, `valores`, `transaccion` con `Espera::{Duradera, Agrupada}`, `exportar_jsonl`, `vaciar`, avisos por chat con `version`/`cambios_desde`, `firma`) y `Transaccion` (`anadir`, `poner`, `quitar`, `reemplazar_todo`) |
+| `codec` | `CodecSqlite.kt` | la línea JSON de cada mensaje (la misma que el cuaderno), la normalización para FTS (NFD, sin marcas, ligaduras, minúsculas, como Android), las celdas de `valores` |
+| `jsonl` | `AlmacenJsonl.kt` | el de siempre: un `guardados.jsonl` **por ficha** (Android tiene uno solo), bajo `cuaderno::cerrojo()`, releyendo antes de decidir; altas con `duradero::anadir`, lo demás con `duradero::escribir`; conserva las líneas ilegibles tras su ancla y la línea original de lo que no cambió. **N1**: un fallo de lectura es error, nunca un chat vacío |
+| `sqlite` | `AlmacenSqlite.kt`, `EsquemaSqlite.kt` | el esquema V3 de Android **byte a byte** (mismas tablas, FTS4 `tokenize=simple`, índices diferidos y la migración desde V1), WAL + `synchronous=FULL` + `busy_timeout`, un hilo escritor que agrupa (40 ms si es duradera o solo altas, 400 ms si no, tope 50 lotes, una transacción `IMMEDIATE` por tanda), caché por chat; una base dañada se aparta (`pindesk.db.danada-<ms>`) y se rehace |
+| `migracion` | `almacen/migracion/*.kt` | la migración en sombra (abajo) |
+| `resumen` | `Disco.resumenDe` | la columna `sha`: `kotlin::resumen_de(portatil(m))` sobre la línea cruda (`vista::resumen_de_linea`), con el chat de sincronización de la ficha (`vista::chats_por_ficha`) |
+| `colecciones` | `RepositorioDeBasesAlmacen.kt` | el repositorio de colecciones persistente (PT2): chat `col<uid>` (una ficha más, que viaja), mensaje `base-<uid>` (`MINIAPP "basedatos"`) y `fila-<uid>` (`MINIAPP "fila"`); cada operación pasa por el aplicador y escribe **solo lo que cambió** en una transacción decidida sobre lo último; borrar deja marca con testigo (`vista::anotar_borrados`) y va a la papelera de siempre; restaurar la devuelve (`borrados::devolver_varios`); `tomar_cambios` ve también lo que llega de fuera (avisos del almacén y firma de cada chat) |
+
+Y en `pindesk-sincro`: `registros` (`FusionDeRegistros.kt` + `Citas.kt`: el
+`registrosJunta` de los documentos «un registro por línea», enganchado en
+`fusion::json` antes de `tablaJunta`) y `bases1` (`ReglasBases1.kt`: `paraPar`
+sin `propiedades`, `alRecibir`, rescates y permisos). Los 77 casos de
+`casos-fusion-bases.json` de Android corren tal cual
+(`crates/pindesk-sincro/tests/casos_fusion_bases.rs`).
+
+**La Mesa guarda de verdad**: `Mesa::en(raiz)` usa
+`colecciones::RepositorioDeBasesAlmacen` sobre `pindesk_almacen::del_proceso`
+(un `AlmacenDoble` por raiz y la migración de fondo). El aviso «no se guarda»
+solo sale si no hay identidad de este equipo (y en las pruebas). Los chats de
+colección no salen en la lista de chats (`Indice::visibles`, el
+`sinLosDeColeccion` de Android); la sincronización los sigue viendo.
+
+### La migración en sombra en Windows
+
+- **El JSONL sigue siendo el principal y se sigue escribiendo siempre**;
+  `AlmacenDoble` refleja cada transacción en la sombra (`<raiz>/pindesk.db`)
+  desde su hilo (`pindesk-reflejo`).
+- **Generación por chat** = la firma del cuaderno (largo, fecha y los últimos
+  4 KB; FNV). La sombra apunta la suya (`migracion.gen.<chat>` en `ajustes`)
+  en la misma transacción SQL, encadenada (solo si era la de justo antes; si
+  no, la borra). **Un chat se sirve de SQLite solo si las dos coinciden y no
+  hay nada pendiente de reflejar.** Como en el PC aún hay muchos sitios que
+  escriben el cuaderno a mano, cualquier escritura así cambia la firma y el
+  chat vuelve a leerse del JSONL hasta que el vigía lo pone al día.
+- `Migracion` (hilo `pindesk-migracion`, a los 90 s y cada 15 min): espacio
+  mínimo 200 MB, importa cada chat en una transacción con su generación
+  (reanudable), verifica (recuento, claves en orden y SHA) y reimporta lo que
+  no cuadre; verificación completa semanal; exportación a
+  `<raiz>/almacen/copia/<chat>.jsonl` diaria si está encendida.
+- **Interruptor** en `<raiz>/almacen/{lecturas,sombra,copia}` con los valores
+  por omisión de Android: sombra encendida, lecturas `todo`, copia apagada;
+  `volver_al_anterior`. Registro local sin datos personales en
+  `<raiz>/almacen/registro.txt` (el chat resumido).
+- Diferencias con Android, por el cuaderno por chat: las líneas ilegibles van
+  en `ajustes` (`ilegibles.<chat>`) en vez de en la tabla `ilegibles`; la
+  generación es la firma del fichero y no un contador.
+
+### Lo que falta
+
+- **Que la app entera lea y escriba por el contrato.** Hoy solo Mesa (las
+  colecciones) usa `AlmacenDoble`; la ventana del chat, `vista`, la
+  sincronización (`disco.rs`) y los demás lectores directos de
+  `guardados.jsonl` (lista de S1, abajo) siguen yendo al cuaderno. Mientras,
+  la sombra se mantiene al día por la firma y nunca sirve un chat desfasado.
+- **S4 sobre el contrato**: `Disco::apuntes` desde la columna `sha`,
+  `aplicar_mensajes` por transacción, descarga a demanda y sincronización por
+  trozos (`sincronizacion-a-demanda.md`, `sincro-por-trozos.md` de Android).
+- **Anunciar `bases1`**: las reglas están portadas pero no enganchadas en
+  `protocolo.rs`/`de_verdad.rs` ni en `CAPACIDADES` (Windows sigue siendo un
+  par sin `bases1`, que Android trata con seguridad). `VERSION` sigue en 4.
+- Historial de filas (`HistorialDeFilas`), `pendientes`, las pruebas de
+  corte (S5) y medir en un portátil modesto (S6).
+
+El resto de este documento es el plan del 13-dic, que sigue valiendo como
+mapa de S1–S6.
 
 ## Paso 0: escritura atómica y duradera (hecho en Windows)
 
@@ -188,7 +251,7 @@ ayudante para las pruebas que escriben `guardados.jsonl` a mano y medir en un
 portátil modesto. Cada paquete con una revisión independiente (pérdida de
 datos, concurrencia, migración, seguridad) antes de fusionarlo.
 
-## Qué falta de Android para empezar
+## Qué faltaba de Android para empezar (13-dic)
 
 1. **S1 en código**: la firma exacta de `AlmacenDeMensajes` (operaciones,
    avisos, qué promete «guardado») para copiarla tal cual.
@@ -200,4 +263,4 @@ datos, concurrencia, migración, seguridad) antes de fusionarlo.
 5. **El formato del registro del verificador** y del interruptor, si se quiere
    que viajen en las copias.
 
-Hasta entonces, Windows sigue con su JSONL, ya con escritura duradera (paso 0).
+Los puntos 1–4 ya los publicó Android en la rama de integración y están portados (arriba).

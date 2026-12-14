@@ -395,6 +395,8 @@ impl Principal {
             lienzos: Default::default(),
         };
         p.refrescar();
+        // La Mesa sobre el almacen de verdad (los chats de coleccion).
+        p.mesa = mesa::Mesa::en(&p.raiz);
         // Con «Vista principal: Mesa» en los ajustes, se abre en Mesa.
         if empieza_en_mesa(&p.raiz) {
             p.cambiar_a(Parte::Mesa);
@@ -1689,7 +1691,11 @@ impl Pantalla for Principal {
         let y = y - BARRA;
         let z = self.zonas.en(x, y);
         if self.marco.parte == Parte::Mesa && !matches!(z, Some(Z::Barra(_))) {
-            let r = self.mesa_evento(mesa::Entrada::Pulsar(punto(x, y)));
+            let r = self.mesa_evento(if derecho {
+                mesa::Entrada::PulsarDerecho(punto(x, y))
+            } else {
+                mesa::Entrada::Pulsar(punto(x, y))
+            });
             return self.tras_mesa(r);
         }
         if self.menu_mas {
@@ -1816,6 +1822,15 @@ impl Pantalla for Principal {
             }
             None => Respuesta::Nada,
         }
+    }
+
+    fn rueda_lado(&mut self, pasos: f32) -> Respuesta {
+        if self.marco.parte != Parte::Mesa {
+            return Respuesta::Nada;
+        }
+        let l = self.mesa_raton;
+        let r = self.mesa_evento(mesa::Entrada::RuedaLado((pasos * 120.0) as i32, l));
+        self.tras_mesa(r)
     }
 
     fn rueda(&mut self, pasos: f32) -> Respuesta {

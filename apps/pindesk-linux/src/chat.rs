@@ -27,11 +27,7 @@ pub fn aparato(raiz: &Path) -> String {
 /// Se asegura de que «Mensajes guardados» exista.
 pub fn proyectos(raiz: &Path) -> Vec<Ficha> {
     let _ = almacen::asegurar_guardados(raiz, entorno::ahora_utc_ms(), &aparato(raiz));
-    Indice::leer(raiz)
-        .ordenadas()
-        .into_iter()
-        .cloned()
-        .collect()
+    Indice::leer(raiz).visibles().into_iter().cloned().collect()
 }
 
 /// El id de «Mensajes guardados» (creandolo si no esta).
