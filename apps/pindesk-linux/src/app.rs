@@ -206,6 +206,8 @@ fn arrancar(primera: Vec<Orden>) -> Result<(), String> {
     })
     .ok();
 
+    // La pestana de la bandeja en el borde (si los ajustes la quieren).
+    let _ = proxy.send_event(Evento::Orden(Orden::AbrirPestana));
     for o in primera {
         let _ = proxy.send_event(Evento::Orden(o));
     }
@@ -440,8 +442,16 @@ impl App {
         win.request_redraw();
         // La ventana nueva (la seleccion o un pin) recibe el teclado: en
         // X11 sin gestor de ventanas, o con uno que no da el foco a lo que
-        // se abre, Esc y los atajos no llegarian.
-        win.focus_window();
+        // se abre, Esc y los atajos no llegarian. La pestana del borde, no:
+        // no roba el foco.
+        let opacidad = match &tipo {
+            Tipo::Ui { pantalla, .. } => pantalla.opacidad(),
+            _ => None,
+        };
+        match opacidad {
+            Some(o) => poner_opacidad_x11(&win, o),
+            None => win.focus_window(),
+        }
         self.ventanas.insert(win.id(), Ventana { win, sup, tipo });
     }
 
@@ -516,6 +526,22 @@ impl App {
             }
             Orden::AbrirPanel => self.abrir_panel(el),
             Orden::BandejaTemporal => self.abrir_bandeja_temporal(el),
+            Orden::AlternarBandejaTemporal => {
+                let abiertas: Vec<WindowId> = self
+                    .ventanas
+                    .iter()
+                    .filter(|(_, v)| matches!(&v.tipo, Tipo::Ui { pantalla, .. } if pantalla.nombre() == "bandeja"))
+                    .map(|(id, _)| *id)
+                    .collect();
+                if abiertas.is_empty() {
+                    self.abrir_bandeja_temporal(el);
+                } else {
+                    for id in abiertas {
+                        self.ventanas.remove(&id);
+                    }
+                }
+            }
+            Orden::AbrirPestana => self.abrir_pestana(el),
             Orden::Funcion(f) => self.abrir_funcion(el, f),
             Orden::AbrirLienzo(proyecto, referencia) => {
                 let oscuro = crate::escritorio::oscuro(&self.raiz);
@@ -1081,9 +1107,85 @@ impl App {
         }
     }
 
+    /// **La pestana de la bandeja** en el borde derecho del monitor
+    /// principal (solo X11: en Wayland una ventana no elige su sitio). Una
+    /// sola; con `[capturas] pestana_bandeja = false`, ninguna.
+    fn abrir_pestana(&mut self, el: &ActiveEventLoop) {
+        if captura::sesion() != Sesion::X11 || !crate::pestana::encendida(&self.raiz) {
+            return;
+        }
+        let ya = self.ventanas.values().any(
+            |v| matches!(&v.tipo, Tipo::Ui { pantalla, .. } if pantalla.nombre() == "pestana"),
+        );
+        if ya {
+            return;
+        }
+        let (mx, my, mw, mh, escala) = monitor_principal(el);
+        let f = crate::pestana::fraccion_guardada(&self.raiz);
+        let (x, y, w, h) = crate::pestana::sitio((mx, my, mw, mh), escala, f);
+        let atr = {
+            use winit::platform::x11::{WindowAttributesExtX11, WindowType};
+            Window::default_attributes()
+                .with_title("PinDesk — pestaña de la bandeja")
+                .with_decorations(false)
+                .with_resizable(false)
+                .with_active(false)
+                .with_window_level(WindowLevel::AlwaysOnTop)
+                .with_inner_size(PhysicalSize::new(w, h))
+                .with_position(PhysicalPosition::new(x, y))
+                .with_x11_window_type(vec![WindowType::Utility])
+        };
+        let oscuro = crate::escritorio::oscuro(&self.raiz);
+        let pantalla = crate::pestana::Pestana::nueva(self.raiz.clone(), oscuro);
+        self.crear_ventana(
+            el,
+            atr,
+            Tipo::Ui {
+                pantalla: Box::new(pantalla),
+                mapa: None,
+                raton: (-1.0, -1.0),
+                tuvo_foco: false,
+            },
+        );
+    }
+
+    /// La pestana se movio (arrastrada): pegada otra vez al borde derecho,
+    /// y su altura se recuerda.
+    fn pestana_movida(&mut self, el: &ActiveEventLoop, id: WindowId) {
+        let Some(v) = self.ventanas.get(&id) else {
+            return;
+        };
+        let (mx, my, mw, mh, escala) = monitor_principal(el);
+        let (Ok(pos), tam) = (v.win.outer_position(), v.win.outer_size()) else {
+            return;
+        };
+        let f = crate::pestana::fraccion_de((mx, my, mw, mh), pos.y, tam.height);
+        let (x, y, _, _) = crate::pestana::sitio((mx, my, mw, mh), escala, f);
+        if (pos.x, pos.y) != (x, y) {
+            v.win.set_outer_position(PhysicalPosition::new(x, y));
+        }
+        crate::pestana::guardar_fraccion(&self.raiz, f);
+    }
+
+    fn es_pestana(&self, id: WindowId) -> bool {
+        self.ventanas.get(&id).is_some_and(
+            |v| matches!(&v.tipo, Tipo::Ui { pantalla, .. } if pantalla.nombre() == "pestana"),
+        )
+    }
+
     fn abrir_bandeja_temporal(&mut self, el: &ActiveEventLoop) {
         let (mx, my, mw, mh, escala) = monitor_de(el, raton_x11());
         let raiz = self.raiz.clone();
+        // Con la pestana del borde, la bandeja sale a su lado (no encima).
+        let pestana_x = self
+            .ventanas
+            .values()
+            .find(
+                |v| matches!(&v.tipo, Tipo::Ui { pantalla, .. } if pantalla.nombre() == "pestana"),
+            )
+            .and_then(|v| v.win.outer_position().ok())
+            .map(|p| p.x)
+            .filter(|x| *x > mx && *x <= mx + mw);
         self.abrir_ui(el, "bandeja", || {
             let (w, h) = (
                 (380.0 * escala) as i32,
@@ -1094,7 +1196,10 @@ impl App {
                 .with_window_level(WindowLevel::AlwaysOnTop)
                 .with_inner_size(PhysicalSize::new(w as u32, h as u32))
                 .with_min_inner_size(winit::dpi::LogicalSize::new(300.0, 320.0))
-                .with_position(PhysicalPosition::new(mx + mw - w - 16, my + (mh - h) / 2));
+                .with_position(PhysicalPosition::new(
+                    pestana_x.map_or(mx + mw - w - 16, |px| px - w - 8),
+                    my + (mh - h) / 2,
+                ));
             (
                 atr,
                 Box::new(crate::bandeja_temporal::Bandeja::nueva(raiz)) as Box<dyn PantallaUi>,
@@ -1212,7 +1317,9 @@ impl App {
                 ..
             } => match button {
                 MouseButton::Left | MouseButton::Right => {
-                    win.focus_window();
+                    if pantalla.opacidad().is_none() {
+                        win.focus_window();
+                    }
                     let (x, y) = *raton;
                     // Con la barra propia, los bordes cambian el tamano
                     // como los del marco del escritorio.
@@ -1255,6 +1362,11 @@ impl App {
             WindowEvent::Focused(false) if *tuvo_foco && pantalla.efimera() => RespuestaUi::Cerrar,
             _ => RespuestaUi::Nada,
         };
+        if matches!(r, RespuestaUi::Repintar)
+            && let Some(o) = pantalla.opacidad()
+        {
+            poner_opacidad_x11(win, o);
+        }
         self.respuesta_ui(el, id, r);
     }
 
@@ -1425,6 +1537,47 @@ fn id_x11(win: &Window) -> Option<u32> {
     }
 }
 
+/// La opacidad de `win` en X11 (`_NET_WM_WINDOW_OPACITY`, la aplica el
+/// compositor; sin compositor no cambia nada).
+fn poner_opacidad_x11(win: &Window, opacidad: f32) {
+    use x11rb::connection::Connection;
+    use x11rb::protocol::xproto::{AtomEnum, ConnectionExt as _, PropMode};
+    use x11rb::wrapper::ConnectionExt as _;
+    let Some(id) = id_x11(win) else {
+        return;
+    };
+    let Ok((c, _)) = x11rb::connect(None) else {
+        return;
+    };
+    let Some(atomo) = c
+        .intern_atom(false, b"_NET_WM_WINDOW_OPACITY")
+        .ok()
+        .and_then(|r| r.reply().ok())
+        .map(|r| r.atom)
+    else {
+        return;
+    };
+    let valor = (f64::from(opacidad.clamp(0.0, 1.0)) * f64::from(u32::MAX)) as u32;
+    let _ = c.change_property32(PropMode::REPLACE, id, atomo, AtomEnum::CARDINAL, &[valor]);
+    let _ = c.flush();
+}
+
+/// El monitor principal: `(x, y, ancho, alto, escala)`.
+fn monitor_principal(el: &ActiveEventLoop) -> (i32, i32, i32, i32, f64) {
+    el.primary_monitor()
+        .or_else(|| el.available_monitors().next())
+        .map(|m| {
+            (
+                m.position().x,
+                m.position().y,
+                m.size().width as i32,
+                m.size().height as i32,
+                m.scale_factor(),
+            )
+        })
+        .unwrap_or((0, 0, 1920, 1080, 1.0))
+}
+
 /// Sube `win` encima de las demas en X11 (`XRaiseWindow`); en Wayland no
 /// hace falta ni se puede (lo decide el compositor).
 fn subir_x11(win: &Window) {
@@ -1566,6 +1719,7 @@ impl ApplicationHandler<Evento> for App {
                     v.win.request_redraw();
                 }
             }
+            WindowEvent::Moved(_) if self.es_pestana(id) => self.pestana_movida(el, id),
             _ if es_menu => self.evento_de_menu(id, ev),
             _ if es_ui => self.evento_de_ui(el, id, ev, ctrl),
             // **Con su menu abierto, el pin se lo pasa**: en X11 el menu no

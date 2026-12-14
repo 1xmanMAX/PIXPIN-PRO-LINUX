@@ -44,6 +44,11 @@ pub enum Orden {
     SilenciarAtajos,
     /// Abrir la bandeja temporal: lo capturado y lo soltado, a mano.
     BandejaTemporal,
+    /// Abrir la bandeja temporal, o cerrarla si ya esta abierta (el clic en
+    /// la pestana del borde).
+    AlternarBandejaTemporal,
+    /// Sacar la pestana de la bandeja en el borde de la pantalla.
+    AbrirPestana,
     /// Una de las funciones de la pestana Funciones (como en Windows).
     Funcion(pindesk_ui::funciones::Funcion),
     /// Abrir para dibujar el lienzo (chat, referencia).
@@ -54,7 +59,7 @@ pub enum Orden {
 
 /// Las ordenes sin argumentos y su palabra (en la linea de comandos y en
 /// el enchufe).
-const PALABRAS: [(&str, Orden); 17] = [
+const PALABRAS: [(&str, Orden); 19] = [
     ("capturar", Orden::Capturar),
     ("copiar-pantalla", Orden::CapturarYCopiar),
     ("pinear-portapapeles", Orden::PinearPortapapeles),
@@ -71,6 +76,8 @@ const PALABRAS: [(&str, Orden); 17] = [
     ("dejar-pasar", Orden::DejarPasarClics),
     ("silenciar-atajos", Orden::SilenciarAtajos),
     ("bandeja-temporal", Orden::BandejaTemporal),
+    ("alternar-bandeja", Orden::AlternarBandejaTemporal),
+    ("pestana", Orden::AbrirPestana),
     ("salir", Orden::Salir),
 ];
 

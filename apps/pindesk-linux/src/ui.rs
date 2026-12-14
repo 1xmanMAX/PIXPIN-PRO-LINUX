@@ -149,6 +149,11 @@ pub trait Pantalla {
     fn marco_propio(&self) -> bool {
         false
     }
+    /// La opacidad que pide su ventana (la pestana del borde: la mitad en
+    /// reposo). `None`: la de siempre.
+    fn opacidad(&self) -> Option<f32> {
+        None
+    }
     /// Quiere repintarse solo cada poco (el reloj de una grabacion).
     fn latido(&self) -> bool {
         false
