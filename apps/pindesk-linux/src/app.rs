@@ -1533,6 +1533,7 @@ impl ApplicationHandler<Evento> for App {
     fn window_event(&mut self, el: &ActiveEventLoop, id: WindowId, ev: WindowEvent) {
         if let WindowEvent::ModifiersChanged(m) = &ev {
             self.mods = m.state();
+            crate::mesa::poner_modificadores(self.mods.shift_key(), self.mods.control_key());
             return;
         }
         // **Las teclas «sinteticas» no cuentan**: al ganar el foco, winit

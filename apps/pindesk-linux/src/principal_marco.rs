@@ -302,6 +302,7 @@ impl Principal {
             return Respuesta::Nada;
         }
         self.marco.parte = parte;
+        self.mesa.elegir(parte == Parte::Mesa);
         self.menu = None;
         self.menu_mas = false;
         if parte != Parte::Chat {

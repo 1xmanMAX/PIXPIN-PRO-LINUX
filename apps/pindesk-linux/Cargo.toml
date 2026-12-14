@@ -45,6 +45,7 @@ pindesk-motor2d = { path = "../../crates/pindesk-motor2d" }
 pindesk-store = { path = "../../crates/pindesk-store" }
 # Mesa: las colecciones (el mismo motor que Windows y Android).
 pindesk-bases = { path = "../../crates/pindesk-bases" }
+fluent-bundle = "0.16.0"
 winit = { version = "0.30", default-features = false, features = ["x11", "wayland", "wayland-dlopen", "wayland-csd-adwaita-notitle", "rwh_06"] }
 softbuffer = { version = "0.4", default-features = false, features = ["x11", "x11-dlopen", "wayland", "wayland-dlopen"] }
 x11rb = { version = "0.13", features = ["randr", "xfixes"] }

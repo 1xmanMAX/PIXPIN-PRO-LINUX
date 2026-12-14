@@ -21,6 +21,10 @@ mod atajo_x11;
 mod bandeja;
 #[cfg(target_os = "linux")]
 mod bandeja_temporal;
+// El componente de escribir de Windows entero: aqui aun no se usa todo.
+#[allow(dead_code)]
+#[cfg(target_os = "linux")]
+mod caja_texto;
 #[cfg(target_os = "linux")]
 mod captura;
 #[cfg(target_os = "linux")]
@@ -39,6 +43,8 @@ mod instancia;
 mod letra;
 #[cfg(target_os = "linux")]
 mod menu;
+#[cfg(target_os = "linux")]
+mod mesa;
 #[cfg(target_os = "linux")]
 mod orden;
 #[cfg(target_os = "linux")]

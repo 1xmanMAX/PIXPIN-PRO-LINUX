@@ -40,8 +40,7 @@ mod archivados;
 mod barra;
 #[path = "principal_marco.rs"]
 mod marco;
-#[path = "principal_mesa.rs"]
-mod mesa;
+use crate::mesa;
 use barra::Celda;
 use marco::{BARRA, Parte};
 pub(crate) use marco::{
@@ -245,6 +244,10 @@ pub struct Principal {
     marco: marco::Marco,
     /// Mesa: las colecciones (la tercera parte del interruptor).
     mesa: mesa::Mesa,
+    /// Los textos de Mesa (el catalogo en espanol).
+    textos: pindesk_store::Catalogo,
+    /// Donde estaba el raton (para la rueda en Mesa).
+    mesa_raton: pindesk_geom::Punto,
     /// El menu del «⋮» esta abierto.
     menu_mas: bool,
     /// Las miniaturas de los lienzos ya leidas, por su referencia.
@@ -275,7 +278,87 @@ fn ancho_lista(ancho: f32) -> f32 {
     }
 }
 
+/// Si los ajustes dicen que la ventana empieza en Mesa
+/// (`vista_principal = "mesa"`, como en Windows).
+fn empieza_en_mesa(raiz: &std::path::Path) -> bool {
+    std::fs::read_to_string(pindesk_sistema::nombre::ajustes_en(raiz))
+        .ok()
+        .and_then(|t| t.parse::<toml::Table>().ok())
+        .is_some_and(|t| t.get("vista_principal").and_then(|v| v.as_str()) == Some("mesa"))
+}
+
+/// Un punto de la ventana en pixeles enteros, para Mesa.
+fn punto(x: f32, y: f32) -> pindesk_geom::Punto {
+    pindesk_geom::Punto {
+        x: x.round() as i32,
+        y: y.round() as i32,
+    }
+}
+
+/// La tecla de Linux con el codigo de tecla de Windows que entiende Mesa.
+fn vk_de(t: &Tecla) -> Option<u32> {
+    Some(match t {
+        Tecla::Esc => 0x1B,
+        Tecla::Intro => 0x0D,
+        Tecla::Arriba => 0x26,
+        Tecla::Abajo => 0x28,
+        Tecla::Izquierda => 0x25,
+        Tecla::Derecha => 0x27,
+        Tecla::Borrar => 0x08,
+        Tecla::Supr => 0x2E,
+        Tecla::AvPag => 0x22,
+        Tecla::RePag => 0x21,
+        Tecla::Inicio => 0x24,
+        Tecla::Fin => 0x23,
+        Tecla::Texto(s) => {
+            let c = s.chars().next()?.to_ascii_uppercase();
+            if !c.is_ascii_alphanumeric() {
+                return None;
+            }
+            c as u32
+        }
+    })
+}
+
 impl Principal {
+    /// Un evento para Mesa, con los chats y los textos.
+    fn mesa_evento(&mut self, ev: mesa::Entrada) -> mesa::Respuesta {
+        if let mesa::Entrada::Mover(l) | mesa::Entrada::Pulsar(l) = ev {
+            self.mesa_raton = l;
+        }
+        self.mesa.evento(ev, &self.chats, &self.textos)
+    }
+
+    /// Lo que pide Mesa, hecho en la ventana.
+    fn tras_mesa(&mut self, r: mesa::Respuesta) -> Respuesta {
+        match r {
+            mesa::Respuesta::NoEsMio => Respuesta::Nada,
+            mesa::Respuesta::Hecho => Respuesta::Repintar,
+            mesa::Respuesta::AbrirChat(id) => {
+                self.cambiar_a(Parte::Chat);
+                self.abrir(&id);
+                Respuesta::Repintar
+            }
+        }
+    }
+
+    /// Una tecla para Mesa: la tecla (con Ctrl y Mayus) y, si se escribe,
+    /// sus letras.
+    fn tecla_en_mesa(&mut self, t: &Tecla, ctrl: bool) -> mesa::Respuesta {
+        let shift = mesa::mayus_ahora();
+        let mut r = mesa::Respuesta::NoEsMio;
+        let escribe = matches!(t, Tecla::Texto(_)) && !ctrl;
+        if !escribe && let Some(vk) = vk_de(t) {
+            r = self.mesa_evento(mesa::Entrada::Tecla { vk, shift, ctrl });
+        }
+        if escribe && let Tecla::Texto(s) = t {
+            for c in s.chars() {
+                r = self.mesa_evento(mesa::Entrada::Caracter(c));
+            }
+        }
+        r
+    }
+
     pub fn nueva(raiz: PathBuf, oscuro: bool) -> Principal {
         let mut p = Principal {
             c: con_color_del_tema(if oscuro { OSCURO } else { CLARO }, &raiz),
@@ -306,10 +389,16 @@ impl Principal {
             alto_ventana: 0.0,
             marco: marco::Marco::default(),
             mesa: mesa::Mesa::default(),
+            textos: pindesk_store::Catalogo::nuevo(pindesk_store::idioma::Idioma::Espanol),
+            mesa_raton: pindesk_geom::Punto { x: 0, y: 0 },
             menu_mas: false,
             lienzos: Default::default(),
         };
         p.refrescar();
+        // Con «Vista principal: Mesa» en los ajustes, se abre en Mesa.
+        if empieza_en_mesa(&p.raiz) {
+            p.cambiar_a(Parte::Mesa);
+        }
         p
     }
 
@@ -421,7 +510,24 @@ impl Principal {
         if self.marco.parte == Parte::Mesa {
             // Mesa tapa la lista y el chat; la barra de abajo sigue.
             let c = self.c;
-            self.mesa.pintar(p, &c, &self.chats, ancho, alto);
+            let d = mesa::Disposicion {
+                zona: pindesk_geom::Rect {
+                    x: 0,
+                    y: 0,
+                    ancho: ancho.max(0.0) as u32,
+                    alto: alto.max(0.0) as u32,
+                },
+                pie_lista: barra::RESERVA as i32,
+            };
+            self.mesa.pintar(
+                p,
+                &d,
+                &c,
+                100,
+                &self.textos,
+                &self.chats,
+                std::time::Instant::now(),
+            );
             self.pintar_pie_de_lista(p, lista, alto, false);
             return;
         }
@@ -1540,10 +1646,29 @@ impl Pantalla for Principal {
         } else {
             self.zonas.en(x, y - BARRA)
         };
-        let en_mesa = self.marco.parte == Parte::Mesa && self.mesa.raton(x, y - BARRA);
+        let en_mesa = self.marco.parte == Parte::Mesa
+            && self.mesa_evento(mesa::Entrada::Mover(punto(x, y - BARRA)))
+                != mesa::Respuesta::NoEsMio;
         if z != self.encima || en_barra || en_mesa {
             self.encima = z;
             return Respuesta::Repintar;
+        }
+        Respuesta::Nada
+    }
+
+    fn latido(&self) -> bool {
+        // La rayita de un campo de Mesa parpadea un rato.
+        self.marco.parte == Parte::Mesa
+            && self
+                .mesa
+                .ms_hasta_parpadeo(std::time::Instant::now())
+                .is_some()
+    }
+
+    fn soltar(&mut self, x: f32, y: f32) -> Respuesta {
+        if self.marco.parte == Parte::Mesa {
+            let r = self.mesa_evento(mesa::Entrada::Soltar(punto(x, y - BARRA)));
+            return self.tras_mesa(r);
         }
         Respuesta::Nada
     }
@@ -1564,15 +1689,8 @@ impl Pantalla for Principal {
         let y = y - BARRA;
         let z = self.zonas.en(x, y);
         if self.marco.parte == Parte::Mesa && !matches!(z, Some(Z::Barra(_))) {
-            return match self.mesa.pulsar(x, y) {
-                mesa::Salida::Nada => Respuesta::Nada,
-                mesa::Salida::Repintar => Respuesta::Repintar,
-                mesa::Salida::AbrirChat(id) => {
-                    self.cambiar_a(Parte::Chat);
-                    self.abrir(&id);
-                    Respuesta::Repintar
-                }
-            };
+            let r = self.mesa_evento(mesa::Entrada::Pulsar(punto(x, y)));
+            return self.tras_mesa(r);
         }
         if self.menu_mas {
             // Con el menu del «⋮» abierto, el clic es para el (o lo cierra).
@@ -1702,11 +1820,9 @@ impl Pantalla for Principal {
 
     fn rueda(&mut self, pasos: f32) -> Respuesta {
         if self.marco.parte == Parte::Mesa {
-            return if self.mesa.rueda(pasos) {
-                Respuesta::Repintar
-            } else {
-                Respuesta::Nada
-            };
+            let l = self.mesa_raton;
+            let r = self.mesa_evento(mesa::Entrada::Rueda((pasos * 120.0) as i32, l));
+            return self.tras_mesa(r);
         }
         if self.encima.is_some_and(|z| {
             matches!(
@@ -1740,16 +1856,9 @@ impl Pantalla for Principal {
             return r;
         }
         if self.marco.parte == Parte::Mesa {
-            if let Some(s) = self.mesa.tecla(&t, ctrl) {
-                return match s {
-                    mesa::Salida::Nada => Respuesta::Nada,
-                    mesa::Salida::Repintar => Respuesta::Repintar,
-                    mesa::Salida::AbrirChat(id) => {
-                        self.cambiar_a(Parte::Chat);
-                        self.abrir(&id);
-                        Respuesta::Repintar
-                    }
-                };
+            let r = self.tecla_en_mesa(&t, ctrl);
+            if r != mesa::Respuesta::NoEsMio {
+                return self.tras_mesa(r);
             }
             return match t {
                 Tecla::Esc => self.cambiar_a(Parte::Chat),

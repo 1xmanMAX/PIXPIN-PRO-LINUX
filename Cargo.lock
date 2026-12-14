@@ -2634,6 +2634,7 @@ version = "0.25.26"
 dependencies = [
  "ab_glyph",
  "arboard",
+ "fluent-bundle",
  "image",
  "ksni",
  "libc",
