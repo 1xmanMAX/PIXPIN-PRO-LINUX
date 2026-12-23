@@ -171,6 +171,15 @@ pub const OSCURO: Colores = Colores {
     cerrar_sobre: rgb(0xe92539),
 };
 
+/// Lo del menu del clic derecho sobre un mensaje.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+enum OpcionMensaje {
+    Copiar,
+    Abrir,
+    /// «Convertir en base de datos» o «Añadir a una base de datos» (Mesa).
+    AColeccion,
+}
+
 #[derive(Debug, Clone, Copy, PartialEq)]
 enum Z {
     Buscar,
@@ -195,6 +204,8 @@ enum Z {
     Desarchivar,
     MenuArchivar,
     MenuArchivados,
+    /// Una opcion del menu del clic derecho sobre un mensaje.
+    MenuMensaje(OpcionMensaje),
     Barra(Celda),
 }
 
@@ -230,6 +241,8 @@ pub struct Principal {
     encima: Option<Z>,
     /// El menu del clic derecho: el chat y donde se abrio.
     menu: Option<(usize, f32, f32)>,
+    /// El menu del clic derecho sobre un mensaje: el mensaje y donde.
+    menu_mensaje: Option<(usize, f32, f32)>,
     /// Con algo, la lista ensena los chats archivados.
     archivo: Option<Vec<Archivado>>,
     /// El archivado que se ve a la derecha y sus mensajes.
@@ -248,6 +261,11 @@ pub struct Principal {
     textos: pindesk_store::Catalogo,
     /// Donde estaba el raton (para la rueda en Mesa).
     mesa_raton: pindesk_geom::Punto,
+    /// Las fotos de la Mesa ya subidas (portadas, archivos).
+    mesa_fotos: mesa::Fotos,
+    /// Un dialogo del escritorio que la Mesa pidio (abrir o guardar), en
+    /// su hilo.
+    mesa_dialogo: Option<std::sync::mpsc::Receiver<DeDialogo>>,
     /// El menu del «⋮» esta abierto.
     menu_mas: bool,
     /// Las miniaturas de los lienzos ya leidas, por su referencia.
@@ -320,6 +338,12 @@ fn vk_de(t: &Tecla) -> Option<u32> {
     })
 }
 
+/// Lo que vuelve de un dialogo del escritorio pedido por la Mesa.
+enum DeDialogo {
+    Elegidos(Vec<PathBuf>),
+    Guardado(Option<bool>),
+}
+
 impl Principal {
     /// Un evento para Mesa, con los chats y los textos.
     fn mesa_evento(&mut self, ev: mesa::Entrada) -> mesa::Respuesta {
@@ -334,11 +358,89 @@ impl Principal {
         match r {
             mesa::Respuesta::NoEsMio => Respuesta::Nada,
             mesa::Respuesta::Hecho => Respuesta::Repintar,
-            mesa::Respuesta::AbrirChat(id) => {
-                self.cambiar_a(Parte::Chat);
-                self.abrir(&id);
+            mesa::Respuesta::Pedir(pedido) => self.pedido_de_mesa(pedido),
+        }
+    }
+
+    /// Lo que la Mesa pide a la ventana: los dialogos del escritorio (en su
+    /// hilo, para no parar la ventana), abrir con su programa, volver al chat.
+    fn pedido_de_mesa(&mut self, pedido: mesa::PedidoAVentana) -> Respuesta {
+        use mesa::PedidoAVentana as P;
+        match pedido {
+            P::ElegirArchivo => {
+                let (tx, rx) = std::sync::mpsc::channel();
+                std::thread::spawn(move || {
+                    let r =
+                        crate::escritorio::elegir_archivos("Importar a Mesa").unwrap_or_default();
+                    let _ = tx.send(DeDialogo::Elegidos(r));
+                });
+                self.mesa_dialogo = Some(rx);
                 Respuesta::Repintar
             }
+            P::Guardar {
+                nombre,
+                extension,
+                bytes,
+                ..
+            } => {
+                let (tx, rx) = std::sync::mpsc::channel();
+                std::thread::spawn(move || {
+                    let ok = crate::escritorio::guardar_como(&nombre, &extension)
+                        .map(|ruta| std::fs::write(ruta, &bytes).is_ok());
+                    let _ = tx.send(DeDialogo::Guardado(ok));
+                });
+                self.mesa_dialogo = Some(rx);
+                Respuesta::Repintar
+            }
+            P::AbrirArchivo(r) => {
+                let fichero = self
+                    .mesa
+                    .para_abrir(&r)
+                    .and_then(|(chat, m)| mesa::fichero_de_mensaje(&self.raiz, &chat, &m));
+                match fichero {
+                    Some(f) => Respuesta::AbrirFuera(f),
+                    None => Respuesta::Avisar(
+                        "No se pudo abrir".into(),
+                        "El archivo no está en este equipo".into(),
+                    ),
+                }
+            }
+            P::AbrirCon(ruta) => Respuesta::AbrirFuera(ruta),
+            P::AbrirEnlace(url) => {
+                if url.starts_with("https://") || url.starts_with("http://") {
+                    Respuesta::AbrirFuera(PathBuf::from(url))
+                } else {
+                    Respuesta::Nada
+                }
+            }
+            P::VerEnElChat { chat, .. } => {
+                self.cambiar_a(Parte::Chat);
+                self.abrir(&chat);
+                Respuesta::Repintar
+            }
+        }
+    }
+
+    /// Lo que llego a la Mesa desde otros hilos: el dialogo, los trabajos
+    /// en el fondo, la IA y lo que pidio releer.
+    fn recoger_mesa(&mut self) {
+        if let Some(rx) = &self.mesa_dialogo {
+            match rx.try_recv() {
+                Ok(DeDialogo::Elegidos(rutas)) => {
+                    self.mesa_dialogo = None;
+                    self.mesa.archivos_elegidos(&rutas, &self.textos);
+                }
+                Ok(DeDialogo::Guardado(ok)) => {
+                    self.mesa_dialogo = None;
+                    self.mesa.guardado(ok, &self.textos);
+                }
+                Err(std::sync::mpsc::TryRecvError::Empty) => {}
+                Err(_) => self.mesa_dialogo = None,
+            }
+        }
+        self.mesa.recoger(&self.textos);
+        if mesa::tomar_refrescar() {
+            self.mesa.atender_cambios();
         }
     }
 
@@ -381,6 +483,7 @@ impl Principal {
             zonas: Zonas::default(),
             encima: None,
             menu: None,
+            menu_mensaje: None,
             archivo: None,
             visto: None,
             lineas: Vec::new(),
@@ -391,12 +494,14 @@ impl Principal {
             mesa: mesa::Mesa::default(),
             textos: pindesk_store::Catalogo::nuevo(pindesk_store::idioma::Idioma::Espanol),
             mesa_raton: pindesk_geom::Punto { x: 0, y: 0 },
+            mesa_fotos: Default::default(),
+            mesa_dialogo: None,
             menu_mas: false,
             lienzos: Default::default(),
         };
         p.refrescar();
         // La Mesa sobre el almacen de verdad (los chats de coleccion).
-        p.mesa = mesa::Mesa::en(&p.raiz);
+        p.mesa = mesa::Mesa::en(&p.raiz, pindesk_store::idioma::Idioma::Espanol);
         // Con «Vista principal: Mesa» en los ajustes, se abre en Mesa.
         if empieza_en_mesa(&p.raiz) {
             p.cambiar_a(Parte::Mesa);
@@ -521,6 +626,20 @@ impl Principal {
                 },
                 pie_lista: barra::RESERVA as i32,
             };
+            self.recoger_mesa();
+            // Las fotos que pidio el fotograma anterior: las que ya estan
+            // hechas se suben; las demas llegan (y repintan) solas.
+            if self.mesa_fotos.len() > 256 {
+                self.mesa_fotos.clear();
+            }
+            for r in self.mesa.fotos_a_cargar() {
+                if !self.mesa_fotos.contains_key(&r)
+                    && let Some(m) = cx.miniaturas.de(p.motor(), &r, 480)
+                {
+                    let (w, h) = m.tamano();
+                    self.mesa_fotos.insert(r, (m, w, h));
+                }
+            }
             self.mesa.pintar(
                 p,
                 &d,
@@ -529,6 +648,7 @@ impl Principal {
                 &self.textos,
                 &self.chats,
                 std::time::Instant::now(),
+                Some(&self.mesa_fotos),
             );
             self.pintar_pie_de_lista(p, lista, alto, false);
             return;
@@ -552,6 +672,113 @@ impl Principal {
         }
         self.pintar_menu(p, ancho, alto);
         self.pintar_menu_mas(p, lista);
+        self.pintar_menu_mensaje(p, ancho, alto);
+    }
+
+    /// Las opciones del menu de un mensaje: copiar (el texto o la foto),
+    /// abrir (un archivo) y llevarlo a la Mesa.
+    fn opciones_de_mensaje(&self, i: usize) -> Vec<(OpcionMensaje, &'static Icono, String)> {
+        let Some(m) = self.mensajes.get(i) else {
+            return Vec::new();
+        };
+        let mut v = Vec::new();
+        if !cuerpo(m).trim().is_empty() || self.foto_de(m).is_some() {
+            v.push((
+                OpcionMensaje::Copiar,
+                &material::CONTENT_COPY,
+                "Copiar".to_string(),
+            ));
+        }
+        if self
+            .elegido
+            .as_deref()
+            .and_then(|id| chat::fichero(&self.raiz, id, m))
+            .is_some()
+        {
+            v.push((
+                OpcionMensaje::Abrir,
+                &material::OPEN_IN_NEW,
+                "Abrir".to_string(),
+            ));
+        }
+        if self
+            .elegido
+            .as_deref()
+            .is_some_and(|id| !pindesk_proyecto::almacen::es_chat_de_coleccion(id))
+        {
+            let clave = if mesa::se_convierte(m) {
+                "col-convertir"
+            } else {
+                "col-anadir-titulo"
+            };
+            v.push((
+                OpcionMensaje::AColeccion,
+                &material::TABLE_CHART,
+                self.textos.t(clave),
+            ));
+        }
+        v
+    }
+
+    fn pintar_menu_mensaje(&mut self, p: &Pintor, ancho: f32, alto: f32) {
+        let Some((i, x, y)) = self.menu_mensaje else {
+            return;
+        };
+        let opciones = self.opciones_de_mensaje(i);
+        if opciones.is_empty() {
+            return;
+        }
+        let c = self.c;
+        let w = opciones
+            .iter()
+            .map(|o| p.medir_texto(&o.2, 14.0).0 + 64.0)
+            .fold(200.0_f32, f32::max);
+        let h = opciones.len() as f32 * 40.0 + 12.0;
+        let r = caja(x.min(ancho - w - 6.0), y.min(alto - h - 6.0), w, h);
+        sombra_pastilla(p, r, 12.0);
+        p.rellenar_redondeado(r, 12.0, c.isla);
+        p.trazar_redondeado(r, 12.0, 1.0, c.isla_borde);
+        let mut fy = r.y + 6.0;
+        for (o, icono, rotulo) in opciones {
+            let fr = caja(r.x + 6.0, fy, w - 12.0, 40.0);
+            let z = Z::MenuMensaje(o);
+            if self.encima == Some(z) {
+                p.rellenar_redondeado(fr, 8.0, c.fila_sobre);
+            }
+            ui::icono_en(p, icono, caja(fr.x + 6.0, fr.y, 28.0, 40.0), 20.0, c.texto);
+            p.texto(&rotulo, fr.x + 42.0, fr.y + 11.0, 14.0, c.texto);
+            self.zonas.poner(fr, z);
+            fy += 40.0;
+        }
+    }
+
+    fn opcion_de_mensaje(&mut self, i: usize, o: OpcionMensaje) -> Respuesta {
+        let Some(m) = self.mensajes.get(i).cloned() else {
+            return Respuesta::Repintar;
+        };
+        match o {
+            OpcionMensaje::Copiar => match self.foto_de(&m) {
+                Some(f) if cuerpo(&m).trim().is_empty() => Respuesta::CopiarImagen(f),
+                _ => Respuesta::CopiarTexto(cuerpo(&m).trim().to_string()),
+            },
+            OpcionMensaje::Abrir => match self
+                .elegido
+                .as_deref()
+                .and_then(|id| chat::fichero(&self.raiz, id, &m))
+            {
+                Some(f) => Respuesta::AbrirFuera(f),
+                None => Respuesta::Repintar,
+            },
+            OpcionMensaje::AColeccion => {
+                let Some(f) = self.ficha().cloned() else {
+                    return Respuesta::Repintar;
+                };
+                match self.mesa.desde_mensaje(&f.id, &f.nombre, &m, &self.textos) {
+                    mesa::DesdeMensaje::Aviso(t) => Respuesta::Avisar("Mesa".into(), t),
+                    mesa::DesdeMensaje::Elegir => self.cambiar_a(Parte::Mesa),
+                }
+            }
+        }
     }
 
     /// Lo que lleva el menu del «⋮»: lo de Linux que en Windows esta en la
@@ -1661,10 +1888,12 @@ impl Pantalla for Principal {
     fn latido(&self) -> bool {
         // La rayita de un campo de Mesa parpadea un rato.
         self.marco.parte == Parte::Mesa
-            && self
+            && (self
                 .mesa
                 .ms_hasta_parpadeo(std::time::Instant::now())
                 .is_some()
+                || self.mesa.ocupada()
+                || self.mesa_dialogo.is_some())
     }
 
     fn soltar(&mut self, x: f32, y: f32) -> Respuesta {
@@ -1706,6 +1935,13 @@ impl Pantalla for Principal {
                 _ => Respuesta::Repintar,
             };
         }
+        if let Some((i, _, _)) = self.menu_mensaje {
+            self.menu_mensaje = None;
+            return match z {
+                Some(Z::MenuMensaje(o)) if !derecho => self.opcion_de_mensaje(i, o),
+                _ => Respuesta::Repintar,
+            };
+        }
         if self.menu.is_some() {
             // Con el menu abierto, el clic es para el menu (o lo cierra).
             let i = self.menu.map(|m| m.0).unwrap_or_default();
@@ -1727,16 +1963,10 @@ impl Pantalla for Principal {
                     self.menu = Some((i, x, y));
                     Respuesta::Repintar
                 }
-                Some(Z::Mensaje(i) | Z::Foto(i)) => match self.mensajes.get(i) {
-                    Some(m) if !cuerpo(m).trim().is_empty() && self.foto_de(m).is_none() => {
-                        Respuesta::CopiarTexto(cuerpo(m).trim().to_string())
-                    }
-                    Some(m) => match self.foto_de(m) {
-                        Some(f) => Respuesta::CopiarImagen(f),
-                        None => Respuesta::Nada,
-                    },
-                    None => Respuesta::Nada,
-                },
+                Some(Z::Mensaje(i) | Z::Foto(i)) if i < self.mensajes.len() => {
+                    self.menu_mensaje = Some((i, x, y));
+                    Respuesta::Repintar
+                }
                 _ => Respuesta::Nada,
             };
         }
@@ -1758,7 +1988,7 @@ impl Pantalla for Principal {
             Some(Z::Volver) => self.salir_de_archivados(),
             Some(Z::Archivado(k)) => self.ver_archivado(k),
             Some(Z::Desarchivar) => self.desarchivar(),
-            Some(Z::MenuArchivar | Z::MenuArchivados) => Respuesta::Nada,
+            Some(Z::MenuArchivar | Z::MenuArchivados | Z::MenuMensaje(_)) => Respuesta::Nada,
             Some(Z::Barra(celda)) => match celda.orden() {
                 Some(o) => Respuesta::Hacer(o),
                 None if self.marco.parte != Parte::Chat => self.cambiar_a(Parte::Chat),
@@ -1824,6 +2054,14 @@ impl Pantalla for Principal {
         }
     }
 
+    fn a_una_base(&mut self, rutas: Vec<PathBuf>) -> bool {
+        if self.marco.parte != Parte::Mesa {
+            self.cambiar_a(Parte::Mesa);
+        }
+        self.mesa.de_fuera(rutas, None);
+        true
+    }
+
     fn rueda_lado(&mut self, pasos: f32) -> Respuesta {
         if self.marco.parte != Parte::Mesa {
             return Respuesta::Nada;
@@ -1859,7 +2097,9 @@ impl Pantalla for Principal {
     fn tecla(&mut self, t: Tecla, ctrl: bool) -> Respuesta {
         let pagina = (self.alto_vista - 60.0).max(60.0);
         self.aviso = None;
-        if t == Tecla::Esc && (self.menu.is_some() || self.menu_mas) {
+        if t == Tecla::Esc && (self.menu.is_some() || self.menu_mas || self.menu_mensaje.is_some())
+        {
+            self.menu_mensaje = None;
             self.menu = None;
             self.menu_mas = false;
             return Respuesta::Repintar;
@@ -1994,6 +2234,15 @@ impl Pantalla for Principal {
     }
 
     fn soltado(&mut self, ruta: PathBuf) -> Respuesta {
+        // Soltado sobre la Mesa: a la fila de debajo, importado o fila nueva.
+        if self.marco.parte == Parte::Mesa {
+            let donde = Some(self.mesa_raton);
+            return if self.mesa.soltar_ficheros(&[ruta], donde, &self.textos) {
+                Respuesta::Repintar
+            } else {
+                Respuesta::Nada
+            };
+        }
         let Some(id) = self.elegido.clone() else {
             return Respuesta::Nada;
         };

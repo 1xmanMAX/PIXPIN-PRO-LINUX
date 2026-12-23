@@ -226,19 +226,38 @@ impl Horario {
             .ok();
         if fecha != self.leido {
             self.leido = fecha;
-            let texto = std::fs::read_to_string(ruta(&self.raiz)).unwrap_or_default();
-            (self.clases, self.colores) = leer(&texto);
-            self.elegida = None;
+            // Uno que esta y no se puede leer no vacia la vista: se queda lo
+            // de antes y se vuelve a intentar.
+            match std::fs::read_to_string(ruta(&self.raiz)) {
+                Ok(texto) => {
+                    (self.clases, self.colores) = leer(&texto);
+                    self.elegida = None;
+                }
+                Err(e) if e.kind() == std::io::ErrorKind::NotFound => {
+                    (self.clases, self.colores) = leer("");
+                    self.elegida = None;
+                }
+                Err(_) => self.leido = None,
+            }
         }
     }
 
     fn editar(&self) -> Respuesta {
         let f = ruta(&self.raiz);
-        if !f.exists() {
-            let _ = std::fs::create_dir_all(&self.raiz);
-            if let Err(e) = std::fs::write(&f, PLANTILLA) {
+        // `create_new` (como Windows): uno que esta y no se puede mirar no
+        // se pisa con la plantilla.
+        let _ = std::fs::create_dir_all(&self.raiz);
+        use std::io::Write;
+        match std::fs::OpenOptions::new()
+            .write(true)
+            .create_new(true)
+            .open(&f)
+            .and_then(|mut x| x.write_all(PLANTILLA.as_bytes()))
+        {
+            Err(e) if e.kind() != std::io::ErrorKind::AlreadyExists => {
                 return Respuesta::Avisar("No se pudo crear el horario".into(), e.to_string());
             }
+            _ => {}
         }
         Respuesta::AbrirFuera(f)
     }

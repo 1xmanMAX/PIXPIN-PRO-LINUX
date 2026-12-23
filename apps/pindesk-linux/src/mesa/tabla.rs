@@ -17,14 +17,20 @@
 //!   en la casilla, cambiarla), Ctrl+Intro (abrir la fila), Supr (vaciar),
 //!   Ctrl+C (el texto de la celda), Ctrl+V (texto convertido al tipo).
 //! - El pie: el calculo de cada columna; un clic lo elige.
+//! - Mesa v3: los archivos como fichas («+ Adjuntar» si no hay), la fecha
+//!   corta, el nombre abre la fila, y con la vista en orden manual cada fila
+//!   lleva su asa para arrastrarla a otro sitio.
 
 use std::cell::RefCell;
+use std::collections::BTreeMap;
 
 use pindesk_bases::consultas::GrupoResultado;
+use pindesk_bases::interfaz::colocar::colocar;
 use pindesk_bases::interfaz::tabla::{self, Celda, Columnas, ElementoDeTabla, Tecla};
 use pindesk_bases::modelo::*;
 use pindesk_render::RectF;
 
+use super::conectores::{AccionEncima, Confirmacion};
 use super::hojas::Desplegable;
 use super::pintores::{Agarre, Arrastre, DatosDeVista, PedidoDeVista, PintorDeVista};
 use super::textos::{con, n, t};
@@ -36,6 +42,8 @@ const ALTO_NUEVA: f32 = 40.0;
 const ALTO_PIE: f32 = 36.0;
 /// El borde de la cabecera que se arrastra (px a escala 100).
 const BORDE: f32 = 6.0;
+/// El hueco del asa de reordenar, delante de las columnas.
+const ANCHO_ASA: i32 = 24;
 
 const VK_TAB: u32 = 0x09;
 const VK_ENTRAR: u32 = 0x0D;
@@ -60,6 +68,9 @@ struct Apuntes {
     ancho: i32,
     tope_x: f32,
     cajas: Vec<(IdFila, IdProp, RectF)>,
+    /// El arrastre de una fila en marcha: las filas de su tramo, la que se
+    /// mueve y el sitio donde caeria.
+    movida: Option<(Vec<IdFila>, usize, usize)>,
 }
 
 #[derive(Default)]
@@ -67,11 +78,66 @@ pub(super) struct PintorDeTabla {
     apuntes: RefCell<Apuntes>,
 }
 
-fn alto_fila(v: &Vista) -> f32 {
-    match &v.opciones {
-        OpcionesVista::Tabla { altura_fila, .. } => (*altura_fila).max(40) as f32,
-        _ => 52.0,
+/// El alto de las filas: el de la vista, y al menos el de dos fichas si se
+/// ve alguna columna de archivos.
+fn alto_fila(v: &Vista, cols: &Columnas) -> f32 {
+    let puesto = match &v.opciones {
+        OpcionesVista::Tabla { altura_fila, .. } => (*altura_fila).max(40),
+        _ => 52,
+    };
+    let con_archivos = cols.todas().any(|c| c.prop.tipo == TipoProp::Archivos);
+    if con_archivos {
+        puesto.max(tabla::ALTO_CON_ARCHIVOS) as f32
+    } else {
+        puesto as f32
     }
+}
+
+/// Si las filas se pueden mover a mano ahora mismo.
+fn se_reordena(datos: &DatosDeVista) -> bool {
+    !datos.solo_lectura
+        && !datos.seleccionando
+        && !datos.base.id.es_del_sistema()
+        && tabla::a_mano(datos.base, datos.vista)
+}
+
+/// Si se pueden crear filas (en las bases del sistema, no).
+fn puede_crear(datos: &DatosDeVista) -> bool {
+    !datos.solo_lectura && !datos.base.id.es_del_sistema()
+}
+
+/// Mover la fila `fila` al sitio `a` de su tramo, como un paso de deshacer.
+fn mover_a(
+    datos: &DatosDeVista,
+    tramo: &[IdFila],
+    fila: &IdFila,
+    a: usize,
+) -> Option<PedidoDeVista> {
+    let de = tramo.iter().position(|f| f == fila)?;
+    if a == de || a >= tramo.len() {
+        return None;
+    }
+    let mut azar = pindesk_bases::repositorio::Azar::new(super::reloj_ms() as u64);
+    let ordenes = colocar(tramo, &datos.vista.manual, fila, a, &mut azar);
+    (!ordenes.is_empty()).then(|| PedidoDeVista::MoverFila {
+        fila: fila.clone(),
+        valores: BTreeMap::new(),
+        ordenes: ordenes.into_iter().map(|(f, o)| (f, Some(o))).collect(),
+    })
+}
+
+/// Las filas del tramo del elemento `i` y el sitio de el en ellas.
+fn tramo_de(elementos: &[ElementoDeTabla], i: usize) -> Option<(Vec<IdFila>, usize, usize)> {
+    let t = tabla::tramo(elementos, i)?;
+    let inicio = *t.start();
+    let filas = elementos[t]
+        .iter()
+        .filter_map(|x| match x {
+            ElementoDeTabla::DeFila { id, .. } => Some(id.clone()),
+            _ => None,
+        })
+        .collect();
+    Some((filas, i - inicio, inicio))
 }
 
 fn alto_de(el: &ElementoDeTabla, fila: f32) -> f32 {
@@ -122,6 +188,10 @@ impl PintorDeVista for PintorDeTabla {
                 let v = tabla::con_ancho(datos.vista, datos.base, p, ancho + (a.dx() / e) as i32);
                 Some(PedidoDeVista::CambiarVista(Box::new(v)))
             }
+            Agarre::FilaDeTabla(f, _) => {
+                let (tramo, _, destino) = self.apuntes.borrow_mut().movida.take()?;
+                mover_a(datos, &tramo, f, destino)
+            }
             _ => None,
         }
     }
@@ -136,12 +206,8 @@ impl PintorDeVista for PintorDeTabla {
         let ancho = self.apuntes.borrow().ancho;
         let cols = tabla::columnas(datos.base, datos.vista, ancho.max(1), datos.seleccionando);
         let lista: Vec<&Columna> = cols.todas().collect();
-        let elementos = tabla::aplanar(
-            datos.resultado,
-            datos.base,
-            datos.vista,
-            !datos.solo_lectura,
-        );
+        let elementos =
+            tabla::aplanar(datos.resultado, datos.base, datos.vista, puede_crear(datos));
         let actual = datos.celda.and_then(|(f, p)| {
             let el = elementos
                 .iter()
@@ -222,6 +288,8 @@ impl PintorDeVista for PintorDeTabla {
         let cols = tabla::columnas(base, &vista, ancho_logico, datos.seleccionando);
         let casilla = if datos.seleccionando {
             tabla::ANCHO_CASILLA as f32 * e
+        } else if se_reordena(datos) {
+            ANCHO_ASA as f32 * e
         } else {
             0.0
         };
@@ -241,6 +309,7 @@ impl PintorDeVista for PintorDeTabla {
             a.e = e;
             a.tope_x = tope_x;
             a.cajas.clear();
+            a.movida = None;
         }
         let geo = Geo {
             e,
@@ -250,8 +319,8 @@ impl PintorDeVista for PintorDeTabla {
             zona,
             casilla,
         };
-        let elementos = tabla::aplanar(datos.resultado, base, &vista, !datos.solo_lectura);
-        let fila_alto = alto_fila(&vista);
+        let elementos = tabla::aplanar(datos.resultado, base, &vista, puede_crear(datos));
+        let fila_alto = alto_fila(&vista, &cols);
         let alto_total: f32 = elementos.iter().map(|x| alto_de(x, fila_alto) * e).sum();
         // El cuerpo, entre la cabecera y el pie.
         let cuerpo = RectF {
@@ -260,17 +329,31 @@ impl PintorDeVista for PintorDeTabla {
             ancho: zona.ancho,
             alto: (zona.alto - (ALTO_CABECERA + ALTO_PIE) * e).max(0.0),
         };
+        // Una fila en el aire: donde caeria y cuanto se corre cada una.
+        let movida = self.fila_en_el_aire(&elementos, datos, cuerpo.y - scroll, fila_alto * e, e);
         pz.p.con_recorte(cuerpo, |_| {
             let mut y = cuerpo.y - scroll;
-            for el in &elementos {
+            let mut encima = None;
+            for (i, el) in elementos.iter().enumerate() {
                 let alto = alto_de(el, fila_alto) * e;
-                let r = RectF {
+                let mut r = RectF {
                     x: zona.x,
                     y,
                     ancho: zona.ancho,
                     alto,
                 };
                 y += alto;
+                if let Some(m) = &movida
+                    && i >= m.inicio
+                    && i < m.inicio + m.cuantas
+                {
+                    let k = i - m.inicio;
+                    if k == m.desde {
+                        encima = Some((el, r));
+                        continue;
+                    }
+                    r.y += tabla::corrimiento(k, m.desde, m.destino) as f32 * alto;
+                }
                 if r.y + r.alto < cuerpo.y || r.y > cuerpo.y + cuerpo.alto {
                     continue;
                 }
@@ -283,9 +366,15 @@ impl PintorDeVista for PintorDeTabla {
                     } => self.pintar_grupo(
                         pz, r, grupo, *nivel, *plegado, &vista, &cols, &moviles, &geo, datos,
                     ),
-                    ElementoDeTabla::DeFila { id, .. } => {
+                    ElementoDeTabla::DeFila { id, clave, .. } => {
                         if let Some(f) = datos.filas.fila(id) {
+                            pz.zona_derecha(r, || {
+                                let tramo = tramo_de(&elementos, i);
+                                let tramo = tramo.as_ref().map(|t| (t.0.as_slice(), t.1));
+                                Accion::Menu(menu_de_fila_en(pz, f, datos, tramo))
+                            });
                             self.pintar_fila(pz, r, f, &cols, &moviles, &geo, datos);
+                            self.pintar_asa(pz, r, f, clave, &geo, datos);
                         }
                     }
                     ElementoDeTabla::Anadir { valores, .. } => {
@@ -305,6 +394,23 @@ impl PintorDeVista for PintorDeTabla {
                         pz.zona(r, Accion::Vista(PedidoDeVista::CrearFila(valores.clone())));
                     }
                 }
+            }
+            if let (Some(m), Some((ElementoDeTabla::DeFila { id, .. }, r))) = (&movida, encima) {
+                // El hueco donde caeria y, encima, la fila que se lleva.
+                let hueco = RectF {
+                    y: cuerpo.y - scroll + m.y_tramo + m.destino as f32 * r.alto,
+                    ..r
+                };
+                pz.p.rellenar(hueco, con_alfa(pz.t.enviar, 0.08));
+                pz.p.trazar_discontinuo(hueco, 1.5 * e, pz.t.enviar);
+                if let Some(f) = datos.filas.fila(id) {
+                    let r = RectF { y: m.y, ..r };
+                    self.pintar_fila(pz, r, f, &cols, &moviles, &geo, datos);
+                    pz.p.trazar(r, 1.5 * e, pz.t.enviar);
+                }
+            }
+            if datos.resultado.total == 0 && puede_crear(datos) {
+                tarjeta_de_ayuda(pz, zona, y + 20.0 * e);
             }
         });
         self.pintar_cabecera(pz, &vista, &cols, &moviles, &geo, datos);
@@ -353,7 +459,95 @@ impl Geo {
     }
 }
 
+/// Lo de una fila que se esta arrastrando en este fotograma.
+struct Movida {
+    /// El primer elemento del tramo y cuantas filas tiene.
+    inicio: usize,
+    cuantas: usize,
+    desde: usize,
+    destino: usize,
+    /// Donde empieza el tramo (desde el principio de la lista) y donde va
+    /// la fila que se lleva.
+    y_tramo: f32,
+    y: f32,
+}
+
 impl PintorDeTabla {
+    fn fila_en_el_aire(
+        &self,
+        elementos: &[ElementoDeTabla],
+        datos: &DatosDeVista,
+        y0: f32,
+        alto: f32,
+        e: f32,
+    ) -> Option<Movida> {
+        let a = datos.arrastre.filter(|a| a.activo)?;
+        let Agarre::FilaDeTabla(_, clave) = &a.agarre else {
+            return None;
+        };
+        let i = elementos.iter().position(|x| x.clave() == clave)?;
+        let (tramo, desde, inicio) = tramo_de(elementos, i)?;
+        let y_tramo: f32 = elementos[..inicio]
+            .iter()
+            .map(|x| alto_de(x, alto / e) * e)
+            .sum();
+        let centros: Vec<(usize, f32)> = (0..tramo.len())
+            .map(|k| (k, y0 + y_tramo + (k as f32 + 0.5) * alto))
+            .collect();
+        let destino = tabla::destino(&centros, desde, a.punto.1, tramo.len());
+        let m = Movida {
+            inicio,
+            cuantas: tramo.len(),
+            desde,
+            destino,
+            y_tramo,
+            y: a.punto.1 - alto / 2.0,
+        };
+        self.apuntes.borrow_mut().movida = Some((tramo, desde, destino));
+        Some(m)
+    }
+
+    /// El asa de una fila, al pasar por encima: se arrastra para moverla.
+    fn pintar_asa(&self, pz: &Pz, r: RectF, f: &Fila, clave: &str, g: &Geo, datos: &DatosDeVista) {
+        if !se_reordena(datos) || !pz.sobre(r) {
+            return;
+        }
+        let lado = 18.0 * g.e;
+        let asa = RectF {
+            ancho: g.casilla,
+            ..r
+        };
+        if pz.sobre(asa) {
+            pz.p.rellenar_redondeado(
+                RectF {
+                    x: asa.x + 2.0 * g.e,
+                    y: asa.y + (asa.alto - 28.0 * g.e) / 2.0,
+                    ancho: asa.ancho - 4.0 * g.e,
+                    alto: 28.0 * g.e,
+                },
+                4.0 * g.e,
+                pz.t.buscador,
+            );
+        }
+        pz.p.icono(
+            &super::mi::DRAG_INDICATOR,
+            RectF {
+                x: asa.x + (asa.ancho - lado) / 2.0,
+                y: asa.y + (asa.alto - lado) / 2.0,
+                ancho: lado,
+                alto: lado,
+            },
+            pz.t.apagado,
+        );
+        pz.zona(
+            asa,
+            Accion::Vista(PedidoDeVista::Agarrar(
+                Agarre::FilaDeTabla(f.id.clone(), clave.to_string()),
+                Box::new(None),
+            )),
+        );
+    }
+
     fn escala(&self) -> f32 {
         self.apuntes.borrow().e.max(0.1)
     }
@@ -395,7 +589,6 @@ impl PintorDeTabla {
                 Accion::Vista(PedidoDeVista::Celda(f.id.clone(), p.clone())),
             );
         }
-        pz.zona_derecha(r, || Accion::Menu(menu_de_fila(pz, f, datos)));
         // Las moviles, recortadas a su zona.
         let zm = g.zona_moviles(r.y, r.alto);
         pz.p.con_recorte(zm, |_| {
@@ -509,6 +702,38 @@ impl PintorDeTabla {
             PedidoDeVista::Celda(f.id.clone(), c.prop.id.clone())
         };
         pz.zona(caja, Accion::Vista(pedido));
+        if !datos.seleccionando && !editando {
+            if c.prop.tipo == TipoProp::Archivos {
+                celdas::zonas_de_archivos(pz, dentro, &c.prop, f, datos);
+            } else if matches!(c.prop.tipo, TipoProp::Boton | TipoProp::Lugar) {
+                celdas::zonas_propias(pz, dentro, &c.prop, f);
+                if c.prop.tipo == TipoProp::Lugar {
+                    pz.zona_derecha(caja, || {
+                        let mut l = super::lugar::menu(pz.tx, f, &c.prop, datos.solo_lectura);
+                        l.extend(menu_de_fila(pz, f, datos));
+                        Accion::Menu(l)
+                    });
+                }
+            } else if c.prop.tipo == TipoProp::Titulo {
+                // El nombre abre la fila; el resto de la celda la elige.
+                let (w, h) = pz.p.medir_texto(&datos.valores.titulo(f), 14.0 * e);
+                let nombre = RectF {
+                    x: dentro.x,
+                    y: dentro.y + (dentro.alto - h) / 2.0,
+                    ancho: w.min(dentro.ancho),
+                    alto: h,
+                };
+                if pz.sobre(nombre) {
+                    pz.p.linea(
+                        (nombre.x, nombre.y + h),
+                        (nombre.x + nombre.ancho, nombre.y + h),
+                        1.0,
+                        pz.t.texto,
+                    );
+                }
+                pz.zona(nombre, Accion::Vista(PedidoDeVista::Abrir(f.id.clone())));
+            }
+        }
         self.apuntes
             .borrow_mut()
             .cajas
@@ -804,7 +1029,24 @@ fn pintar_calculo(
     en_grupo: bool,
 ) {
     let e = pz.e;
-    let Some(func) = vista.calculos.get(&c.prop.id).copied() else {
+    let puesta = vista.calculos.get(&c.prop.id).copied();
+    // «N filas» siempre, bajo el nombre.
+    if !en_grupo && c.prop.tipo == TipoProp::Titulo && puesta.is_none() {
+        celdas::texto_alineado(
+            pz,
+            &con(pz.tx, "col-n-filas", &[n(datos.resultado.coinciden)]),
+            RectF {
+                x: caja.x + 10.0 * e,
+                ancho: (caja.ancho - 20.0 * e).max(0.0),
+                ..caja
+            },
+            12.0 * e,
+            pz.t.apagado,
+            false,
+        );
+        return;
+    }
+    let Some(func) = puesta else {
         return;
     };
     if func == FuncionCalculo::Ninguno {
@@ -860,31 +1102,38 @@ fn menu_de_columna(
 ) -> Vec<OpcionDeMenu> {
     let base = datos.base;
     let cambiar = |v: Vista| Accion::Vista(PedidoDeVista::CambiarVista(Box::new(v)));
-    let ordenar = |asc: bool| {
-        let mut v = vista.clone();
-        v.ordenes.retain(|o| o.ruta.prop != c.prop.id);
-        v.ordenes.insert(
-            0,
-            CriterioOrden {
-                ruta: RutaProp::de(c.prop.id.clone()),
-                asc,
-            },
-        );
-        v
-    };
+    let ordenar = |asc: bool| tabla::con_orden(vista, &c.prop.id, asc);
     let orden = vista.ordenes.first().filter(|o| o.ruta.prop == c.prop.id);
-    let mut l = vec![
-        OpcionDeMenu {
-            texto: pz.tx.t("col-orden-asc"),
+    let mut l = vec![OpcionDeMenu {
+        texto: con(
+            pz.tx,
+            "col-tabla-columna-de-tipo",
+            &[t(&pz.tx.t(super::textos::tipo_prop(c.prop.tipo)))],
+        ),
+        marcada: false,
+        accion: Accion::Nada,
+    }];
+    if let Some((asc, desc)) = tabla::textos_de_orden(c.prop.tipo) {
+        l.push(OpcionDeMenu {
+            texto: pz.tx.t(asc),
             marcada: orden.is_some_and(|o| o.asc),
             accion: cambiar(ordenar(true)),
-        },
-        OpcionDeMenu {
-            texto: pz.tx.t("col-orden-desc"),
+        });
+        l.push(OpcionDeMenu {
+            texto: pz.tx.t(desc),
             marcada: orden.is_some_and(|o| !o.asc),
             accion: cambiar(ordenar(false)),
-        },
-    ];
+        });
+    }
+    if orden.is_some() {
+        let mut v = vista.clone();
+        v.ordenes.remove(0);
+        l.push(OpcionDeMenu {
+            texto: pz.tx.t("col-tabla-quitar-orden"),
+            marcada: false,
+            accion: cambiar(v),
+        });
+    }
     for (clave, ancho) in [
         ("col-tabla-estrecha", tabla::ESTRECHA),
         ("col-tabla-normal", tabla::NORMAL),
@@ -925,9 +1174,18 @@ fn menu_de_columna(
     }
     if c.prop.tipo != TipoProp::Titulo {
         l.push(OpcionDeMenu {
-            texto: pz.tx.t("col-ocultar"),
+            texto: pz.tx.t("col-tabla-ocultar-en-vista"),
             marcada: false,
             accion: cambiar(tabla::con_oculta(vista, base, &c.prop.id)),
+        });
+    }
+    let del_sistema = base.id.es_del_sistema()
+        && pindesk_bases::sistema::PropsDelSistema::es_del_sistema(&c.prop.id);
+    if !datos.solo_lectura && c.prop.tipo != TipoProp::Titulo && !del_sistema {
+        l.push(OpcionDeMenu {
+            texto: pz.tx.t("col-tabla-cambiar-tipo"),
+            marcada: false,
+            accion: Accion::Vista(PedidoDeVista::CambiarTipo(c.prop.id.clone())),
         });
     }
     if !datos.solo_lectura {
@@ -937,6 +1195,118 @@ fn menu_de_columna(
             accion: Accion::Vista(PedidoDeVista::EditarPropiedad(Some(c.prop.id.clone()))),
         });
     }
+    if se_puede_borrar(datos, &c.prop) {
+        l.push(OpcionDeMenu {
+            texto: pz.tx.t("col-tabla-eliminar-propiedad"),
+            marcada: false,
+            accion: Accion::Encima(Box::new(AccionEncima::Preguntar(Box::new(Confirmacion {
+                titulo: con(pz.tx, "col-tabla-eliminar-titulo", &[t(&c.prop.nombre)]),
+                texto: pz.tx.t("col-tabla-eliminar-texto"),
+                boton: pz.tx.t("col-tabla-eliminar"),
+                accion: Accion::Vista(PedidoDeVista::BorrarPropiedad(c.prop.id.clone())),
+            })))),
+        });
+    }
+    l
+}
+
+/// Si la propiedad se puede borrar desde aqui: ni el titulo ni las que pone
+/// una base del sistema.
+fn se_puede_borrar(datos: &DatosDeVista, p: &Propiedad) -> bool {
+    !datos.solo_lectura
+        && p.tipo != TipoProp::Titulo
+        && !(datos.base.id.es_del_sistema()
+            && pindesk_bases::sistema::PropsDelSistema::es_del_sistema(&p.id))
+}
+
+/// La tarjeta de una base sin filas: que hacer con ella.
+fn tarjeta_de_ayuda(pz: &Pz, zona: RectF, y: f32) {
+    let e = pz.e;
+    let ancho = (zona.ancho - 32.0 * e).clamp(0.0, 460.0 * e);
+    let r = RectF {
+        x: zona.x + (zona.ancho - ancho) / 2.0,
+        y,
+        ancho,
+        alto: 138.0 * e,
+    };
+    pz.p.rellenar_redondeado(r, 14.0 * e, pz.t.buscador);
+    let x = r.x + 20.0 * e;
+    let w = r.ancho - 40.0 * e;
+    pz.p.texto_linea(
+        &pz.tx.t("col-tabla-vacia-titulo"),
+        x,
+        r.y + 14.0 * e,
+        15.0 * e,
+        w,
+        pz.t.texto,
+    );
+    pz.p.texto_ajustado(
+        &pz.tx.t("col-tabla-vacia-texto"),
+        x,
+        r.y + 40.0 * e,
+        12.0 * e,
+        w,
+        pz.t.apagado,
+    );
+    let texto = pz.tx.t("col-tabla-anadir-inbox");
+    let ancho_boton = pz.p.medir_texto(&texto, 13.0 * e).0 + 48.0 * e;
+    pz.boton(
+        RectF {
+            x,
+            y: r.y + r.alto - 48.0 * e,
+            ancho: ancho_boton.min(w),
+            alto: 34.0 * e,
+        },
+        Some(&super::mi::INBOX),
+        &texto,
+        Accion::FilasDelInbox,
+        super::Estilo::Normal,
+    );
+}
+
+/// El menu de una fila de la tabla: el de siempre y, segun el orden de la
+/// vista, subirla y bajarla o pasar a orden manual.
+fn menu_de_fila_en(
+    pz: &Pz,
+    f: &Fila,
+    datos: &DatosDeVista,
+    tramo: Option<(&[IdFila], usize)>,
+) -> Vec<OpcionDeMenu> {
+    let mut l = menu_de_fila(pz, f, datos);
+    if datos.solo_lectura || datos.base.id.es_del_sistema() {
+        return l;
+    }
+    let mut poner = |clave: &str, p: PedidoDeVista| {
+        l.push(OpcionDeMenu {
+            texto: pz.tx.t(clave),
+            marcada: false,
+            accion: Accion::Vista(p),
+        })
+    };
+    if tabla::a_mano(datos.base, datos.vista) {
+        if let Some((filas, i)) = tramo {
+            if i > 0
+                && let Some(p) = mover_a(datos, filas, &f.id, i - 1)
+            {
+                poner("col-subir", p);
+            }
+            if let Some(p) = mover_a(datos, filas, &f.id, i + 1) {
+                poner("col-bajar", p);
+            }
+        }
+    } else {
+        let mut v = datos.vista.clone();
+        v.ordenes.clear();
+        poner(
+            "col-tabla-pasar-a-manual",
+            PedidoDeVista::CambiarVista(Box::new(v)),
+        );
+    }
+    poner(
+        "col-win-duplicar",
+        PedidoDeVista::DuplicarFila(f.id.clone()),
+    );
+    poner("col-win-borrar", PedidoDeVista::BorrarFila(f.id.clone()));
     l
 }
 

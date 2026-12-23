@@ -1913,11 +1913,20 @@ fn el_avance_del_replanteo_viaja_y_se_junta_en_los_dos() {
 }
 
 #[test]
-fn un_adjunto_pequeno_se_mide_una_vez_y_la_cache_no_se_reescribe_sin_cambios() {
-    // 8-nov-2026: cada vuelta de la nube volvia a medir cada foto de menos
-    // de 4 MB. Ahora se recuerda por tamano y fecha, como lo grande.
+fn un_adjunto_se_mide_una_vez_y_la_cache_no_se_reescribe_sin_cambios() {
+    // 8-nov-2026: cada vuelta volvia a medir cada foto. Lo recordado, y que
+    // nunca engane, esta probado en `resumenes`; aqui, que lo usa el alcance.
     let p = montar("resumenes");
-    adjunto(&p, "guardados/foto.png", 2_000, "f1", None);
+    adjunto(&p, "guardados/foto.png", 80_000, "f1", None);
+    // Lo recien escrito se lee siempre: esta lleva un minuto.
+    let hace_un_minuto = std::time::SystemTime::now() - std::time::Duration::from_secs(60);
+    std::fs::File::options()
+        .write(true)
+        .open(p.tel.raiz().join("guardados/foto.png"))
+        .unwrap()
+        .set_modified(hace_un_minuto)
+        .unwrap();
+    std::thread::sleep(std::time::Duration::from_millis(150));
     let foto = |d: &DiscoAndroid| {
         d.archivos(GENERAL, &Default::default())
             .unwrap()
@@ -1925,24 +1934,18 @@ fn un_adjunto_pequeno_se_mide_una_vez_y_la_cache_no_se_reescribe_sin_cambios() {
             .find(|a| a.ruta == "guardados/foto.png")
             .unwrap()
     };
-    let a = foto(&p.tel);
-    let bueno = canonico::sha256_hex(&[7u8; 2_000]);
-    assert_eq!(a.resumen, bueno);
-    assert_eq!(a.crudo, bueno, "el crudo de un binario es el de sus bytes");
-    let cache = p.tel.sincro().join("resumenes.txt");
-    let texto = std::fs::read_to_string(&cache).unwrap();
-    assert!(texto.contains("guardados/foto.png\t2000:"), "{texto}");
-
-    // Lo apuntado vale mientras no cambie el archivo: con un resumen falso
-    // a mano (y el mismo tamano y fecha), sale el falso. Es la prueba de
-    // que no se volvio a medir.
-    let falso = texto.replace(&bueno, "falso");
-    std::fs::write(&cache, &falso).unwrap();
-    let b = foto(&p.tel);
-    assert_eq!(b.resumen, "falso");
-    assert_eq!(b.crudo, "falso");
-
+    p.tel.resumenes().reiniciar_cuentas();
+    let bueno = canonico::sha256_hex(&[7u8; 80_000]);
+    for _ in 0..2 {
+        let a = foto(&p.tel);
+        assert_eq!(a.resumen, bueno);
+        assert_eq!(a.crudo, bueno, "el crudo de un binario es el de sus bytes");
+    }
+    let c = p.tel.resumenes().cuentas();
+    assert_eq!((c.leidos, c.recordados), (1, 1));
     // Sin nada nuevo que apuntar, el fichero no se reescribe.
+    p.tel.resumenes().guardar(false);
+    let cache = p.tel.sincro().join(crate::resumenes::NOMBRE);
     let viejo = std::time::SystemTime::UNIX_EPOCH + std::time::Duration::from_secs(1_000_000);
     std::fs::File::options()
         .write(true)
@@ -1951,21 +1954,12 @@ fn un_adjunto_pequeno_se_mide_una_vez_y_la_cache_no_se_reescribe_sin_cambios() {
         .set_modified(viejo)
         .unwrap();
     let _ = foto(&p.tel);
-    assert_eq!(
-        std::fs::metadata(&cache).unwrap().modified().unwrap(),
-        viejo,
-        "no se reescribio"
-    );
-
-    // Caso negativo: el archivo cambia (otro tamano) y se vuelve a medir.
-    std::fs::write(p.tel.raiz().join("guardados/foto.png"), vec![9u8; 3_000]).unwrap();
-    let c = foto(&p.tel);
-    assert_eq!(c.resumen, canonico::sha256_hex(&[9u8; 3_000]));
-    assert!(
-        std::fs::read_to_string(&cache)
-            .unwrap()
-            .contains("guardados/foto.png\t3000:")
-    );
+    p.tel.resumenes().guardar(false);
+    let fecha = std::fs::metadata(&cache).unwrap().modified().unwrap();
+    assert_eq!(fecha, viejo, "no se reescribio");
+    // El archivo cambia y se vuelve a medir.
+    std::fs::write(p.tel.raiz().join("guardados/foto.png"), vec![9u8; 90_000]).unwrap();
+    assert_eq!(foto(&p.tel).resumen, canonico::sha256_hex(&[9u8; 90_000]));
 }
 
 // ------------------------------------------------ quien va primero (0.236)
@@ -2519,4 +2513,126 @@ fn comprimido_entre_nuevos_y_tal_cual_con_los_de_antes() {
             assert_eq!(cable, total, "{etiqueta}: tal cual");
         }
     }
+}
+
+/// **`variante1`** (Android `VariantesDePantalla`, §14.2): a quien la dijo
+/// y dentro del grupo, el PC sirve la version de pantalla de una foto (con
+/// su SHA y en trozos) y la conversacion sigue sana; lo de fuera del chat,
+/// error; sin la capacidad, «No sé qué es».
+#[test]
+fn variante_de_pantalla_a_quien_la_dijo() {
+    fn mitad(p: &std::path::Path) -> Option<Vec<u8>> {
+        let b = std::fs::read(p).ok()?;
+        Some(b[..b.len() / 2].to_vec())
+    }
+    crate::variantes::poner_hacer(mitad);
+    let p = montar("variante");
+    p.emparejar();
+    adjunto(&p, "guardados/obra.jpg", 600_000, "f1", None);
+    p.general();
+    let mut con: Vec<&str> = crate::CAPACIDADES.to_vec();
+    con.push(crate::variantes::CAPACIDAD);
+    let pedir = |rel: &str| {
+        let mut q = crate::mensajes::Peticion::sobre(crate::variantes::DAME, GENERAL);
+        q.ruta = Some(rel.into());
+        q
+    };
+    crate::disco_android::prueba::conectado_con(
+        &p.tab,
+        &p.tel,
+        false,
+        None,
+        &p.reloj,
+        &con,
+        &crate::CAPACIDADES,
+        |s| {
+            let r = s.pedir_sin_lanzar(&pedir("guardados/obra.jpg")).unwrap();
+            assert_eq!(r.error, None);
+            assert_eq!(r.bytes, 300_000);
+            let b = s.recibir_bytes(r.bytes as usize).unwrap();
+            assert_eq!(r.resumen, Some(crate::canonico::sha256_hex(&b)));
+            let r = s.pedir_sin_lanzar(&pedir("guardados/no-esta.jpg")).unwrap();
+            assert!(r.error.is_some());
+            assert!(s.lapidas().is_ok());
+        },
+    )
+    .unwrap();
+    // Quien no la dijo: como antes.
+    conectado(&p.tab, &p.tel, false, None, &p.reloj, |s| {
+        let r = s.pedir_sin_lanzar(&pedir("guardados/obra.jpg")).unwrap();
+        assert!(r.error.unwrap().starts_with("No sé qué es"));
+    })
+    .unwrap();
+    // La variante no esta en lo que la sincronizacion recorre.
+    assert!(
+        !p.tab.raiz().join("guardados/obra.jpg").exists()
+            || std::fs::metadata(p.tab.raiz().join("guardados/obra.jpg"))
+                .unwrap()
+                .len()
+                == 600_000
+    );
+}
+
+/// **`ademanda1`** (Android `DescargaADemanda`, §6): dentro del grupo se
+/// contesta `ademanda_copias` (un numero por ruta, en su orden) y
+/// `ademanda_ofrezco` (`{}`), y la conversacion sigue sana; el PC dice en
+/// su saludo que baja todo solo.
+#[test]
+fn ademanda_copias_y_ofrezco_dentro_del_grupo() {
+    let p = montar("ademanda");
+    p.emparejar();
+    mensaje(&p.tel, &p.reloj, nota("g1", "hola"));
+    p.general();
+    conectado(&p.tel, &p.tab, false, None, &p.reloj, |s| {
+        let mut q = crate::mensajes::Peticion::sobre(crate::ademanda::COPIAS, GENERAL);
+        q.rutas = vec!["guardados/a.mp4".into(), "guardados/b.jpg".into()];
+        let r = s.pedir_sin_lanzar(&q).unwrap();
+        assert_eq!(r.error, None);
+        assert_eq!(r.tengo, ["0", "0"]);
+        let r = s
+            .pedir_sin_lanzar(&crate::mensajes::Peticion::sobre(
+                crate::ademanda::OFREZCO,
+                GENERAL,
+            ))
+            .unwrap();
+        assert_eq!(r.error, None);
+        assert!(s.lapidas().is_ok());
+    })
+    .unwrap();
+    // Cada uno apunto lo que el otro dijo saber (`marcas1` y lo demas).
+    let tel = p.tel.identidad().unwrap().yo.id;
+    let tab = p.tab.identidad().unwrap().yo.id;
+    let vistas = p
+        .tab
+        .capacidades_vistas(&tel)
+        .expect("el que responde apunta");
+    assert!(
+        vistas.contains(crate::puerta_del_marcador::CAPACIDAD),
+        "{vistas:?}"
+    );
+    let vistas = p
+        .tel
+        .capacidades_vistas(&tab)
+        .expect("el que dirige apunta");
+    assert!(
+        vistas.contains(crate::puerta_del_marcador::CAPACIDAD),
+        "{vistas:?}"
+    );
+    assert_eq!(p.tel.capacidades_vistas("nadie"), None);
+    // El saludo con la politica del PC, de ida y vuelta.
+    let hola = crate::mensajes::Hola {
+        capacidades: vec![crate::ademanda::CAPACIDAD.into()],
+        descarga: Some(crate::ademanda::Politica::del_pc()),
+        ..Default::default()
+    };
+    let t = serde_json::to_string(&hola).unwrap();
+    assert!(
+        t.contains(r#""descarga":{"tope":9223372036854775807"#),
+        "{t}"
+    );
+    let de_vuelta: crate::mensajes::Hola = serde_json::from_str(&t).unwrap();
+    assert_eq!(
+        de_vuelta.descarga,
+        Some(crate::ademanda::Politica::del_pc())
+    );
 }

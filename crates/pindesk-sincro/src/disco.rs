@@ -141,6 +141,17 @@ pub trait Disco {
     /// estan. Lo que no se pueda leer no sale.
     fn mensajes(&self, chat: &str) -> io::Result<Vec<Json>>;
 
+    /// Los mensajes con el resumen SHA que ya tenga guardado el almacen
+    /// (S4: la columna `sha` de SQLite), o `None` para calcularlo. Lo de
+    /// serie no tiene ninguno.
+    fn mensajes_con_resumen(&self, chat: &str) -> io::Result<Vec<(Json, Option<String>)>> {
+        Ok(self
+            .mensajes(chat)?
+            .into_iter()
+            .map(|m| (m, None))
+            .collect())
+    }
+
     /// `Disco.aplicarMensajes`: `poner` en JSON portatil; lo que ya hubiera
     /// con ese codigo unico se sustituye conservando el recordatorio, que es
     /// de este aparato. `borrar` son codigos unicos y dejan marca.
@@ -221,9 +232,15 @@ pub trait Disco {
     /// Borra lo anotado sobre el mensaje `uid` de `chat` (`todoDe(...).delete()`):
     /// sin su mensaje ya no viaja ni se abre.
     fn borrar_anotado(&self, chat: &str, uid: &str) {
+        self.borrar_anotado_salvo(chat, uid, &HashSet::new());
+    }
+
+    /// [`Disco::borrar_anotado`] dejando lo que sigue enlazado
+    /// ([`crate::enlazados::protegidas`]).
+    fn borrar_anotado_salvo(&self, chat: &str, uid: &str, salvo: &HashSet<String>) {
         for rel in self.anotado(chat) {
             let nombre = rel.rsplit('/').next().unwrap_or_default();
-            if crate::anotado::uid_del_nombre(nombre) == Some(uid) {
+            if crate::anotado::uid_del_nombre(nombre) == Some(uid) && !salvo.contains(&rel) {
                 let _ = std::fs::remove_file(self.ruta(chat, &rel));
             }
         }
@@ -235,6 +252,50 @@ pub trait Disco {
     /// Todo lo que la sincronizacion escribe aqui se apunta.
     fn diario(&self) -> Diario {
         Diario::de(&self.raiz())
+    }
+
+    // ------------------------------------------- lo que enlaza la Mesa
+
+    /// **Las filas de todas las bases de datos** (Mesa v3,
+    /// [`crate::enlazados`]). Un fallo al leer sube: quien iba a destruir
+    /// algo no destruye nada.
+    fn filas_de_mesa(&self) -> io::Result<Vec<crate::enlazados::FilaDeMesa>> {
+        crate::enlazados::filas_por_mensajes(self)
+    }
+
+    /// De cada mensaje de `chat`, por su codigo, su adjunto como viaja.
+    fn adjuntos_por_uid(
+        &self,
+        chat: &str,
+    ) -> io::Result<std::sync::Arc<HashMap<String, Option<String>>>> {
+        Ok(std::sync::Arc::new(adjuntos_por_uid_de(
+            &self.mensajes(chat)?,
+        )))
+    }
+
+    /// En que chat esta cada mensaje, con su adjunto. Los de `primero` ganan.
+    fn donde_estan(&self, primero: &str) -> HashMap<String, (String, Option<String>)> {
+        let mut salida = HashMap::new();
+        let otros = self.chats().unwrap_or_default().into_iter().map(|c| c.id);
+        for c in std::iter::once(primero.to_string()).chain(otros) {
+            if let Ok(l) = self.adjuntos_por_uid(&c) {
+                for (u, r) in l.iter() {
+                    salida
+                        .entry(u.clone())
+                        .or_insert_with(|| (c.clone(), r.clone()));
+                }
+            }
+        }
+        salida
+    }
+
+    /// Lo anotado, por el codigo de aquello sobre lo que se anoto, este en
+    /// el chat que este: en cual y su ruta. Con un solo sitio para todos (el
+    /// movil), lo de [`Disco::anotado`].
+    fn anotado_por_uid(&self, chat: &str) -> HashMap<String, Vec<(String, String)>> {
+        let mut salida = HashMap::new();
+        juntar_anotado(&mut salida, chat, self.anotado(chat));
+        salida
     }
 
     /// Donde esta `rel` de `chat`, relativo a la raiz y con `/`: el nombre
@@ -291,10 +352,25 @@ pub trait Disco {
         Some(salida)
     }
 
+    /// Como se llama `chat`, para decirlo en la pantalla (sin contar sus
+    /// mensajes si el disco sabe hacerlo).
+    fn nombre_de_chat(&self, chat: &str) -> String {
+        self.chats()
+            .ok()
+            .and_then(|l| l.into_iter().find(|c| c.id == chat))
+            .map_or_else(|| chat.to_string(), |c| c.nombre)
+    }
+
     /// Lo que dice el diario por chats, resolviendo con
     /// [Disco::chats_que_nombran] lo apuntado despues de `desde`.
     fn vista_del_diario(&self, desde: i64) -> diario::Vista {
         self.diario().vista(desde, &|r| self.chats_que_nombran(r))
+    }
+
+    /// Lo de `chat` apuntado en el diario despues de `desde`
+    /// ([`diario::Diario::cambiados_desde`]).
+    fn cambiados_en_el_diario(&self, chat: &str, desde: i64) -> Option<diario::CambiadosDesde> {
+        self.diario().cambiados_desde(chat, desde)
     }
 
     /// Los chats que tienen alguna lista de tareas (o tabla del chat): van
@@ -375,7 +451,7 @@ pub trait Disco {
     fn apuntes(&self, chat: &str) -> io::Result<Vec<Apunte>> {
         let mut vistos = HashSet::new();
         let mut vivos = Vec::new();
-        for m in self.mensajes(chat)? {
+        for (m, guardado) in self.mensajes_con_resumen(chat)? {
             let clave = kotlin::unico(&m);
             if !vistos.insert(clave.clone()) {
                 continue;
@@ -385,7 +461,7 @@ pub trait Disco {
                 sena: clave,
                 creado: cuando,
                 tocado: cuando,
-                resumen: kotlin::resumen_de(&m),
+                resumen: guardado.unwrap_or_else(|| kotlin::resumen_de(&m)),
                 borrado: false,
                 alias: kotlin::de_chat(&m),
                 ..Default::default()
@@ -628,6 +704,7 @@ pub trait Disco {
             juntar_urgencia(rel, &destino, &tmp)?;
             // Y el avance de un replanteo: punto a punto.
             juntar_replanteo(rel, &destino, &tmp)?;
+            crate::resumenes::apartar_danado(&self.raiz(), &destino);
             reemplazar(&tmp, &destino)?;
             Ok(true)
         })();
@@ -751,6 +828,7 @@ pub trait Disco {
         if !completo {
             return tirar();
         }
+        crate::resumenes::apartar_danado(&self.raiz(), &destino);
         reemplazar(&parcial, &destino)?;
         let _ = std::fs::remove_file(&ficha);
         self.avisar(Cambio::Archivos);
@@ -777,6 +855,7 @@ pub trait Disco {
         if let Some(c) = destino.parent() {
             std::fs::create_dir_all(c)?;
         }
+        crate::resumenes::apartar_danado(&self.raiz(), &destino);
         reemplazar(llegado, &destino)?;
         if !destino.is_file() {
             return Ok(false);
@@ -804,12 +883,36 @@ pub trait Disco {
         sha256_de(&mut std::fs::File::open(self.ruta(chat, rel))?)
     }
 
+    /// Los resumenes de los archivos binarios, recordados entre vueltas y
+    /// compartidos con las copias ([`crate::resumenes`]).
+    fn resumenes(&self) -> std::sync::Arc<crate::resumenes::ResumenesDeArchivos> {
+        crate::resumenes::ResumenesDeArchivos::de(&self.raiz())
+    }
+
+    /// `rel` se estropeo en el disco sin que nadie lo escribiera.
+    fn danado(&self, chat: &str, rel: &str) -> bool {
+        !es_texto(rel) && self.resumenes().danado(&self.ruta(chat, rel))
+    }
+
     /// `Disco.archivos`: resumen, tamano y fecha de cada archivo del chat.
     fn archivos(
         &self,
         chat: &str,
         conocidos: &HashMap<String, ArchivoInfo>,
     ) -> io::Result<Vec<ArchivoInfo>> {
+        self.archivos_con(chat, conocidos, false)
+    }
+
+    /// [Disco::archivos]; con `verificar` (la verificacion entera) se vuelve
+    /// a leer lo recordado de otras vueltas que lleve un dia sin
+    /// comprobarse.
+    fn archivos_con(
+        &self,
+        chat: &str,
+        conocidos: &HashMap<String, ArchivoInfo>,
+        verificar: bool,
+    ) -> io::Result<Vec<ArchivoInfo>> {
+        let recordados = self.resumenes();
         let cache = Resumenes::de(&self.sincro().join("resumenes.txt"));
         let mut tocada = false;
         let mut salida = Vec::new();
@@ -830,6 +933,7 @@ pub trait Disco {
             if let Some(c) = conocidos
                 .get(&rel)
                 .filter(|c| c.bytes == largo && c.tocado == fecha)
+                .filter(|_| es_texto(&rel) || !recordados.danado(&f))
             {
                 salida.push(ArchivoInfo {
                     etiqueta,
@@ -841,20 +945,18 @@ pub trait Disco {
             let texto = es_texto(&rel);
             let guardado = cache.get(&rel);
             let info = match guardado {
+                // De lo de texto, solo lo grande se fia de la fecha.
                 Some(g)
-                    if (!texto || largo as u64 > UMBRAL_DE_CACHE)
+                    if texto
+                        && !verificar
+                        && largo as u64 > UMBRAL_DE_CACHE
                         && g.split('|').next() == Some(sello.as_str()) =>
                 {
                     let resumen: String = g.split_once('|').map(|x| x.1).unwrap_or("").into();
                     ArchivoInfo {
                         ruta: rel.clone(),
-                        // El de un binario es el de sus bytes; el de un texto
-                        // grande no se sabe sin leerlo.
-                        crudo: if texto {
-                            String::new()
-                        } else {
-                            resumen.clone()
-                        },
+                        // El de los bytes no se sabe sin leerlo.
+                        crudo: String::new(),
                         resumen,
                         bytes: largo,
                         tocado: fecha,
@@ -875,8 +977,13 @@ pub trait Disco {
                     }
                 }
                 _ => {
-                    let resumen = self.resumen_de_archivo(chat, &rel)?;
-                    tocada |= cache.poner(&rel, format!("{sello}|{resumen}"));
+                    let resumen = recordados.resumen(&rel, &f, verificar)?;
+                    // **Lo danado en el disco no se cuenta como de aqui**: no
+                    // sale hacia nadie, y quien tenga la copia buena la manda
+                    // (o se le trae) como lo que falta.
+                    if recordados.danado(&f) {
+                        continue;
+                    }
                     ArchivoInfo {
                         ruta: rel.clone(),
                         resumen: resumen.clone(),
@@ -892,6 +999,7 @@ pub trait Disco {
         if tocada {
             cache.guardar()?;
         }
+        recordados.guardar(true);
         Ok(salida)
     }
 
@@ -924,50 +1032,188 @@ pub trait Disco {
 
     /// Se guarda con el texto de Kotlin: el orden de sus mapas es el sello.
     fn guardar_base(&self, otro: &str, chat: &str, base: &Base) -> io::Result<()> {
+        // Lo que esta base deja de senalar se recoge al acabar la vuelta
+        // ([Disco::recoger_objetos_sueltos]).
+        if let Some(vieja) = self.base(otro, chat) {
+            let siguen: HashSet<&str> = base
+                .mensajes
+                .valores()
+                .chain(base.archivos.valores())
+                .collect();
+            sueltos_de(&self.raiz(), |s| {
+                s.extend(
+                    vieja
+                        .mensajes
+                        .valores()
+                        .chain(vieja.archivos.valores())
+                        .filter(|r| !siguen.contains(r))
+                        .map(str::to_string),
+                )
+            });
+        }
         escribir_atomico(
             &self.archivo_de_base(otro, chat),
             base.texto_kotlin().as_bytes(),
+        )?;
+        let _ = std::fs::remove_file(self.archivo_de_otro_orden(otro, chat));
+        Ok(())
+    }
+
+    /// **Lo mismo acordado, en otro orden** (`Disco.esOtroOrden` y
+    /// companeros, Android 0.288.0). El sello de la base depende del orden de
+    /// sus claves, y un aparato de antes que dirige puede sacar otro para lo
+    /// mismo. Si se corta justo despues de mandarla no se sabe si el la
+    /// guardo: se deja aparte y, hasta saberlo, valen los dos sellos
+    /// ([Disco::misma_base]). Antes se fusionaba sin base.
+    fn archivo_de_otro_orden(&self, otro: &str, chat: &str) -> PathBuf {
+        self.archivo_de_base(otro, chat)
+            .with_file_name(format!("{}.orden", limpio(chat)))
+    }
+
+    fn es_otro_orden(&self, otro: &str, chat: &str, base: &Base) -> bool {
+        self.base(otro, chat)
+            .is_some_and(|m| m.sello() != base.sello() && m.sello_fijo() == base.sello_fijo())
+    }
+
+    fn guardar_otro_orden(&self, otro: &str, chat: &str, base: &Base) -> io::Result<()> {
+        escribir_atomico(
+            &self.archivo_de_otro_orden(otro, chat),
+            base.texto_kotlin().as_bytes(),
         )
+    }
+
+    fn otro_orden(&self, otro: &str, chat: &str) -> Option<Base> {
+        let t = std::fs::read_to_string(self.archivo_de_otro_orden(otro, chat)).ok()?;
+        serde_json::from_str(&t).ok()
+    }
+
+    /// El otro siguio hablando despues de mandar esa base: la guardo. Pasa a
+    /// ser la de aqui.
+    fn confirmar_otro_orden(&self, otro: &str, chat: &str) -> io::Result<()> {
+        match self.otro_orden(otro, chat) {
+            Some(b) if self.es_otro_orden(otro, chat, &b) => self.guardar_base(otro, chat, &b),
+            _ => {
+                let _ = std::fs::remove_file(self.archivo_de_otro_orden(otro, chat));
+                Ok(())
+            }
+        }
+    }
+
+    /// Si el otro recuerda lo mismo que `mia`: por el sello de siempre, por
+    /// el que no mira el orden, o por el que quedo por confirmar.
+    fn misma_base(
+        &self,
+        otro: &str,
+        chat: &str,
+        mia: &Base,
+        sello: Option<&str>,
+        sello_fijo: Option<&str>,
+    ) -> bool {
+        let Some(sello) = sello else {
+            return false;
+        };
+        if sello == mia.sello() {
+            return true;
+        }
+        match sello_fijo {
+            Some(f) => f == mia.sello_fijo(),
+            None => self
+                .otro_orden(otro, chat)
+                .is_some_and(|b| b.sello() == sello && b.sello_fijo() == mia.sello_fijo()),
+        }
     }
 
     fn carpeta_de_objetos(&self) -> PathBuf {
         self.sincro().join("objetos")
     }
 
-    /// El contenido de lo acordado, por su resumen, comprimido.
+    fn archivo_de_objeto(&self, resumen: &str) -> PathBuf {
+        self.carpeta_de_objetos().join(format!("{resumen}.gz"))
+    }
+
+    /// El contenido de lo acordado, por su resumen, comprimido. **Solo si es
+    /// el suyo**: uno vacio, a medias o de ceros (un apagon) es como si no
+    /// estuviera.
     fn objeto(&self, resumen: &str) -> Option<String> {
         if resumen.is_empty() || !resumen.chars().all(|c| c.is_ascii_alphanumeric()) {
             return None;
         }
-        let bytes = std::fs::read(self.carpeta_de_objetos().join(format!("{resumen}.gz"))).ok()?;
+        let f = self.archivo_de_objeto(resumen);
+        let sello = sello_de(&f)?;
+        let bytes = std::fs::read(&f).ok()?;
         let mut s = String::new();
         flate2::read::GzDecoder::new(&bytes[..])
             .read_to_string(&mut s)
             .ok()?;
+        if canonico::sha256_hex(s.as_bytes()) != resumen {
+            return None;
+        }
+        objetos_buenos(&self.raiz(), |b| b.insert(resumen.into(), sello));
         Some(s)
     }
 
+    /// Si esta y es bueno ([Disco::objeto]). Se lee una vez por proceso: el
+    /// que ya se comprobo y sigue con su tamano y su fecha no se relee (al
+    /// cerrar un chat se pregunta por cada uno de sus mensajes).
     fn hay_objeto(&self, resumen: &str) -> bool {
-        self.carpeta_de_objetos()
-            .join(format!("{resumen}.gz"))
-            .is_file()
+        let Some(sello) = sello_de(&self.archivo_de_objeto(resumen)) else {
+            return false;
+        };
+        objetos_buenos(&self.raiz(), |b| b.get(resumen) == Some(&sello))
+            || self.objeto(resumen).is_some()
     }
 
     fn escribir_objeto(&self, resumen: &str, canonico: &str) -> io::Result<()> {
         if self.hay_objeto(resumen) {
             return Ok(());
         }
-        let mut gz = flate2::write::GzEncoder::new(Vec::new(), flate2::Compression::default());
-        gz.write_all(canonico.as_bytes())?;
-        escribir_atomico(
-            &self.carpeta_de_objetos().join(format!("{resumen}.gz")),
-            &gz.finish()?,
-        )
+        escribir_atomico(&self.archivo_de_objeto(resumen), &comprimido(canonico)?)
     }
 
-    /// `Disco.guardarObjetosDeBase`: guarda lo acordado que siga aqui igual y
-    /// tira lo que ya no senala ninguna base.
+    /// Escribe `objetos` (resumen y contenido) y vuelve **con todos en el
+    /// disco** (`pindesk_sistema::duradero::escribir_varios`).
+    fn escribir_objetos(&self, objetos: &mut Vec<(String, String)>) {
+        let ficheros: Vec<(PathBuf, Vec<u8>)> = objetos
+            .iter()
+            .filter_map(|(r, t)| Some((self.archivo_de_objeto(r), comprimido(t).ok()?)))
+            .collect();
+        let hechos = pindesk_sistema::duradero::escribir_varios(&ficheros);
+        // Lo recien escrito, comprobado: es lo que se acaba de resumir.
+        let sellos: Vec<(String, Sello)> = ficheros
+            .iter()
+            .zip(hechos)
+            .filter(|(_, bien)| *bien)
+            .filter_map(|((f, _), _)| {
+                let r = f.file_stem()?.to_string_lossy().to_string();
+                Some((r, sello_de(f)?))
+            })
+            .collect();
+        objetos_buenos(&self.raiz(), |b| b.extend(sellos));
+        objetos.clear();
+    }
+
+    /// `Disco.guardarObjetosDeBase`: guarda lo acordado que siga aqui igual.
+    /// **Va antes que [Disco::guardar_base]** (23-dic-2026): al volver estan
+    /// en el disco, asi que un apagon nunca deja una base que nombre lo que
+    /// no llego a escribirse. De uno en uno, cada mensaje costaba dos esperas
+    /// al disco: era casi todo el cierre de la primera vuelta.
+    /// Lo que ya no senala ninguna base se tira al acabar la vuelta
+    /// ([Disco::recoger_objetos_sueltos]).
     fn guardar_objetos_de_base(&self, chat: &str, base: &Base) {
+        // Los que van juntos al disco. Dos mensajes iguales son un objeto.
+        let mut juntos: Vec<(String, String)> = Vec::new();
+        let mut pesan = 0;
+        let mut vistos: HashSet<String> = HashSet::new();
+        let mut poner = |resumen: &str, t: String| {
+            if vistos.insert(resumen.to_string()) {
+                pesan += t.len();
+                juntos.push((resumen.to_string(), t));
+                if pesan >= OBJETOS_JUNTOS {
+                    self.escribir_objetos(&mut juntos);
+                    pesan = 0;
+                }
+            }
+        };
         for (rel, resumen) in base.archivos.iter() {
             if !es_texto(rel) || self.hay_objeto(resumen) || !self.ruta(chat, rel).is_file() {
                 continue;
@@ -975,57 +1221,75 @@ pub trait Disco {
             if let Ok(t) = self.texto_de(chat, rel) {
                 let c = canonico::de(&t);
                 if canonico::sha256_hex(c.as_bytes()) == resumen {
-                    let _ = self.escribir_objeto(resumen, &c);
+                    poner(resumen, c);
                 }
             }
         }
-        if let Ok(por_clave) = self.mensajes_por_clave(chat) {
-            for (clave, resumen) in base.mensajes.iter() {
-                if resumen == BORRADO || self.hay_objeto(resumen) {
-                    continue;
-                }
-                let Some((_, m)) = por_clave.iter().find(|(k, _)| k == clave) else {
+        let faltan: Vec<(&str, &str)> = base
+            .mensajes
+            .iter()
+            .filter(|(_, r)| *r != BORRADO && !self.hay_objeto(r))
+            .collect();
+        if !faltan.is_empty()
+            && let Ok(l) = self.mensajes_por_clave(chat)
+        {
+            let mut por_clave = HashMap::new();
+            for (k, m) in &l {
+                por_clave.entry(k.as_str()).or_insert(m);
+            }
+            for (clave, resumen) in faltan {
+                let Some(m) = por_clave.get(clave) else {
                     continue;
                 };
                 let t = kotlin::texto_de_base(m);
                 if canonico::sha256_hex(t.as_bytes()) == resumen {
-                    let _ = self.escribir_objeto(resumen, &t);
+                    poner(resumen, t);
                 }
             }
         }
-        self.recoger_objetos();
+        self.escribir_objetos(&mut juntos);
     }
 
-    fn recoger_objetos(&self) {
-        let mut vivos = HashSet::new();
-        let mut pendientes = vec![self.sincro().join("base")];
-        while let Some(d) = pendientes.pop() {
-            let Ok(l) = std::fs::read_dir(&d) else {
-                continue;
-            };
-            for e in l.flatten() {
-                let p = e.path();
-                if p.is_dir() {
-                    pendientes.push(p);
-                } else if p.extension().is_some_and(|x| x == "json")
-                    && let Some(b) = std::fs::read_to_string(&p)
-                        .ok()
-                        .and_then(|t| serde_json::from_str::<Base>(&t).ok())
-                {
-                    vivos.extend(b.archivos.valores().map(str::to_string));
-                    vivos.extend(b.mensajes.valores().map(str::to_string));
-                }
-            }
+    /// **Tira los objetos que esta vuelta dejo sin dueno**
+    /// (`Disco.recogerObjetosSueltos`, Android 0.288.0). Antes, al cerrar
+    /// cada chat se leian las bases de todos: con 100 chats era lo que mas
+    /// tardaba de una vuelta. Va una vez, al soltar la conexion, y solo mira
+    /// lo que se dejo de senalar. La limpieza entera, una vez al dia, por si
+    /// una vuelta murio antes o se borro una base. Si alguna base no se puede
+    /// leer, no se tira nada.
+    fn recoger_objetos_sueltos(&self, ahora: i64) {
+        let mut sobran = sueltos_de(&self.raiz(), std::mem::take);
+        let marca = self.sincro().join("objetos-recogidos");
+        let ultima = std::fs::metadata(&marca).map_or(0, |m| milis(&m));
+        let toda = !(0..24 * 3_600_000).contains(&(ahora - ultima));
+        if toda {
+            sobran = std::fs::read_dir(self.carpeta_de_objetos())
+                .map(|l| {
+                    l.flatten()
+                        .filter_map(|e| {
+                            let n = e.file_name().to_string_lossy().to_string();
+                            n.strip_suffix(".gz").map(str::to_string)
+                        })
+                        .collect()
+                })
+                .unwrap_or_default();
+        } else {
+            // Bueno o no: aqui solo se trata de borrarlo.
+            sobran.retain(|r| self.archivo_de_objeto(r).is_file());
         }
-        if let Ok(l) = std::fs::read_dir(self.carpeta_de_objetos()) {
-            for e in l.flatten() {
-                let n = e.file_name().to_string_lossy().to_string();
-                if let Some(r) = n.strip_suffix(".gz")
-                    && !vivos.contains(r)
-                {
-                    let _ = std::fs::remove_file(e.path());
-                }
-            }
+        let bases = self.sincro().join("base");
+        if !bases.is_dir() {
+            return;
+        }
+        if !sobran.is_empty() && !quitar_los_de_las_bases(&bases, &mut sobran) {
+            return;
+        }
+        for r in &sobran {
+            let _ = std::fs::remove_file(self.archivo_de_objeto(r));
+        }
+        objetos_buenos(&self.raiz(), |b| b.retain(|r, _| !sobran.contains(r)));
+        if toda {
+            let _ = std::fs::write(&marca, b"");
         }
     }
 
@@ -1188,6 +1452,54 @@ pub trait Disco {
         )
     }
 
+    /// **Lo que `otro` dijo saber la ultima vez que saludo a este**
+    /// (`CapacidadesVistas` de Android, 14-dic-2026): las capacidades de su
+    /// `Hola`, en `sincro/capacidades/<id>.txt`, una por linea y ordenadas.
+    /// Solo escribe si cambio. No viaja.
+    fn apuntar_capacidades(&self, otro: &str, capacidades: &[String]) -> io::Result<()> {
+        if otro.trim().is_empty() {
+            return Ok(());
+        }
+        let mut v: Vec<&str> = capacidades
+            .iter()
+            .map(String::as_str)
+            .filter(|c| !c.trim().is_empty())
+            .collect();
+        v.sort_unstable();
+        v.dedup();
+        let texto = v.join("\n");
+        let f = self
+            .sincro()
+            .join("capacidades")
+            .join(format!("{}.txt", limpio(otro)));
+        if std::fs::read_to_string(&f).is_ok_and(|t| t == texto) {
+            return Ok(());
+        }
+        escribir_atomico(&f, texto.as_bytes())
+    }
+
+    /// Lo que `otro` dijo saber la ultima vez ([`Disco::apuntar_capacidades`]),
+    /// o `None` si nunca saludo a este desde que se apunta: cuenta como uno
+    /// que no sabe nada, que es lo seguro.
+    fn capacidades_vistas(&self, otro: &str) -> Option<std::collections::BTreeSet<String>> {
+        if otro.trim().is_empty() {
+            return None;
+        }
+        let t = std::fs::read_to_string(
+            self.sincro()
+                .join("capacidades")
+                .join(format!("{}.txt", limpio(otro))),
+        )
+        .ok()?;
+        Some(
+            t.lines()
+                .map(str::trim)
+                .filter(|l| !l.is_empty())
+                .map(str::to_string)
+                .collect(),
+        )
+    }
+
     /// **Quita del grupo los aparatos `ids`** (dic-2026, Android
     /// `Disco.quitarDelGrupo`, ver [`crate::quitar_aparatos`]). Nunca a este
     /// mismo: se ignora (para eso esta «Salir del grupo»). Fuera de la lista
@@ -1243,7 +1555,7 @@ pub trait Disco {
     /// sincronizacion trae algo roto, y seguir sin ella es exactamente el
     /// caso que costo los lienzos de «Tesis»: escribir encima sin red.
     fn hacer_copia(&self, chat: &str, motivo: &str, ahora: i64) -> io::Result<bool> {
-        crate::copias::hacer(self, chat, motivo, ahora)
+        crate::copias::hacer_verificando(self, chat, motivo, ahora)
     }
 }
 
@@ -2017,6 +2329,88 @@ pub fn tomar_sin_espacio(raiz: &Path) -> bool {
         .unwrap_or(false)
 }
 
+/// Los resumenes que alguna base de esta vuelta dejo de senalar, por carpeta
+/// de datos.
+static SUELTOS: std::sync::Mutex<BTreeMap<PathBuf, HashSet<String>>> =
+    std::sync::Mutex::new(BTreeMap::new());
+
+fn sueltos_de<T>(raiz: &Path, con: impl FnOnce(&mut HashSet<String>) -> T) -> T {
+    let mut s = SUELTOS.lock().unwrap_or_else(|e| e.into_inner());
+    con(s.entry(raiz.to_path_buf()).or_default())
+}
+
+/// Lo que se junta de lo acordado antes de escribirlo ([Disco::guardar_objetos_de_base]).
+const OBJETOS_JUNTOS: usize = 8 << 20;
+
+type ObjetosBuenos = HashMap<String, Sello>;
+
+/// Los objetos ya comprobados, por carpeta de datos ([Disco::hay_objeto]).
+static OBJETOS_BUENOS: std::sync::Mutex<BTreeMap<PathBuf, ObjetosBuenos>> =
+    std::sync::Mutex::new(BTreeMap::new());
+
+fn objetos_buenos<T>(raiz: &Path, con: impl FnOnce(&mut ObjetosBuenos) -> T) -> T {
+    let mut s = OBJETOS_BUENOS.lock().unwrap_or_else(|e| e.into_inner());
+    con(s.entry(raiz.to_path_buf()).or_default())
+}
+
+/// Para las pruebas: como un proceso recien abierto.
+#[cfg(test)]
+pub(crate) fn olvidar_objetos_buenos(raiz: &Path) {
+    objetos_buenos(raiz, ObjetosBuenos::clear);
+}
+
+fn comprimido(t: &str) -> io::Result<Vec<u8>> {
+    let mut gz = flate2::write::GzEncoder::new(Vec::new(), flate2::Compression::default());
+    gz.write_all(t.as_bytes())?;
+    gz.finish()
+}
+
+/// **Quita de `resumenes` los que salen entre comillas en `json`** (un
+/// SHA-256 en hexadecimal, tal cual se escribe), sin descodificarlo.
+pub fn quitar_nombrados(resumenes: &mut HashSet<String>, json: &str) {
+    let mut antes = None;
+    for (i, _) in json.match_indices('"') {
+        // Cada comilla puede abrir o cerrar: se mira todo tramo de 64.
+        if let Some(a) = antes
+            && i - a == 65
+        {
+            resumenes.remove(&json[a + 1..i]);
+        }
+        antes = Some(i);
+        if resumenes.is_empty() {
+            return;
+        }
+    }
+}
+
+/// Quita de `resumenes` lo que nombre cualquier base de `carpeta`. `false`
+/// si alguna no se pudo leer entera: entonces no se sabe.
+fn quitar_los_de_las_bases(carpeta: &Path, resumenes: &mut HashSet<String>) -> bool {
+    let Ok(l) = std::fs::read_dir(carpeta) else {
+        return false;
+    };
+    for e in l {
+        let Ok(p) = e.map(|e| e.path()) else {
+            return false;
+        };
+        if p.is_dir() {
+            if !quitar_los_de_las_bases(&p, resumenes) {
+                return false;
+            }
+        } else if p.extension().is_some_and(|x| x == "json") {
+            let Ok(t) = std::fs::read_to_string(&p) else {
+                return false;
+            };
+            // A medias o a ceros: lo suyo no se sabe.
+            if !(t.trim_start().starts_with('{') && t.trim_end().ends_with('}')) {
+                return false;
+            }
+            quitar_nombrados(resumenes, &t);
+        }
+    }
+    true
+}
+
 fn leer_lineas<T: for<'de> Deserialize<'de>>(f: &Path) -> Vec<T> {
     std::fs::read_to_string(f)
         .map(|t| {
@@ -2348,6 +2742,35 @@ pub fn etiqueta_de(m: &Json) -> String {
     sena + &base
 }
 
+/// Suma lo anotado de `chat` a lo de [`Disco::anotado_por_uid`]; una ruta que
+/// ya esta (en otro chat) no se repite.
+pub fn juntar_anotado(
+    salida: &mut HashMap<String, Vec<(String, String)>>,
+    chat: &str,
+    rutas: Vec<String>,
+) {
+    for r in rutas {
+        let nombre = r.rsplit('/').next().unwrap_or_default();
+        if let Some(u) = crate::anotado::uid_del_nombre(nombre) {
+            let l = salida.entry(u.to_string()).or_default();
+            if !l.iter().any(|(_, x)| *x == r) {
+                l.push((chat.to_string(), r.clone()));
+            }
+        }
+    }
+}
+
+/// Lo de [`Disco::adjuntos_por_uid`] de unos mensajes portatiles.
+pub fn adjuntos_por_uid_de(mensajes: &[Json]) -> HashMap<String, Option<String>> {
+    mensajes
+        .iter()
+        .map(|m| {
+            let r = kotlin::cadena(m, "ruta").and_then(|r| r.strip_prefix(PORTATIL));
+            (kotlin::unico(m), r.map(str::to_string))
+        })
+        .collect()
+}
+
 /// `Disco.alcance`: los adjuntos de sus mensajes, lo que senalan (un lienzo,
 /// una tabla, un croquis), lo del proyecto (su PDF, sus hojas) y, dentro de
 /// cada lienzo o croquis, las fotos que lleva. Solo lo que existe.
@@ -2390,6 +2813,9 @@ pub fn alcance_de<D: Disco + ?Sized>(d: &D, chat: &str) -> io::Result<Vec<(Strin
     let dibujo = |id: Option<&str>| id.map(|i| format!("pins/draw/{i}.excalidraw.gz"));
     let croquis = |id: Option<&str>| id.map(|i| format!("croquis3d/{i}.croquis.gz"));
     let tabla = |id: Option<&str>| id.map(|i| format!("tablas/{}.json", limpio(i)));
+    // Donde vive cada mensaje, si alguna fila cita alguno.
+    let mut citados: Option<HashMap<String, (String, Option<String>)>> = None;
+    let mut anotados: Option<HashMap<String, Vec<(String, String)>>> = None;
     for m in d.mensajes(chat)? {
         let etiqueta = etiqueta_de(&m);
         for rel in en_texto(&m.a_texto()) {
@@ -2411,6 +2837,27 @@ pub fn alcance_de<D: Disco + ?Sized>(d: &D, chat: &str) -> io::Result<Vec<(Strin
             for rel in l {
                 poner(Some(rel.clone()), &etiqueta, &mut salida);
             }
+        }
+        // (Mesa v3, decision 4) **Lo que cita una fila viaja con su chat**: el
+        // archivo enlazado y lo anotado encima, aunque su mensaje viva en
+        // otro chat, se haya borrado o no este en este aparato.
+        let texto = kotlin::cadena(&m, "texto");
+        for uid in crate::registros::citas(texto) {
+            let suyo = citados
+                .get_or_insert_with(|| d.donde_estan(chat))
+                .get(&uid)
+                .cloned();
+            if suyo.as_ref().is_some_and(|(c, _)| c == chat) {
+                continue;
+            }
+            let anotado = anotados.get_or_insert_with(|| d.anotado_por_uid(chat));
+            for (_, rel) in anotado.get(&uid).into_iter().flatten() {
+                poner(Some(rel.clone()), &etiqueta, &mut salida);
+            }
+            poner(suyo.and_then(|(_, r)| r), &etiqueta, &mut salida);
+        }
+        for rel in crate::registros::rutas_de(texto) {
+            poner(Some(rel), &etiqueta, &mut salida);
         }
         let referencia = kotlin::cadena(&m, "referencia");
         match kotlin::cadena(&m, "clase").unwrap_or_default() {

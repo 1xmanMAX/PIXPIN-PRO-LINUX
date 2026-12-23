@@ -542,6 +542,16 @@ impl App {
                 }
             }
             Orden::AbrirPestana => self.abrir_pestana(el),
+            Orden::AUnaBase(ruta) => {
+                self.orden(el, Orden::AbrirPinDesk);
+                for v in self.ventanas.values_mut() {
+                    if let Tipo::Ui { pantalla, .. } = &mut v.tipo
+                        && pantalla.a_una_base(vec![ruta.clone()])
+                    {
+                        v.win.request_redraw();
+                    }
+                }
+            }
             Orden::Funcion(f) => self.abrir_funcion(el, f),
             Orden::AbrirLienzo(proyecto, referencia) => {
                 let oscuro = crate::escritorio::oscuro(&self.raiz);

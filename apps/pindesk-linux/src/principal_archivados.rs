@@ -31,6 +31,7 @@ pub(super) fn motivo(m: Motivo) -> &'static str {
         Motivo::YaArchivado => "Ya está archivado",
         Motivo::NoExiste => "Ese chat ya no existe",
         Motivo::Ajeno => "Lo archivó otro equipo",
+        Motivo::Cambio => "Se escribió en él mientras se archivaba",
     }
 }
 

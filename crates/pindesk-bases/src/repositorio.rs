@@ -99,6 +99,17 @@ impl RepositorioDeBasesFalso {
     }
 
     pub fn bases(&self) -> Vec<ResumenBase> {
+        self.todas()
+            .into_iter()
+            .filter(|b| b.en_papelera.is_none())
+            .collect()
+    }
+
+    pub fn bases_en_la_papelera(&self) -> Vec<ResumenBase> {
+        ResumenBase::en_la_papelera(self.todas())
+    }
+
+    fn todas(&self) -> Vec<ResumenBase> {
         self.estados
             .iter()
             .map(|(_, e)| ResumenBase {
@@ -111,6 +122,8 @@ impl RepositorioDeBasesFalso {
                 fuente: e.base.fuente.clone(),
                 permisos: e.base.permisos.clone(),
                 editado: e.filas.values().map(|f| f.meta.editado).max().unwrap_or(0),
+                descripcion: e.base.descripcion.clone(),
+                en_papelera: e.base.en_papelera,
             })
             .collect()
     }
@@ -197,6 +210,9 @@ impl RepositorioDeBasesFalso {
     }
 
     pub fn aplicar(&mut self, op: &Operacion) -> Resultado<Aplicado> {
+        if let Operacion::EnVariasBases { base, partes } = op {
+            return aplicar_por_partes(base, partes, &mut |p| self.aplicar(p));
+        }
         let Some(e) = self.estado(op.base()).cloned() else {
             return Err(ErrorDeBase::de(CodigoDeError::BaseNoExiste));
         };
@@ -222,7 +238,7 @@ impl RepositorioDeBasesFalso {
         let id = IdBase::new(self.nuevo_uid());
         let chat = format!("chat-{}", id.as_str());
         let propietario = self.yo.iter().next().cloned();
-        let base = match desde {
+        let mut base = match desde {
             Some(p) => Base {
                 id: id.clone(),
                 nombre: nombre.into(),
@@ -237,6 +253,10 @@ impl RepositorioDeBasesFalso {
             },
             None => self.base_nueva(&id, nombre, &chat, dentro_de),
         };
+        // Lo que el esquema dijera de si mismo, de la base nueva.
+        if let Some(p) = desde {
+            crate::interfaz::copia::trasladar(&mut base, &p.esquema.id, &id);
+        }
         let mut e = EstadoDeBase::de(base);
         if let Some(p) = desde {
             for f in &p.filas_de_ejemplo {
@@ -326,6 +346,8 @@ impl RepositorioDeBasesFalso {
             resto: Vec::new(),
             resto_cabecera: None,
             formato: FORMATO_ACTUAL,
+            descripcion: None,
+            en_papelera: None,
         }
     }
 
@@ -356,7 +378,13 @@ impl RepositorioDeBasesFalso {
 /// Los cambios se recogen con [`RepositorioDeBases::tomar_cambios`] (en
 /// Android, el `Flow` `cambios`); cada uno es de una sola base.
 pub trait RepositorioDeBases {
+    /// Las vivas: las de la papelera, en [`Self::bases_en_la_papelera`].
     fn bases(&self) -> Vec<ResumenBase>;
+    /// Las bases en la papelera (`Base::en_papelera`), la mas reciente
+    /// primero.
+    fn bases_en_la_papelera(&self) -> Vec<ResumenBase> {
+        Vec::new()
+    }
     fn base(&self, id: &IdBase) -> Option<Base>;
     fn filas(&self, id: &IdBase) -> InstantaneaFilas;
     fn aplicar(&mut self, op: &Operacion) -> Resultado<Aplicado>;
@@ -367,11 +395,30 @@ pub trait RepositorioDeBases {
         dentro_de: Option<IdFila>,
         desde: Option<&PlantillaDeBase>,
     ) -> IdBase;
+    /// Como [`Self::aplicar`], apuntando en el historial con otro `origen`
+    /// ([`crate::historial::DESHACER`]…). Sin historial, igual que aplicar.
+    fn aplicar_como(&mut self, op: &Operacion, origen: &'static str) -> Resultado<Aplicado> {
+        let _ = origen;
+        self.aplicar(op)
+    }
+    /// El historial de una fila (§11.2), del mas viejo al mas nuevo; vacio
+    /// si el repositorio no lo lleva.
+    fn historial_de_fila(
+        &self,
+        base: &IdBase,
+        fila: &IdFila,
+    ) -> Vec<crate::historial::EntradaDeHistorial> {
+        let _ = (base, fila);
+        Vec::new()
+    }
 }
 
 impl RepositorioDeBases for RepositorioDeBasesFalso {
     fn bases(&self) -> Vec<ResumenBase> {
         RepositorioDeBasesFalso::bases(self)
+    }
+    fn bases_en_la_papelera(&self) -> Vec<ResumenBase> {
+        RepositorioDeBasesFalso::bases_en_la_papelera(self)
     }
     fn base(&self, id: &IdBase) -> Option<Base> {
         RepositorioDeBasesFalso::base(self, id).cloned()
@@ -614,6 +661,8 @@ impl Muestras {
             resto: Vec::new(),
             resto_cabecera: None,
             formato: FORMATO_ACTUAL,
+            descripcion: None,
+            en_papelera: None,
         }
     }
 

@@ -457,7 +457,9 @@ fn casilla(linea: &str) -> Option<(String, bool)> {
         ' ' => false,
         _ => return None,
     };
-    Some((resto.trim().to_string(), hecha))
+    // El marcador de Colecciones (`🔗xxxx`) no es texto de la tarea.
+    let texto = pindesk_frase::marcador::visible(resto.trim());
+    Some((texto.trim().to_string(), hecha))
 }
 
 /// El documento con la casilla `indice` marcada o desmarcada (para ensenar

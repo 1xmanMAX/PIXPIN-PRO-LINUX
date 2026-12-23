@@ -203,6 +203,15 @@ impl RepositorioDelSistema {
         self.interior.borrow().foto.clone()
     }
 
+    /// Hace `f` con la ultima foto, sin copiarla (el indice del Inbox).
+    pub fn con_foto<R>(&self, f: impl FnOnce(&FotoDelSistema) -> R) -> R {
+        self.cargado();
+        match self.interior.borrow().foto.as_ref() {
+            Some(x) => f(x),
+            None => f(&FotoDelSistema::default()),
+        }
+    }
+
     fn una(&mut self, b: BaseDelSistema, op: &Operacion) -> Resultado<Aplicado> {
         // Lo calculado escribible: por la escritura de siempre.
         if let Operacion::PonerValor {
@@ -381,7 +390,7 @@ fn permitida(e: &Estado, op: &Operacion) -> Option<ErrorDeBase> {
         | Operacion::EditarBloques { .. } => error(SinPermiso, None),
         Operacion::PonerValor { prop, .. } => calculada(prop),
         Operacion::EditarEsquema { cambio, .. } => match cambio {
-            CambioEsquema::Cabecera { .. } => error(SinPermiso, None),
+            CambioEsquema::Cabecera { .. } | CambioEsquema::Extra { .. } => error(SinPermiso, None),
             CambioEsquema::PonerPropiedad(p) => match e.fija.propiedad(&p.id) {
                 Some(f) if cosmetico(f, p) && p.borrada.is_none() => None,
                 Some(_) => error(PropiedadCalculada, Some(&p.id)),
@@ -392,7 +401,9 @@ fn permitida(e: &Estado, op: &Operacion) -> Option<ErrorDeBase> {
             CambioEsquema::QuitarOpcion(id, _) => calculada(id),
             _ => None,
         },
-        Operacion::EditarVista { .. } | Operacion::Lote { .. } => None,
+        Operacion::EditarVista { .. }
+        | Operacion::Lote { .. }
+        | Operacion::EnVariasBases { .. } => None,
     }
 }
 
@@ -489,6 +500,8 @@ impl RepositorioDeBases for RepositorioDelSistema {
                     fuente: Some(b.id().as_str().into()),
                     permisos: e.base.permisos.clone(),
                     editado: e.filas.filas().map(|f| f.meta.editado).max().unwrap_or(0),
+                    descripcion: None,
+                    en_papelera: None,
                 })
             })
             .collect()
@@ -518,6 +531,10 @@ impl RepositorioDeBases for RepositorioDelSistema {
     }
 
     fn aplicar(&mut self, op: &Operacion) -> Resultado<Aplicado> {
+        if matches!(op, Operacion::EnVariasBases { .. }) {
+            // La reparte `RepositorioConSistema`.
+            return fallo(CodigoDeError::BaseNoExiste, None);
+        }
         let Some(b) = BaseDelSistema::de(op.base()) else {
             return fallo(CodigoDeError::BaseNoExiste, None);
         };
@@ -590,6 +607,9 @@ impl<R: RepositorioDeBases> RepositorioDeBases for RepositorioConSistema<R> {
         v.extend(self.sistema.bases());
         v
     }
+    fn bases_en_la_papelera(&self) -> Vec<ResumenBase> {
+        self.propio.bases_en_la_papelera()
+    }
     fn base(&self, id: &IdBase) -> Option<Base> {
         if id.es_del_sistema() {
             self.sistema.base(id)
@@ -605,6 +625,9 @@ impl<R: RepositorioDeBases> RepositorioDeBases for RepositorioConSistema<R> {
         }
     }
     fn aplicar(&mut self, op: &Operacion) -> Resultado<Aplicado> {
+        if let Operacion::EnVariasBases { base, partes } = op {
+            return aplicar_por_partes(base, partes, &mut |p| self.aplicar(p));
+        }
         if op.base().es_del_sistema() {
             self.sistema.aplicar(op)
         } else {
@@ -623,5 +646,26 @@ impl<R: RepositorioDeBases> RepositorioDeBases for RepositorioConSistema<R> {
         desde: Option<&PlantillaDeBase>,
     ) -> IdBase {
         self.propio.crear_base(nombre, dentro_de, desde)
+    }
+    fn aplicar_como(&mut self, op: &Operacion, origen: &'static str) -> Resultado<Aplicado> {
+        if let Operacion::EnVariasBases { base, partes } = op {
+            return aplicar_por_partes(base, partes, &mut |p| self.aplicar_como(p, origen));
+        }
+        if op.base().es_del_sistema() {
+            self.sistema.aplicar(op)
+        } else {
+            self.propio.aplicar_como(op, origen)
+        }
+    }
+    fn historial_de_fila(
+        &self,
+        base: &IdBase,
+        fila: &IdFila,
+    ) -> Vec<crate::historial::EntradaDeHistorial> {
+        if base.es_del_sistema() {
+            Vec::new()
+        } else {
+            self.propio.historial_de_fila(base, fila)
+        }
     }
 }

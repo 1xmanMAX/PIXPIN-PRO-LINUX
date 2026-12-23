@@ -82,7 +82,8 @@ fn de_tarjeta<'a>(datos: &DatosDeVista<'a>, m: &Agrupado) -> Vec<&'a Propiedad> 
         _ => 4,
     };
     let fuera = |p: &Propiedad| {
-        p.tipo == TipoProp::Titulo
+        // Un boton se pulsa en la tabla o en la pagina de la fila.
+        matches!(p.tipo, TipoProp::Titulo | TipoProp::Boton)
             || m.prop_columna.as_ref().is_some_and(|c| c.id == p.id)
             || m.prop_carril.as_ref().is_some_and(|c| c.id == p.id)
     };
@@ -96,7 +97,7 @@ fn de_tarjeta<'a>(datos: &DatosDeVista<'a>, m: &Agrupado) -> Vec<&'a Propiedad> 
         .collect()
 }
 
-fn hay_valor(datos: &DatosDeVista, f: &Fila, p: &Propiedad) -> bool {
+pub(super) fn hay_valor(datos: &DatosDeVista, f: &Fila, p: &Propiedad) -> bool {
     match datos.valores.valor(f, p) {
         None => false,
         Some(Valor::Texto(t)) => !t.trim().is_empty(),
@@ -291,12 +292,12 @@ impl PintorDeVista for PintorDeTablero {
     }
 }
 
-fn cambiar(v: Vista) -> Accion {
+pub(super) fn cambiar(v: Vista) -> Accion {
     Accion::Vista(PedidoDeVista::CambiarVista(Box::new(v)))
 }
 
 /// El plan de llevar `fila` de `de` a `a`, como pedido.
-fn plan(
+pub(super) fn plan(
     m: &Agrupado,
     datos: &DatosDeVista,
     fila: &IdFila,
@@ -735,7 +736,7 @@ impl PintorDeTablero {
 }
 
 /// La raya que marca el hueco al arrastrar.
-fn raya(pz: &Pz, x: f32, y: f32, ancho: f32) {
+pub(super) fn raya(pz: &Pz, x: f32, y: f32, ancho: f32) {
     let e = pz.e;
     pz.p.rellenar_redondeado(
         RectF {
@@ -812,7 +813,7 @@ fn menu_de_columna(
 /// **«Mover sin arrastrar»** (el boton derecho de una tarjeta): abrir,
 /// elegir, a otra columna, a otro carril, subir, bajar, al principio o al
 /// final.
-fn menu_de_tarjeta(
+pub(super) fn menu_de_tarjeta(
     pz: &Pz,
     f: &IdFila,
     c: &Columna,

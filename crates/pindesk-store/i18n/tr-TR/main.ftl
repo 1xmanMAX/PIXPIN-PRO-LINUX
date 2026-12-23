@@ -5946,7 +5946,7 @@ col-formula-ciclo = Bu formül { $d1 } üzerinden kendisine bağlı.
 col-formula-ciclo-otra = "{ $d1 }", { $d2 } üzerinden kendisine bağlı.
 col-formula-profunda = Formül çok uzun ya da çok iç içe (en fazla 12 düzey).
 col-formula-rel = "{ $d1 }" bir ilişki değil; { $d2 }() için bir ilişki gerekir.
-col-formula-resumen-cadena = Bir formül, başka bir koleksiyonun formülünü kullanan bir özeti kullanamaz.
+col-formula-resumen-cadena = Bir formül, başka bir veritabanının formülünü kullanan bir özeti kullanamaz.
 col-formula-tiempo = Formül çok uzun sürüyor.
 col-formula-valor = "{ $d1 }", { $d2 } ile hesap yapamaz.
 col-formula-no-es-numero = "{ $d1 }" bir sayı değil.
@@ -5994,7 +5994,7 @@ col-agrupar-con-sub = { $d1 } › { $d2 } göre alt gruplar
 col-ajustar-texto = Metni kaydır
 col-ajustar-texto-valor = metni kaydır: { $d1 }
 col-ajuste-vista-principal = Ana görünüm
-col-ajuste-vista-principal-desc = PinDesk neyle açılır: her zamanki sohbet (Sohbet) ya da sayfalarınız ve koleksiyonlarınızla Masa. Hiçbir veri değişmez.
+col-ajuste-vista-principal-desc = PinDesk neyle açılır: her zamanki sohbet (Sohbet) ya da sayfalarınız ve veritabanlarınızla Masa. Hiçbir veri değişmez.
 col-alguna = Herhangi biri
 col-anadir-opcion = Seçenek ekle
 col-anadir-opcion-a = { $d1 } grubuna ekle
@@ -6005,7 +6005,7 @@ col-ayuda-operadores = { $d1 } türü için seçebilecekleriniz
 col-bajar = Aşağı taşı
 col-bajar-nombre = { $d1 } aşağı taşı
 col-borrar-nombre = { $d1 } sil
-col-buscar = Koleksiyonda ara
+col-buscar = Veritabanında ara
 col-buscar-en = { $d1 } içinde ara
 col-calc-contar = Say
 col-calc-contar-vacias = Boş
@@ -6034,10 +6034,10 @@ col-campo-propiedad = Özellik: { $d1 }
 col-campo-valor = Değer: { $d1 }
 col-cancelar-seleccion = Seçimi iptal et
 col-cerrar-busqueda = Aramayı kapat
-col-coleccion = Koleksiyon
-col-coleccion-nueva = Yeni koleksiyon
-col-coleccion-nueva-nombre = Adsız koleksiyon
-col-colecciones = Koleksiyonlar
+col-coleccion = Veritabanı
+col-coleccion-nueva = Yeni veritabanı
+col-coleccion-nueva-nombre = Adsız veritabanı
+col-colecciones = Veritabanları
 col-color = Renk
 col-color-ambar = Kehribar
 col-color-azul = Mavi
@@ -6071,10 +6071,10 @@ col-en-blanco = Boş
 col-enlace = Bağlantı
 col-enlace-copiado = Bağlantı kopyalandı
 col-error-demasiadas-opciones = Seçeneğe dönüştürmek için çok fazla farklı değer var (500’den fazla).
-col-error-formato-futuro = Bu koleksiyon PinDesk’in daha yeni bir sürümünden: düzenlemek için uygulamayı güncelleyin.
+col-error-formato-futuro = Bu veritabanı PinDesk’in daha yeni bir sürümünden: düzenlemek için uygulamayı güncelleyin.
 col-error-generico = Değişiklik yapılamadı.
-col-error-sin-permiso = Bu koleksiyonu yalnızca görebilirsiniz: paylaşan kişi düzenleme izni vermedi.
-col-error-ultima-vista = Bir koleksiyonun her zaman en az bir görünümü olur: sonuncusu silinemez.
+col-error-sin-permiso = Bu veritabanını yalnızca görebilirsiniz: paylaşan kişi düzenleme izni vermedi.
+col-error-ultima-vista = Bir veritabanının her zaman en az bir görünümü olur: sonuncusu silinemez.
 col-error-valor = Bu değer bu özelliğe uymuyor.
 col-esta-pagina = bu sayfa
 col-falta-fecha = Bir tarih özelliği ekleyin
@@ -6108,13 +6108,13 @@ col-hecho-convertida = Tür değişti
 col-hecho-vista-borrada = Görünüm silindi
 col-marcar-todas = Hepsinde işaretle
 col-mesa = Masa
-col-mesa-arbol = Sayfalar ve koleksiyonlar
+col-mesa-arbol = Sayfalar ve veritabanları
 col-mesa-buscar = Masada ara
 col-mesa-inicio = Ana sayfa
-col-mesa-nada = Bu adla bir koleksiyon yok.
+col-mesa-nada = Bu adla bir veritabanı yok.
 col-mesa-paginas = Sayfalar
 col-mesa-seguir = Kaldığın yerden devam et
-col-mesa-vacia = Henüz koleksiyon yok. Çizimleri, işleri ya da teslimleri satır ve sütunlarda düzenlemek için bir tane oluşturun.
+col-mesa-vacia = Henüz veritabanı yok. Çizimleri, işleri ya da teslimleri satır ve sütunlarda düzenlemek için bir tane oluşturun.
 col-mostrar = Göster
 col-mostrar-en-vista = { $d1 } bu görünümde göster
 col-mostrar-las-filas = Şu koşullara uyan satırları göster:
@@ -6122,7 +6122,7 @@ col-mover-a-grupo = { $d1 } grubuna taşı
 col-multilinea = Birden çok satır
 col-nada-buscado = Bu görünümde “{ $d1 }” ile ilgili bir şey yok.
 col-ninguna-cumple = Bu görünümün filtresine uyan satır yok.
-col-no-disponible = Koleksiyon kullanılamıyor (erişim yok ya da silinmiş).
+col-no-disponible = Veritabanı kullanılamıyor (erişim yok ya da silinmiş).
 col-nombre = Ad
 col-nueva = Yeni
 col-nueva-fila = Yeni satır
@@ -6198,41 +6198,40 @@ col-rel-semana-que-viene = gelecek hafta
 col-rel-ultimas-semanas = son { $d1 } hafta
 col-rel-ultimos-dias = son { $d1 } gün
 col-renombrar = Yeniden adlandır
-col-reordenar = Yeniden sırala
+col-reordenar = Görünüm sırası
 col-seleccionar = Satır seç
 col-sin-agrupar = Gruplama yok
 col-sin-filtro = Filtre yok
-col-sin-nombre = Adsız koleksiyon
+col-sin-nombre = Adsız veritabanı
 col-sin-orden = Sıralama yok
 col-solo-en-vista = Yalnızca “{ $d1 }” görünümünde · canlı
-col-solo-lectura = Salt okunur: bu koleksiyonu paylaşan kişi düzenleme izni vermedi.
+col-solo-lectura = Salt okunur: bu veritabanını paylaşan kişi düzenleme izni vermedi.
 col-subagrupar = Alt grup ölçütü
 col-subir = Yukarı taşı
 col-subir-nombre = { $d1 } yukarı taşı
 col-tipo = Tür
-col-tipo-archivos = Dosyalar
+col-tipo-archivos = Dosyalar ve medya
 col-tipo-casilla = Onay kutusu
 col-tipo-correo = E-posta
-col-tipo-creado = Oluşturulma
+col-tipo-creado = Oluşturulma tarihi
 col-tipo-creado-por = Oluşturan
-col-tipo-editado = Düzenlenme
-col-tipo-editado-por = Düzenleyen
+col-tipo-editado = Son düzenleme
+col-tipo-editado-por = Son düzenleyen
 col-tipo-estado = Durum
 col-tipo-fecha = Tarih
 col-tipo-formula = Formül
 col-tipo-id = Kimlik
 col-tipo-multi = Çoklu seçim
 col-tipo-numero = Sayı
-col-tipo-persona = Kişi
+col-tipo-persona = Kişiler
 col-tipo-relacion = İlişki
-col-tipo-resumen = Özet
+col-tipo-resumen = Rollup
 col-tipo-seleccion = Seçim
 col-tipo-telefono = Telefon
 col-tipo-texto = Metin
 col-tipo-titulo = Başlık
 col-tipo-url = URL
-col-tipos-mas = { $d1 } tür daha: URL, e-posta, telefon, kimlik…
-col-titulo-no-cambia = Bir koleksiyonun başlığı her zaman metindir.
+col-titulo-no-cambia = Bir veritabanının başlığı her zaman metindir.
 col-todas = Tümü
 col-vacia = Henüz satır yok.
 col-vaciar = Boşalt
@@ -6357,7 +6356,6 @@ col-tb-plegar-columna = Sütunu daralt
 col-tb-sin-agrupar = Bu panoda sütun yok. Onları ayıracak özelliği seçin.
 col-tb-sin-valor = Değer yok
 col-win-editar-opciones = Seçenekleri düzenle…
-col-win-relacion-otra = Bu ilişki başka bir koleksiyona işaret ediyor: satırdan açın.
 col-win-archivos-no = Dosyalar satırdan eklenir.
 
 ## Colecciones (Android: strings_col_fila.xml)
@@ -6466,12 +6464,12 @@ col-sis-c-croquis = Kroki
 col-sis-prio-alta = Yüksek
 col-sis-prio-media = Orta
 col-sis-prio-baja = Düşük
-col-sis-aviso = Sistem koleksiyonu: PinDesk'te zaten olanı gösterir. Kendi özelliklerini ve görünümlerini ekleyebilirsin.
+col-sis-aviso = Sistem veritabanı: PinDesk'te zaten olanı gösterir. Kendi özelliklerini ve görünümlerini ekleyebilirsin.
 col-menu-importar = İçe aktar…
 col-menu-exportar = Dışa aktar…
 col-menu-pegar = Satırları yapıştır
 col-mesa-importar = Dosya içe aktar
-col-imp-titulo = Bir koleksiyona içe aktar
+col-imp-titulo = Bir veritabanına içe aktar
 col-imp-formatos = CSV, Excel (XLSX), Markdown veya JSON
 col-imp-elegir = Dosya seç
 col-imp-leyendo = Dosya okunuyor…
@@ -6496,44 +6494,44 @@ col-imp-ejemplos = Örnekler: { $d1 }
 col-imp-clave = Anahtar sütun
 col-imp-clave-ninguna = Yok: yeni satır ekle
 col-imp-clave-ayuda = Aynı değere sahip satırlar çoğaltılmak yerine güncellenir
-col-imp-nombre = Koleksiyon adı
+col-imp-nombre = Veritabanı adı
 col-imp-importar = İçe aktar · { $d1 }
 col-imp-importando = İçe aktarılıyor… %{ $d1 }
 col-imp-hecho = Tamam: { $d1 }
 col-imp-actualizadas = { $d1 } güncellendi
 col-imp-sin-convertir = { $d1 } hücre dönüştürülemedi: metinleri “(önce) …” içinde
 col-imp-antes = (önce) { $d1 }
-col-imp-abrir = Koleksiyonu aç
+col-imp-abrir = Veritabanını aç
 col-imp-err-filas = 50.000'den fazla satır: dosyayı böl
 col-imp-err-columnas = 200'den fazla sütun
-col-imp-err-escribir = Koleksiyon yazılamadı
-col-imp-err-permiso = Bu koleksiyonu yalnızca okuyabilirsin
-col-imp-restaurar = Bir koleksiyonun tam kopyası: görünümleriyle olduğu gibi geri yüklenir
+col-imp-err-escribir = Veritabanı yazılamadı
+col-imp-err-permiso = Bu veritabanını yalnızca okuyabilirsin
+col-imp-restaurar = Bir veritabanının tam kopyası: görünümleriyle olduğu gibi geri yüklenir
 col-imp-restaurar-boton = Geri yükle
 col-exp-titulo = Dışa aktar
 col-exp-vista = Geçerli görünüm · { $d1 }
-col-exp-entera = Koleksiyonun tamamı · { $d1 }
+col-exp-entera = Veritabanının tamamı · { $d1 }
 col-exp-csv-det = Excel veya E-Tablolar için
 col-exp-xlsx-det = Sabit başlık, gerçek sayılar ve tarihler
 col-exp-md-det = Notlara yapıştırmak için tablo
 col-exp-json = Tam kopya (JSON)
 col-exp-json-det = Hiçbir şey kaybetmeden yeniden içe aktarılır
 col-exp-tabla = Sohbet tablosuna
-col-exp-tabla-det = Kopyalanır; koleksiyon olduğu gibi kalır
+col-exp-tabla-det = Kopyalanır; veritabanı olduğu gibi kalır
 col-exp-tabla-hecha = Tablo sohbette oluşturuldu
 col-exp-error = Dışa aktarılamadı
 col-pegar-vacio = Panoda tablo yok
 col-pegar-hecho = Yapıştırıldı: { $d1 } yeni, { $d2 } değişti
 col-pegar-confirmar = { $d1 } hücre yapıştırılacak. Devam edilsin mi?
 col-pegar-seguir = Yapıştır
-col-anadir-titulo = Bir koleksiyona ekle
-col-anadir-ninguna = Henüz koleksiyonun yok. Masa'da bir tane oluştur.
+col-anadir-titulo = Bir veritabanına ekle
+col-anadir-ninguna = Henüz veritabanın yok. Masa'da bir tane oluştur.
 col-anadir-plantilla = Şablon: { $d1 }
 col-anadir-sin-plantilla = Şablon yok
-col-anadir-hecho = “{ $d1 }” koleksiyonuna eklendi
+col-anadir-hecho = “{ $d1 }” veritabanına eklendi
 col-anadir-error = Eklenemedi
-col-convertir = Koleksiyona dönüştür
-col-convertir-copia = Yeni bir koleksiyona kopyalanır; orijinal olduğu gibi kalır
+col-convertir = Veritabanına dönüştür
+col-convertir-copia = Yeni bir veritabanına kopyalanır; orijinal olduğu gibi kalır
 
 ## Colecciones PT10: IA (de strings_col_ia.xml de Android).
 col-ia-crear = Yapay zekâ ile satır oluştur
@@ -6546,7 +6544,7 @@ col-ia-sin-conexion = Bağlantı yok
 col-ia-sin-conexion-expl = Yapay zekâ internet ister (DeepSeek, Claude veya PinDesk sunucusu). Bağlanıp yeniden deneyin; bu arada satırları elle ekleyebilirsiniz.
 col-ia-sin-clave = Yapay zekâ anahtarı eksik
 col-ia-sin-clave-expl = Yapay zekâyı kullanmak için { $d1 } anahtarınızı Ayarlar › Asistan’a yapıştırın veya PinDesk’e giriş yapın.
-col-ia-solo-lectura-expl = Bu koleksiyon salt okunur: yapay zekâ buraya yazamaz.
+col-ia-solo-lectura-expl = Bu veritabanı salt okunur: yapay zekâ buraya yazamaz.
 col-ia-origen-pregunta = Veriler nereden alınsın?
 col-ia-foto = Fotoğraf
 col-ia-foto-sub = Fotoğraf çekin veya görsel seçin
@@ -6586,7 +6584,7 @@ col-ia-aviso-reparada = Yanıtta biçim hataları vardı ve düzeltildi: değerl
 col-ia-aviso-cortada = Yanıt kesik geldi: sondaki bazı satırlar eksik olabilir.
 col-ia-fallo-servicio = Yapay zekâ hizmeti düzgün yanıt vermedi. Biraz sonra yeniden deneyin.
 col-ia-fallo-ilegible = Yapay zekânın yanıtı okunamadı. Yeniden deneyin.
-col-ia-fallo-sin-filas = Yapay zekâ bu koleksiyona uyan bir şey bulamadı.
+col-ia-fallo-sin-filas = Yapay zekâ bu veritabanına uyan bir şey bulamadı.
 col-ia-fallo-origen = Bu hizmet o dosyayı okuyamıyor. Başka birini deneyin veya metni yapıştırın.
 col-ia-fallo-nada = Doldurulacak boş özellik yok.
 col-ia-pie = { $d1 } kaynağından yapay zekâ ile oluşturuldu
@@ -6619,8 +6617,8 @@ col-ia-n-no-valen = { $n ->
    *[other] { $n } geçersiz
 }
 col-ia-aviso-ignoradas = { $n ->
-    [one] Bu koleksiyona ait olmayan { $n } veri yok sayıldı.
-   *[other] Bu koleksiyona ait olmayan { $n } veri yok sayıldı.
+    [one] Bu veritabanına ait olmayan { $n } veri yok sayıldı.
+   *[other] Bu veritabanına ait olmayan { $n } veri yok sayıldı.
 }
 col-ia-aviso-no-validas = { $n ->
     [one] Satır olmayan { $n } öğe atıldı.
@@ -6646,3 +6644,644 @@ col-ia-rellenar-filas = { $n ->
     [one] Seçilen { $n } satır için
    *[other] Seçilen { $n } satır için
 }
+col-win-imp-soltar = Dosyayı Masa'ya da bırakabilirsiniz.
+
+## Colecciones (Android: strings_col_pt6d.xml)
+col-graf-forma = Biçim
+col-graf-barras = Çubuklar
+col-graf-columnas = Sütunlar
+col-graf-anillo = Halka
+col-graf-valor-de = Değer: { $d1 }
+col-graf-de-prop = Alan: { $d1 }
+col-graf-de = { $d1 }: { $d2 }
+col-graf-titulo = { $d2 } göre { $d1 }
+col-graf-como-tabla = Tablo olarak gör
+col-graf-como-grafico = Grafik olarak gör
+col-graf-categoria = Kategori
+col-graf-barra = { $d1 }: { $d2 }
+col-graf-barra-pct = { $d1 }: { $d2 } ({ $d3 })
+col-graf-ver-filas = Satırları gör
+col-graf-sin-eje = Grafiği gruplayan özelliği «Görünüm» içinden seçin
+
+## Colecciones (Android: strings_col_galeria_calendario.xml)
+col-cal-del-al = { $d1 } - { $d2 } arası
+col-cal-mes = Ay
+col-cal-semana = Hafta
+col-cal-todo-el-dia = Tüm gün
+
+## Colecciones (Android: strings_col_galeria_calendario.xml)
+col-gal-ajuste = Sığdırma
+col-gal-encajar = Sığdır
+col-gal-portada = Kapak
+col-gal-portada-imagen = İlk görsel
+col-gal-portada-ninguna = Kapak yok
+col-gal-recortar = Kırp
+col-gal-tamano = Boyut
+col-gal-tamano-g = Büyük
+col-gal-tamano-m = Orta
+col-gal-tamano-p = Küçük
+
+## Colecciones (Android: strings_col_plantillas.xml)
+col-pla-titulo = Yeni satır
+col-pla-subtitulo = { $d1 } · bir şablon seçin
+col-pla-por-defecto = Varsayılan
+col-pla-resumen = { $d1 } ve { $d2 }
+col-pla-en-blanco = Boş
+col-pla-en-blanco-desc = Doldurulmuş özellik yok
+col-pla-plantillas = Şablonlar
+col-pla-crear = Satır oluştur
+col-pla-elegir = Şablon seç
+col-pla-gestionar = { $d1 } şablonları
+col-pla-nueva = Yeni şablon
+col-pla-nueva-nombre = Yeni şablon
+col-pla-editar = Şablonu düzenle
+col-pla-duplicar = Çoğalt
+col-pla-copia-de = { $d1 } (kopya)
+col-pla-borrar = Şablonu sil
+col-pla-marcar-defecto = “{ $d1 }” içinde varsayılan yap
+col-pla-quitar-defecto = Varsayılan olmaktan çıkar
+col-pla-nombre = Şablon adı
+col-pla-editando = “{ $d1 }” şablonunu düzenliyorsunuz
+col-pla-editando-desc = Buraya yazdıklarınız bu şablonla oluşturulan her yeni satırda görünür
+col-pla-relativos = Göreli değerler
+col-pla-rel-hoy = Bugün
+col-pla-rel-ahora = Şimdi
+col-pla-rel-yo = Ben
+col-pla-rel-esta-pagina = Bu sayfa
+col-pla-rel-ninguno = Yok
+col-pla-rel-de = { $d1 }: { $d2 }
+col-pla-terminar = Bitti
+col-pla-ninguna = Bu veritabanının henüz şablonu yok. Yeni satırları tek dokunuşla doldurmak için bir tane oluşturun.
+col-pla-vista-enlazada = bağlı görünüm
+col-pla-opciones = Şablon seçenekleri
+col-pla-elegida = Seçili
+col-plc-titulo = Yeni veritabanı
+col-plc-subtitulo = Boş başlayın veya bir şablondan
+col-plc-en-blanco = Boş veritabanı
+col-plc-en-blanco-desc = Yalnızca başlık özelliği
+col-plc-mias = Şablonlarım
+col-plc-con-ejemplos = Örnek satırlarla
+col-plc-crear = Veritabanı oluştur
+col-plc-guardar-como = Şablon olarak kaydet
+col-plc-guardar-titulo = Veritabanını şablon olarak kaydet
+col-plc-incluir-filas = Satırları örnek olarak ekle
+col-plc-guardada = Şablon kaydedildi: { $d1 }
+col-plc-borrar = Şablonu sil
+col-plc-resumen = { $d1 } · { $d2 } · { $d3 }
+col-pla-n-propiedades = { $d1 ->
+    [one] { $d1 } özellik
+   *[other] { $d1 } özellik
+}
+col-pla-n-secciones = { $d1 ->
+    [one] { $d1 } bölüm
+   *[other] { $d1 } bölüm
+}
+col-plc-n-vistas = { $d1 ->
+    [one] { $d1 } görünüm
+   *[other] { $d1 } görünüm
+}
+
+## Colecciones (Android: strings_col_pt6d.xml)
+col-crono-fin-de = Bitiş: { $d1 }
+col-crono-fin-rango = { $d1 } aralığı
+col-crono-depende-de = Bağlı olduğu: { $d1 }
+col-crono-ninguna = yok
+
+## Colecciones (Android: strings_col_fila.xml)
+col-fila-historial = Geçmiş
+col-com-del-bloque = Blok yorumları
+col-com-enviar = Gönder
+col-com-escribir = Yorum yazın
+col-com-reabrir = Yeniden aç
+col-com-resolver = Çözüldü
+col-com-responder = Yanıtla
+col-com-vacio = Bu blokta yorum yok.
+col-hist-ayer = Dün
+col-hist-hoy = Bugün
+col-hist-bloque-borrado = Blok silindi
+col-hist-bloque-cambiado = Blok değişti
+col-hist-bloque-nuevo = Blok eklendi
+col-hist-borrada = Satır silindi
+col-hist-creada = Satır oluşturuldu
+col-hist-restaurada = Satır geri yüklendi
+col-hist-choque = eşitleme çakışması
+col-hist-este-aparato = bu cihaz
+col-hist-recuperar = Bu değeri geri getir
+col-hist-vacio = Bu cihazda henüz kayıtlı değişiklik yok.
+col-hist-valor = { $d1 }: { $d2 } → { $d3 }
+col-com-n = { $d1 ->
+    [one] { $d1 } yorum
+   *[other] { $d1 } yorum
+}
+
+## Colecciones (Android: strings_col_fila.xml)
+col-bloque-comentar = Yorum yap
+
+## Colecciones (Android: strings_col_pt6d.xml)
+col-crono-cambiar-fechas = Başlangıç ve bitişi değiştir
+col-crono-inicio = Başlangıç
+col-crono-fin = Bitiş
+col-crono-sin-fin = Kilometre taşı (bitişsiz)
+col-crono-campo-antes = { $d1 }: bir gün önce
+col-crono-campo-despues = { $d1 }: bir gün sonra
+
+## Colecciones (Android: strings_col_plantillas.xml)
+col-enl-insertar = Başka bir veritabanının görünümü
+col-enl-insertar-desc = Kendi filtresiyle başka bir veritabanının canlı görünümü
+col-enl-elegir-coleccion = Veritabanını seçin
+col-enl-elegir-vista = “{ $d1 }” görünümünü seçin
+col-enl-sin-colecciones = Henüz veritabanı yok. Masa’da bir tane oluşturun.
+col-enl-limite = Sayfa başına en fazla 10 bağlı görünüm
+col-enl-no-disponible = Veritabanı kullanılamıyor (erişim yok veya silindi)
+col-enl-cargando = Yükleniyor…
+col-enl-vacia = Filtreye uyan satır yok
+col-enl-ver-todas = Tümünü gör · { $d1 }
+col-enl-nueva-fila = { $d1 } içinde yeni satır
+col-enl-opciones = Bağlı görünüm seçenekleri
+col-enl-cambiar-vista = Görünümü değiştir
+col-enl-editar-filtro = Filtreyi düzenle
+col-enl-altura = Yükseklik
+col-enl-quitar = Bu sayfadan kaldır
+col-enl-quitar-desc = Veritabanı değişmez
+col-enl-descripcion = { $d1 } bağlı görünümü, { $d2 }, { $d3 }
+col-enl-proximos = Önümüzdeki 30 gün
+col-enl-todas = Tümü
+col-enl-aviso-prestada = Bu sayfanın görünümü: değiştirmek veritabanını değiştirmez
+col-enl-hoy = Bugün
+col-enl-manana = Yarın
+
+## Colecciones (Android: strings_col_plantillas.xml)
+col-plt-grupo-obra = Şantiye (mimarlık ve mühendislik)
+col-plt-grupo-estudios = Eğitim
+col-plt-p-id = ID
+col-plt-p-estado = Durum
+col-plt-p-responsable = Sorumlu
+col-plt-p-obra = Proje
+col-plt-v-todos = Tümü
+col-plt-v-por-estado = Duruma göre
+col-plt-v-calendario = Takvim
+col-plt-o-pendiente = Bekliyor
+col-plt-o-en-curso = Devam ediyor
+col-plt-planos-nombre = Çizim listesi
+col-plt-planos-desc = Disipline, revizyona ve yayın durumuna göre çizimler
+col-plt-planos-p-titulo = Kod ve başlık
+col-plt-planos-p-disciplina = Disiplin
+col-plt-planos-p-revision = Revizyon
+col-plt-planos-p-entrega = Teslim
+col-plt-planos-p-archivo = Dosya
+col-plt-planos-o-borrador = Taslak
+col-plt-planos-o-revision = İncelemede
+col-plt-planos-o-emitido = Yayınlandı
+col-plt-planos-o-anulado = İptal
+col-plt-planos-o-arquitectura = Mimari
+col-plt-planos-o-estructura = Statik
+col-plt-planos-o-instalaciones = Tesisat
+col-plt-planos-t-nuevo = Yeni çizim
+col-plt-planos-s-cambios = Bu revizyondaki değişiklikler
+col-plt-planos-s-observaciones = Notlar
+col-plt-planos-e1 = A-101 Zemin kat planı
+col-plt-planos-e2 = A-201 Görünüşler
+col-plt-planos-e3 = E-102 Birinci kat döşemesi
+col-plt-planos-e4 = I-301 Atık su
+col-plt-rfi-nombre = Bilgi talepleri (RFI)
+col-plt-rfi-desc = Tasarımcıya veya şantiye şefine sorular, süre ve yanıtla
+col-plt-rfi-p-pregunta = Soru
+col-plt-rfi-p-dirigida = Muhatap
+col-plt-rfi-p-plazo = Son tarih
+col-plt-rfi-p-respuesta = Yanıt
+col-plt-rfi-o-abierta = Açık
+col-plt-rfi-o-respondida = Yanıtlandı
+col-plt-rfi-o-cerrada = Kapandı
+col-plt-rfi-v-abiertas = Açık olanlar
+col-plt-rfi-t-nueva = Bilgi talebi
+col-plt-rfi-s-pregunta = Soru
+col-plt-rfi-s-respuesta = Yanıt
+col-plt-rfi-s-documentos = Belgeler
+col-plt-rfi-e1 = 4 numaralı aksta temel kotu?
+col-plt-rfi-e2 = Çatı su yalıtımı türü
+col-plt-rfi-e3 = V-12 kirişinden tesisat geçişi
+col-plt-rfi-e4 = Kuzey cephe kaplaması
+col-plt-rfi-r2 = Çakıl korumalı bitümlü membran
+col-plt-rfi-r4 = Onaylı numuneye göre açık gri kompozit panel
+col-plt-inc-nombre = Şantiye sorunları
+col-plt-inc-desc = Öncelik, alan, sorumlu ve fotoğraflı eksikler
+col-plt-inc-p-descripcion = Açıklama
+col-plt-inc-p-prioridad = Öncelik
+col-plt-inc-p-zona = Alan
+col-plt-inc-p-limite = Son tarih
+col-plt-inc-p-fotos = Fotoğraflar
+col-plt-inc-o-resuelta = Çözüldü
+col-plt-inc-o-alta = Yüksek
+col-plt-inc-o-media = Orta
+col-plt-inc-o-baja = Düşük
+col-plt-inc-v-urgentes = Acil
+col-plt-inc-t-nueva = Sorun
+col-plt-inc-s-que = Sorun ne
+col-plt-inc-s-fotos = Fotoğraflar
+col-plt-inc-s-solucion = Çözüm
+col-plt-inc-e1 = Briket duvarda çatlak
+col-plt-inc-e2 = Boru geçişlerinin yalıtımı
+col-plt-inc-e3 = Parapet harpuşta bitişi
+col-plt-inc-e4 = Kolon boyası
+col-plt-inc-z1 = Zemin kat, B aksı
+col-plt-inc-z2 = Teknik oda
+col-plt-inc-z3 = Çatı
+col-plt-inc-z4 = Otopark
+col-plt-actas-nombre = Şantiye toplantı tutanakları
+col-plt-actas-desc = Tarih, katılımcı ve kararlarla ziyaretler ve toplantılar
+col-plt-actas-p-titulo = Başlık
+col-plt-actas-p-fecha = Tarih
+col-plt-actas-p-tipo = Tür
+col-plt-actas-p-asistentes = Katılımcılar
+col-plt-actas-p-acuerdos = Kararlar
+col-plt-actas-p-firmada = İmzalandı
+col-plt-actas-o-semanal = Haftalık
+col-plt-actas-o-extraordinaria = Olağanüstü
+col-plt-actas-o-recepcion = Teslim alma
+col-plt-actas-v-recientes = Son eklenenler
+col-plt-actas-t-semanal = Haftalık ziyaret
+col-plt-actas-t-recepcion = İş teslim kontrolü
+col-plt-actas-s-asistentes = Katılımcılar ve hava durumu
+col-plt-actas-s-trabajos = İşlerin durumu
+col-plt-actas-s-acuerdos = Kararlar
+col-plt-actas-s-estancias = Oda oda kontrol
+col-plt-actas-s-cocina = Mutfak
+col-plt-actas-s-banos = Banyolar
+col-plt-actas-s-dormitorios = Yatak odaları
+col-plt-actas-e1 = 12 numaralı haftalık ziyaret
+col-plt-actas-e2 = 13 numaralı haftalık ziyaret
+col-plt-actas-e3 = Mal sahibiyle toplantı
+col-plt-actas-e4 = Zemin katın kısmi teslimi
+col-plt-actas-a1 = Birinci kat bölme duvar aplikasyonu onaylandı
+col-plt-actas-a3 = Doğrama teslimi bir hafta öne alındı
+col-plt-asig-nombre = Dersler
+col-plt-asig-desc = Dönem, öğretim üyeleri, krediler ve notlar
+col-plt-asig-p-nombre = Ders
+col-plt-asig-p-cuatrimestre = Dönem
+col-plt-asig-p-profesor = Öğretim üyesi
+col-plt-asig-p-creditos = Kredi
+col-plt-asig-p-nota = Not
+col-plt-asig-p-aula-virtual = Ders sayfası
+col-plt-asig-o-primero = Birinci
+col-plt-asig-o-segundo = İkinci
+col-plt-asig-o-cursando = Alınıyor
+col-plt-asig-o-aprobada = Geçildi
+col-plt-asig-t-nueva = Ders
+col-plt-asig-s-temario = Ders içeriği
+col-plt-asig-s-evaluacion = Değerlendirme
+col-plt-asig-s-apuntes = Ders notları
+col-plt-asig-e1 = Kalkülüs I
+col-plt-asig-e2 = Fizik II
+col-plt-asig-e3 = Teknik resim
+col-plt-asig-e4 = Sanat tarihi
+col-plt-trab-nombre = Ödevler ve teslimler
+col-plt-trab-desc = Ne teslim edilecek, ne zaman ve ne durumda
+col-plt-trab-p-titulo = Ödev
+col-plt-trab-p-entrega = Teslim
+col-plt-trab-p-en-grupo = Grup çalışması
+col-plt-trab-p-enlace = Bağlantı
+col-plt-trab-o-por-empezar = Başlanmadı
+col-plt-trab-o-entregado = Teslim edildi
+col-plt-trab-t-nuevo = Teslim
+col-plt-trab-s-enunciado = Ödev metni
+col-plt-trab-s-borrador = Taslak
+col-plt-trab-s-entregado = Teslim edildi
+col-plt-trab-e1 = Laboratuvar raporu
+col-plt-trab-e2 = Bitirme projesi maketi
+col-plt-trab-e3 = 3. ünite alıştırmaları
+col-plt-trab-e4 = Rönesans üzerine deneme
+col-plt-exa-nombre = Sınavlar
+col-plt-exa-desc = Tarihler, salonlar, konular ve hazırlık durumu
+col-plt-exa-p-examen = Sınav
+col-plt-exa-p-fecha = Tarih
+col-plt-exa-p-aula = Salon
+col-plt-exa-p-tipo = Tür
+col-plt-exa-p-temas = Konular
+col-plt-exa-p-preparacion = Hazırlık
+col-plt-exa-o-parcial = Ara sınav
+col-plt-exa-o-final = Final
+col-plt-exa-o-recuperacion = Bütünleme
+col-plt-exa-o-sin-empezar = Başlanmadı
+col-plt-exa-o-repasando = Tekrar ediliyor
+col-plt-exa-o-listo = Hazır
+col-plt-exa-v-proximos = Yaklaşanlar
+col-plt-exa-t-nuevo = Sınav
+col-plt-exa-s-temas = Sınav konuları
+col-plt-exa-s-dudas = Sorular
+col-plt-exa-s-resumen = Özet
+col-plt-exa-e1 = Kalkülüs I ara sınavı
+col-plt-exa-e2 = Fizik II finali
+col-plt-exa-e3 = Teknik resim: paftalar
+col-plt-exa-e4 = Sanat tarihi bütünlemesi
+col-plt-exa-t1 = Limitler, türevler ve integraller
+## Base de datos rapida (Android 0.287.0, Ajustes › Rendimiento)
+almacen-rapida-titulo = Hızlı veritabanı
+almacen-rapida-desc = Mesajlarınız daha hızlı bir veritabanına da kaydedilir. Bir sorun olursa önceki depoya dönebilirsiniz: hiçbir şey kaybolmaz.
+almacen-rapida-activa = Hızlı veritabanı: etkin
+almacen-rapida-migrando = Hızlı veritabanı: taşınıyor %{ $porcentaje }
+almacen-rapida-espera = Hızlı veritabanı: bekliyor ({ $motivo })
+almacen-motivo-apagada = kapalı
+almacen-motivo-sin-espacio = yeterli alan yok
+almacen-motivo-comprobando = denetleniyor
+almacen-motivo-reintento = daha sonra yeniden denenecek
+almacen-rapida-volver = Önceki depoya dön
+almacen-rapida-activar = Hızlı veritabanını aç
+almacen-rapida-ocupa = { $mb } MB kullanıyor
+almacen-rapida-confirmar-titulo = Önceki depoya dönülsün mü?
+almacen-rapida-confirmar-texto = Hızlı veritabanı silinecek ve alanı boşaltılacak. Mesajlarınız önceki depoda kalır: hiçbir şey kaybolmaz.
+## Mesa v3: portada, Inbox y «Anadir a una base» (Android 0.288.0, strings_mesa_inbox.xml)
+mesa-inbox = Inbox
+mesa-inbox-todo-lo-de = Sohbetlerindeki her şey · { $d1 }
+mesa-inbox-tarjeta-vacia = Sohbetlerindeki fotoğraflar, belgeler, sesler ve bağlantılar burada görünecek.
+mesa-inbox-p-archivo = Dosya
+mesa-inbox-p-enlace = Bağlantı
+mesa-inbox-tipo-foto = Fotoğraf
+mesa-inbox-tipo-video = Video
+mesa-inbox-tipo-documento = Belge
+mesa-inbox-tipo-audio = Ses
+mesa-inbox-tipo-enlace = Bağlantı
+mesa-inbox-nota-de-voz = Sesli not
+mesa-inbox-v-todo = Tümü
+mesa-inbox-v-fotos = Fotoğraflar
+mesa-inbox-v-documentos = Belgeler
+mesa-inbox-v-audios = Sesler
+mesa-inbox-v-enlaces = Bağlantılar
+mesa-inbox-v-sin-clasificar = Sınıflandırılmamış
+mesa-inbox-sin-clasificar-ayuda = Sınıflandırılmamış: henüz hiçbir veritabanında olmayanlar.
+mesa-inbox-chat-x = Sohbet: { $d1 }
+mesa-inbox-base-x = Veritabanı: { $d1 }
+mesa-inbox-chat-todos = Sohbet: tümü
+mesa-inbox-chat-sin-nombre = Adsız sohbet
+mesa-inbox-buscar = Inbox’ta ara
+mesa-inbox-recientes = En yeni
+mesa-inbox-antiguos = En eski
+mesa-inbox-hoy = Bugün
+mesa-inbox-ayer = Dün
+mesa-inbox-dia-n = { $d1 } · { $d2 }
+mesa-inbox-vacio = Burada henüz bir şey yok. Sohbetlerindeki fotoğraflar, belgeler, sesler ve bağlantılar kendiliğinden görünecek.
+mesa-inbox-nada = Bu filtrelerle bir şey yok.
+mesa-inbox-elegir-varios = Birden çok seç
+mesa-inbox-elegir-todo = Tümünü seç
+mesa-inbox-salir-eleccion = Seçimi iptal et
+mesa-inbox-ver-en-chat = Sohbette göster
+mesa-inbox-anadir-a-base = Veritabanına ekle…
+mesa-tus-bases = Veritabanların
+mesa-sin-bases-titulo = Henüz veritabanın yok
+mesa-sin-bases-texto = Sohbetlerindeki fotoğraf, belge ve sesleri istediğin sütunlarla bir tabloda düzenlemek için bir tane oluştur.
+mesa-nueva-base = Yeni veritabanı
+mesa-nada-sale = Sohbetlerinden hiçbir şey çıkmaz: veritabanı yalnızca dosyalara bağlantı verir, dosyalar sohbetinde kalır.
+mesa-ninguna-base = Bu adda veritabanı yok.
+mesa-buscar-en-inbox = Inbox’ta “{ $d1 }” ara
+mesa-mas-vistas = Verilerinin diğer görünümleri
+mesa-mas-vistas-texto = Sohbetlerinde olanlardan kendiliğinden oluşur.
+mesa-mas-vistas-tambien = Inbox’ta da var
+mesa-mas-vistas-ninguna = Başka görünüm yok.
+mesa-hoja-sin-bases = Henüz veritabanın yok. Hemen burada bir tane oluştur.
+mesa-como-anadirlos = Nasıl eklensin
+mesa-a-fila-existente = Var olan bir satıra
+mesa-explica-filas-nuevas = Her dosya, adı başlık olan bir satır olur. Dosyalar sohbetinde kalır.
+mesa-explica-fila-existente = Seçtiğin satıra bağlanır. Dosyalar sohbetinde kalır.
+mesa-buscar-fila = Satır ara
+mesa-base-sin-filas = Bu veritabanında henüz satır yok.
+mesa-fila-sin-titulo = Başlıksız
+mesa-no-se-pudo-anadir = Eklenemedi. Yeniden dene.
+mesa-selector-titulo = Inbox’tan seç
+mesa-n-elementos = { $d1 ->
+    [one] { $d1 } öğe
+   *[other] { $d1 } öğe
+}
+mesa-n-fotos = { $d1 ->
+    [one] { $d1 } fotoğraf
+   *[other] { $d1 } fotoğraf
+}
+mesa-n-documentos = { $d1 ->
+    [one] { $d1 } belge
+   *[other] { $d1 } belge
+}
+mesa-n-audios = { $d1 ->
+    [one] { $d1 } ses
+   *[other] { $d1 } ses
+}
+mesa-n-enlaces = { $d1 ->
+    [one] { $d1 } bağlantı
+   *[other] { $d1 } bağlantı
+}
+mesa-inbox-de-n-chats = { $d1 ->
+    [one] Sohbetlerindeki her şey · { $d1 } sohbet
+   *[other] Sohbetlerindeki her şey · { $d1 } sohbet
+}
+mesa-inbox-n-elegidos = { $d1 ->
+    [one] { $d1 } seçildi
+   *[other] { $d1 } seçildi
+}
+mesa-anadir-n-a = { $d1 ->
+    [one] { $d1 } öğeyi şuraya ekle…
+   *[other] { $d1 } öğeyi şuraya ekle…
+}
+mesa-anadir-n = { $d1 ->
+    [one] { $d1 } ekle
+   *[other] { $d1 } ekle
+}
+mesa-n-filas-nuevas = { $d1 ->
+    [one] { $d1 } yeni satır
+   *[other] { $d1 } yeni satır
+}
+mesa-resumen-y-mas = { $d1 ->
+    [one] { $d1 } ve { $d2 } tane daha
+   *[other] { $d1 } ve { $d2 } tane daha
+}
+mesa-anadidos-a = { $d1 ->
+    [one] { $d1 } öğe “{ $d2 }” içine eklendi
+   *[other] { $d1 } öğe “{ $d2 }” içine eklendi
+}
+## Mesa v3: la tabla (Android 0.288.0, strings_col_tabla_v3.xml)
+col-tabla-adjuntar = Ekle
+col-tabla-mas-archivos = +{ $d1 } daha
+col-tabla-ordenar = Sırala
+col-tabla-filtrar = Filtrele
+col-tabla-orden-manual = Elle sıralama
+col-tabla-orden-manual-desc = Satırları tutamacından sürükleyin
+col-tabla-quitar-orden = Sıralamayı kaldır
+col-tabla-mas-orden = Diğer sıralama seçenekleri…
+col-tabla-pasar-a-manual = Elle sıralamaya geç
+col-tabla-fila-movida = Satır taşındı: “{ $d1 }”
+col-tabla-columna-de-tipo = Sütun türü: { $d1 }
+col-tabla-orden-antiguas = Sırala: önce en eski
+col-tabla-orden-recientes = Sırala: önce en yeni
+col-tabla-orden-menor = Sırala: küçükten büyüğe
+col-tabla-orden-mayor = Sırala: büyükten küçüğe
+col-tabla-orden-az = Sırala: A → Z
+col-tabla-orden-za = Sırala: Z → A
+col-tabla-ocultar-en-vista = Bu görünümde gizle
+col-tabla-eliminar-propiedad = Özelliği sil
+col-tabla-eliminar-titulo = “{ $d1 }” silinsin mi?
+col-tabla-eliminar-texto = İçeriğiyle birlikte tüm satırlardan ve görünümlerden kaldırılır. Hemen ardından geri alabilirsiniz.
+col-tabla-eliminar = Sil
+col-tabla-vacia-titulo = Veritabanını sohbetlerinizle doldurun
+col-tabla-vacia-texto = Satırları elle oluşturun ya da Inbox’tan fotoğraf ve belge getirin: her biri yeni bir satır olabilir.
+col-tabla-anadir-inbox = Inbox’tan ekle
+## Mesa v3: bases, archivos y visor (Android 0.288.0, strings_mesa_bases.xml)
+mesa-b-a-la-papelera = Çöp kutusuna taşı
+mesa-b-adjuntar = Ekle
+mesa-b-anadir-descripcion = Açıklama ekle
+mesa-b-anadir-propiedad = Özellik ekle
+mesa-b-archivo-no-esta = Dosya henüz bu cihazda değil
+mesa-b-borrada = “{ $d1 }” çöp kutusunda. “Yeni veritabanı” ekranından geri yükleyebilirsin.
+mesa-b-borrar = Veritabanını sil
+mesa-b-borrar-texto = Satırları ve görünümleriyle çöp kutusuna taşınır ve geri yüklenebilir. Bağlı dosyalar sohbetlerinde kalır.
+mesa-b-borrar-titulo = “{ $d1 }” silinsin mi?
+mesa-b-cambiar-icono = Simgeyi değiştir
+mesa-b-chat = Sohbet
+mesa-b-chat-x = Sohbet: { $d1 }
+mesa-b-como-empezar = Nasıl başlanacak
+mesa-b-con-plantilla = Ya da bir şablonla
+mesa-b-crear-base = Veritabanı oluştur
+mesa-b-descripcion = Açıklama
+mesa-b-descripcion-opcional = Açıklama (isteğe bağlı)
+mesa-b-duplicada = Kopya oluşturuldu: “{ $d1 }”
+mesa-b-duplicar = Veritabanını çoğalt
+mesa-b-editar-descripcion = Açıklamayı düzenle
+mesa-b-elegir-inbox = Inbox’tan seç
+mesa-b-en-blanco = Boş
+mesa-b-en-blanco-desc = Ad, Dosyalar, Teslim tarihi ve Durum içeren bir tablo. Sütunları istediğin zaman değiştir ya da ekle.
+mesa-b-escuchar = Dinle
+mesa-b-est-en-curso = Devam ediyor
+mesa-b-est-entregado = Teslim edildi
+mesa-b-est-nuevo = Yeni
+mesa-b-est-pendiente = Bekliyor
+mesa-b-mas-plantillas = Diğer şablonlar
+mesa-b-no-se-pudo = Eklenemedi
+mesa-b-origen-borrado = Özgün dosya artık sohbette değil
+mesa-b-papelera = Veritabanı çöp kutusu
+mesa-b-pegar-enlace = Bağlantı yapıştır
+mesa-b-pl-documentos = Belgeler
+mesa-b-pl-documentos-desc = Tür, etiketler ve tarih
+mesa-b-pl-entregas = Teslimler
+mesa-b-pl-entregas-desc = Tarih ve duruma göre pano
+mesa-b-pl-fotos = Fotoğraflar
+mesa-b-pl-fotos-desc = Galeri olarak açılır
+mesa-b-pl-recibos = Fişler
+mesa-b-pl-recibos-desc = Tutar ve “Ödendi”
+mesa-b-prop-archivos = Dosyalar
+mesa-b-prop-entrega = Teslim tarihi
+mesa-b-prop-estado = Durum
+mesa-b-prop-etiquetas = Etiketler
+mesa-b-prop-fecha = Tarih
+mesa-b-prop-importe = Tutar
+mesa-b-prop-pagado = Ödendi
+mesa-b-prop-tipo = Tür
+mesa-b-quitado = { $d1 } satırından çıkarıldı. Dosya silinmedi.
+mesa-b-quitar-de = { $d1 } satırından çıkar
+mesa-b-renombrar = Yeniden adlandır
+mesa-b-restaurar = Geri yükle
+mesa-b-sin-archivos = Dosya yok
+mesa-b-sin-filas-que-vincular = Bağlanacak başka satır yok.
+mesa-b-tipo-contrato = Sözleşme
+mesa-b-tipo-factura = Fatura
+mesa-b-tipo-informe = Rapor
+mesa-b-tipo-presupuesto = Teklif
+mesa-b-ver-archivo = Dosyayı göster
+mesa-b-ver-en-chat = Sohbette göster
+mesa-b-vinculado-con = Bağlantılı
+mesa-b-vinculado-con-base = Bağlantılı: { $d1 }
+mesa-b-vincular-con = Bağla
+mesa-b-vincular-otra = Başka bir satıra bağla
+mesa-b-vista-galeria = Galeri
+mesa-b-vista-tabla = Tablo
+mesa-b-vista-tablero = Pano
+mesa-b-ya-estaban = Zaten ekliydi
+mesa-b-papelera-n = { $d1 ->
+    [one] Çöp kutusu ({ $d1 } veritabanı)
+   *[other] Çöp kutusu ({ $d1 } veritabanı)
+}
+## Papelera: lo que usa una base (Android 0.288.0, strings_borrados.xml)
+borr-en-uso-titulo = Her şey silinmedi
+borr-en-uso = “{ $d1 }” silinmedi: “{ $d2 }” veritabanında kullanılıyor. Kalıcı olarak silebilmek için onu oradan kaldırın.
+borr-en-uso-mas = Kullanımda olan { $d1 } öğe daha var.
+borr-no-se-vacio = Çöp kutusu tamamen boşaltılamadı: veritabanlarınızın kullandıkları denetlenemedi veya yerine konamadı. Hiçbir şey kaybolmadı, yeniden denenecek.
+mesa-win-del-equipo = Bu bilgisayardaki dosyalar…
+mesa-win-sin-enlace = Kopyalanmış bağlantı yok
+mesa-win-quitar-icono = Simgeyi kaldır
+mesa-b-para-siempre-titulo = “{ $d1 }” kalıcı olarak silinsin mi?
+mesa-b-para-siempre-texto = Veritabanı, satırları ve notları tüm cihazlarından kaybolur. Buradan artık geri yüklenemez. Hâlâ bir sohbette veya başka bir veritabanında olan dosyalara dokunulmaz.
+mesa-b-borrada-para-siempre = “{ $d1 }” kalıcı olarak silindi
+mesa-b-no-borrada = “{ $d1 }” silinemedi. Hiçbir şey kaybolmadı.
+
+svr-ultima-vuelta = Son tur: { $rato }
+svr-cortada = (kesildi)
+svr-milisegundos = { $n } ms
+svr-segundos = { $n } sn
+svr-fase-saludo = Selamlaşma
+svr-fase-catalogo = Katalog
+svr-fase-inventario = Envanterler
+svr-fase-diferencias = Farklar
+svr-fase-aplicar = Mesajları uygula
+svr-fase-archivos = Dosyalar
+svr-fase-cerrar = Kapanış
+svr-chats = { $chats } sohbet · { $quietos } değişmedi · { $parciales } farklarla · { $huecos } boşluk yüzünden tamamen
+svr-archivos = { $leidos } dosya okundu ({ $megas } MB) · { $recordados } hatırlandı
+
+mesa-b-duplicada-sin = { $d1 ->
+    [one] { $d1 } öğe kopyalanamadı
+   *[other] { $d1 } öğe kopyalanamadı
+}
+mesa-b-sin-archivo = “{ $d1 }” içine eklendi ancak “{ $d2 }” dosyası eksik: kopyalanamadı
+mesa-b-no-copiados = Kopyalanamadı: { $d1 }
+sinc-danado = “{ $chat }” sohbetindeki “{ $archivo }” bu bilgisayarda bozuk ve gönderilmiyor. Sağlam kopyası olan bir cihazla eşitlendiğinde onarılır.
+sinc-danado-suelto = “{ $archivo }” bu bilgisayarda bozuk ve gönderilmiyor. Sağlam kopyası olan bir cihazla eşitlendiğinde onarılır.
+sinc-danado-chat = “{ $chat }” sohbeti eşitlenmiyor: proyecto.json dosyası bozuk veya okunamıyor. Diğer sohbetler normal çalışıyor.
+sinc-danados-mas = Ve { $n } tane daha
+arc-cambiaron = Bu sırada değiştikleri için arşivlenmeyenler: { $n }. Tekrar deneyin.
+horario-no-leido = Program okunamadı. Hiçbir şey değiştirilmedi; yeniden deneyin.
+col-tipo-boton = Düğme
+col-tipo-lugar = Yer
+col-tipo-elige = Türü seç
+col-tipo-buscar = Tür ara
+col-tipo-ninguno = Bu ada sahip bir tür yok.
+col-tipo-rollup-explica = İlişkili satırların verilerini sayar, toplar veya gösterir
+col-tipo-rollup-falta = Önce bir İlişki özelliği ekleyin
+col-tabla-cambiar-tipo = Türü değiştir
+col-rel-esta-base = Bu veritabanı
+col-rollup-propiedad = Özellik
+col-boton-texto = Düğme metni
+col-boton-confirmar = Onay iste
+col-boton-anadir = Eylem ekle
+col-boton-poner = Değer ata
+col-boton-crear = Satır oluştur
+col-boton-abrir = Bağlantı aç
+col-boton-sin-url = Bir URL özelliği gerekir
+col-boton-en = Nerede
+col-boton-anadir-valor = Değer ekle
+col-boton-valor = Değer
+col-boton-esta-fila = Bu satır
+col-boton-elegir = Değer seç…
+col-boton-hacer = Çalıştır
+col-boton-hecho = Tamamlandı
+col-boton-pregunta = Bu düğmenin eylemleri çalıştırılsın mı?
+col-boton-pregunta-en = Bu düğmenin eylemleri “{ $d1 }” için çalıştırılsın mı?
+col-boton-nada = Hiçbir şey yapılmadı
+col-boton-no-abre = Bağlantı açılamadı.
+col-boton-m-sin-acciones = Bu düğmenin eylemi yok. Özelliği düzenleyerek ekleyin.
+col-boton-m-borrada = Silinmiş özellik
+col-boton-m-tipo = Özellik artık düğmenin kullandığı türde değil
+col-boton-m-opcion = Düğmenin atadığı seçenek silinmiş
+col-boton-m-valor = Değer geçersiz veya seçilmemiş
+col-boton-m-base = Veritabanı artık yok
+col-boton-m-permiso = Bu veritabanını düzenleme izniniz yok
+col-boton-m-enlace = Bu satırda bağlantı yok
+col-boton-m-desconocida = Uygulamanın daha yeni bir sürümünden eylem
+col-lugar-pista = Ad, adres, bağlantı veya koordinatlar
+col-lugar-quitar = Koordinatları kaldır
+col-lugar-usar = Konumumu kullan
+col-lugar-buscando = Konum aranıyor…
+col-lugar-abrir = Haritada aç
+col-boton-al-pulsar = Tıklandığında
+col-boton-m-plantilla = Şablonda düğme çalışmaz: satır yok
+col-lugar-no = Konum alınamadı. Windows Ayarları › Gizlilik ve güvenlik › Konum bölümünden, masaüstü uygulamaları için de açın.
+col-lugar-pregunta = PinDesk, bu bilgisayarın konumunu Windows'tan isteyecek ve koordinatlarını bu hücreye kaydedecek.
+col-rel-con = Şununla ilişkilendir
+col-rollup-calculo = Hesaplama
+col-rollup-filas = İlişkili satırlar
+col-rollup-mostrar = Değerleri göster
+col-rel-fija = Veritabanı özellik oluşturulurken seçilir: ilişkili satırlar ona aittir. Başka biriyle ilişkilendirmek için yeni bir özellik oluşturun.
+col-conversion-cambian = Metni değişen değerler: { $d1 }. Özgün metin “{ $d2 }” içinde saklanır.

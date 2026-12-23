@@ -157,7 +157,7 @@ Android hoy solo sincroniza con la app a la vista (`Presencia`, `SincronizacionA
 cuando llama el PC. Para «siempre que se pueda»:
 
 1. **Con la app a la vista** (como ahora): presencia, baliza, sonda cada 4 s y la misma tabla del
-   PC (aparecer → ya; cambio → 30 s quieto; tareas → al instante; 10 min; reintentos).
+   PC (aparecer → ya; cambio → 5 s quieto; tareas → al instante; 10 min; reintentos).
 2. **WorkManager periódico**: un `PeriodicWorkRequest` de 15 min (el mínimo de Android) con
    `NetworkType.UNMETERED` (o `CONNECTED` si el usuario lo elige) y `setRequiresBatteryNotLow(true)`.
    En cada ejecución: si hay grupo, sondear (TCP `PING`) las últimas direcciones de los miembros y

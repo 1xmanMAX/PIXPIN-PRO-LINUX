@@ -53,6 +53,9 @@ pub enum Orden {
     Funcion(pindesk_ui::funciones::Funcion),
     /// Abrir para dibujar el lienzo (chat, referencia).
     AbrirLienzo(String, String),
+    /// Llevar un archivo a una base de la Mesa (el «Enviar a una base» de
+    /// Windows): la Mesa pregunta a cual y que hacer con el.
+    AUnaBase(PathBuf),
     /// Cerrar PinDesk.
     Salir,
 }
@@ -102,6 +105,7 @@ impl Orden {
             Orden::CapturarEn(s) => format!("capturar-en {s}"),
             Orden::Funcion(f) => format!("funcion {}", f.nombre()),
             Orden::AbrirLienzo(p, r) => format!("lienzo {p} {r}"),
+            Orden::AUnaBase(ruta) => format!("a-una-base {}", ruta.display()),
             otra => PALABRAS
                 .iter()
                 .find(|(_, o)| o == otra)
@@ -119,6 +123,7 @@ impl Orden {
         };
         Some(match (cabeza, resto) {
             ("pinear", Some(r)) if !r.is_empty() => Orden::Pinear(PathBuf::from(r)),
+            ("a-una-base", Some(r)) if !r.is_empty() => Orden::AUnaBase(PathBuf::from(r)),
             ("capturar-en", Some(r)) => Orden::CapturarEn(r.parse().ok().filter(|s| *s <= 60)?),
             ("funcion", Some(r)) => Orden::Funcion(funcion(r)?),
             ("lienzo", Some(r)) => {
@@ -197,6 +202,13 @@ pub fn de_argumentos(args: &[String], actual: &std::path::Path) -> Result<Pedido
         },
         "pinear" | "--pinear" if args.len() > 1 => Ok(pinear(&args[1..], actual)),
         "pinear" | "--pinear" => Err("uso: pindesk pinear <imagen>...".into()),
+        "a-una-base" | "--a-una-base" if args.len() > 1 => Ok(Pedido::Ordenes(
+            args[1..]
+                .iter()
+                .map(|r| Orden::AUnaBase(actual.join(r)))
+                .collect(),
+        )),
+        "a-una-base" | "--a-una-base" => Err("uso: pindesk a-una-base <archivo>...".into()),
         "funcion" | "--funcion" => match args.get(1).and_then(|n| funcion(n)) {
             Some(f) if args.len() == 2 => Ok(Pedido::Ordenes(vec![Orden::Funcion(f)])),
             _ => Err(format!(
@@ -237,6 +249,7 @@ Uso:
   pindesk copiar-pantalla       Copia la pantalla entera sin preguntar
   pindesk pinear <imagen>       Deja una imagen flotando encima de todo
   pindesk pinear-portapapeles   Deja flotando la imagen del portapapeles
+  pindesk a-una-base <archivo>  Lleva un archivo a una base de datos de Mesa
   pindesk capturar-en <s>       Captura dentro de <s> segundos
   pindesk galeria               Abre la galeria de capturas
   pindesk carpeta               Abre la carpeta de las capturas

@@ -191,6 +191,8 @@ pub mod basedatos {
             resto: crudos,
             resto_cabecera: None,
             formato: d.formato(),
+            descripcion: cj::texto_o_nulo(cab, "desc").ok().flatten(),
+            en_papelera: cj::largo(cab, "papelera").ok().flatten(),
         };
         base.resto_cabecera = resto(cab, &cabecera(&base));
         Lectura::Ok {
@@ -241,6 +243,8 @@ pub mod basedatos {
             ("soloLectura", cj::b(b.permisos.solo_lectura, false)),
             ("editores", cj::lista(cj::ordenadas(&b.permisos.editores))),
             ("propietario", s(b.permisos.propietario.as_deref())),
+            ("desc", s(b.descripcion.as_deref())),
+            ("papelera", cj::nl(b.en_papelera)),
         ])
     }
 
@@ -249,9 +253,10 @@ pub mod basedatos {
             ("id", st(p.id.as_str())),
             ("k", st("p")),
             ("nombre", st(&p.nombre)),
-            ("tipo", Some(cj::nombre(p.tipo))),
+            ("tipo", Some(cj::nombre(cj::tipo_en_disco(p.tipo)))),
+            ("clase", cj::clase(p.tipo)),
             ("o", st(p.orden.as_str())),
-            ("cfg", cj::config(&p.config).map(Json::Objeto)),
+            ("cfg", cj::config(p.tipo, &p.config).map(Json::Objeto)),
             ("desc", s(p.descripcion.as_deref())),
             ("borrada", cj::nl(p.borrada)),
             ("oculta", cj::b(p.oculta, false)),
@@ -260,7 +265,11 @@ pub mod basedatos {
     }
 
     fn propiedad(o: &Objeto) -> cj::R<Propiedad> {
-        let tipo: TipoProp = cj::enum_de(o.get("tipo"))?;
+        let en_disco: TipoProp = cj::enum_de(o.get("tipo"))?;
+        let clase = cj::clase_de(o.get("clase"));
+        let tipo = clase
+            .filter(|_| en_disco == TipoProp::Texto)
+            .unwrap_or(en_disco);
         let mut p = Propiedad {
             id: IdProp(cj::texto(o, "id")?),
             nombre: cj::texto(o, "nombre")?,
@@ -273,7 +282,15 @@ pub mod basedatos {
             ver_en_ficha: cj::logico(o, "ficha", false)?,
             resto: None,
         };
-        p.resto = resto(o, &registro_propiedad(&p));
+        p.resto = if clase.is_some_and(|c| c != tipo) {
+            // Un aparato que no conoce el tipo cambio la columna a otro: su
+            // `clase` ya no vale (si no, volveria al pasarla a Texto).
+            let mut sin = o.clone();
+            sin.remove("clase");
+            resto(&sin, &registro_propiedad(&p))
+        } else {
+            resto(o, &registro_propiedad(&p))
+        };
         Ok(p)
     }
 
@@ -624,5 +641,19 @@ pub mod valores_en_disco {
 
     pub fn etiquetado(v: &Valor) -> Objeto {
         cj::etiquetado(v)
+    }
+
+    /// Un bloque desde su registro `b` (el historial, §11.2).
+    pub fn bloque(o: &Objeto) -> Option<Bloque> {
+        super::bloque(&Registro {
+            k: "b".into(),
+            id: o
+                .get("id")
+                .and_then(Json::como_texto)
+                .unwrap_or_default()
+                .into(),
+            json: o.clone(),
+            linea: String::new(),
+        })
     }
 }

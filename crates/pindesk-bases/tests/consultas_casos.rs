@@ -117,6 +117,8 @@ fn base(id: IdBase, propiedades: Vec<Propiedad>) -> Base {
         resto: Vec::new(),
         resto_cabecera: None,
         formato: FORMATO_ACTUAL,
+        descripcion: None,
+        en_papelera: None,
     }
 }
 
@@ -357,10 +359,10 @@ impl Tabla {
 }
 
 #[test]
-fn hay_1336_casos_y_cubren_todos_los_operadores_y_tipos() {
+fn hay_1347_casos_y_cubren_todos_los_operadores_y_tipos() {
     let t = Tabla::cargar();
     let casos = t.casos();
-    assert_eq!(1336, casos.len());
+    assert_eq!(1347, casos.len());
     let ops: BTreeSet<Operador> = casos
         .iter()
         .map(|c| Operador::de_nombre(&texto(c, "op").unwrap()).unwrap())

@@ -5818,7 +5818,7 @@ col-formula-ciclo = Esta fórmula depende de si mesma através de { $d1 }.
 col-formula-ciclo-otra = "{ $d1 }" depende de si mesma através de { $d2 }.
 col-formula-profunda = A fórmula é longa ou aninhada demais (no máximo 12 níveis).
 col-formula-rel = "{ $d1 }" não é uma relação; { $d2 }() precisa de uma relação.
-col-formula-resumen-cadena = Uma fórmula não pode usar um resumo que, por sua vez, usa uma fórmula de outra coleção.
+col-formula-resumen-cadena = Uma fórmula não pode usar um resumo que, por sua vez, usa uma fórmula de outro banco de dados.
 col-formula-tiempo = A fórmula está demorando demais.
 col-formula-valor = "{ $d1 }" não consegue calcular com { $d2 }.
 col-formula-no-es-numero = "{ $d1 }" não é um número.
@@ -5866,7 +5866,7 @@ col-agrupar-con-sub = { $d1 } › subgrupos por { $d2 }
 col-ajustar-texto = Quebrar texto
 col-ajustar-texto-valor = quebrar texto: { $d1 }
 col-ajuste-vista-principal = Visualização principal
-col-ajuste-vista-principal-desc = Com o que o PinDesk começa: a conversa de sempre (Chat) ou Mesa, com suas páginas e coleções. Nenhum dado muda.
+col-ajuste-vista-principal-desc = Com o que o PinDesk começa: a conversa de sempre (Chat) ou Mesa, com suas páginas e bancos de dados. Nenhum dado muda.
 col-alguna = Alguma
 col-anadir-opcion = Adicionar opção
 col-anadir-opcion-a = Adicionar a { $d1 }
@@ -5877,7 +5877,7 @@ col-ayuda-operadores = Para o tipo { $d1 } você pode escolher
 col-bajar = Descer
 col-bajar-nombre = Descer { $d1 }
 col-borrar-nombre = Excluir { $d1 }
-col-buscar = Buscar na coleção
+col-buscar = Buscar no banco de dados
 col-buscar-en = Buscar em { $d1 }
 col-calc-contar = Contar
 col-calc-contar-vacias = Vazias
@@ -5906,10 +5906,10 @@ col-campo-propiedad = Propriedade: { $d1 }
 col-campo-valor = Valor: { $d1 }
 col-cancelar-seleccion = Cancelar a seleção
 col-cerrar-busqueda = Fechar a busca
-col-coleccion = Coleção
-col-coleccion-nueva = Nova coleção
-col-coleccion-nueva-nombre = Coleção sem título
-col-colecciones = Coleções
+col-coleccion = Banco de dados
+col-coleccion-nueva = Novo banco de dados
+col-coleccion-nueva-nombre = Banco de dados sem título
+col-colecciones = Bancos de dados
 col-color = Cor
 col-color-ambar = Âmbar
 col-color-azul = Azul
@@ -5943,10 +5943,10 @@ col-en-blanco = Em branco
 col-enlace = Link
 col-enlace-copiado = Link copiado
 col-error-demasiadas-opciones = Valores diferentes demais para virar opções (mais de 500).
-col-error-formato-futuro = Esta coleção é de uma versão mais nova do PinDesk: atualize o app para editá-la.
+col-error-formato-futuro = Este banco de dados é de uma versão mais nova do PinDesk: atualize o app para editá-lo.
 col-error-generico = Não foi possível fazer a alteração.
-col-error-sin-permiso = Você só pode ver esta coleção: quem a compartilhou não deu permissão para editar.
-col-error-ultima-vista = Uma coleção sempre tem pelo menos uma visualização: a última não pode ser excluída.
+col-error-sin-permiso = Você só pode ver este banco de dados: quem o compartilhou não deu permissão para editar.
+col-error-ultima-vista = Um banco de dados sempre tem pelo menos uma visualização: a última não pode ser excluída.
 col-error-valor = Esse valor não serve para esta propriedade.
 col-esta-pagina = esta página
 col-falta-fecha = Adicione uma propriedade de data
@@ -5980,13 +5980,13 @@ col-hecho-convertida = Tipo alterado
 col-hecho-vista-borrada = Visualização excluída
 col-marcar-todas = Marcar em todas
 col-mesa = Mesa
-col-mesa-arbol = Páginas e coleções
+col-mesa-arbol = Páginas e bancos de dados
 col-mesa-buscar = Buscar na Mesa
 col-mesa-inicio = Início
-col-mesa-nada = Nenhuma coleção com esse nome.
+col-mesa-nada = Nenhum banco de dados com esse nome.
 col-mesa-paginas = Páginas
 col-mesa-seguir = Continuar de onde parou
-col-mesa-vacia = Ainda não há coleções. Crie uma para organizar plantas, pendências ou entregas em linhas com colunas.
+col-mesa-vacia = Ainda não há bancos de dados. Crie um para organizar plantas, pendências ou entregas em linhas com colunas.
 col-mostrar = Mostrar
 col-mostrar-en-vista = Mostrar { $d1 } nesta visualização
 col-mostrar-las-filas = Mostrar as linhas que atendem
@@ -5994,7 +5994,7 @@ col-mover-a-grupo = Mover para { $d1 }
 col-multilinea = Várias linhas
 col-nada-buscado = Nada com “{ $d1 }” nesta visualização.
 col-ninguna-cumple = Nenhuma linha atende ao filtro desta visualização.
-col-no-disponible = Coleção indisponível (sem acesso ou excluída).
+col-no-disponible = Banco de dados indisponível (sem acesso ou excluído).
 col-nombre = Nome
 col-nueva = Nova
 col-nueva-fila = Nova linha
@@ -6070,41 +6070,40 @@ col-rel-semana-que-viene = a próxima semana
 col-rel-ultimas-semanas = as últimas { $d1 } semanas
 col-rel-ultimos-dias = os últimos { $d1 } dias
 col-renombrar = Renomear
-col-reordenar = Reordenar
+col-reordenar = Ordem das visualizações
 col-seleccionar = Selecionar linhas
 col-sin-agrupar = Sem agrupar
 col-sin-filtro = Sem filtro
-col-sin-nombre = Coleção sem nome
+col-sin-nombre = Banco de dados sem nome
 col-sin-orden = Sem ordem
 col-solo-en-vista = Só na visualização “{ $d1 }” · ao vivo
-col-solo-lectura = Somente leitura: quem compartilhou esta coleção não deu permissão para editar.
+col-solo-lectura = Somente leitura: quem compartilhou este banco de dados não deu permissão para editar.
 col-subagrupar = Subgrupos por
 col-subir = Subir
 col-subir-nombre = Subir { $d1 }
 col-tipo = Tipo
-col-tipo-archivos = Arquivos
+col-tipo-archivos = Arquivos e mídia
 col-tipo-casilla = Caixa de seleção
 col-tipo-correo = E-mail
-col-tipo-creado = Criado
+col-tipo-creado = Data de criação
 col-tipo-creado-por = Criado por
-col-tipo-editado = Editado
-col-tipo-editado-por = Editado por
+col-tipo-editado = Última edição
+col-tipo-editado-por = Última edição por
 col-tipo-estado = Status
 col-tipo-fecha = Data
 col-tipo-formula = Fórmula
 col-tipo-id = ID
-col-tipo-multi = Várias
+col-tipo-multi = Seleção múltipla
 col-tipo-numero = Número
-col-tipo-persona = Pessoa
+col-tipo-persona = Pessoas
 col-tipo-relacion = Relação
-col-tipo-resumen = Resumo
+col-tipo-resumen = Rollup
 col-tipo-seleccion = Seleção
 col-tipo-telefono = Telefone
 col-tipo-texto = Texto
 col-tipo-titulo = Título
 col-tipo-url = URL
-col-tipos-mas = Mais { $d1 } tipos: URL, e-mail, telefone, ID…
-col-titulo-no-cambia = O título de uma coleção é sempre texto.
+col-titulo-no-cambia = O título de um banco de dados é sempre texto.
 col-todas = Todas
 col-vacia = Ainda não há linhas.
 col-vaciar = Esvaziar
@@ -6241,7 +6240,6 @@ col-tb-plegar-columna = Recolher coluna
 col-tb-sin-agrupar = Este quadro não tem colunas. Escolha a propriedade que as separa.
 col-tb-sin-valor = Sem valor
 col-win-editar-opciones = Editar opções…
-col-win-relacion-otra = Esta relação aponta para outra coleção: abra-a pela linha.
 col-win-archivos-no = Os arquivos são adicionados pela linha.
 
 ## Colecciones (Android: strings_col_fila.xml)
@@ -6351,12 +6349,12 @@ col-sis-c-croquis = Croqui
 col-sis-prio-alta = Alta
 col-sis-prio-media = Média
 col-sis-prio-baja = Baixa
-col-sis-aviso = Coleção do sistema: mostra o que já está no PinDesk. Você pode adicionar propriedades e visualizações próprias.
+col-sis-aviso = Banco de dados do sistema: mostra o que já está no PinDesk. Você pode adicionar propriedades e visualizações próprias.
 col-menu-importar = Importar…
 col-menu-exportar = Exportar…
 col-menu-pegar = Colar linhas
 col-mesa-importar = Importar arquivo
-col-imp-titulo = Importar para uma coleção
+col-imp-titulo = Importar para um banco de dados
 col-imp-formatos = CSV, Excel (XLSX), Markdown ou JSON
 col-imp-elegir = Escolher arquivo
 col-imp-leyendo = Lendo o arquivo…
@@ -6381,44 +6379,44 @@ col-imp-ejemplos = Exemplos: { $d1 }
 col-imp-clave = Coluna-chave
 col-imp-clave-ninguna = Nenhuma: adicionar linhas novas
 col-imp-clave-ayuda = Linhas com o mesmo valor são atualizadas em vez de duplicadas
-col-imp-nombre = Nome da coleção
+col-imp-nombre = Nome do banco de dados
 col-imp-importar = Importar · { $d1 }
 col-imp-importando = Importando… { $d1 }%
 col-imp-hecho = Pronto: { $d1 }
 col-imp-actualizadas = { $d1 } atualizadas
 col-imp-sin-convertir = { $d1 } células não puderam ser convertidas: o texto está em “(antes) …”
 col-imp-antes = (antes) { $d1 }
-col-imp-abrir = Abrir a coleção
+col-imp-abrir = Abrir o banco de dados
 col-imp-err-filas = Mais de 50.000 linhas: divida o arquivo
 col-imp-err-columnas = Mais de 200 colunas
-col-imp-err-escribir = Não foi possível gravar a coleção
-col-imp-err-permiso = Você só pode ler esta coleção
-col-imp-restaurar = Cópia completa de uma coleção: é restaurada como está, com suas visualizações
+col-imp-err-escribir = Não foi possível gravar o banco de dados
+col-imp-err-permiso = Você só pode ler este banco de dados
+col-imp-restaurar = Cópia completa de um banco de dados: é restaurado como está, com suas visualizações
 col-imp-restaurar-boton = Restaurar
 col-exp-titulo = Exportar
 col-exp-vista = A visualização atual · { $d1 }
-col-exp-entera = A coleção inteira · { $d1 }
+col-exp-entera = O banco de dados inteiro · { $d1 }
 col-exp-csv-det = Para Excel ou Planilhas
 col-exp-xlsx-det = Cabeçalho fixo, números e datas reais
 col-exp-md-det = Uma tabela para colar em notas
 col-exp-json = Cópia completa (JSON)
 col-exp-json-det = Pode ser reimportada sem perder nada
 col-exp-tabla = Para uma tabela da conversa
-col-exp-tabla-det = É copiada; a coleção fica como está
+col-exp-tabla-det = É copiada; o banco de dados fica como está
 col-exp-tabla-hecha = Tabela criada na conversa
 col-exp-error = Não foi possível exportar
 col-pegar-vacio = Não há nenhuma tabela na área de transferência
 col-pegar-hecho = Colado: { $d1 } novas, { $d2 } alteradas
 col-pegar-confirmar = Você vai colar { $d1 } células. Continuar?
 col-pegar-seguir = Colar
-col-anadir-titulo = Adicionar a uma coleção
-col-anadir-ninguna = Você ainda não tem coleções. Crie uma na Mesa.
+col-anadir-titulo = Adicionar a um banco de dados
+col-anadir-ninguna = Você ainda não tem bancos de dados. Crie um na Mesa.
 col-anadir-plantilla = Modelo: { $d1 }
 col-anadir-sin-plantilla = Sem modelo
 col-anadir-hecho = Adicionado a “{ $d1 }”
 col-anadir-error = Não foi possível adicionar
-col-convertir = Converter em coleção
-col-convertir-copia = É copiado para uma nova coleção; o original fica como está
+col-convertir = Converter em banco de dados
+col-convertir-copia = É copiado para um novo banco de dados; o original fica como está
 
 ## Colecciones PT10: IA (de strings_col_ia.xml de Android).
 col-ia-crear = Criar linhas com IA
@@ -6431,7 +6429,7 @@ col-ia-sin-conexion = Sem conexão
 col-ia-sin-conexion-expl = A IA precisa de internet (DeepSeek, Claude ou o servidor do PinDesk). Conecte-se e tente de novo; enquanto isso, você pode criar linhas à mão.
 col-ia-sin-clave = Falta a chave da IA
 col-ia-sin-clave-expl = Cole sua chave do { $d1 } em Ajustes › Assistente, ou entre no PinDesk, para usar a IA.
-col-ia-solo-lectura-expl = Esta coleção é somente leitura: a IA não pode escrever nela.
+col-ia-solo-lectura-expl = Este banco de dados é somente leitura: a IA não pode escrever nele.
 col-ia-origen-pregunta = De onde vêm os dados?
 col-ia-foto = Foto
 col-ia-foto-sub = Tire uma foto ou escolha uma imagem
@@ -6471,7 +6469,7 @@ col-ia-aviso-reparada = A resposta veio com erros de formato e foi corrigida: co
 col-ia-aviso-cortada = A resposta chegou cortada: pode faltar alguma linha no fim.
 col-ia-fallo-servicio = O serviço de IA não respondeu bem. Tente de novo em instantes.
 col-ia-fallo-ilegible = Não foi possível ler a resposta da IA. Tente de novo.
-col-ia-fallo-sin-filas = A IA não encontrou nada que se encaixe nesta coleção.
+col-ia-fallo-sin-filas = A IA não encontrou nada que se encaixe neste banco de dados.
 col-ia-fallo-origen = Este serviço não consegue ler esse arquivo. Tente outro ou cole o texto.
 col-ia-fallo-nada = Não há propriedades vazias para preencher.
 col-ia-pie = Criada com IA a partir de { $d1 }
@@ -6510,9 +6508,9 @@ col-ia-n-no-valen = { $n ->
    *[other] { $n } inválidos
 }
 col-ia-aviso-ignoradas = { $n ->
-    [one] { $n } dado que não é desta coleção foi ignorado.
-    [many] { $n } dados que não são desta coleção foram ignorados.
-   *[other] { $n } dados que não são desta coleção foram ignorados.
+    [one] { $n } dado que não é deste banco de dados foi ignorado.
+    [many] { $n } dados que não são deste banco de dados foram ignorados.
+   *[other] { $n } dados que não são deste banco de dados foram ignorados.
 }
 col-ia-aviso-no-validas = { $n ->
     [one] { $n } item que não era uma linha foi descartado.
@@ -6544,3 +6542,662 @@ col-ia-rellenar-filas = { $n ->
     [many] Para { $n } linhas escolhidas
    *[other] Para { $n } linhas escolhidas
 }
+col-win-imp-soltar = Você também pode soltar o arquivo na Mesa.
+
+## Colecciones (Android: strings_col_pt6d.xml)
+col-graf-forma = Forma
+col-graf-barras = Barras
+col-graf-columnas = Colunas
+col-graf-anillo = Anel
+col-graf-valor-de = Valor: { $d1 }
+col-graf-de-prop = De: { $d1 }
+col-graf-de = { $d1 } de { $d2 }
+col-graf-titulo = { $d1 } por { $d2 }
+col-graf-como-tabla = Ver como tabela
+col-graf-como-grafico = Ver como gráfico
+col-graf-categoria = Categoria
+col-graf-barra = { $d1 }: { $d2 }
+col-graf-barra-pct = { $d1 }: { $d2 } ({ $d3 })
+col-graf-ver-filas = Ver as linhas
+col-graf-sin-eje = Escolha em “Ver” a propriedade que agrupa o gráfico
+
+## Colecciones (Android: strings_col_galeria_calendario.xml)
+col-cal-del-al = De { $d1 } a { $d2 }
+col-cal-mes = Mês
+col-cal-semana = Semana
+col-cal-todo-el-dia = O dia todo
+
+## Colecciones (Android: strings_col_galeria_calendario.xml)
+col-gal-ajuste = Ajuste
+col-gal-encajar = Encaixar
+col-gal-portada = Capa
+col-gal-portada-imagen = Primeira imagem
+col-gal-portada-ninguna = Sem capa
+col-gal-recortar = Cortar
+col-gal-tamano = Tamanho
+col-gal-tamano-g = Grandes
+col-gal-tamano-m = Médios
+col-gal-tamano-p = Pequenos
+
+## Colecciones (Android: strings_col_plantillas.xml)
+col-pla-titulo = Nova linha
+col-pla-subtitulo = { $d1 } · escolha um modelo
+col-pla-por-defecto = Padrão
+col-pla-resumen = { $d1 } e { $d2 }
+col-pla-en-blanco = Em branco
+col-pla-en-blanco-desc = Sem propriedades preenchidas
+col-pla-plantillas = Modelos
+col-pla-crear = Criar linha
+col-pla-elegir = Escolher modelo
+col-pla-gestionar = Modelos de { $d1 }
+col-pla-nueva = Novo modelo
+col-pla-nueva-nombre = Novo modelo
+col-pla-editar = Editar o modelo
+col-pla-duplicar = Duplicar
+col-pla-copia-de = { $d1 } (cópia)
+col-pla-borrar = Apagar o modelo
+col-pla-marcar-defecto = Usar como padrão em “{ $d1 }”
+col-pla-quitar-defecto = Deixar de usar como padrão
+col-pla-nombre = Nome do modelo
+col-pla-editando = Você está editando o modelo “{ $d1 }”
+col-pla-editando-desc = O que você colocar aqui aparecerá em cada nova linha criada com ele
+col-pla-relativos = Valores relativos
+col-pla-rel-hoy = Hoje
+col-pla-rel-ahora = Agora
+col-pla-rel-yo = Eu
+col-pla-rel-esta-pagina = Esta página
+col-pla-rel-ninguno = Nenhum
+col-pla-rel-de = { $d1 }: { $d2 }
+col-pla-terminar = Concluir
+col-pla-ninguna = Este banco de dados ainda não tem modelos. Crie um para preencher novas linhas com um toque.
+col-pla-vista-enlazada = visualização vinculada
+col-pla-opciones = Opções do modelo
+col-pla-elegida = Selecionado
+col-plc-titulo = Novo banco de dados
+col-plc-subtitulo = Comece em branco ou a partir de um modelo
+col-plc-en-blanco = Banco de dados em branco
+col-plc-en-blanco-desc = Só com a propriedade do título
+col-plc-mias = Meus modelos
+col-plc-con-ejemplos = Com linhas de exemplo
+col-plc-crear = Criar banco de dados
+col-plc-guardar-como = Salvar como modelo
+col-plc-guardar-titulo = Salvar o banco de dados como modelo
+col-plc-incluir-filas = Incluir as linhas como exemplo
+col-plc-guardada = Modelo salvo: { $d1 }
+col-plc-borrar = Apagar o modelo
+col-plc-resumen = { $d1 } · { $d2 } · { $d3 }
+col-pla-n-propiedades = { $d1 ->
+    [one] { $d1 } propriedade
+    [many] { $d1 } propriedades
+   *[other] { $d1 } propriedades
+}
+col-pla-n-secciones = { $d1 ->
+    [one] { $d1 } seção
+    [many] { $d1 } seções
+   *[other] { $d1 } seções
+}
+col-plc-n-vistas = { $d1 ->
+    [one] { $d1 } visualização
+    [many] { $d1 } visualizações
+   *[other] { $d1 } visualizações
+}
+
+## Colecciones (Android: strings_col_pt6d.xml)
+col-crono-fin-de = Fim: { $d1 }
+col-crono-fin-rango = intervalo de { $d1 }
+col-crono-depende-de = Depende de: { $d1 }
+col-crono-ninguna = nenhuma
+
+## Colecciones (Android: strings_col_fila.xml)
+col-fila-historial = Histórico
+col-com-del-bloque = Comentários do bloco
+col-com-enviar = Enviar
+col-com-escribir = Escreva um comentário
+col-com-reabrir = Reabrir
+col-com-resolver = Resolver
+col-com-responder = Responder
+col-com-vacio = Este bloco não tem comentários.
+col-hist-ayer = Ontem
+col-hist-hoy = Hoje
+col-hist-bloque-borrado = Bloco apagado
+col-hist-bloque-cambiado = Bloco alterado
+col-hist-bloque-nuevo = Bloco adicionado
+col-hist-borrada = Linha apagada
+col-hist-creada = Linha criada
+col-hist-restaurada = Linha restaurada
+col-hist-choque = conflito ao sincronizar
+col-hist-este-aparato = este aparelho
+col-hist-recuperar = Recuperar este valor
+col-hist-vacio = Ainda não há alterações registadas neste aparelho.
+col-hist-valor = { $d1 }: { $d2 } → { $d3 }
+col-com-n = { $d1 ->
+    [one] { $d1 } comentário
+    [many] { $d1 } comentários
+   *[other] { $d1 } comentários
+}
+
+## Colecciones (Android: strings_col_fila.xml)
+col-bloque-comentar = Comentar
+
+## Colecciones (Android: strings_col_pt6d.xml)
+col-crono-cambiar-fechas = Mudar início e fim
+col-crono-inicio = Início
+col-crono-fin = Fim
+col-crono-sin-fin = Marco (sem fim)
+col-crono-campo-antes = { $d1 }: um dia antes
+col-crono-campo-despues = { $d1 }: um dia depois
+
+## Colecciones (Android: strings_col_plantillas.xml)
+col-enl-insertar = Visualização de outro banco de dados
+col-enl-insertar-desc = Uma visualização ao vivo de outro banco de dados, com filtro próprio
+col-enl-elegir-coleccion = Escolha o banco de dados
+col-enl-elegir-vista = Escolha a visualização de “{ $d1 }”
+col-enl-sin-colecciones = Ainda não há bancos de dados. Crie um em Mesa.
+col-enl-limite = No máximo 10 visualizações vinculadas por página
+col-enl-no-disponible = Banco de dados indisponível (sem acesso ou apagado)
+col-enl-cargando = Carregando…
+col-enl-vacia = Nenhuma linha corresponde ao filtro
+col-enl-ver-todas = Ver todas · { $d1 }
+col-enl-nueva-fila = Nova linha em { $d1 }
+col-enl-opciones = Opções da visualização vinculada
+col-enl-cambiar-vista = Trocar visualização
+col-enl-editar-filtro = Editar o filtro
+col-enl-altura = Altura
+col-enl-quitar = Remover desta página
+col-enl-quitar-desc = O banco de dados não é alterado
+col-enl-descripcion = Visualização vinculada de { $d1 }, { $d2 }, { $d3 }
+col-enl-proximos = Próximos 30 dias
+col-enl-todas = Todas
+col-enl-aviso-prestada = Visualização desta página: alterá-la não muda o banco de dados
+col-enl-hoy = Hoje
+col-enl-manana = Amanhã
+
+## Colecciones (Android: strings_col_plantillas.xml)
+col-plt-grupo-obra = Obra (arquitetura e engenharia)
+col-plt-grupo-estudios = Estudos
+col-plt-p-id = ID
+col-plt-p-estado = Status
+col-plt-p-responsable = Responsável
+col-plt-p-obra = Obra
+col-plt-v-todos = Todos
+col-plt-v-por-estado = Por status
+col-plt-v-calendario = Calendário
+col-plt-o-pendiente = Pendente
+col-plt-o-en-curso = Em andamento
+col-plt-planos-nombre = Registro de pranchas
+col-plt-planos-desc = Pranchas por disciplina, revisão e status de emissão
+col-plt-planos-p-titulo = Código e título
+col-plt-planos-p-disciplina = Disciplina
+col-plt-planos-p-revision = Revisão
+col-plt-planos-p-entrega = Entrega
+col-plt-planos-p-archivo = Arquivo
+col-plt-planos-o-borrador = Rascunho
+col-plt-planos-o-revision = Em revisão
+col-plt-planos-o-emitido = Emitido
+col-plt-planos-o-anulado = Anulado
+col-plt-planos-o-arquitectura = Arquitetura
+col-plt-planos-o-estructura = Estrutura
+col-plt-planos-o-instalaciones = Instalações
+col-plt-planos-t-nuevo = Nova prancha
+col-plt-planos-s-cambios = Alterações nesta revisão
+col-plt-planos-s-observaciones = Observações
+col-plt-planos-e1 = A-101 Planta térreo
+col-plt-planos-e2 = A-201 Elevações
+col-plt-planos-e3 = E-102 Laje do primeiro pavimento
+col-plt-planos-e4 = I-301 Esgoto
+col-plt-rfi-nombre = Consultas técnicas (RFI)
+col-plt-rfi-desc = Perguntas ao projetista ou à fiscalização, com prazo e resposta
+col-plt-rfi-p-pregunta = Pergunta
+col-plt-rfi-p-dirigida = Destinatário
+col-plt-rfi-p-plazo = Prazo
+col-plt-rfi-p-respuesta = Resposta
+col-plt-rfi-o-abierta = Aberta
+col-plt-rfi-o-respondida = Respondida
+col-plt-rfi-o-cerrada = Fechada
+col-plt-rfi-v-abiertas = Abertas
+col-plt-rfi-t-nueva = Consulta técnica
+col-plt-rfi-s-pregunta = Pergunta
+col-plt-rfi-s-respuesta = Resposta
+col-plt-rfi-s-documentos = Documentos
+col-plt-rfi-e1 = Cota de fundação no eixo 4?
+col-plt-rfi-e2 = Tipo de impermeabilização da cobertura
+col-plt-rfi-e3 = Passagem de instalações pela viga V-12
+col-plt-rfi-e4 = Acabamento da fachada norte
+col-plt-rfi-r2 = Manta asfáltica com proteção de brita
+col-plt-rfi-r4 = Painel composto cinza-claro, conforme amostra aprovada
+col-plt-inc-nombre = Pendências de obra
+col-plt-inc-desc = Pendências com prioridade, local, responsável e fotos
+col-plt-inc-p-descripcion = Descrição
+col-plt-inc-p-prioridad = Prioridade
+col-plt-inc-p-zona = Local
+col-plt-inc-p-limite = Prazo
+col-plt-inc-p-fotos = Fotos
+col-plt-inc-o-resuelta = Resolvida
+col-plt-inc-o-alta = Alta
+col-plt-inc-o-media = Média
+col-plt-inc-o-baja = Baixa
+col-plt-inc-v-urgentes = Urgentes
+col-plt-inc-t-nueva = Pendência
+col-plt-inc-s-que = O que acontece
+col-plt-inc-s-fotos = Fotos
+col-plt-inc-s-solucion = Solução
+col-plt-inc-e1 = Fissura na parede de bloco
+col-plt-inc-e2 = Vedação das passagens de tubos
+col-plt-inc-e3 = Arremate das pingadeiras
+col-plt-inc-e4 = Pintura dos pilares
+col-plt-inc-z1 = Térreo, eixo B
+col-plt-inc-z2 = Casa de máquinas
+col-plt-inc-z3 = Cobertura
+col-plt-inc-z4 = Estacionamento
+col-plt-actas-nombre = Atas de obra
+col-plt-actas-desc = Visitas e reuniões com data, participantes e decisões
+col-plt-actas-p-titulo = Título
+col-plt-actas-p-fecha = Data
+col-plt-actas-p-tipo = Tipo
+col-plt-actas-p-asistentes = Participantes
+col-plt-actas-p-acuerdos = Decisões
+col-plt-actas-p-firmada = Assinada
+col-plt-actas-o-semanal = Semanal
+col-plt-actas-o-extraordinaria = Extraordinária
+col-plt-actas-o-recepcion = Recebimento
+col-plt-actas-v-recientes = Recentes
+col-plt-actas-t-semanal = Visita semanal
+col-plt-actas-t-recepcion = Recebimento da obra
+col-plt-actas-s-asistentes = Participantes e clima
+col-plt-actas-s-trabajos = Andamento dos serviços
+col-plt-actas-s-acuerdos = Decisões
+col-plt-actas-s-estancias = Verificação por ambiente
+col-plt-actas-s-cocina = Cozinha
+col-plt-actas-s-banos = Banheiros
+col-plt-actas-s-dormitorios = Quartos
+col-plt-actas-e1 = Visita semanal nº 12
+col-plt-actas-e2 = Visita semanal nº 13
+col-plt-actas-e3 = Reunião com o proprietário
+col-plt-actas-e4 = Recebimento parcial do térreo
+col-plt-actas-a1 = Aprovada a marcação das divisórias do primeiro pavimento
+col-plt-actas-a3 = Entrega das esquadrias antecipada em uma semana
+col-plt-asig-nombre = Disciplinas
+col-plt-asig-desc = Semestre, professores, créditos e notas
+col-plt-asig-p-nombre = Disciplina
+col-plt-asig-p-cuatrimestre = Semestre
+col-plt-asig-p-profesor = Professor
+col-plt-asig-p-creditos = Créditos
+col-plt-asig-p-nota = Nota
+col-plt-asig-p-aula-virtual = Sala virtual
+col-plt-asig-o-primero = Primeiro
+col-plt-asig-o-segundo = Segundo
+col-plt-asig-o-cursando = Cursando
+col-plt-asig-o-aprobada = Aprovada
+col-plt-asig-t-nueva = Disciplina
+col-plt-asig-s-temario = Ementa
+col-plt-asig-s-evaluacion = Avaliação
+col-plt-asig-s-apuntes = Anotações
+col-plt-asig-e1 = Cálculo I
+col-plt-asig-e2 = Física II
+col-plt-asig-e3 = Desenho técnico
+col-plt-asig-e4 = História da arte
+col-plt-trab-nombre = Trabalhos e entregas
+col-plt-trab-desc = O que entregar, até quando e como está
+col-plt-trab-p-titulo = Trabalho
+col-plt-trab-p-entrega = Entrega
+col-plt-trab-p-en-grupo = Em grupo
+col-plt-trab-p-enlace = Link
+col-plt-trab-o-por-empezar = A começar
+col-plt-trab-o-entregado = Entregue
+col-plt-trab-t-nuevo = Entrega
+col-plt-trab-s-enunciado = Enunciado
+col-plt-trab-s-borrador = Rascunho
+col-plt-trab-s-entregado = Entregue
+col-plt-trab-e1 = Relatório de laboratório
+col-plt-trab-e2 = Maquete do projeto final
+col-plt-trab-e3 = Exercícios do tema 3
+col-plt-trab-e4 = Ensaio sobre o Renascimento
+col-plt-exa-nombre = Provas
+col-plt-exa-desc = Datas, salas, temas e como vai a preparação
+col-plt-exa-p-examen = Prova
+col-plt-exa-p-fecha = Data
+col-plt-exa-p-aula = Sala
+col-plt-exa-p-tipo = Tipo
+col-plt-exa-p-temas = Temas
+col-plt-exa-p-preparacion = Preparação
+col-plt-exa-o-parcial = Parcial
+col-plt-exa-o-final = Final
+col-plt-exa-o-recuperacion = Recuperação
+col-plt-exa-o-sin-empezar = Não comecei
+col-plt-exa-o-repasando = Revisando
+col-plt-exa-o-listo = Pronto
+col-plt-exa-v-proximos = Próximas
+col-plt-exa-t-nuevo = Prova
+col-plt-exa-s-temas = Conteúdo da prova
+col-plt-exa-s-dudas = Dúvidas
+col-plt-exa-s-resumen = Resumo
+col-plt-exa-e1 = Parcial de Cálculo I
+col-plt-exa-e2 = Prova final de Física II
+col-plt-exa-e3 = Desenho técnico: pranchas
+col-plt-exa-e4 = Recuperação de História da arte
+col-plt-exa-t1 = Limites, derivadas e integrais
+## Base de datos rapida (Android 0.287.0, Ajustes › Rendimiento)
+almacen-rapida-titulo = Banco de dados rápido
+almacen-rapida-desc = Suas mensagens também são salvas em um banco de dados mais rápido. Se algo der errado, você pode voltar ao armazenamento anterior: nada se perde.
+almacen-rapida-activa = Banco de dados rápido: ativo
+almacen-rapida-migrando = Banco de dados rápido: migrando { $porcentaje } %
+almacen-rapida-espera = Banco de dados rápido: em espera ({ $motivo })
+almacen-motivo-apagada = desativado
+almacen-motivo-sin-espacio = falta espaço
+almacen-motivo-comprobando = verificando
+almacen-motivo-reintento = vai tentar de novo mais tarde
+almacen-rapida-volver = Voltar ao armazenamento anterior
+almacen-rapida-activar = Ativar o banco de dados rápido
+almacen-rapida-ocupa = Ocupa { $mb } MB
+almacen-rapida-confirmar-titulo = Voltar ao armazenamento anterior?
+almacen-rapida-confirmar-texto = O banco de dados rápido será apagado e o espaço dele liberado. Suas mensagens continuam no armazenamento anterior: nada se perde.
+## Mesa v3: portada, Inbox y «Anadir a una base» (Android 0.288.0, strings_mesa_inbox.xml)
+mesa-inbox = Inbox
+mesa-inbox-todo-lo-de = Tudo dos seus chats · { $d1 }
+mesa-inbox-tarjeta-vacia = Aqui aparecerão as fotos, documentos, áudios e links dos seus chats.
+mesa-inbox-p-archivo = Arquivo
+mesa-inbox-p-enlace = Link
+mesa-inbox-tipo-foto = Foto
+mesa-inbox-tipo-video = Vídeo
+mesa-inbox-tipo-documento = Documento
+mesa-inbox-tipo-audio = Áudio
+mesa-inbox-tipo-enlace = Link
+mesa-inbox-nota-de-voz = Nota de voz
+mesa-inbox-v-todo = Tudo
+mesa-inbox-v-fotos = Fotos
+mesa-inbox-v-documentos = Documentos
+mesa-inbox-v-audios = Áudios
+mesa-inbox-v-enlaces = Links
+mesa-inbox-v-sin-clasificar = Sem classificar
+mesa-inbox-sin-clasificar-ayuda = Sem classificar: o que ainda não está em nenhum banco de dados.
+mesa-inbox-chat-x = Chat: { $d1 }
+mesa-inbox-base-x = Banco de dados: { $d1 }
+mesa-inbox-chat-todos = Chat: todos
+mesa-inbox-chat-sin-nombre = Chat sem nome
+mesa-inbox-buscar = Buscar no Inbox
+mesa-inbox-recientes = Mais recentes
+mesa-inbox-antiguos = Mais antigos
+mesa-inbox-hoy = Hoje
+mesa-inbox-ayer = Ontem
+mesa-inbox-dia-n = { $d1 } · { $d2 }
+mesa-inbox-vacio = Ainda não há nada aqui. As fotos, documentos, áudios e links dos seus chats aparecerão sozinhos.
+mesa-inbox-nada = Nada com esses filtros.
+mesa-inbox-elegir-varios = Selecionar vários
+mesa-inbox-elegir-todo = Selecionar tudo
+mesa-inbox-salir-eleccion = Cancelar a seleção
+mesa-inbox-ver-en-chat = Ver no chat
+mesa-inbox-anadir-a-base = Adicionar a um banco…
+mesa-tus-bases = Seus bancos de dados
+mesa-sin-bases-titulo = Você ainda não tem bancos de dados
+mesa-sin-bases-texto = Crie um para organizar fotos, documentos e áudios dos seus chats em uma tabela, com as colunas que você quiser.
+mesa-nueva-base = Novo banco de dados
+mesa-nada-sale = Nada sai dos seus chats: um banco de dados só vincula os arquivos, que continuam na conversa.
+mesa-ninguna-base = Nenhum banco de dados com esse nome.
+mesa-buscar-en-inbox = Buscar “{ $d1 }” no Inbox
+mesa-mas-vistas = Mais visualizações dos seus dados
+mesa-mas-vistas-texto = São criadas automaticamente com o que já existe nos seus chats.
+mesa-mas-vistas-tambien = Também no Inbox
+mesa-mas-vistas-ninguna = Não há mais visualizações.
+mesa-hoja-sin-bases = Você ainda não tem bancos de dados. Crie um aqui mesmo.
+mesa-como-anadirlos = Como adicionar
+mesa-a-fila-existente = A uma linha existente
+mesa-explica-filas-nuevas = Cada arquivo será uma linha com o nome como título. Eles continuam no chat.
+mesa-explica-fila-existente = São vinculados à linha que você escolher. Continuam no chat.
+mesa-buscar-fila = Buscar uma linha
+mesa-base-sin-filas = Este banco de dados ainda não tem linhas.
+mesa-fila-sin-titulo = Sem título
+mesa-no-se-pudo-anadir = Não foi possível adicionar. Tente de novo.
+mesa-selector-titulo = Escolher do Inbox
+mesa-n-elementos = { $d1 ->
+    [one] { $d1 } item
+    [many] { $d1 } itens
+   *[other] { $d1 } itens
+}
+mesa-n-fotos = { $d1 ->
+    [one] { $d1 } foto
+    [many] { $d1 } fotos
+   *[other] { $d1 } fotos
+}
+mesa-n-documentos = { $d1 ->
+    [one] { $d1 } documento
+    [many] { $d1 } documentos
+   *[other] { $d1 } documentos
+}
+mesa-n-audios = { $d1 ->
+    [one] { $d1 } áudio
+    [many] { $d1 } áudios
+   *[other] { $d1 } áudios
+}
+mesa-n-enlaces = { $d1 ->
+    [one] { $d1 } link
+    [many] { $d1 } links
+   *[other] { $d1 } links
+}
+mesa-inbox-de-n-chats = { $d1 ->
+    [one] Tudo dos seus chats · { $d1 } chat
+    [many] Tudo dos seus chats · { $d1 } chats
+   *[other] Tudo dos seus chats · { $d1 } chats
+}
+mesa-inbox-n-elegidos = { $d1 ->
+    [one] { $d1 } selecionado
+    [many] { $d1 } selecionados
+   *[other] { $d1 } selecionados
+}
+mesa-anadir-n-a = { $d1 ->
+    [one] Adicionar { $d1 } item a…
+    [many] Adicionar { $d1 } itens a…
+   *[other] Adicionar { $d1 } itens a…
+}
+mesa-anadir-n = { $d1 ->
+    [one] Adicionar { $d1 }
+    [many] Adicionar { $d1 }
+   *[other] Adicionar { $d1 }
+}
+mesa-n-filas-nuevas = { $d1 ->
+    [one] { $d1 } linha nova
+    [many] { $d1 } linhas novas
+   *[other] { $d1 } linhas novas
+}
+mesa-resumen-y-mas = { $d1 ->
+    [one] { $d1 } e mais { $d2 }
+    [many] { $d1 } e mais { $d2 }
+   *[other] { $d1 } e mais { $d2 }
+}
+mesa-anadidos-a = { $d1 ->
+    [one] { $d1 } item adicionado a “{ $d2 }”
+    [many] { $d1 } itens adicionados a “{ $d2 }”
+   *[other] { $d1 } itens adicionados a “{ $d2 }”
+}
+## Mesa v3: la tabla (Android 0.288.0, strings_col_tabla_v3.xml)
+col-tabla-adjuntar = Anexar
+col-tabla-mas-archivos = +{ $d1 } a mais
+col-tabla-ordenar = Ordenar
+col-tabla-filtrar = Filtrar
+col-tabla-orden-manual = Ordem manual
+col-tabla-orden-manual-desc = Arraste as linhas pela alça
+col-tabla-quitar-orden = Remover a ordenação
+col-tabla-mas-orden = Mais opções de ordenação…
+col-tabla-pasar-a-manual = Mudar para ordem manual
+col-tabla-fila-movida = Linha movida: “{ $d1 }”
+col-tabla-columna-de-tipo = Coluna do tipo { $d1 }
+col-tabla-orden-antiguas = Ordenar: mais antigas primeiro
+col-tabla-orden-recientes = Ordenar: mais recentes primeiro
+col-tabla-orden-menor = Ordenar: do menor para o maior
+col-tabla-orden-mayor = Ordenar: do maior para o menor
+col-tabla-orden-az = Ordenar: A → Z
+col-tabla-orden-za = Ordenar: Z → A
+col-tabla-ocultar-en-vista = Ocultar nesta visualização
+col-tabla-eliminar-propiedad = Excluir propriedade
+col-tabla-eliminar-titulo = Excluir “{ $d1 }”?
+col-tabla-eliminar-texto = Ela sai de todas as linhas e visualizações, com o que tiver escrito. Você pode desfazer logo depois.
+col-tabla-eliminar = Excluir
+col-tabla-vacia-titulo = Preencha o banco de dados com seus chats
+col-tabla-vacia-texto = Crie linhas à mão ou traga fotos e documentos do Inbox: cada um pode ser uma nova linha.
+col-tabla-anadir-inbox = Adicionar do Inbox
+## Mesa v3: bases, archivos y visor (Android 0.288.0, strings_mesa_bases.xml)
+mesa-b-a-la-papelera = Mover para a lixeira
+mesa-b-adjuntar = Anexar
+mesa-b-anadir-descripcion = Adicionar uma descrição
+mesa-b-anadir-propiedad = Adicionar propriedade
+mesa-b-archivo-no-esta = O arquivo ainda não está neste aparelho
+mesa-b-borrada = “{ $d1 }” está na lixeira. Você pode restaurá-lo em “Novo banco de dados”.
+mesa-b-borrar = Excluir banco de dados
+mesa-b-borrar-texto = Vai para a lixeira com suas linhas e visualizações e pode ser restaurado. Os arquivos vinculados continuam nos chats.
+mesa-b-borrar-titulo = Excluir “{ $d1 }”?
+mesa-b-cambiar-icono = Mudar o ícone
+mesa-b-chat = Chat
+mesa-b-chat-x = Chat: { $d1 }
+mesa-b-como-empezar = Como começar
+mesa-b-con-plantilla = Ou com um modelo
+mesa-b-crear-base = Criar banco de dados
+mesa-b-descripcion = Descrição
+mesa-b-descripcion-opcional = Descrição (opcional)
+mesa-b-duplicada = Cópia criada: “{ $d1 }”
+mesa-b-duplicar = Duplicar banco de dados
+mesa-b-editar-descripcion = Editar a descrição
+mesa-b-elegir-inbox = Escolher do Inbox
+mesa-b-en-blanco = Em branco
+mesa-b-en-blanco-desc = Uma tabela com Nome, Arquivos, Data de entrega e Status. Mude ou adicione colunas quando quiser.
+mesa-b-escuchar = Ouvir
+mesa-b-est-en-curso = Em andamento
+mesa-b-est-entregado = Entregue
+mesa-b-est-nuevo = Novo
+mesa-b-est-pendiente = Pendente
+mesa-b-mas-plantillas = Mais modelos
+mesa-b-no-se-pudo = Não foi possível anexar
+mesa-b-origen-borrado = O original não está mais no chat
+mesa-b-papelera = Lixeira de bancos de dados
+mesa-b-pegar-enlace = Colar um link
+mesa-b-pl-documentos = Documentos
+mesa-b-pl-documentos-desc = Tipo, etiquetas e data
+mesa-b-pl-entregas = Entregas
+mesa-b-pl-entregas-desc = Data e quadro por status
+mesa-b-pl-fotos = Fotos
+mesa-b-pl-fotos-desc = Abre em galeria
+mesa-b-pl-recibos = Recibos
+mesa-b-pl-recibos-desc = Valor e “Pago”
+mesa-b-prop-archivos = Arquivos
+mesa-b-prop-entrega = Data de entrega
+mesa-b-prop-estado = Status
+mesa-b-prop-etiquetas = Etiquetas
+mesa-b-prop-fecha = Data
+mesa-b-prop-importe = Valor
+mesa-b-prop-pagado = Pago
+mesa-b-prop-tipo = Tipo
+mesa-b-quitado = Removido de { $d1 }. O arquivo não foi excluído.
+mesa-b-quitar-de = Remover de { $d1 }
+mesa-b-renombrar = Renomear
+mesa-b-restaurar = Restaurar
+mesa-b-sin-archivos = Sem arquivos
+mesa-b-sin-filas-que-vincular = Não há outras linhas para vincular.
+mesa-b-tipo-contrato = Contrato
+mesa-b-tipo-factura = Fatura
+mesa-b-tipo-informe = Relatório
+mesa-b-tipo-presupuesto = Orçamento
+mesa-b-ver-archivo = Ver o arquivo
+mesa-b-ver-en-chat = Ver no chat
+mesa-b-vinculado-con = Vinculado a
+mesa-b-vinculado-con-base = Vinculado a { $d1 }
+mesa-b-vincular-con = Vincular a
+mesa-b-vincular-otra = Vincular a outra linha
+mesa-b-vista-galeria = Galeria
+mesa-b-vista-tabla = Tabela
+mesa-b-vista-tablero = Quadro
+mesa-b-ya-estaban = Já estavam anexados
+mesa-b-papelera-n = { $d1 ->
+    [one] Lixeira ({ $d1 } banco de dados)
+    [many] Lixeira ({ $d1 } bancos de dados)
+   *[other] Lixeira ({ $d1 } bancos de dados)
+}
+## Papelera: lo que usa una base (Android 0.288.0, strings_borrados.xml)
+borr-en-uso-titulo = Nem tudo foi apagado
+borr-en-uso = “{ $d1 }” não foi apagado: está em uso no banco de dados “{ $d2 }”. Remova-o de lá para poder apagá-lo para sempre.
+borr-en-uso-mas = E mais { $d1 } em uso.
+borr-no-se-vacio = Não foi possível esvaziar toda a lixeira: não deu para verificar ou devolver ao lugar o que seus bancos de dados usam. Nada foi perdido e haverá uma nova tentativa.
+mesa-win-del-equipo = Arquivos deste computador…
+mesa-win-sin-enlace = Nenhum link copiado
+mesa-win-quitar-icono = Remover o ícone
+mesa-b-para-siempre-titulo = Excluir “{ $d1 }” para sempre?
+mesa-b-para-siempre-texto = O banco de dados, suas linhas e suas notas desaparecem de todos os seus aparelhos. Não será mais possível restaurar por aqui. Os arquivos que ainda estão em um chat ou em outro banco de dados não são alterados.
+mesa-b-borrada-para-siempre = “{ $d1 }” foi excluído para sempre
+mesa-b-no-borrada = Não foi possível excluir “{ $d1 }”. Nada foi perdido.
+
+svr-ultima-vuelta = Última rodada: { $rato }
+svr-cortada = (interrompida)
+svr-milisegundos = { $n } ms
+svr-segundos = { $n } s
+svr-fase-saludo = Saudação
+svr-fase-catalogo = Catálogo
+svr-fase-inventario = Inventários
+svr-fase-diferencias = Diferenças
+svr-fase-aplicar = Aplicar mensagens
+svr-fase-archivos = Arquivos
+svr-fase-cerrar = Fechamento
+svr-chats = { $chats } conversas · { $quietos } sem mudanças · { $parciales } por diferenças · { $huecos } inteiras por uma lacuna
+svr-archivos = { $leidos } arquivos lidos ({ $megas } MB) · { $recordados } lembrados
+
+mesa-b-duplicada-sin = { $d1 ->
+    [one] não foi possível copiar { $d1 } item
+    [many] não foi possível copiar { $d1 } itens
+   *[other] não foi possível copiar { $d1 } itens
+}
+mesa-b-sin-archivo = Adicionado a “{ $d1 }”, mas falta o arquivo “{ $d2 }”: não foi possível copiá-lo
+mesa-b-no-copiados = Não foi possível copiar: { $d1 }
+sinc-danado = “{ $archivo }”, do chat “{ $chat }”, está danificado neste computador e não é enviado. Ele é reparado ao sincronizar com um aparelho que tenha a cópia boa.
+sinc-danado-suelto = “{ $archivo }” está danificado neste computador e não é enviado. Ele é reparado ao sincronizar com um aparelho que tenha a cópia boa.
+sinc-danado-chat = O chat “{ $chat }” não é sincronizado: seu proyecto.json está danificado ou não pode ser lido. Os outros chats continuam normalmente.
+sinc-danados-mas = E mais { $n }
+arc-cambiaron = Não arquivados porque mudaram enquanto isso: { $n }. Tente de novo.
+horario-no-leido = Não foi possível ler o horário. Nada foi alterado; tente de novo.
+col-tipo-boton = Botão
+col-tipo-lugar = Lugar
+col-tipo-elige = Selecione o tipo
+col-tipo-buscar = Buscar um tipo
+col-tipo-ninguno = Nenhum tipo tem esse nome.
+col-tipo-rollup-explica = Conta, soma ou mostra dados das linhas relacionadas
+col-tipo-rollup-falta = Adicione antes uma propriedade Relação
+col-tabla-cambiar-tipo = Mudar tipo
+col-rel-esta-base = Este banco de dados
+col-rollup-propiedad = Propriedade
+col-boton-texto = Texto do botão
+col-boton-confirmar = Pedir confirmação
+col-boton-anadir = Adicionar ação
+col-boton-poner = Definir um valor
+col-boton-crear = Criar uma linha
+col-boton-abrir = Abrir um link
+col-boton-sin-url = É preciso uma propriedade URL
+col-boton-en = Em
+col-boton-anadir-valor = Adicionar valor
+col-boton-valor = Valor
+col-boton-esta-fila = Esta linha
+col-boton-elegir = Escolher um valor…
+col-boton-hacer = Executar
+col-boton-hecho = Concluído
+col-boton-pregunta = Executar as ações deste botão?
+col-boton-pregunta-en = Executar as ações deste botão em “{ $d1 }”?
+col-boton-nada = Nada foi feito
+col-boton-no-abre = Não foi possível abrir o link.
+col-boton-m-sin-acciones = Este botão não tem ações. Adicione-as editando a propriedade.
+col-boton-m-borrada = Propriedade excluída
+col-boton-m-tipo = A propriedade já não é do tipo que o botão usa
+col-boton-m-opcion = A opção que o botão define foi excluída
+col-boton-m-valor = O valor não é válido ou não foi escolhido
+col-boton-m-base = O banco de dados não está mais disponível
+col-boton-m-permiso = Você não tem permissão para editar este banco de dados
+col-boton-m-enlace = Esta linha não tem link
+col-boton-m-desconocida = Ação de uma versão mais nova do app
+col-lugar-pista = Nome, endereço, link ou coordenadas
+col-lugar-quitar = Remover as coordenadas
+col-lugar-usar = Usar minha localização
+col-lugar-buscando = Buscando a localização…
+col-lugar-abrir = Abrir no mapa
+col-boton-al-pulsar = Ao clicar
+col-boton-m-plantilla = Em um modelo o botão não age: não há linha
+col-lugar-no = Não foi possível obter a localização. Ative-a em Configurações do Windows › Privacidade e segurança › Localização, também para aplicativos da área de trabalho.
+col-lugar-pregunta = O PinDesk pedirá ao Windows a localização deste computador e salvará as coordenadas nesta célula.
+col-rel-con = Relacionar com
+col-rollup-calculo = Cálculo
+col-rollup-filas = As linhas relacionadas
+col-rollup-mostrar = Mostrar os valores
+col-rel-fija = O banco de dados é escolhido ao criar a propriedade: as linhas já relacionadas são dele. Para relacionar com outro, crie outra propriedade.
+col-conversion-cambian = Valores cujo texto muda: { $d1 }. O original fica guardado em “{ $d2 }”.

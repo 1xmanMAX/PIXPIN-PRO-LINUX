@@ -110,12 +110,13 @@ pub(crate) fn sello(raiz: &Path, id: &str) -> std::io::Result<Sello> {
 
 /// Sube el proyecto en la lista, con su ultima linea.
 pub(crate) fn subir(raiz: &Path, id: &str, cuando: i64, resumen: &str) -> std::io::Result<()> {
-    let mut indice = Indice::leer_si_esta(raiz)?;
-    if let Some(f) = indice.proyectos.iter_mut().find(|f| f.id == id) {
+    // De uno en uno (`Indice::cambiar_ficha`): lo que otro hilo escribio
+    // entre medias (un chat nuevo, lo que llega del movil) no se pierde.
+    let resumen: String = resumen.chars().take(200).collect();
+    Indice::cambiar_ficha(raiz, id, |f| {
         f.tocado = cuando;
-        f.resumen = resumen.chars().take(200).collect();
-        indice.guardar(raiz)?;
-    }
+        f.resumen = resumen;
+    })?;
     Ok(())
 }
 
@@ -146,11 +147,9 @@ pub fn adjuntar(raiz: &Path, id: &str, origen: &Path) -> std::io::Result<Mensaje
 
 /// Un proyecto nuevo y vacio; devuelve su id.
 pub fn crear(raiz: &Path, nombre: &str) -> std::io::Result<String> {
-    let mut indice = Indice::leer_si_esta(raiz)?;
     let f = Ficha::nueva(nombre.trim(), entorno::ahora_utc_ms(), &aparato(raiz));
     let id = f.id.clone();
-    indice.proyectos.push(f);
-    indice.guardar(raiz)?;
+    Indice::anadir(raiz, f)?;
     Ok(id)
 }
 

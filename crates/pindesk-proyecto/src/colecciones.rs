@@ -280,6 +280,18 @@ impl FuenteDelSistema for FuenteDelAlmacen {
         let mut foto = FotoDelSistema::default();
         for f in Indice::leer(&self.raiz).proyectos {
             if es_chat_de_coleccion(&f.id) {
+                // Lo subido a una base: solo para el Inbox.
+                if let Ok(c) = Cuaderno::leer_de(&almacen::carpeta(&self.raiz, &f.id)) {
+                    foto.de_bases.extend(
+                        c.mensajes
+                            .iter()
+                            .filter(|m| !m.en_buzon && !es_documento_de_coleccion(m))
+                            .map(|m| de_mensaje(m, &f.id)),
+                    );
+                }
+                continue;
+            }
+            if almacen::es_chat_reservado(&f.id) {
                 continue;
             }
             let chat = id_de_chat(&f);
@@ -365,6 +377,10 @@ pub fn de_mensaje(m: &Mensaje, chat: &str) -> MensajeDelSistema {
             .is_some_and(|t| !t.trim().is_empty()),
         pagina: m.pagina.map(i64::from),
         en,
+        enlace: (matches!(m.clase, Some(Clase::Nota) | None))
+            .then(|| cuaderno::primer_enlace(&m.texto))
+            .flatten(),
+        es_video: cuaderno::es_video(m),
     }
 }
 
@@ -405,7 +421,8 @@ pub fn de_tareas(m: &Mensaje, chat: &str) -> Vec<TareaDelSistema> {
                 chat: chat.into(),
                 nombre_lista: lista.titulo.clone(),
                 indice: i,
-                marca: marca_de(&cruda.texto),
+                // `leer_tareas` ya saca el marcador del texto (`Tarea::marca`).
+                marca: cruda.marca.clone().or_else(|| marca_de(&cruda.texto)),
                 texto: if t.titulo.trim().is_empty() {
                     cruda.texto.clone()
                 } else {
@@ -516,14 +533,8 @@ impl EscritorDelSistema for EscritorDelAlmacen {
             }) else {
                 return false;
             };
-            let Ok(mut indice) = Indice::leer_si_esta(&self.raiz) else {
-                return false;
-            };
-            let Some(ficha) = indice.proyectos.iter_mut().find(|x| x.id == id) else {
-                return false;
-            };
-            ficha.nombre = nombre;
-            return indice.guardar(&self.raiz).is_ok();
+            let r = Indice::cambiar_ficha(&self.raiz, id, |f| f.nombre = nombre);
+            return matches!(r, Ok(Some(_)));
         }
         false
     }

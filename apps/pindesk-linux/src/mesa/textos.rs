@@ -27,6 +27,15 @@ pub(super) enum Dato {
     T(String),
 }
 
+/// Un plural de Android con `$n` (las claves `col-ia-*`): el numero va como
+/// `n` y como `d1`.
+pub(super) fn con_n(textos: &Catalogo, clave: &str, n: usize) -> String {
+    let mut args = FluentArgs::new();
+    args.set("n", FluentValue::from(n as i64));
+    args.set("d1", FluentValue::from(n as i64));
+    textos.t_args(clave, &args)
+}
+
 pub(super) fn n(v: usize) -> Dato {
     Dato::N(v as i64)
 }
@@ -91,6 +100,8 @@ pub(super) fn tipo_prop(t: TipoProp) -> &'static str {
         TipoProp::CreadoPor => "col-tipo-creado-por",
         TipoProp::EditadoPor => "col-tipo-editado-por",
         TipoProp::Id => "col-tipo-id",
+        TipoProp::Boton => "col-tipo-boton",
+        TipoProp::Lugar => "col-tipo-lugar",
     }
 }
 

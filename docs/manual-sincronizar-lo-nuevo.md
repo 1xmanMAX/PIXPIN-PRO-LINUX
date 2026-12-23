@@ -710,7 +710,7 @@ lo acordado}`; si no, lo quita. Quien responde apunta el suyo con el numero
 que tenia al contestar el ultimo `inventario` de ese chat, si `base` llega
 con `entero`. Un chat esta **quieto aqui** si tiene cursor, el libro es el
 de ahora, `piso ≤ n ≤ ultimo` y no hay apuntes de ese chat (ni `x`) despues.
-**Cada 25 vueltas o cada dia** (o con el reloj hacia atras) se mira todo
+**Cada dia** (o con el reloj hacia atras) se mira todo
 (las vueltas recortadas de tareas no cuentan). Salir del grupo borra los
 cursores.
 

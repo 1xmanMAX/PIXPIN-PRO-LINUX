@@ -521,7 +521,8 @@ impl Formateador {
         out
     }
 
-    fn hora(&self, h: &Hora) -> String {
+    /// La hora a la manera de la region («10:05», «10:05 AM»).
+    pub fn hora(&self, h: &Hora) -> String {
         let p = self.regional.patron_hora;
         let mut out = String::new();
         let ch: Vec<char> = p.chars().collect();
@@ -576,7 +577,8 @@ impl Formateador {
         }
     }
 
-    fn dia_y_mes(&self, d: &Dia) -> String {
+    /// El dia y el mes, sin el anio («12 dic»).
+    pub fn dia_y_mes(&self, d: &Dia) -> String {
         match self.textos.patron_dia_mes() {
             Some(p) => self.patron(&p, d),
             None => self.dia(d, FormatoFecha::Corta, d),
@@ -733,6 +735,8 @@ impl Formateador {
             Valor::Texto(t) => {
                 if p.tipo == TipoProp::Titulo && t.trim().is_empty() {
                     self.textos.sin_titulo()
+                } else if p.tipo == TipoProp::Lugar {
+                    crate::lugar::LugarDeMapa::de(t).visible()
                 } else if p.tipo == TipoProp::Url {
                     self.url(t, 32)
                 } else {

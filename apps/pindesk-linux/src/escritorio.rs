@@ -170,6 +170,71 @@ pub fn elegir_archivos(titulo: &str) -> Result<Vec<PathBuf>, String> {
     Err("No hay dialogo de archivos (ni el portal del escritorio, ni zenity, ni kdialog). Arrastra el archivo a la ventana.".into())
 }
 
+/// **Donde guardar** un archivo llamado `nombre` (`.extension`): el dialogo
+/// de `zenity` o `kdialog` y, sin ninguno, la carpeta de descargas. `None`
+/// si se cancelo. Bloquea: se llama desde un hilo aparte.
+pub fn guardar_como(nombre: &str, extension: &str) -> Option<PathBuf> {
+    let ext = extension.trim_start_matches('.');
+    let nombre = if ext.is_empty()
+        || nombre
+            .to_lowercase()
+            .ends_with(&format!(".{}", ext.to_lowercase()))
+    {
+        nombre.to_string()
+    } else {
+        format!("{nombre}.{ext}")
+    };
+    let carpeta = carpeta_de_descargas();
+    let propuesta = carpeta.join(&nombre);
+    let propuesta = propuesta.to_string_lossy().into_owned();
+    let intentos: [(&str, Vec<String>); 2] = [
+        (
+            "zenity",
+            vec![
+                "--file-selection".into(),
+                "--save".into(),
+                "--confirm-overwrite".into(),
+                format!("--filename={propuesta}"),
+            ],
+        ),
+        (
+            "kdialog",
+            vec!["--getsavefilename".into(), propuesta.clone()],
+        ),
+    ];
+    for (programa, args) in intentos {
+        let Ok(salida) = std::process::Command::new(programa).args(&args).output() else {
+            continue;
+        };
+        let t = String::from_utf8_lossy(&salida.stdout).trim().to_string();
+        return (!t.is_empty()).then(|| PathBuf::from(t));
+    }
+    let _ = std::fs::create_dir_all(&carpeta);
+    Some(carpeta.join(nombre))
+}
+
+/// La carpeta de descargas (`xdg-user-dir DOWNLOAD`, o `~/Descargas`).
+pub fn carpeta_de_descargas() -> PathBuf {
+    let casa = std::env::var_os("HOME")
+        .map(PathBuf::from)
+        .unwrap_or_default();
+    if let Ok(o) = std::process::Command::new("xdg-user-dir")
+        .arg("DOWNLOAD")
+        .output()
+    {
+        let v = String::from_utf8_lossy(&o.stdout).trim().to_string();
+        if !v.is_empty() && Path::new(&v) != casa {
+            return PathBuf::from(v);
+        }
+    }
+    let es = casa.join("Descargas");
+    if es.is_dir() {
+        es
+    } else {
+        casa.join("Downloads")
+    }
+}
+
 fn del_portal_elegir(titulo: &str) -> Result<Vec<PathBuf>, String> {
     use std::collections::HashMap;
     use zbus::zvariant::{OwnedValue, Value};

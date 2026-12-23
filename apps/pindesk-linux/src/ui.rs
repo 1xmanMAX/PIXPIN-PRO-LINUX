@@ -135,6 +135,10 @@ pub trait Pantalla {
     fn rueda_lado(&mut self, _pasos: f32) -> Respuesta {
         Respuesta::Nada
     }
+    /// Archivos que llegan de fuera para una base de la Mesa.
+    fn a_una_base(&mut self, _rutas: Vec<PathBuf>) -> bool {
+        false
+    }
     fn tecla(&mut self, _t: Tecla, _ctrl: bool) -> Respuesta {
         Respuesta::Nada
     }

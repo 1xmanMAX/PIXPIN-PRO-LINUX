@@ -103,6 +103,11 @@ pub struct Hola {
     /// aparato de antes lo ignora.
     #[serde(skip_serializing_if = "Vec::is_empty")]
     pub bajas: Vec<Baja>,
+    /// (13-dic-2026, Android `Hola.descarga`, opcional) **Lo que este
+    /// aparato baja solo** por esta conexion ([`crate::ademanda`]). Solo con
+    /// `ademanda1`; quien no lo conoce lo ignora.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub descarga: Option<crate::ademanda::Politica>,
 }
 
 impl Default for Hola {
@@ -119,6 +124,7 @@ impl Default for Hola {
             capacidades: Vec::new(),
             manual: false,
             bajas: Vec::new(),
+            descarga: None,
         }
     }
 }
@@ -291,6 +297,9 @@ pub struct Peticion {
     pub hola: Option<Hola>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub chat: Option<String>,
+    /// Las rutas de `ademanda_copias` ([`crate::ademanda`]).
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    pub rutas: Vec<String>,
     #[serde(skip_serializing_if = "Vec::is_empty")]
     pub senas: Vec<String>,
     #[serde(skip_serializing_if = "Vec::is_empty")]
@@ -346,6 +355,15 @@ pub struct Peticion {
     /// habla, entera.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub lapida: Option<LapidaDeChat>,
+    /// [crate::diferencias::CAPACIDAD] — `inventario`: «dame tus cambios
+    /// desde tu numero», el cursor de quien responde como lo recuerda quien
+    /// pide, con lo cambiado aqui en `senas`. En `base` con `entero`, el
+    /// cursor que apunta quien dirige.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub cursor: Option<i64>,
+    /// `inventario` por diferencias: el sello de la base de quien pide.
+    #[serde(rename = "selloDeBase", skip_serializing_if = "Option::is_none")]
+    pub sello_de_base: Option<String>,
 }
 
 impl Peticion {
@@ -438,6 +456,16 @@ pub struct Respuesta {
     /// no los pide. Ver [`crate::archivados`].
     #[serde(skip_serializing_if = "Vec::is_empty")]
     pub archivados: Vec<String>,
+    /// [crate::diferencias::CAPACIDAD] — `inventario`: va por diferencias, y
+    /// `apuntes` trae solo lo cambiado en cualquiera de los dos lados.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub parcial: Option<crate::diferencias::Parcial>,
+    /// `base` con `entero`: el cursor que quien responde acaba de apuntar.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub cursor: Option<i64>,
+    /// `inventario`: el sello de la base sin que importe el orden.
+    #[serde(rename = "selloFijo", skip_serializing_if = "Option::is_none")]
+    pub sello_fijo: Option<String>,
 }
 
 /// El texto que manda Android cuando ya esta sincronizando con otro.

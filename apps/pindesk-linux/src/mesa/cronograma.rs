@@ -16,7 +16,6 @@
 use std::cell::{Cell, RefCell};
 
 use pindesk_bases::fecha::Dia;
-use pindesk_bases::formulas::zonas::Zona;
 use pindesk_bases::interfaz::cronograma::{
     self as cr, Asidero, EscalaCrono, ModeloCronograma, Renglon,
 };
@@ -52,11 +51,7 @@ struct Apuntes {
     tope_x: f32,
 }
 
-fn zona_del_aparato() -> Zona {
-    let m = pindesk_sistema::entorno::desfase_local_ms() / 60_000;
-    let s = if m < 0 { '-' } else { '+' };
-    Zona::de(&format!("{s}{:02}:{:02}", m.abs() / 60, m.abs() % 60)).unwrap_or_else(Zona::utc)
-}
+use super::zona_del_aparato;
 
 fn valida(datos: &DatosDeVista) -> bool {
     matches!(&datos.vista.opciones, OpcionesVista::Cronograma { inicio, .. }
@@ -389,6 +384,95 @@ impl PintorDeCronograma {
             pz.boton(r, None, &texto, Accion::Vista(pedido), estilo);
             x += w + 6.0 * e;
         }
+        // «Fin: …» y «Depende de: …» (`ElegirFin`, `ElegirDependencia`).
+        if !datos.solo_lectura
+            && let OpcionesVista::Cronograma {
+                inicio,
+                fin,
+                dependencias,
+                ..
+            } = &datos.vista.opciones
+        {
+            let (fechas, relaciones) = cr::candidatas(datos.base, datos.vista);
+            let nombre_de = |id: &IdProp| {
+                datos
+                    .base
+                    .propiedad(id)
+                    .filter(|p| p.borrada.is_none())
+                    .map(|p| p.nombre.clone())
+            };
+            let rango = con(
+                pz.tx,
+                "col-crono-fin-rango",
+                &[t(&nombre_de(inicio).unwrap_or_default())],
+            );
+            let actual = fin.as_ref().filter(|f| *f != inicio).and_then(nombre_de);
+            let mut menu = vec![OpcionDeMenu {
+                texto: rango.clone(),
+                marcada: actual.is_none(),
+                accion: Accion::Vista(PedidoDeVista::CambiarVista(Box::new(cr::con_fin(
+                    datos.vista,
+                    None,
+                )))),
+            }];
+            for p in fechas {
+                menu.push(OpcionDeMenu {
+                    texto: p.nombre.clone(),
+                    marcada: fin.as_ref() == Some(&p.id),
+                    accion: Accion::Vista(PedidoDeVista::CambiarVista(Box::new(cr::con_fin(
+                        datos.vista,
+                        Some(p.id.clone()),
+                    )))),
+                });
+            }
+            let texto = con(pz.tx, "col-crono-fin-de", &[t(&actual.unwrap_or(rango))]);
+            let w = pz.p.medir_texto(&texto, 13.0 * e).0 + 22.0 * e;
+            let r = RectF {
+                x: x + 6.0 * e,
+                y,
+                ancho: w,
+                alto: 32.0 * e,
+            };
+            pz.boton(r, None, &texto, Accion::Menu(menu), Estilo::Normal);
+            x += w + 6.0 * e;
+            if !relaciones.is_empty() {
+                let ninguna = pz.tx.t("col-crono-ninguna");
+                let actual = dependencias
+                    .as_ref()
+                    .filter(|d| cr::es_dependencia_valida(datos.base, d))
+                    .and_then(nombre_de);
+                let mut menu = vec![OpcionDeMenu {
+                    texto: ninguna.clone(),
+                    marcada: actual.is_none(),
+                    accion: Accion::Vista(PedidoDeVista::CambiarVista(Box::new(
+                        cr::con_dependencias(datos.vista, datos.base, None),
+                    ))),
+                }];
+                for p in relaciones {
+                    menu.push(OpcionDeMenu {
+                        texto: p.nombre.clone(),
+                        marcada: dependencias.as_ref() == Some(&p.id),
+                        accion: Accion::Vista(PedidoDeVista::CambiarVista(Box::new(
+                            cr::con_dependencias(datos.vista, datos.base, Some(p.id.clone())),
+                        ))),
+                    });
+                }
+                let texto = con(
+                    pz.tx,
+                    "col-crono-depende-de",
+                    &[t(&actual.unwrap_or(ninguna))],
+                );
+                let w = pz.p.medir_texto(&texto, 13.0 * e).0 + 22.0 * e;
+                let r = RectF {
+                    x: x + 6.0 * e,
+                    y,
+                    ancho: w,
+                    alto: 32.0 * e,
+                };
+                pz.boton(r, None, &texto, Accion::Menu(menu), Estilo::Normal);
+                x += w + 6.0 * e;
+            }
+        }
         // «Al mover: …».
         let actual = cr::al_mover_de(datos.vista);
         let nombre = |a: cr::AlMover| {
@@ -582,6 +666,13 @@ impl PintorDeCronograma {
                 accion: Accion::Vista(PedidoDeVista::Abrir(id.clone())),
             }];
             if movible {
+                l.push(OpcionDeMenu {
+                    texto: pz.tx.t("col-crono-cambiar-fechas"),
+                    marcada: false,
+                    accion: Accion::Encima(Box::new(super::conectores::AccionEncima::Tarea(
+                        id.clone(),
+                    ))),
+                });
                 for (clave, parte, d) in [
                     ("col-crono-antes", ParteDeBarra::Entera, -1),
                     ("col-crono-despues", ParteDeBarra::Entera, 1),

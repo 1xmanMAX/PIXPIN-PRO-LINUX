@@ -20,17 +20,21 @@ use std::cell::RefCell;
 use std::collections::BTreeSet;
 
 use pindesk_bases::interfaz::cuerpo::{self, Cabecera, Hueco};
+use pindesk_bases::interfaz::ficha;
 use pindesk_bases::modelo::*;
 use pindesk_bases::repositorio::Azar;
 use pindesk_render::RectF;
+use pindesk_render::icono::Icono;
 use pindesk_store::Catalogo;
 
 use super::pintores::{AccionDeBloque, Agarre, DatosDeVista, PedidoDeVista};
-use super::{Accion, Campo, Coleccion, Mesa, OpcionDeMenu, Pz, celdas, con_alfa, mi};
+use super::{Accion, Campo, Coleccion, Mesa, OpcionDeMenu, Pz, archivos, celdas, con_alfa, mi};
 
 const ANCHO_MAX: f32 = 760.0;
 const ALTO_PROP: f32 = 34.0;
 const SANGRIA: f32 = 24.0;
+/// El lado de la miniatura de un archivo en la pagina de la fila.
+const LADO_ARCHIVO: f32 = 96.0;
 
 const VK_ATRAS: u32 = 0x08;
 const VK_TAB: u32 = 0x09;
@@ -90,22 +94,10 @@ fn titulo_de_base(b: &Base) -> Option<&Propiedad> {
         .find(|p| p.tipo == TipoProp::Titulo && p.borrada.is_none())
 }
 
-/// Las propiedades que salen bajo el titulo: todas las vivas menos el
-/// titulo, en su orden.
-fn propiedades(b: &Base) -> Vec<&Propiedad> {
-    let mut v: Vec<&Propiedad> = b
-        .propiedades
-        .iter()
-        .filter(|p| p.borrada.is_none() && p.tipo != TipoProp::Titulo)
-        .collect();
-    v.sort_by(|a, b| a.orden.cmp(&b.orden));
-    v
-}
-
 /// La fila como texto (Markdown sencillo): titulo, propiedades y cuerpo.
 pub(super) fn como_texto(datos: &DatosDeVista, f: &Fila) -> String {
     let mut s = format!("# {}\n\n", datos.valores.titulo(f));
-    for p in propiedades(datos.base) {
+    for p in ficha::propiedades(datos.base, Some(datos.vista)) {
         let v = datos.valores.texto(f, p);
         if !v.trim().is_empty() {
             s.push_str(&format!("{}: {}\n", p.nombre, v));
@@ -146,6 +138,55 @@ pub(super) fn como_texto(datos: &DatosDeVista, f: &Fila) -> String {
         s.push('\n');
     }
     s
+}
+
+/// El icono y el nombre de una linea de la ficha.
+fn nombre_de_linea(pz: &Pz, r: RectF, icono: &Icono, nombre: &str, ancho: f32) {
+    let e = pz.e;
+    let lado = 16.0 * e;
+    pz.p.icono(
+        icono,
+        RectF {
+            x: r.x + 4.0 * e,
+            y: r.y + (r.alto - lado) / 2.0,
+            ancho: lado,
+            alto: lado,
+        },
+        pz.t.apagado,
+    );
+    pz.texto_centrado(
+        nombre,
+        r.x + 28.0 * e,
+        r,
+        13.0 * e,
+        ancho - 36.0 * e,
+        pz.t.apagado,
+    );
+}
+
+/// «Cambiar tipo» y «Editar propiedad», los mismos que en la cabecera de la
+/// tabla.
+fn menu_de_la_propiedad(tx: &Catalogo, p: &Propiedad, datos: &DatosDeVista) -> Vec<OpcionDeMenu> {
+    let del_sistema = datos.base.id.es_del_sistema()
+        && pindesk_bases::sistema::PropsDelSistema::es_del_sistema(&p.id);
+    if datos.solo_lectura || del_sistema {
+        return Vec::new();
+    }
+    let op = |clave: &str, pedido: PedidoDeVista| OpcionDeMenu {
+        texto: tx.t(clave),
+        marcada: false,
+        accion: Accion::Vista(pedido),
+    };
+    vec![
+        op(
+            "col-tabla-cambiar-tipo",
+            PedidoDeVista::CambiarTipo(p.id.clone()),
+        ),
+        op(
+            "col-editar-propiedad",
+            PedidoDeVista::EditarPropiedad(Some(p.id.clone())),
+        ),
+    ]
 }
 
 impl Documento {
@@ -191,11 +232,20 @@ impl Mesa {
             let i = ids.iter().position(|x| *x == f.id);
             let mut bx = r.x + r.ancho - 44.0 * e;
             let b = RectF { x: bx, ..volver };
-            let menu = vec![OpcionDeMenu {
-                texto: pz.tx.t("col-fila-copiar-texto"),
-                marcada: false,
-                accion: Accion::Vista(PedidoDeVista::CopiarFila),
-            }];
+            let menu = vec![
+                OpcionDeMenu {
+                    texto: pz.tx.t("col-fila-copiar-texto"),
+                    marcada: false,
+                    accion: Accion::Vista(PedidoDeVista::CopiarFila),
+                },
+                OpcionDeMenu {
+                    texto: pz.tx.t("col-fila-historial"),
+                    marcada: false,
+                    accion: Accion::Encima(Box::new(
+                        super::conectores::AccionEncima::AbrirHistorial,
+                    )),
+                },
+            ];
             pz.boton_icono(b, &mi::MORE_VERT, Accion::Menu(menu), true);
             for (icono, otra) in [
                 (&mi::KEYBOARD_ARROW_DOWN, i.and_then(|i| ids.get(i + 1))),
@@ -258,7 +308,12 @@ impl Mesa {
                     alto: rr.alto.max(34.0 * e),
                     ..*rr
                 };
-                self.campo(pz, rr, Campo::Celda, "");
+                self.campo(
+                    pz,
+                    rr,
+                    Campo::Celda,
+                    &celdas::invitacion(pz, datos.base, ep),
+                );
             }
             if let Some(b) = &d.bloque
                 && let Some((_, rr)) = ap.bloques.iter().find(|(x, _)| x == b)
@@ -329,7 +384,15 @@ impl Mesa {
     ) -> f32 {
         let e = pz.e;
         let ancho_nombre = (ancho * 0.32).min(180.0 * e);
-        for p in propiedades(datos.base) {
+        let en_plantilla = self
+            .coleccion
+            .as_ref()
+            .is_some_and(|c| c.plantilla.is_some());
+        for p in ficha::propiedades(datos.base, Some(datos.vista)) {
+            if p.tipo == TipoProp::Archivos {
+                y = self.pintar_archivos_de_la_fila(pz, x, y, ancho, ancho_nombre, p, f, datos);
+                continue;
+            }
             let fila = RectF {
                 x,
                 y,
@@ -370,16 +433,287 @@ impl Mesa {
             if !editando {
                 celdas::pintar(pz, valor, p, f, datos, false);
             }
-            if !datos.solo_lectura {
+            if !datos.solo_lectura && p.tipo != TipoProp::Boton {
                 pz.zona(
                     fila,
                     Accion::Vista(PedidoDeVista::EditarCelda(f.id.clone(), p.id.clone())),
                 );
             }
+            // En una plantilla no hay fila sobre la que actuar.
+            if !editando && !(en_plantilla && p.tipo == TipoProp::Boton) {
+                celdas::zonas_propias(pz, valor, p, f);
+            }
+            // Con el boton derecho: ir a las filas vinculadas, el mapa y la
+            // propiedad misma.
+            pz.zona_derecha(fila, || {
+                let mut l = Vec::new();
+                if let (ConfigProp::Relacion { destino, .. }, Some(Valor::Relacion(filas))) =
+                    (&p.config, f.valores.get(&p.id))
+                    && !filas.is_empty()
+                {
+                    l.extend(self.menu_de_vinculadas(destino, filas));
+                }
+                if p.tipo == TipoProp::Lugar {
+                    l.extend(super::lugar::menu(pz.tx, f, p, datos.solo_lectura));
+                }
+                l.extend(menu_de_la_propiedad(pz.tx, p, datos));
+                Accion::Menu(l)
+            });
             ap.props.push((p.id.clone(), valor));
             y += ALTO_PROP * e;
         }
+        let editable = !datos.solo_lectura && !datos.base.id.es_del_sistema();
+        y = self.pintar_chats_de_la_fila(pz, x, y, ancho, ancho_nombre, f, datos);
+        if editable {
+            let mut l = Vec::new();
+            if !en_plantilla {
+                l.push((&mi::LINK, "mesa-b-vincular-otra", Accion::Vincular(None)));
+            }
+            l.push((
+                &mi::ADD,
+                "mesa-b-anadir-propiedad",
+                Accion::Vista(PedidoDeVista::EditarPropiedad(None)),
+            ));
+            for (icono, clave, accion) in l {
+                let r = RectF {
+                    x,
+                    y,
+                    ancho,
+                    alto: ALTO_PROP * e,
+                };
+                if pz.sobre(r) {
+                    pz.p.rellenar_redondeado(r, 6.0 * e, pz.t.fila_sobre);
+                }
+                nombre_de_linea(pz, r, icono, &pz.tx.t(clave), ancho);
+                pz.zona(r, accion);
+                y += r.alto;
+            }
+        }
         y
+    }
+
+    /// «Abrir» cada fila vinculada.
+    fn menu_de_vinculadas(&self, destino: &IdBase, filas: &BTreeSet<IdFila>) -> Vec<OpcionDeMenu> {
+        let r = self.repo.borrow();
+        let Some(base) = r.base(destino) else {
+            return Vec::new();
+        };
+        let l = r.filas(destino);
+        filas
+            .iter()
+            .filter_map(|id| l.fila(id))
+            .map(|f| OpcionDeMenu {
+                texto: format!(
+                    "↗ {}",
+                    pindesk_bases::interfaz::enlaces::titulo_de_fila(&base, f)
+                ),
+                marcada: false,
+                accion: Accion::AbrirEnlazada(destino.clone(), Some(f.id.clone())),
+            })
+            .collect()
+    }
+
+    /// **Los archivos de la fila en miniaturas grandes** (maqueta 09), con su
+    /// nombre: un clic abre su hoja y el boton derecho, sus opciones. Al
+    /// final, «Adjuntar».
+    #[allow(clippy::too_many_arguments)]
+    fn pintar_archivos_de_la_fila(
+        &self,
+        pz: &Pz,
+        x: f32,
+        y: f32,
+        ancho: f32,
+        ancho_nombre: f32,
+        p: &Propiedad,
+        f: &Fila,
+        datos: &DatosDeVista,
+    ) -> f32 {
+        let e = pz.e;
+        let escribe = !datos.solo_lectura && !datos.base.id.es_del_sistema();
+        let linea = RectF {
+            x,
+            y,
+            ancho,
+            alto: ALTO_PROP * e,
+        };
+        nombre_de_linea(
+            pz,
+            linea,
+            celdas::icono_de_tipo(p.tipo),
+            &p.nombre,
+            ancho_nombre,
+        );
+        let l: &[RefArchivo] = match f.valores.get(&p.id) {
+            Some(Valor::Archivos(l)) => l,
+            _ => &[],
+        };
+        let adjuntar = Accion::Vista(PedidoDeVista::Adjuntar(f.id.clone(), p.id.clone()));
+        let x0 = x + ancho_nombre;
+        if l.is_empty() {
+            let texto = pz.tx.t(if escribe {
+                "mesa-b-adjuntar"
+            } else {
+                "mesa-b-sin-archivos"
+            });
+            let r = RectF {
+                x: x0,
+                ancho: ancho - ancho_nombre,
+                ..linea
+            };
+            if escribe {
+                if pz.sobre(r) {
+                    pz.p.rellenar_redondeado(r, 6.0 * e, pz.t.fila_sobre);
+                }
+                pz.zona(r, adjuntar);
+            }
+            let (texto, color) = if escribe {
+                (format!("+ {texto}"), pz.t.enviar)
+            } else {
+                (texto, pz.t.apagado)
+            };
+            pz.texto_centrado(&texto, x0 + 6.0 * e, r, 13.0 * e, r.ancho, color);
+            return y + linea.alto;
+        }
+        let total = l.len() + usize::from(escribe);
+        let (lado, paso) = (LADO_ARCHIVO * e, (LADO_ARCHIVO + 10.0) * e);
+        let columnas = (((ancho - ancho_nombre + 10.0 * e) / paso).floor() as usize).max(1);
+        let alto = (LADO_ARCHIVO + 26.0) * e;
+        for i in 0..total {
+            let r = RectF {
+                x: x0 + (i % columnas) as f32 * paso,
+                y: y + 4.0 * e + (i / columnas) as f32 * alto,
+                ancho: lado,
+                alto: lado,
+            };
+            let Some(a) = l.get(i) else {
+                pz.p.trazar_redondeado(r, 10.0 * e, 1.0, pz.t.separador);
+                if pz.sobre(r) {
+                    pz.p.rellenar_redondeado(r, 10.0 * e, pz.t.fila_sobre);
+                }
+                let k = 24.0 * e;
+                pz.p.icono(
+                    &mi::ADD,
+                    RectF {
+                        x: r.x + (lado - k) / 2.0,
+                        y: r.y + (lado - k) / 2.0,
+                        ancho: k,
+                        alto: k,
+                    },
+                    pz.t.enviar,
+                );
+                pz.zona(r, adjuntar.clone());
+                continue;
+            };
+            let v = (datos.archivo)(a);
+            archivos::miniatura(pz, r, &v);
+            let todo = RectF {
+                alto: alto - 4.0 * e,
+                ..r
+            };
+            if pz.sobre(todo) {
+                pz.p.trazar_redondeado(r, 10.0 * e, 1.5 * e, pz.t.enviar);
+            }
+            pz.p.texto_linea(
+                &v.nombre,
+                r.x,
+                r.y + lado + 4.0 * e,
+                11.0 * e,
+                lado,
+                if v.esta { pz.t.texto } else { pz.t.apagado },
+            );
+            let (fi, pi) = (f.id.clone(), p.id.clone());
+            pz.zona(
+                todo,
+                Accion::Vista(PedidoDeVista::AbrirArchivo(
+                    fi.clone(),
+                    pi.clone(),
+                    a.clone(),
+                )),
+            );
+            pz.zona_derecha(todo, || {
+                Accion::Vista(PedidoDeVista::OpcionesDeArchivo(fi, pi, a.clone()))
+            });
+        }
+        y + total.div_ceil(columnas) as f32 * alto + 6.0 * e
+    }
+
+    /// De que chats vienen sus archivos; pulsar uno lleva a su mensaje.
+    #[allow(clippy::too_many_arguments)]
+    fn pintar_chats_de_la_fila(
+        &self,
+        pz: &Pz,
+        x: f32,
+        y: f32,
+        ancho: f32,
+        ancho_nombre: f32,
+        f: &Fila,
+        datos: &DatosDeVista,
+    ) -> f32 {
+        let e = pz.e;
+        let mut chats: Vec<(String, String, Option<String>)> = Vec::new();
+        for v in f.valores.values() {
+            let Valor::Archivos(l) = v else {
+                continue;
+            };
+            for r in l {
+                let Some((id, nombre)) = (datos.archivo)(r).chat else {
+                    continue;
+                };
+                let de_una_base = pindesk_proyecto::almacen::es_chat_de_coleccion(&id);
+                if de_una_base || nombre.trim().is_empty() || chats.iter().any(|c| c.0 == id) {
+                    continue;
+                }
+                let uid = r
+                    .uid()
+                    .filter(|_| self.se_ve_en_el_chat(r))
+                    .map(str::to_string);
+                chats.push((id, nombre, uid));
+            }
+        }
+        if chats.is_empty() {
+            return y;
+        }
+        let linea = RectF {
+            x,
+            y,
+            ancho,
+            alto: ALTO_PROP * e,
+        };
+        nombre_de_linea(pz, linea, &mi::FORUM, &pz.tx.t("mesa-b-chat"), ancho_nombre);
+        let mut cx = x + ancho_nombre;
+        for (_, nombre, uid) in chats {
+            let w = (pz.p.medir_texto(&nombre, 12.0 * e).0 + 20.0 * e).min(220.0 * e);
+            if cx + w > x + ancho {
+                break;
+            }
+            let r = RectF {
+                x: cx,
+                y: y + 5.0 * e,
+                ancho: w,
+                alto: 24.0 * e,
+            };
+            pz.p.rellenar_redondeado(
+                r,
+                12.0 * e,
+                con_alfa(pz.t.enviar, if pz.sobre(r) { 0.24 } else { 0.12 }),
+            );
+            pz.texto_centrado(
+                &nombre,
+                cx + 10.0 * e,
+                r,
+                12.0 * e,
+                w - 18.0 * e,
+                pz.t.texto,
+            );
+            if let Some(uid) = uid {
+                pz.zona(
+                    r,
+                    Accion::Inbox(super::inbox::AccionDeInbox::VerEnElChat(uid)),
+                );
+            }
+            cx += w + 6.0 * e;
+        }
+        y + linea.alto
     }
 
     #[allow(clippy::too_many_arguments)]
@@ -460,14 +794,34 @@ impl Mesa {
                     );
                 let clic =
                     es_texto.then(|| PedidoDeVista::Bloque(AccionDeBloque::Editar(b.id.clone())));
+                // Una vista enlazada tiene sus zonas: se agarra por el asa.
+                let enlazada = matches!(b.clase, ClaseBloque::VistaEnlazada { .. });
                 pz.zona(
-                    r,
+                    if enlazada {
+                        RectF {
+                            ancho: 24.0 * e,
+                            ..r
+                        }
+                    } else {
+                        r
+                    },
                     Accion::Vista(PedidoDeVista::Agarrar(
                         Agarre::Bloque(b.id.clone()),
                         Box::new(clic),
                     )),
                 );
-                pz.zona_derecha(r, || Accion::Menu(menu_de_bloque(pz, b, &vis, i)));
+                pz.zona_derecha(r, || {
+                    let mut l = if enlazada {
+                        self.menu_de_enlazada(pz.tx, b)
+                    } else {
+                        Vec::new()
+                    };
+                    l.extend(menu_de_bloque(pz, b, &vis, i));
+                    if let Some(o) = self.menu_de_insertar_enlazada(pz.tx, &b.id) {
+                        l.insert(if enlazada { l.len() } else { 1 }, o);
+                    }
+                    Accion::Menu(l)
+                });
                 // La casilla y la flecha del plegable, encima.
                 if let ClaseBloque::Texto { estilo, hecha, .. } = &b.clase {
                     let marca = RectF {
@@ -492,6 +846,13 @@ impl Mesa {
                         ),
                         _ => {}
                     }
+                }
+            }
+            // Los comentarios abiertos del bloque, a su derecha (PT7).
+            if self.se_comenta() {
+                let n = self.comentarios_abiertos(&f.id, &b.id);
+                if n > 0 {
+                    super::comentarios::pintar_contador(pz, RectF { x, y, ancho, alto }, n, &b.id);
                 }
             }
             y += alto;
@@ -787,7 +1148,16 @@ impl Mesa {
                 linea(&t, &mi::DESCRIPTION, color)
             }
             ClaseBloque::VistaEnlazada { .. } => {
-                linea(&pz.tx.t("col-bloque-vista"), &mi::TABLE_CHART, color)
+                let h = self.pintar_enlazada(pz, x, y, ancho, b, datos.solo_lectura);
+                (
+                    h + pad,
+                    RectF {
+                        x,
+                        y,
+                        ancho,
+                        alto: h,
+                    },
+                )
             }
             ClaseBloque::Desconocido { .. } => linea(
                 &pz.tx.t("col-bloque-no-compatible"),
@@ -809,7 +1179,7 @@ impl Mesa {
         }
         let scroll_vista = match c.documento.take() {
             Some(d) => d.scroll_vista,
-            None => c.scroll,
+            None => c.scroll + self.desfase.take(),
         };
         c.documento = Some(Documento {
             fila: f.clone(),
@@ -831,6 +1201,14 @@ impl Mesa {
     pub(super) fn cerrar_fila(&mut self, textos: &Catalogo) {
         if self.foco_campo == Some(Campo::Bloque) {
             self.guardar_bloque(false, textos);
+        }
+        if self
+            .coleccion
+            .as_ref()
+            .is_some_and(|c| c.plantilla.is_some())
+        {
+            self.terminar_plantilla(textos);
+            return;
         }
         if let Some(c) = self.coleccion.as_mut()
             && let Some(d) = c.documento.take()
@@ -939,6 +1317,14 @@ impl Mesa {
                     )]
                 })
                 .unwrap_or_default(),
+            a @ (AccionDeBloque::NuevaEnlazada(..)
+            | AccionDeBloque::VistaEnlazada(..)
+            | AccionDeBloque::AltoEnlazada(..)
+            | AccionDeBloque::FilaEnlazada(_)) => self.accion_enlazada(a, &cuerpo_, textos),
+            AccionDeBloque::FiltroEnlazada(id) => {
+                self.filtrar_enlazada(&id, &cuerpo_, textos);
+                return;
+            }
             AccionDeBloque::Plegar(id) => {
                 if let Some(d) = self.coleccion.as_mut().and_then(|c| c.documento.as_mut())
                     && !d.plegados.remove(&id)
@@ -951,7 +1337,7 @@ impl Mesa {
         self.editar_bloques(&fila, cambios, textos);
     }
 
-    fn editar_bloques(
+    pub(super) fn editar_bloques(
         &mut self,
         fila: &IdFila,
         cambios: Vec<pindesk_bases::servicios::CambioBloque>,
@@ -1170,6 +1556,13 @@ fn menu_de_bloque(pz: &Pz, b: &Bloque, vis: &[Bloque], i: usize) -> Vec<OpcionDe
         "col-fila-insertar-debajo",
         AccionDeBloque::Nuevo(Some(id.clone()), EstiloTexto::Parrafo),
     )];
+    l.push(OpcionDeMenu {
+        texto: pz.tx.t("col-bloque-comentar"),
+        marcada: false,
+        accion: Accion::Encima(Box::new(super::conectores::AccionEncima::Comentarios(
+            id.clone(),
+        ))),
+    });
     if i > 0 {
         l.push(op("col-subir", AccionDeBloque::Mover(id.clone(), true)));
     }

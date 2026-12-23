@@ -26,6 +26,7 @@
 //! `guardados.jsonl`; aqui hay uno por chat.
 
 pub mod esquema;
+pub mod firma;
 
 use std::collections::{BTreeMap, BTreeSet, HashMap};
 use std::io::Write;
@@ -44,7 +45,7 @@ use crate::jsonl::Contenido;
 use crate::resumen::{Resumidor, VERSION_DEL_RESUMEN};
 
 /// Un mensaje con la linea que se guarda de el.
-pub type ConLinea = (Mensaje, String);
+pub type ConLinea = (Mensaje, Arc<str>);
 
 /// Un ajuste que se cambia en la misma transaccion que un lote. Con
 /// `esperado`, solo si el ajuste valia eso; si no, se borra (la cadena de
@@ -82,7 +83,7 @@ enum Trabajo {
 
 #[derive(Default)]
 struct Estado {
-    cache: Mutex<HashMap<String, Arc<Vec<ConLinea>>>>,
+    cache: Mutex<HashMap<String, Contenido>>,
     pendientes: Mutex<HashMap<String, usize>>,
     avisos: Avisos,
     fallos: AtomicU64,
@@ -110,11 +111,19 @@ fn ahora_ms() -> i64 {
         .map_or(0, |d| d.as_millis() as i64)
 }
 
+/// `secure_delete`: el pragma devuelve una fila con lo que quedo.
+fn borrar_de_verdad(db: &Connection, como: &str) -> rusqlite::Result<()> {
+    db.pragma_update_and_check(None, "secure_delete", como, |_| Ok(()))
+}
+
 fn configurar(db: &Connection) -> rusqlite::Result<()> {
     db.busy_timeout(Duration::from_secs(10))?;
     db.pragma_update(None, "journal_mode", "WAL")?;
     db.pragma_update(None, "synchronous", "FULL")?;
     db.pragma_update(None, "foreign_keys", false)?;
+    // Lo borrado se sobrescribe con ceros si no cuesta escrituras de mas
+    // (paso 8, §2.6); al quitar mensajes, siempre ([borrar_de_verdad]).
+    borrar_de_verdad(db, "FAST")?;
     Ok(())
 }
 
@@ -140,6 +149,47 @@ fn abrir_esquema(ruta: &Path) -> rusqlite::Result<(Connection, bool)> {
         esquema::migrar(&db, v)?;
     }
     Ok((db, false))
+}
+
+/// **El indice de la busqueda por subcadena, apagado** (lo de fabrica en
+/// Android, `indiceDeBusqueda = false`, a27b52af): nada en `firmas` y el
+/// indice «sin construir», para que al encenderlo se haga entero desde cero.
+/// Primero se marca y luego se vacia, en una transaccion: un corte en medio
+/// nunca deja un indice «listo» sin sus firmas. Aqui no se porta aun el
+/// encendido (firmas al escribir, construccion de fondo y busqueda desde la
+/// base); la busqueda sale siempre del JSONL, como en Android de fabrica.
+fn apagar_indice_de_busqueda(db: &Connection) -> rusqlite::Result<()> {
+    let e: Option<(i64, i64)> = db
+        .query_row(
+            "SELECT hasta, listo FROM indices WHERE nombre = ?1",
+            [firma::NOMBRE],
+            |r| Ok((r.get(0)?, r.get(1)?)),
+        )
+        .optional()?;
+    let hay_firmas: bool = db.query_row("SELECT EXISTS(SELECT 1 FROM firmas)", [], |r| r.get(0))?;
+    let hace_falta = match e {
+        None => true,
+        Some((hasta, listo)) => hay_firmas || listo != 0 || hasta != 0,
+    };
+    if !hace_falta {
+        return Ok(());
+    }
+    let tx = db.unchecked_transaction()?;
+    if e.is_none() {
+        tx.execute(
+            "INSERT INTO indices(nombre, version, entorno, hasta, listo) VALUES(?1, ?2, '', 0, 0)",
+            params![firma::NOMBRE, firma::VERSION],
+        )?;
+    } else {
+        tx.execute(
+            "UPDATE indices SET hasta=0, listo=0 WHERE nombre=?1",
+            [firma::NOMBRE],
+        )?;
+    }
+    if hay_firmas {
+        tx.execute_batch("DELETE FROM firmas")?;
+    }
+    tx.commit()
 }
 
 fn es_danada(e: &rusqlite::Error) -> bool {
@@ -178,6 +228,7 @@ impl AlmacenSqlite {
             }
             Err(e) => return Err(e.into()),
         };
+        apagar_indice_de_busqueda(&lector)?;
         let escritor = Connection::open(ruta)?;
         configurar(&escritor)?;
         let estado = Arc::new(Estado::default());
@@ -228,7 +279,7 @@ impl AlmacenSqlite {
             .map_err(|_| ErrorDeAlmacen("el escritor del almacen se paro".into()))?
     }
 
-    fn cargar(&self, chat: &str) -> R<Arc<Vec<ConLinea>>> {
+    fn cargar(&self, chat: &str) -> R<Contenido> {
         if let Some(c) = bloquear(&self.estado.cache).get(chat) {
             return Ok(c.clone());
         }
@@ -238,16 +289,16 @@ impl AlmacenSqlite {
                 "SELECT json FROM mensajes WHERE chat = ?1 AND borrado = 0 ORDER BY orden, id",
             )?;
             let filas = st.query_map([chat], |r| r.get::<_, String>(0))?;
-            let mut l = Vec::new();
+            let (mut mensajes, mut lineas) = (Vec::new(), Vec::new());
             for f in filas {
                 let linea = f?;
                 if let Some(m) = codec::mensaje_de(&linea) {
-                    l.push((m, linea));
+                    mensajes.push(m);
+                    lineas.push(linea.into());
                 }
             }
-            l
+            Contenido::nuevo(mensajes, lineas, Vec::new())
         };
-        let l = Arc::new(l);
         bloquear(&self.estado.cache).insert(chat.to_string(), l.clone());
         Ok(l)
     }
@@ -324,39 +375,29 @@ impl AlmacenSqlite {
     ) -> R<()> {
         let _llave = bloquear(&self.llave);
         let antes = self.cargar(chat)?;
-        let mut t = Transaccion::nueva(chat, antes.iter().map(|(m, _)| m.clone()).collect());
+        let mut t = Transaccion::con_indice(chat, antes.mensajes.clone(), antes.indice.clone());
         bloque(&mut t)?;
         if t.ops().is_empty() && ajustes.is_empty() {
             return Ok(());
         }
         let uids = t.uids_tocados();
-        let (_, mensajes, ops) = t.en_partes();
+        let (mensajes, ops, en_su_sitio) = t.en_partes();
         // La memoria ya tiene lo nuevo (con la linea guardada si no cambio).
-        let contenido = Contenido {
-            mensajes: Arc::new(antes.iter().map(|(m, _)| m.clone()).collect()),
-            lineas: Arc::new(antes.iter().map(|(_, l)| l.clone()).collect()),
-            ilegibles: Arc::new(Vec::new()),
-        }
-        .con(mensajes);
-        let nuevo: Vec<ConLinea> = contenido
-            .mensajes
-            .iter()
-            .cloned()
-            .zip(contenido.lineas.iter().cloned())
-            .collect();
-        let linea = |m: &Mensaje| {
-            let k = m.codigo_unico();
+        let nuevo = antes.con(mensajes, en_su_sitio);
+        let linea = |m: &Mensaje| -> Arc<str> {
             nuevo
-                .iter()
-                .find(|(x, _)| x.codigo_unico() == k)
-                .map_or_else(|| codec::linea_de(m), |(_, l)| l.clone())
+                .por_uid(&m.codigo_unico())
+                .map_or_else(|| codec::linea_de(m).into(), |(_, l)| l.clone())
         };
         let ops_sql = ops
             .into_iter()
             .map(|o| match o {
                 Op::Anadir(l) => OpSql::Anadir(
                     l.into_iter()
-                        .map(|m| (m.clone(), codec::linea_de(&m)))
+                        .map(|m| {
+                            let l = codec::linea_de(&m).into();
+                            (m, l)
+                        })
                         .collect(),
                 ),
                 Op::Poner(m) => {
@@ -365,12 +406,17 @@ impl AlmacenSqlite {
                 }
                 Op::Quitar(u) => OpSql::Quitar(u),
                 Op::ReemplazarTodo(l) => OpSql::Reemplazar(
-                    l.into_iter().map(|m| (m.clone(), linea(&m))).collect(),
+                    l.into_iter()
+                        .map(|m| {
+                            let l = linea(&m);
+                            (m, l)
+                        })
+                        .collect(),
                     None,
                 ),
             })
             .collect();
-        bloquear(&self.estado.cache).insert(chat.to_string(), Arc::new(nuevo));
+        bloquear(&self.estado.cache).insert(chat.to_string(), nuevo);
         self.estado.avisos.avisar([chat.to_string()].into(), uids);
         self.encolar(Lote {
             chat: chat.to_string(),
@@ -390,6 +436,31 @@ impl AlmacenSqlite {
             .query_map([], |r| r.get::<_, String>(0))?
             .collect::<Result<Vec<_>, _>>()?;
         Ok(l)
+    }
+
+    /// S4: codigo unico → (huella de la linea guardada, resumen SHA) de la
+    /// columna `sha`; de un codigo repetido, el primero (como `apuntes`).
+    pub fn resumenes_con_huella(&self, chat: &str) -> R<HashMap<String, (u64, String)>> {
+        self.vaciar()?;
+        let db = bloquear(&self.lector);
+        let mut st = db.prepare_cached(
+            "SELECT uid, json, sha FROM mensajes WHERE chat = ?1 AND borrado = 0 AND sha IS NOT NULL ORDER BY orden, id",
+        )?;
+        let mut salida = HashMap::new();
+        let filas = st.query_map([chat], |r| {
+            Ok((
+                r.get::<_, String>(0)?,
+                r.get::<_, String>(1)?,
+                r.get::<_, String>(2)?,
+            ))
+        })?;
+        for f in filas {
+            let (uid, json, sha) = f?;
+            salida
+                .entry(uid)
+                .or_insert_with(|| (pindesk_proyecto::vista::huella_de_linea(&json), sha));
+        }
+        Ok(salida)
     }
 
     /// Codigo unico → resumen SHA, en el orden del almacen (con repetidos),
@@ -424,6 +495,11 @@ impl AlmacenSqlite {
         let _ = self.mandar(Trabajo::Parar);
         if let Some(h) = bloquear(&self.hilo).take() {
             let _ = h.join();
+        }
+        // Suelta tambien el archivo (en Windows no se puede borrar abierto):
+        // lo que aun lea de aqui ya no ve la base, y nadie la sirve.
+        if let Ok(vacia) = Connection::open_in_memory() {
+            *bloquear(&self.lector) = vacia;
         }
     }
 
@@ -465,17 +541,13 @@ impl AlmacenDeMensajes for AlmacenSqlite {
     }
 
     fn del_chat(&self, chat: &str) -> R<Arc<Vec<Mensaje>>> {
-        Ok(Arc::new(
-            self.cargar(chat)?.iter().map(|(m, _)| m.clone()).collect(),
-        ))
+        Ok(self.cargar(chat)?.mensajes)
     }
 
     fn final_del_chat(&self, chat: &str, cuantos: usize) -> R<Vec<Mensaje>> {
         if let Some(c) = bloquear(&self.estado.cache).get(chat) {
-            return Ok(c[c.len().saturating_sub(cuantos)..]
-                .iter()
-                .map(|(m, _)| m.clone())
-                .collect());
+            let l = &c.mensajes;
+            return Ok(l[l.len().saturating_sub(cuantos)..].to_vec());
         }
         let db = bloquear(&self.lector);
         let mut st = db.prepare_cached(
@@ -491,10 +563,7 @@ impl AlmacenDeMensajes for AlmacenSqlite {
 
     fn por_uid(&self, chat: &str, uid: &str) -> R<Option<Mensaje>> {
         if let Some(c) = bloquear(&self.estado.cache).get(chat) {
-            return Ok(c
-                .iter()
-                .find(|(m, _)| m.codigo_unico() == uid)
-                .map(|(m, _)| m.clone()));
+            return Ok(c.por_uid(uid).map(|(m, _)| m.clone()));
         }
         let db = bloquear(&self.lector);
         Ok(db
@@ -552,11 +621,9 @@ impl AlmacenDeMensajes for AlmacenSqlite {
 
     fn exportar_jsonl(&self, chat: &str, salida: &mut dyn Write) -> R<usize> {
         self.vaciar()?;
-        let l = self.cargar(chat)?;
         let c = Contenido {
-            mensajes: Arc::new(l.iter().map(|(m, _)| m.clone()).collect()),
-            lineas: Arc::new(l.iter().map(|(_, x)| x.clone()).collect()),
             ilegibles: Arc::new(self.ilegibles(chat)?),
+            ..self.cargar(chat)?
         };
         salida.write_all(c.a_texto().as_bytes())?;
         Ok(c.mensajes.len())
@@ -581,7 +648,7 @@ impl AlmacenDeMensajes for AlmacenSqlite {
         use std::hash::{Hash, Hasher};
         let mut h = std::collections::hash_map::DefaultHasher::new();
         if let Ok(l) = self.cargar(chat) {
-            for (_, linea) in l.iter() {
+            for linea in l.lineas.iter() {
                 linea.hash(&mut h);
             }
         }
@@ -692,6 +759,13 @@ fn escritor_en_marcha(
 fn aplicar(db: &mut Connection, lotes: &[Lote], resumidor: &Resumidor) -> R<()> {
     let tx = db.transaction_with_behavior(TransactionBehavior::Immediate)?;
     let ahora = ahora_ms();
+    // Aqui no hay papelera (la de siempre son archivos aparte): lo que se
+    // quita de la sombra no puede quedar legible en una pagina libre.
+    let quita = lotes
+        .iter()
+        .flat_map(|l| &l.ops)
+        .any(|o| matches!(o, OpSql::Quitar(_) | OpSql::Reemplazar(..)));
+    borrar_de_verdad(&tx, if quita { "ON" } else { "FAST" })?;
     for l in lotes {
         let mut tocados = false;
         for o in &l.ops {

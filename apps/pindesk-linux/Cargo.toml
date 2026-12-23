@@ -46,6 +46,9 @@ pindesk-store = { path = "../../crates/pindesk-store" }
 # Mesa: las colecciones (el mismo motor que Windows y Android).
 pindesk-bases = { path = "../../crates/pindesk-bases" }
 pindesk-almacen = { workspace = true }
+pindesk-docs = { path = "../../crates/pindesk-docs" }
+pindesk-sincro = { path = "../../crates/pindesk-sincro" }
+pindesk-pdf-rapido = { path = "../../crates/pindesk-pdf-rapido" }
 fluent-bundle = "0.16.0"
 winit = { version = "0.30", default-features = false, features = ["x11", "wayland", "wayland-dlopen", "wayland-csd-adwaita-notitle", "rwh_06"] }
 softbuffer = { version = "0.4", default-features = false, features = ["x11", "x11-dlopen", "wayland", "wayland-dlopen"] }
@@ -57,6 +60,8 @@ image = { version = "0.25", default-features = false, features = ["png", "jpeg",
 ab_glyph = "0.2"
 toml = "1.1.4"
 libc = "0.2.189"
+serde_json = "1.0"
+tracing = "0.1.44"
 
 # `cargo deb -p pindesk-linux` (paquete/empaquetar.sh). Las bibliotecas de
 # X11 y Wayland se abren al vuelo (dlopen), asi que dpkg-shlibdeps no las ve:

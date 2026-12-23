@@ -30,7 +30,8 @@ struct Par {
     tab: DiscoAndroid,
     reloj: Reloj,
     /// Una prueba del diario a la vez: el interruptor es del proceso.
-    _fila: std::sync::MutexGuard<'static, ()>,
+    /// (En dos pares de la misma prueba, la tiene el primero.)
+    _fila: Option<std::sync::MutexGuard<'static, ()>>,
 }
 
 /// Las pruebas de aqui apagan y encienden el diario (`diario::poner_activo`),
@@ -49,6 +50,13 @@ impl Drop for Par {
 
 fn montar(etiqueta: &str) -> Par {
     let fila = EN_FILA.lock().unwrap_or_else(|e| e.into_inner());
+    let mut p = montar_otro(etiqueta);
+    p._fila = Some(fila);
+    p
+}
+
+/// [montar] sin ponerse a la fila: el segundo par de una misma prueba.
+fn montar_otro(etiqueta: &str) -> Par {
     diario::poner_activo(true);
     let dir = std::env::temp_dir().join(format!(
         "pixpin-diario-de-verdad-{etiqueta}-{}",
@@ -64,7 +72,7 @@ fn montar(etiqueta: &str) -> Par {
         tel,
         tab,
         reloj: Reloj::nuevo(),
-        _fila: fila,
+        _fila: None,
     }
 }
 
@@ -113,6 +121,11 @@ struct Como<'a> {
     caps_dirige: &'a [&'a str],
     cortar_dirige_tras: Option<u64>,
     cortar_responde_tras: Option<u64>,
+    /// Lo que se va el reloj de cada uno, en milisegundos.
+    desfase_dirige: i64,
+    desfase_responde: i64,
+    /// Donde dejar la conexion de quien dirige, para cortarla desde fuera.
+    enchufe: Option<&'a std::sync::Mutex<Option<TcpStream>>>,
 }
 
 impl Default for Como<'_> {
@@ -122,6 +135,9 @@ impl Default for Como<'_> {
             caps_dirige: &crate::CAPACIDADES,
             cortar_dirige_tras: None,
             cortar_responde_tras: None,
+            desfase_dirige: 0,
+            desfase_responde: 0,
+            enchufe: None,
         }
     }
 }
@@ -161,6 +177,7 @@ fn conectado_oyendo<T>(
         let oyente = hilos.spawn(|| {
             protocolo::oido::escuchar();
             if let Ok((flujo, _)) = escucha.accept() {
+                let _ = flujo.set_nodelay(true);
                 let flujo = CortaTras {
                     dentro: flujo,
                     quedan: como.cortar_responde_tras,
@@ -168,7 +185,7 @@ fn conectado_oyendo<T>(
                 let r = Respondedor {
                     disco: hacia,
                     estado: &|_| {},
-                    ahora: &|| reloj.ahora(),
+                    ahora: &|| reloj.ahora() + como.desfase_responde,
                     mi_puerto: 0,
                     al_saludar: &|_, _| {},
                     suelto: None,
@@ -178,8 +195,14 @@ fn conectado_oyendo<T>(
             protocolo::oido::lo_oido()
         });
         let r = (|| {
+            let dentro = TcpStream::connect(("127.0.0.1", puerto))?;
+            // Sin esperar al acuse: 40 ms en cada peticion.
+            dentro.set_nodelay(true)?;
+            if let Some(e) = como.enchufe {
+                *e.lock().unwrap() = Some(dentro.try_clone()?);
+            }
             let flujo = CortaTras {
-                dentro: TcpStream::connect(("127.0.0.1", puerto))?,
+                dentro,
                 quedan: como.cortar_dirige_tras,
             };
             let mut s = Sesion::conectar_con(
@@ -187,7 +210,7 @@ fn conectado_oyendo<T>(
                 desde,
                 unirme,
                 codigo,
-                || reloj.ahora(),
+                || reloj.ahora() + como.desfase_dirige,
                 0,
                 [3u8; 32],
                 como.caps_dirige,
@@ -200,6 +223,10 @@ fn conectado_oyendo<T>(
             }
             r
         })();
+        // La copia del enchufe tendria la conexion abierta.
+        if let Some(e) = como.enchufe {
+            e.lock().unwrap().take();
+        }
         if r.is_err() {
             // Que la escucha no se quede esperando a quien no llego.
             let _ = TcpStream::connect(("127.0.0.1", puerto));
@@ -252,6 +279,32 @@ impl Par {
         self.vuelta_de(&self.tel, &self.tab, Como::default())
             .unwrap()
     }
+}
+
+/// **Quien responde sin `TCP_NODELAY` no espera al acuse** (23-dic-2026).
+/// El banco de arriba lo pone en los dos lados y por eso no se vio que las
+/// aplicaciones, al aceptar, no lo ponian: con dos escrituras por tramo, cada
+/// respuesta tardaba 40 ms de mas. `conectado` de `disco_android::prueba` no
+/// lo pone en ninguno.
+#[test]
+fn responder_por_un_socket_sin_nodelay_no_espera_al_acuse() {
+    let p = montar("sin-nodelay");
+    p.emparejar();
+    let tarda =
+        crate::disco_android::prueba::conectado(&p.tel, &p.tab, false, None, &p.reloj, |s| {
+            // Los primeros acuses de Linux salen sin espera.
+            for _ in 0..20 {
+                s.catalogo().unwrap();
+            }
+            let t = std::time::Instant::now();
+            for _ in 0..60 {
+                s.catalogo().unwrap();
+            }
+            t.elapsed()
+        })
+        .unwrap();
+    // Con dos escrituras por tramo, 5,3 s (medido); con una, centesimas.
+    assert!(tarda.as_millis() < 1_200, "60 preguntas en {tarda:?}");
 }
 
 struct Nuevo<'a> {
@@ -519,11 +572,20 @@ fn apagado_todo_como_antes_y_con_el_mismo_resultado() {
 }
 
 #[test]
-fn cada_tantas_vueltas_se_mira_todo_aunque_nada_cambie() {
+fn cada_dia_y_no_por_dar_vueltas_se_mira_todo_aunque_nada_cambie() {
     let p = montar("verificar");
     tres_chats_al_dia(&p);
     p.tel.diario().cambiar_cursores("id-tab", |mut c| {
-        c.vueltas = diario::VUELTAS_POR_VERIFICACION;
+        c.vueltas = 10_000;
+        c
+    });
+    let quieta = p.vuelta().hecho;
+    assert_eq!(quieta.quietos, 3, "por muchas vueltas, no");
+    assert!(!quieta.trajo_algo(), "sin nada que repartir a otro");
+    mensaje(&p.tab, &p.reloj, nota("de-alli", "de la tableta"));
+    assert!(p.vuelta().hecho.trajo_algo());
+    p.tel.diario().cambiar_cursores("id-tab", |mut c| {
+        c.verificado -= diario::VERIFICAR_CADA_MS;
         c
     });
     assert_eq!(p.vuelta().hecho.quietos, 0, "la de verificar mira todo");
@@ -1431,4 +1493,7 @@ fn vector_7_5_reanudar_al_mandar_dice_desde_donde_y_comprueba_el_entero() {
 }
 
 #[cfg(test)]
+mod por_diferencias;
+#[cfg(test)]
+mod tres_aparatos;
 mod trozos;

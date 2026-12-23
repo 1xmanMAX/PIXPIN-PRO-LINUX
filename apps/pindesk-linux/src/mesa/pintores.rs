@@ -51,6 +51,11 @@ pub(super) struct DatosDeVista<'a> {
     pub editando: Option<&'a (IdFila, IdProp)>,
     /// Lo que vale cada celda, tambien las calculadas.
     pub valores: &'a ValoresDeFila<'a>,
+    /// La imagen de un mensaje del chat de la coleccion, para las portadas:
+    /// su foto o, si es un PDF, su primera pagina ya pintada.
+    pub adjunto: &'a dyn Fn(&str) -> Option<std::path::PathBuf>,
+    /// Lo que se ve de un archivo enlazado (su nombre, su miniatura).
+    pub archivo: &'a dyn Fn(&RefArchivo) -> super::archivos::ArchivoVisto,
 }
 
 /// **Un arrastre con el raton** (el dedo de Android): que se agarro, donde
@@ -78,6 +83,9 @@ impl Arrastre {
 pub(in super::super) enum Agarre {
     /// Una tarjeta del tablero o una fila de la lista.
     Fila(IdFila),
+    /// Una fila de la tabla por su asa; la clave es la de su elemento (una
+    /// fila de varios grupos sale una vez en cada uno).
+    FilaDeTabla(IdFila, String),
     /// El borde derecho de la cabecera de una columna de la tabla, con su
     /// ancho de partida (px a escala 100).
     BordeColumna(IdProp, i32),
@@ -109,6 +117,14 @@ pub(in super::super) enum PedidoDeVista {
     CrearFila(BTreeMap<IdProp, Valor>),
     /// Abrir el editor de la propiedad; nada = una nueva.
     EditarPropiedad(Option<IdProp>),
+    /// El editor de la propiedad con el selector de tipo abierto.
+    CambiarTipo(IdProp),
+    /// Pulsar el boton (propiedad BOTON) de una fila; `true`: ya confirmado.
+    PulsarBoton(IdFila, IdProp, bool),
+    /// Abrir en el mapa el lugar de esa celda.
+    AbrirLugar(IdFila, IdProp),
+    /// Poner en esa celda donde esta este equipo; `true`: ya confirmado.
+    UsarMiUbicacion(IdFila, IdProp, bool),
     /// Abrir la fila como documento (PT7).
     Abrir(IdFila),
     /// Pulsar sobre algo que se puede arrastrar: empieza un arrastre (si el
@@ -148,6 +164,19 @@ pub(in super::super) enum PedidoDeVista {
     /// Un menu hecho por el pintor, junto al raton (preguntar si se empujan
     /// las dependientes).
     Menu(Vec<super::OpcionDeMenu>),
+    /// Duplicar o borrar una fila (su menu), sin tocar lo elegido.
+    DuplicarFila(IdFila),
+    BorrarFila(IdFila),
+    /// Quitar una propiedad de la base (ya confirmado).
+    BorrarPropiedad(IdProp),
+    /// Las opciones para enlazar archivos en esa celda.
+    Adjuntar(IdFila, IdProp),
+    /// Abrir un archivo enlazado de esa fila en su visor.
+    AbrirArchivo(IdFila, IdProp, RefArchivo),
+    /// Las opciones de un archivo enlazado (boton derecho).
+    OpcionesDeArchivo(IdFila, IdProp, RefArchivo),
+    /// Quitar un archivo de la fila: no borra nada del chat.
+    QuitarArchivo(IdFila, IdProp, RefArchivo),
     /// Algo que solo entiende el pintor de la vista (el mes que ensena el
     /// calendario…): se le devuelve con [`PintorDeVista::interno`].
     Interno(i64),
@@ -169,6 +198,14 @@ pub(in super::super) enum AccionDeBloque {
     Duplicar(IdBloque),
     Casilla(IdBloque, bool),
     Plegar(IdBloque),
+    /// Vistas enlazadas (PT8): una nueva de esa coleccion detras de un
+    /// bloque, otra vista, otra altura y una fila nueva en ella.
+    NuevaEnlazada(Option<IdBloque>, IdBase),
+    VistaEnlazada(IdBloque, IdVista),
+    AltoEnlazada(IdBloque, i32),
+    FilaEnlazada(IdBloque),
+    /// «Editar el filtro» de la vista enlazada (su filtro extra).
+    FiltroEnlazada(IdBloque),
 }
 
 /// Un pintor de un tipo de vista.
@@ -343,7 +380,7 @@ impl PintorDeVista for PintorDeListaMinima {
     }
 }
 
-fn pintar_fila(
+pub(super) fn pintar_fila(
     pz: &Pz,
     r: RectF,
     f: &Fila,

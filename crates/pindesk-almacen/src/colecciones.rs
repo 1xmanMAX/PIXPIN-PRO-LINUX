@@ -46,6 +46,20 @@ pub fn chat_de(base: &str) -> String {
     format!("{PREFIJO}{base}")
 }
 
+/// **Borra una base para siempre** (desde su papelera): su chat entero se
+/// va, con su lapida para los demas aparatos. Lo que enlazaba y sigue siendo
+/// de un mensaje vivo o de otra base se queda; lo que solo tenia ella va a
+/// la papelera como archivo suelto. Falla sin tocar nada si no se puede leer
+/// que esta enlazado. `false`: no estaba.
+pub fn borrar_base_para_siempre(raiz: &Path, base: &str, ahora: i64) -> std::io::Result<bool> {
+    let disco = pindesk_proyecto::vista::DiscoPc::nuevo(raiz);
+    let Some(ficha) = disco.leer_ficha_de(&chat_de(base))? else {
+        return Ok(false);
+    };
+    let (n, _) = pindesk_proyecto::almacen::borrar_proyectos(raiz, &[ficha.id], ahora)?;
+    Ok(n > 0)
+}
+
 /// La etiqueta de la operacion vacia (no habia nada que hacer).
 pub const NADA: &str = "nada";
 
@@ -70,7 +84,8 @@ fn meta(m: &Mensaje, chat: &str) -> MetaFila {
 }
 
 fn es_base(m: &Mensaje) -> bool {
-    m.miniapp.as_deref() != Some(codec_fila::DOC)
+    !crate::sistema::es_esquema(m)
+        && m.miniapp.as_deref() != Some(codec_fila::DOC)
         && DocumentoDeRegistros::tipo_de(Some(&m.texto)).as_deref() == Some(basedatos::DOC)
 }
 
@@ -126,6 +141,10 @@ pub struct RepositorioDeBasesAlmacen {
     /// chat de coleccion (lo que llega por sincronizacion escribe a mano).
     visto: u64,
     firmas: HashMap<String, u64>,
+    /// El historial por fila (§11.2), local.
+    historial: crate::historial::HistorialDeFilas,
+    /// El origen con que se apunta lo que se aplica (`historial::LOCAL`…).
+    origen: &'static str,
 }
 
 impl RepositorioDeBasesAlmacen {
@@ -150,6 +169,8 @@ impl RepositorioDeBasesAlmacen {
             cambios: Vec::new(),
             visto,
             firmas: HashMap::new(),
+            historial: crate::historial::HistorialDeFilas::de(raiz),
+            origen: crate::historial::LOCAL,
         };
         r.firmas = r.firmas_de_ahora();
         r
@@ -166,6 +187,8 @@ impl RepositorioDeBasesAlmacen {
             .iter()
             .map(|f| f.id.clone())
             .filter(|c| crate::migracion::es_chat_de_coleccion(c))
+            // Los esquemas del sistema (chat «Mesa») no son colecciones.
+            .filter(|c| c != crate::sistema::CHAT)
             .collect()
     }
 
@@ -179,19 +202,19 @@ impl RepositorioDeBasesAlmacen {
             .collect()
     }
 
-    fn mensajes_de(&self, chat: &str) -> Vec<Mensaje> {
-        self.almacen
-            .del_chat(chat)
-            .map(|l| (*l).clone())
-            .unwrap_or_default()
+    fn mensajes_de(&self, chat: &str) -> Arc<Vec<Mensaje>> {
+        self.almacen.del_chat(chat).unwrap_or_default()
     }
 
     /// Los mensajes `basedatos` de un chat.
     fn bases_del_chat(&self, chat: &str) -> Vec<(IdBase, Mensaje)> {
+        if chat == crate::sistema::CHAT {
+            return Vec::new();
+        }
         self.mensajes_de(chat)
-            .into_iter()
-            .filter(es_base)
-            .map(|m| (IdBase::new(m.codigo_unico()), m))
+            .iter()
+            .filter(|m| es_base(m))
+            .map(|m| (IdBase::new(m.codigo_unico()), m.clone()))
             .collect()
     }
 
@@ -363,10 +386,12 @@ impl RepositorioDeBasesAlmacen {
         let mut resultado: Option<Resultado<Aplicado>> = None;
         let mut idos: Vec<Mensaje> = Vec::new();
         let mut vuelven: Vec<(String, String)> = Vec::new();
+        // Para el historial: (antes, despues) de cada mensaje escrito.
+        let mut escritos: Vec<(Option<Mensaje>, Mensaje)> = Vec::new();
         let mut cambio: Option<(BTreeSet<IdFila>, bool)> = None;
         let mut construir = Some(construir);
         let r = transaccion(self.almacen.as_ref(), &chat, Espera::Agrupada, |t| {
-            let mensajes = t.mensajes().to_vec();
+            let mensajes = t.instantanea();
             let Some(mb) = mensajes
                 .iter()
                 .find(|m| es_base(m) && m.codigo_unico() == base.as_str())
@@ -379,17 +404,26 @@ impl RepositorioDeBasesAlmacen {
                 resultado = Some(Err(ErrorDeBase::de(CodigoDeError::BaseNoExiste)));
                 return Ok(());
             };
-            let mut por_fila: HashMap<IdFila, Mensaje> = HashMap::new();
+            // Lo ya descifrado para ensenarla, si es lo mismo (§11.4).
+            let leidas = self.leidas.borrow();
+            let leida = leidas.get(base).filter(|l| l.texto_de_base == mb.texto);
+            let fila_de = |m: &Mensaje| {
+                leida
+                    .and_then(|l| l.por_uid.get(&m.codigo_unico()))
+                    .filter(|(c, _)| *c == clave_de_lectura(m))
+                    .map_or_else(|| leer_fila(m, &b, &chat), |(_, f)| f.clone())
+            };
+            let mut por_fila: HashMap<IdFila, &Mensaje> = HashMap::new();
             let mut filas: BTreeMap<IdFila, Fila> = BTreeMap::new();
-            for m in &mensajes {
+            for m in mensajes.iter() {
                 if DocumentoDeRegistros::tipo_de(Some(&m.texto)).as_deref() != Some(codec_fila::DOC)
                 {
                     continue;
                 }
-                if let Some(f) = leer_fila(m, &b, &chat)
+                if let Some(f) = fila_de(m)
                     && !filas.contains_key(&f.id)
                 {
-                    por_fila.insert(f.id.clone(), m.clone());
+                    por_fila.insert(f.id.clone(), m);
                     filas.insert(f.id.clone(), f);
                 }
             }
@@ -454,10 +488,12 @@ impl RepositorioDeBasesAlmacen {
             if despues.base != e.base {
                 let texto = basedatos::escribir(&despues.base);
                 if texto != mb.texto {
-                    t.poner(Mensaje {
+                    let nuevo = Mensaje {
                         texto,
                         ..mb.clone()
-                    });
+                    };
+                    escritos.push((Some(mb.clone()), nuevo.clone()));
+                    t.poner(nuevo);
                 }
             }
             let mut anadir = Vec::new();
@@ -469,7 +505,12 @@ impl RepositorioDeBasesAlmacen {
                 match por_fila.get(id) {
                     Some(m) => {
                         if texto != m.texto {
-                            t.poner(Mensaje { texto, ..m.clone() });
+                            let nuevo = Mensaje {
+                                texto,
+                                ..(*m).clone()
+                            };
+                            escritos.push((Some((*m).clone()), nuevo.clone()));
+                            t.poner(nuevo);
                         }
                     }
                     None if e.papelera.contains_key(id) => {
@@ -494,13 +535,14 @@ impl RepositorioDeBasesAlmacen {
                     }),
                     ..Default::default()
                 };
+                escritos.push((None, m.clone()));
                 t.anadir(vec![m]);
             }
             idos = e
                 .filas
                 .keys()
                 .filter(|k| !despues.filas.contains_key(*k) && despues.papelera.contains_key(*k))
-                .filter_map(|k| por_fila.get(k).cloned())
+                .filter_map(|k| por_fila.get(k).map(|m| (*m).clone()))
                 .collect();
             if !idos.is_empty() {
                 let u: BTreeSet<String> = idos.iter().map(Mensaje::codigo_unico).collect();
@@ -516,6 +558,35 @@ impl RepositorioDeBasesAlmacen {
                 detalle: Some(e.0),
                 ..ErrorDeBase::de(CodigoDeError::Conflicto)
             });
+        }
+        // El historial (§11.2), registro a registro, ya sin la llave (N3).
+        for (antes, despues) in &escritos {
+            self.historial.apuntar_mensaje(
+                antes.as_ref(),
+                despues,
+                self.origen,
+                &aparato,
+                reloj_ahora,
+                false,
+            );
+        }
+        for m in &idos {
+            if let Some(doc) = DocumentoDeRegistros::leer(&m.texto) {
+                self.historial.apuntar(
+                    base.as_str(),
+                    &[crate::historial::Entrada {
+                        fila: m.codigo_unico(),
+                        k: "cab".into(),
+                        id: "cab".into(),
+                        antes: Some(doc.cabecera),
+                        despues: None,
+                        cuando: reloj_ahora,
+                        aparato: aparato.clone(),
+                        origen: self.origen.into(),
+                        choque: false,
+                    }],
+                );
+            }
         }
         // Lo que se va: marca de borrado con testigo y papelera de siempre.
         if !idos.is_empty() {
@@ -539,10 +610,19 @@ impl RepositorioDeBasesAlmacen {
                         .cloned()
                         && &m.texto != texto
                     {
-                        t.poner(Mensaje {
+                        let nuevo = Mensaje {
                             texto: texto.clone(),
-                            ..m
-                        });
+                            ..m.clone()
+                        };
+                        self.historial.apuntar_mensaje(
+                            Some(&m),
+                            &nuevo,
+                            self.origen,
+                            &aparato,
+                            reloj_ahora,
+                            false,
+                        );
+                        t.poner(nuevo);
                     }
                 }
                 Ok(())
@@ -558,6 +638,20 @@ impl RepositorioDeBasesAlmacen {
             self.firmas.insert(chat.clone(), self.almacen.firma(&chat));
         }
         resultado.unwrap_or_else(|| Err(ErrorDeBase::de(CodigoDeError::Conflicto)))
+    }
+
+    /// Como [`RepositorioDeBases::aplicar`], apuntando en el historial con
+    /// otro `origen` (deshacer, IA, importacion…).
+    pub fn aplicar_como(&mut self, op: &Operacion, origen: &'static str) -> Resultado<Aplicado> {
+        let antes = std::mem::replace(&mut self.origen, origen);
+        let r = self.aplicar(op);
+        self.origen = antes;
+        r
+    }
+
+    /// El historial de una fila (§11.2), del mas viejo al mas nuevo.
+    pub fn historial_de(&self, base: &IdBase, fila: &IdFila) -> Vec<crate::historial::Entrada> {
+        self.historial.entradas(base.as_str(), Some(fila.as_str()))
     }
 
     /// Si `r` es la operacion vacia de [`Self::aplicar_con`].
@@ -615,6 +709,8 @@ impl RepositorioDeBasesAlmacen {
             resto: Vec::new(),
             resto_cabecera: None,
             formato: FORMATO_ACTUAL,
+            descripcion: None,
+            en_papelera: None,
         }
     }
 
@@ -622,19 +718,20 @@ impl RepositorioDeBasesAlmacen {
     /// que viaja como cualquiera, §5.3).
     fn asegurar_ficha(&self, chat: &str, nombre: &str, ahora: i64) -> std::io::Result<()> {
         let _cerrojo = pindesk_proyecto::cuaderno::cerrojo();
-        let mut indice = Indice::leer_si_esta(&self.raiz).unwrap_or_default();
-        if indice.buscar(chat).is_some() {
-            return Ok(());
-        }
-        let mut f = Ficha::nueva(nombre, ahora, &self.aparato);
-        f.id = chat.to_string();
-        indice.proyectos.push(f);
-        indice.guardar(&self.raiz)
+        Indice::cambiar(&self.raiz, |indice| {
+            if indice.buscar(chat).is_none() {
+                let mut f = Ficha::nueva(nombre, ahora, &self.aparato);
+                f.id = chat.to_string();
+                indice.proyectos.push(f);
+            }
+            Ok(())
+        })
     }
 }
 
-impl RepositorioDeBases for RepositorioDeBasesAlmacen {
-    fn bases(&self) -> Vec<ResumenBase> {
+impl RepositorioDeBasesAlmacen {
+    /// Todas, tambien las que estan en la papelera de bases.
+    fn todas_las_bases(&self) -> Vec<ResumenBase> {
         let mut salida = Vec::new();
         for chat in self.chats_de_coleccion() {
             let mensajes = self.mensajes_de(&chat);
@@ -663,10 +760,24 @@ impl RepositorioDeBases for RepositorioDeBasesAlmacen {
                         .map(|f| editado_de(f))
                         .max()
                         .unwrap_or(m.cuando),
+                    descripcion: b.descripcion.clone(),
+                    en_papelera: b.en_papelera,
                 });
             }
         }
         salida
+    }
+}
+
+impl RepositorioDeBases for RepositorioDeBasesAlmacen {
+    fn bases(&self) -> Vec<ResumenBase> {
+        let mut v = self.todas_las_bases();
+        v.retain(|b| b.en_papelera.is_none());
+        v
+    }
+
+    fn bases_en_la_papelera(&self) -> Vec<ResumenBase> {
+        ResumenBase::en_la_papelera(self.todas_las_bases())
     }
 
     fn base(&self, id: &IdBase) -> Option<Base> {
@@ -684,6 +795,9 @@ impl RepositorioDeBases for RepositorioDeBasesAlmacen {
     }
 
     fn aplicar(&mut self, op: &Operacion) -> Resultado<Aplicado> {
+        if let Operacion::EnVariasBases { base, partes } = op {
+            return aplicar_por_partes(base, partes, &mut |p| self.aplicar(p));
+        }
         let op = op.clone();
         let base = op.base().clone();
         self.aplicar_con(&base, move |_| Some(op))
@@ -731,7 +845,7 @@ impl RepositorioDeBases for RepositorioDeBasesAlmacen {
         let id = IdBase::new(uid.clone());
         let ahora = (self.reloj)();
         let chat = chat_de(&uid);
-        let base = match desde {
+        let mut base = match desde {
             Some(p) => Base {
                 id: id.clone(),
                 nombre: nombre.into(),
@@ -746,6 +860,10 @@ impl RepositorioDeBases for RepositorioDeBasesAlmacen {
             },
             None => self.base_nueva(&id, nombre, &chat, dentro_de),
         };
+        // Lo que el esquema dijera de si mismo, de la base nueva.
+        if let Some(p) = desde {
+            pindesk_bases::interfaz::copia::trasladar(&mut base, &p.esquema.id, &id);
+        }
         let m = Mensaje {
             id: format!("base-{uid}"),
             cuando: ahora,
@@ -759,11 +877,19 @@ impl RepositorioDeBases for RepositorioDeBasesAlmacen {
         };
         let creada = self.asegurar_ficha(&chat, nombre, ahora).is_ok()
             && transaccion(self.almacen.as_ref(), &chat, Espera::Duradera, |t| {
-                t.anadir(vec![m]);
+                t.anadir(vec![m.clone()]);
                 Ok(())
             })
             .is_ok();
         if creada {
+            self.historial.apuntar_mensaje(
+                None,
+                &m,
+                crate::historial::LOCAL,
+                &self.aparato,
+                ahora,
+                false,
+            );
             self.version.set(self.version.get() + 1);
             let mut filas = BTreeSet::new();
             if let Some(p) = desde {
@@ -787,6 +913,44 @@ impl RepositorioDeBases for RepositorioDeBasesAlmacen {
             self.firmas.insert(chat.clone(), self.almacen.firma(&chat));
         }
         id
+    }
+
+    fn aplicar_como(&mut self, op: &Operacion, origen: &'static str) -> Resultado<Aplicado> {
+        RepositorioDeBasesAlmacen::aplicar_como(self, op, origen)
+    }
+
+    /// Las entradas del historial de la fila, leidas como cambios de valor,
+    /// de bloque o de la fila entera (`pindesk_bases::historial`).
+    fn historial_de_fila(
+        &self,
+        base: &IdBase,
+        fila: &IdFila,
+    ) -> Vec<pindesk_bases::historial::EntradaDeHistorial> {
+        let esquema = self.base(base);
+        let mut ya_estaba = false;
+        let mut salida = Vec::new();
+        for e in self.historial_de(base, fila) {
+            let cambio = pindesk_bases::historial::de_registro(
+                esquema.as_ref(),
+                &e.k,
+                &e.id,
+                e.antes.as_ref(),
+                e.despues.as_ref(),
+                ya_estaba,
+            );
+            ya_estaba = true;
+            if let Some(cambio) = cambio {
+                salida.push(pindesk_bases::historial::EntradaDeHistorial {
+                    fila: fila.clone(),
+                    cambio,
+                    cuando: e.cuando,
+                    aparato: e.aparato,
+                    origen: e.origen,
+                    choque: e.choque,
+                });
+            }
+        }
+        salida
     }
 }
 

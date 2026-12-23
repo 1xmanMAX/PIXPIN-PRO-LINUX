@@ -240,6 +240,16 @@ pub fn validar(p: &Propiedad, v: Option<&Valor>, ctx: &ContextoDeValidacion) -> 
                 Validacion::ok(Some(Valor::Texto(t.to_string())))
             }
         }),
+        TipoProp::Lugar => texto(v, |s| {
+            let t = crate::lugar::normalizado(s);
+            if t.is_empty() {
+                Validacion::ok(None)
+            } else if t.encode_utf16().count() > TITULO_MAX {
+                rechazo(CodigoDeValidacion::DemasiadoTexto)
+            } else {
+                Validacion::ok(Some(Valor::Texto(t)))
+            }
+        }),
         TipoProp::Archivos => {
             let varios = match &p.config {
                 ConfigProp::Archivos { varios, .. } => *varios,
@@ -446,7 +456,8 @@ fn archivos(varios: bool, v: &Valor, ctx: &ContextoDeValidacion) -> Validacion {
     }
     let mut unicos: Vec<RefArchivo> = Vec::new();
     for r in l {
-        if !unicos.contains(r) {
+        // El mismo archivo una vez, con o sin sus datos: queda el primero.
+        if !unicos.iter().any(|x| x.mismo_archivo(r)) {
             unicos.push(r.clone());
         }
     }
@@ -459,12 +470,14 @@ fn archivos(varios: bool, v: &Valor, ctx: &ContextoDeValidacion) -> Validacion {
     let mut copiar = Vec::new();
     for r in &unicos {
         match r {
-            RefArchivo::Mensaje(uid) => {
+            RefArchivo::Mensaje(uid, datos) => {
                 if uid.trim().is_empty() {
                     return rechazo(CodigoDeValidacion::ArchivoNoValido);
                 }
                 let chat = (ctx.chat_de_mensaje)(uid);
-                if let (Some(c), Some(b)) = (chat, &ctx.chat_de_la_base)
+                // Con sus datos se enlaza sin copiar: no hay aviso de copia.
+                if datos.is_none()
+                    && let (Some(c), Some(b)) = (chat, &ctx.chat_de_la_base)
                     && &c != b
                 {
                     copiar.push(uid.clone());

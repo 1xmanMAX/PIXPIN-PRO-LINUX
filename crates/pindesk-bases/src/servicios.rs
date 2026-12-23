@@ -151,6 +151,43 @@ pub enum Operacion {
         ops: Vec<Operacion>,
         etiqueta: String,
     },
+    /// **Un paso que escribe en mas de una base** (un boton que pone un
+    /// valor aqui y crea una fila alli): cada parte es de una sola base y
+    /// `base` es la de la pantalla que lo hace. Ver [`aplicar_por_partes`].
+    EnVariasBases {
+        base: IdBase,
+        partes: Vec<Operacion>,
+    },
+}
+
+/// Aplica cada parte con `aplicar`; si una falla, deshace las anteriores: o
+/// todas o ninguna. La inversa es otra [`Operacion::EnVariasBases`] con la
+/// de cada parte, en orden contrario.
+pub fn aplicar_por_partes(
+    base: &IdBase,
+    partes: &[Operacion],
+    aplicar: &mut dyn FnMut(&Operacion) -> Result<Aplicado, ErrorDeBase>,
+) -> Result<Aplicado, ErrorDeBase> {
+    let mut hechas: Vec<Aplicado> = Vec::new();
+    for p in partes {
+        match aplicar(p) {
+            Ok(a) => hechas.push(a),
+            Err(e) => {
+                for h in hechas.iter().rev() {
+                    let _ = aplicar(&h.inversa);
+                }
+                return Err(e);
+            }
+        }
+    }
+    Ok(Aplicado {
+        inversa: Operacion::EnVariasBases {
+            base: base.clone(),
+            partes: hechas.iter().rev().map(|h| h.inversa.clone()).collect(),
+        },
+        creadas: hechas.iter().flat_map(|h| h.creadas.clone()).collect(),
+        avisos: hechas.into_iter().flat_map(|h| h.avisos).collect(),
+    })
 }
 
 impl Operacion {
@@ -163,7 +200,8 @@ impl Operacion {
             | Operacion::EditarBloques { base, .. }
             | Operacion::EditarEsquema { base, .. }
             | Operacion::EditarVista { base, .. }
-            | Operacion::Lote { base, .. } => base,
+            | Operacion::Lote { base, .. }
+            | Operacion::EnVariasBases { base, .. } => base,
         }
     }
 
@@ -213,6 +251,30 @@ pub enum CambioEsquema {
     QuitarRegla(String),
     /// Orden manual de una fila en una vista (registro `vm`); nulo = quitarlo.
     OrdenManual(IdVista, IdFila, Option<Orden>),
+    /// Un campo de cabecera de Mesa v3: [`Base::EXTRA_DESCRIPCION`] o
+    /// [`Base::EXTRA_PAPELERA`]. Nulo o en blanco = quitarlo. Su inversa es
+    /// el mismo cambio con el valor de antes.
+    Extra {
+        clave: String,
+        valor: Option<String>,
+    },
+}
+
+impl CambioEsquema {
+    /// Mandar la base a la papelera (`Some(ms)`) o sacarla de ella.
+    pub fn papelera(cuando: Option<i64>) -> CambioEsquema {
+        CambioEsquema::Extra {
+            clave: Base::EXTRA_PAPELERA.into(),
+            valor: cuando.map(|x| x.to_string()),
+        }
+    }
+
+    pub fn descripcion(texto: &str) -> CambioEsquema {
+        CambioEsquema::Extra {
+            clave: Base::EXTRA_DESCRIPCION.into(),
+            valor: Some(texto.into()),
+        }
+    }
 }
 
 /// Lo que devuelve aplicar: la inversa y los ids de las filas nuevas.
@@ -253,6 +315,21 @@ pub struct ResumenBase {
     pub fuente: Option<String>,
     pub permisos: Permisos,
     pub editado: i64,
+    pub descripcion: Option<String>,
+    /// ms en que se mando a la papelera de bases; nulo si esta viva.
+    pub en_papelera: Option<i64>,
+}
+
+impl ResumenBase {
+    /// De `todas`, las que estan en la papelera, la mas reciente primero.
+    pub fn en_la_papelera(todas: Vec<ResumenBase>) -> Vec<ResumenBase> {
+        let mut v: Vec<ResumenBase> = todas
+            .into_iter()
+            .filter(|b| b.en_papelera.is_some())
+            .collect();
+        v.sort_by_key(|b| std::cmp::Reverse(b.en_papelera));
+        v
+    }
 }
 
 /// Plantilla de base (§10.3): esquema y vistas, con filas de ejemplo o sin.

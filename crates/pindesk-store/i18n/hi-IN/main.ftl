@@ -5948,7 +5948,7 @@ col-formula-ciclo = यह फ़ॉर्मूला { $d1 } के ज़र�
 col-formula-ciclo-otra = "{ $d1 }" { $d2 } के ज़रिए ख़ुद पर निर्भर है।
 col-formula-profunda = फ़ॉर्मूला बहुत लंबा या बहुत नेस्टेड है (अधिकतम 12 स्तर)।
 col-formula-rel = "{ $d1 }" संबंध नहीं है; { $d2 }() को संबंध चाहिए।
-col-formula-resumen-cadena = कोई फ़ॉर्मूला ऐसे सारांश का उपयोग नहीं कर सकता जो किसी दूसरे संग्रह के फ़ॉर्मूले का उपयोग करता हो।
+col-formula-resumen-cadena = कोई फ़ॉर्मूला ऐसे सारांश का उपयोग नहीं कर सकता जो किसी दूसरे डेटाबेस के फ़ॉर्मूले का उपयोग करता हो।
 col-formula-tiempo = फ़ॉर्मूले में बहुत समय लग रहा है।
 col-formula-valor = "{ $d1 }" { $d2 } के साथ गणना नहीं कर सकता।
 col-formula-no-es-numero = "{ $d1 }" संख्या नहीं है।
@@ -5996,7 +5996,7 @@ col-agrupar-con-sub = { $d1 } › उपसमूह { $d2 } के अनुस
 col-ajustar-texto = टेक्स्ट लपेटें
 col-ajustar-texto-valor = टेक्स्ट लपेटना: { $d1 }
 col-ajuste-vista-principal = मुख्य दृश्य
-col-ajuste-vista-principal-desc = PinDesk किससे शुरू हो: सामान्य बातचीत (चैट) या मेज़, आपके पेजों और संग्रहों के साथ। कोई डेटा नहीं बदलता।
+col-ajuste-vista-principal-desc = PinDesk किससे शुरू हो: सामान्य बातचीत (चैट) या मेज़, आपके पेजों और डेटाबेस के साथ। कोई डेटा नहीं बदलता।
 col-alguna = कोई भी
 col-anadir-opcion = विकल्प जोड़ें
 col-anadir-opcion-a = { $d1 } में जोड़ें
@@ -6007,7 +6007,7 @@ col-ayuda-operadores = { $d1 } प्रकार के लिए आप चु
 col-bajar = नीचे करें
 col-bajar-nombre = { $d1 } नीचे करें
 col-borrar-nombre = { $d1 } हटाएँ
-col-buscar = संग्रह में खोजें
+col-buscar = डेटाबेस में खोजें
 col-buscar-en = { $d1 } में खोजें
 col-calc-contar = गिनती
 col-calc-contar-vacias = खाली
@@ -6036,10 +6036,10 @@ col-campo-propiedad = गुण: { $d1 }
 col-campo-valor = मान: { $d1 }
 col-cancelar-seleccion = चयन रद्द करें
 col-cerrar-busqueda = खोज बंद करें
-col-coleccion = संग्रह
-col-coleccion-nueva = नया संग्रह
-col-coleccion-nueva-nombre = बिना शीर्षक संग्रह
-col-colecciones = संग्रह
+col-coleccion = डेटाबेस
+col-coleccion-nueva = नया डेटाबेस
+col-coleccion-nueva-nombre = बिना शीर्षक डेटाबेस
+col-colecciones = डेटाबेस
 col-color = रंग
 col-color-ambar = एम्बर
 col-color-azul = नीला
@@ -6073,10 +6073,10 @@ col-en-blanco = खाली
 col-enlace = लिंक
 col-enlace-copiado = लिंक कॉपी हुआ
 col-error-demasiadas-opciones = विकल्प बनाने के लिए बहुत ज़्यादा अलग मान (500 से ज़्यादा)।
-col-error-formato-futuro = यह संग्रह PinDesk के नए संस्करण का है: इसे बदलने के लिए ऐप अपडेट करें।
+col-error-formato-futuro = यह डेटाबेस PinDesk के नए संस्करण का है: इसे बदलने के लिए ऐप अपडेट करें।
 col-error-generico = बदलाव नहीं हो सका।
-col-error-sin-permiso = आप यह संग्रह सिर्फ़ देख सकते हैं: साझा करने वाले ने बदलने की अनुमति नहीं दी।
-col-error-ultima-vista = संग्रह में हमेशा कम से कम एक दृश्य होता है: आख़िरी दृश्य नहीं हटाया जा सकता।
+col-error-sin-permiso = आप यह डेटाबेस सिर्फ़ देख सकते हैं: साझा करने वाले ने बदलने की अनुमति नहीं दी।
+col-error-ultima-vista = डेटाबेस में हमेशा कम से कम एक दृश्य होता है: आख़िरी दृश्य नहीं हटाया जा सकता।
 col-error-valor = यह मान इस गुण के लिए ठीक नहीं है।
 col-esta-pagina = यह पेज
 col-falta-fecha = तारीख़ वाला गुण जोड़ें
@@ -6110,13 +6110,13 @@ col-hecho-convertida = प्रकार बदला
 col-hecho-vista-borrada = दृश्य हटाया
 col-marcar-todas = सब में चिह्नित करें
 col-mesa = मेज़
-col-mesa-arbol = पेज और संग्रह
+col-mesa-arbol = पेज और डेटाबेस
 col-mesa-buscar = मेज़ में खोजें
 col-mesa-inicio = होम
-col-mesa-nada = इस नाम का कोई संग्रह नहीं।
+col-mesa-nada = इस नाम का कोई डेटाबेस नहीं।
 col-mesa-paginas = पेज
 col-mesa-seguir = जहाँ छोड़ा था वहीं से
-col-mesa-vacia = अभी कोई संग्रह नहीं। नक्शे, काम या जमा करने की चीज़ें पंक्तियों और कॉलमों में रखने के लिए एक बनाएँ।
+col-mesa-vacia = अभी कोई डेटाबेस नहीं। नक्शे, काम या जमा करने की चीज़ें पंक्तियों और कॉलमों में रखने के लिए एक बनाएँ।
 col-mostrar = दिखाएँ
 col-mostrar-en-vista = इस दृश्य में { $d1 } दिखाएँ
 col-mostrar-las-filas = वे पंक्तियाँ दिखाएँ जो पूरी करें
@@ -6124,7 +6124,7 @@ col-mover-a-grupo = { $d1 } में ले जाएँ
 col-multilinea = कई पंक्तियाँ
 col-nada-buscado = इस दृश्य में «{ $d1 }» से कुछ नहीं मिला।
 col-ninguna-cumple = कोई पंक्ति इस दृश्य का फ़िल्टर पूरा नहीं करती।
-col-no-disponible = संग्रह उपलब्ध नहीं (पहुँच नहीं या हटाया गया)।
+col-no-disponible = डेटाबेस उपलब्ध नहीं (पहुँच नहीं या हटाया गया)।
 col-nombre = नाम
 col-nueva = नई
 col-nueva-fila = नई पंक्ति
@@ -6200,11 +6200,11 @@ col-rel-semana-que-viene = अगला सप्ताह
 col-rel-ultimas-semanas = पिछले { $d1 } सप्ताह
 col-rel-ultimos-dias = पिछले { $d1 } दिन
 col-renombrar = नाम बदलें
-col-reordenar = क्रम बदलें
+col-reordenar = व्यू का क्रम
 col-seleccionar = पंक्तियाँ चुनें
 col-sin-agrupar = बिना समूह
 col-sin-filtro = बिना फ़िल्टर
-col-sin-nombre = बिना नाम का संग्रह
+col-sin-nombre = बिना नाम का डेटाबेस
 col-sin-orden = बिना क्रम
 col-solo-en-vista = सिर्फ़ «{ $d1 }» दृश्य में · लाइव
 col-solo-lectura = सिर्फ़ पढ़ने के लिए: साझा करने वाले ने बदलने की अनुमति नहीं दी।
@@ -6212,29 +6212,28 @@ col-subagrupar = उपसमूह इसके अनुसार
 col-subir = ऊपर करें
 col-subir-nombre = { $d1 } ऊपर करें
 col-tipo = प्रकार
-col-tipo-archivos = फ़ाइलें
+col-tipo-archivos = फ़ाइलें और मीडिया
 col-tipo-casilla = चेकबॉक्स
 col-tipo-correo = ईमेल
-col-tipo-creado = बनाया गया
-col-tipo-creado-por = किसने बनाया
-col-tipo-editado = बदला गया
-col-tipo-editado-por = किसने बदला
+col-tipo-creado = बनाने का समय
+col-tipo-creado-por = बनाने वाला
+col-tipo-editado = अंतिम संपादन
+col-tipo-editado-por = अंतिम संपादक
 col-tipo-estado = स्थिति
 col-tipo-fecha = तारीख़
 col-tipo-formula = सूत्र
 col-tipo-id = ID
-col-tipo-multi = कई
+col-tipo-multi = एकाधिक चयन
 col-tipo-numero = संख्या
-col-tipo-persona = व्यक्ति
+col-tipo-persona = लोग
 col-tipo-relacion = संबंध
-col-tipo-resumen = सारांश
+col-tipo-resumen = रोलअप
 col-tipo-seleccion = चयन
 col-tipo-telefono = फ़ोन
 col-tipo-texto = टेक्स्ट
 col-tipo-titulo = शीर्षक
 col-tipo-url = URL
-col-tipos-mas = { $d1 } और प्रकार: URL, ईमेल, फ़ोन, ID…
-col-titulo-no-cambia = संग्रह का शीर्षक हमेशा टेक्स्ट होता है।
+col-titulo-no-cambia = डेटाबेस का शीर्षक हमेशा टेक्स्ट होता है।
 col-todas = सभी
 col-vacia = अभी कोई पंक्ति नहीं।
 col-vaciar = खाली करें
@@ -6359,7 +6358,6 @@ col-tb-plegar-columna = कॉलम समेटें
 col-tb-sin-agrupar = इस बोर्ड में कोई कॉलम नहीं है। चुनें कि किस प्रॉपर्टी से उन्हें बाँटना है।
 col-tb-sin-valor = कोई मान नहीं
 col-win-editar-opciones = विकल्प संपादित करें…
-col-win-relacion-otra = यह संबंध किसी दूसरे संग्रह की ओर है: इसे पंक्ति से खोलें।
 col-win-archivos-no = फ़ाइलें पंक्ति से जोड़ी जाती हैं।
 
 ## Colecciones (Android: strings_col_fila.xml)
@@ -6468,12 +6466,12 @@ col-sis-c-croquis = स्केच
 col-sis-prio-alta = उच्च
 col-sis-prio-media = मध्यम
 col-sis-prio-baja = कम
-col-sis-aviso = सिस्टम संग्रह: PinDesk में पहले से मौजूद चीज़ें दिखाता है। आप अपनी प्रॉपर्टी और व्यू जोड़ सकते हैं।
+col-sis-aviso = सिस्टम डेटाबेस: PinDesk में पहले से मौजूद चीज़ें दिखाता है। आप अपनी प्रॉपर्टी और व्यू जोड़ सकते हैं।
 col-menu-importar = आयात करें…
 col-menu-exportar = निर्यात करें…
 col-menu-pegar = पंक्तियाँ चिपकाएँ
 col-mesa-importar = फ़ाइल आयात करें
-col-imp-titulo = संग्रह में आयात करें
+col-imp-titulo = डेटाबेस में आयात करें
 col-imp-formatos = CSV, Excel (XLSX), Markdown या JSON
 col-imp-elegir = फ़ाइल चुनें
 col-imp-leyendo = फ़ाइल पढ़ी जा रही है…
@@ -6498,44 +6496,44 @@ col-imp-ejemplos = उदाहरण: { $d1 }
 col-imp-clave = कुंजी कॉलम
 col-imp-clave-ninguna = कोई नहीं: नई पंक्तियाँ जोड़ें
 col-imp-clave-ayuda = समान मान वाली पंक्तियाँ दोहराने के बजाय अपडेट होती हैं
-col-imp-nombre = संग्रह का नाम
+col-imp-nombre = डेटाबेस का नाम
 col-imp-importar = आयात करें · { $d1 }
 col-imp-importando = आयात हो रहा है… { $d1 }%
 col-imp-hecho = हो गया: { $d1 }
 col-imp-actualizadas = { $d1 } अपडेट
 col-imp-sin-convertir = { $d1 } सेल बदले नहीं जा सके: उनका टेक्स्ट “(पहले) …” में है
 col-imp-antes = (पहले) { $d1 }
-col-imp-abrir = संग्रह खोलें
+col-imp-abrir = डेटाबेस खोलें
 col-imp-err-filas = 50,000 से अधिक पंक्तियाँ: फ़ाइल विभाजित करें
 col-imp-err-columnas = 200 से अधिक कॉलम
-col-imp-err-escribir = संग्रह लिखा नहीं जा सका
-col-imp-err-permiso = आप इस संग्रह को केवल पढ़ सकते हैं
-col-imp-restaurar = संग्रह की पूरी प्रति: व्यू सहित जैसी है वैसी बहाल होती है
+col-imp-err-escribir = डेटाबेस लिखा नहीं जा सका
+col-imp-err-permiso = आप इस डेटाबेस को केवल पढ़ सकते हैं
+col-imp-restaurar = डेटाबेस की पूरी प्रति: व्यू सहित जैसी है वैसी बहाल होती है
 col-imp-restaurar-boton = बहाल करें
 col-exp-titulo = निर्यात
 col-exp-vista = वर्तमान व्यू · { $d1 }
-col-exp-entera = पूरा संग्रह · { $d1 }
+col-exp-entera = पूरा डेटाबेस · { $d1 }
 col-exp-csv-det = Excel या Sheets के लिए
 col-exp-xlsx-det = स्थिर शीर्षक, असली संख्याएँ और तारीखें
 col-exp-md-det = नोट्स में चिपकाने के लिए तालिका
 col-exp-json = पूरी प्रति (JSON)
 col-exp-json-det = बिना कुछ खोए फिर से आयात होता है
 col-exp-tabla = चैट तालिका में
-col-exp-tabla-det = कॉपी होती है; संग्रह वैसा ही रहता है
+col-exp-tabla-det = कॉपी होती है; डेटाबेस वैसा ही रहता है
 col-exp-tabla-hecha = चैट में तालिका बनाई गई
 col-exp-error = निर्यात नहीं हो सका
 col-pegar-vacio = क्लिपबोर्ड पर कोई तालिका नहीं है
 col-pegar-hecho = चिपकाया गया: { $d1 } नई, { $d2 } बदली
 col-pegar-confirmar = आप { $d1 } सेल चिपकाने वाले हैं। जारी रखें?
 col-pegar-seguir = चिपकाएँ
-col-anadir-titulo = संग्रह में जोड़ें
-col-anadir-ninguna = अभी कोई संग्रह नहीं है। डेस्क में एक बनाएँ।
+col-anadir-titulo = डेटाबेस में जोड़ें
+col-anadir-ninguna = अभी कोई डेटाबेस नहीं है। डेस्क में एक बनाएँ।
 col-anadir-plantilla = टेम्पलेट: { $d1 }
 col-anadir-sin-plantilla = कोई टेम्पलेट नहीं
 col-anadir-hecho = “{ $d1 }” में जोड़ा गया
 col-anadir-error = जोड़ा नहीं जा सका
-col-convertir = संग्रह में बदलें
-col-convertir-copia = नए संग्रह में कॉपी होता है; मूल वैसा ही रहता है
+col-convertir = डेटाबेस में बदलें
+col-convertir-copia = नए डेटाबेस में कॉपी होता है; मूल वैसा ही रहता है
 
 ## Colecciones PT10: IA (de strings_col_ia.xml de Android).
 col-ia-crear = AI से पंक्तियाँ बनाएँ
@@ -6548,7 +6546,7 @@ col-ia-sin-conexion = कनेक्शन नहीं है
 col-ia-sin-conexion-expl = AI को इंटरनेट चाहिए (DeepSeek, Claude या PinDesk सर्वर)। कनेक्ट करके फिर से कोशिश करें; तब तक आप पंक्तियाँ हाथ से जोड़ सकते हैं।
 col-ia-sin-clave = AI कुंजी नहीं है
 col-ia-sin-clave-expl = AI इस्तेमाल करने के लिए सेटिंग › सहायक में अपनी { $d1 } कुंजी डालें, या PinDesk में साइन इन करें।
-col-ia-solo-lectura-expl = यह संग्रह केवल पढ़ने के लिए है: AI इसमें नहीं लिख सकता।
+col-ia-solo-lectura-expl = यह डेटाबेस केवल पढ़ने के लिए है: AI इसमें नहीं लिख सकता।
 col-ia-origen-pregunta = डेटा कहाँ से लूँ?
 col-ia-foto = फ़ोटो
 col-ia-foto-sub = फ़ोटो लें या छवि चुनें
@@ -6588,7 +6586,7 @@ col-ia-aviso-reparada = उत्तर में प्रारूप की �
 col-ia-aviso-cortada = उत्तर अधूरा आया: अंत की कुछ पंक्तियाँ छूट सकती हैं।
 col-ia-fallo-servicio = AI सेवा ने ठीक से जवाब नहीं दिया। थोड़ी देर में फिर कोशिश करें।
 col-ia-fallo-ilegible = AI का उत्तर पढ़ा नहीं जा सका। फिर कोशिश करें।
-col-ia-fallo-sin-filas = AI को इस संग्रह से मेल खाता कुछ नहीं मिला।
+col-ia-fallo-sin-filas = AI को इस डेटाबेस से मेल खाता कुछ नहीं मिला।
 col-ia-fallo-origen = यह सेवा वह फ़ाइल नहीं पढ़ सकती। दूसरी आज़माएँ या टेक्स्ट चिपकाएँ।
 col-ia-fallo-nada = भरने के लिए कोई खाली गुण नहीं है।
 col-ia-pie = { $d1 } से AI द्वारा बनाया गया
@@ -6621,8 +6619,8 @@ col-ia-n-no-valen = { $n ->
    *[other] { $n } अमान्य
 }
 col-ia-aviso-ignoradas = { $n ->
-    [one] इस संग्रह से बाहर का { $n } डेटा छोड़ा गया।
-   *[other] इस संग्रह से बाहर के { $n } डेटा छोड़े गए।
+    [one] इस डेटाबेस से बाहर का { $n } डेटा छोड़ा गया।
+   *[other] इस डेटाबेस से बाहर के { $n } डेटा छोड़े गए।
 }
 col-ia-aviso-no-validas = { $n ->
     [one] { $n } आइटम पंक्ति नहीं था, उसे छोड़ा गया।
@@ -6648,3 +6646,644 @@ col-ia-rellenar-filas = { $n ->
     [one] { $n } चुनी गई पंक्ति के लिए
    *[other] { $n } चुनी गई पंक्तियों के लिए
 }
+col-win-imp-soltar = आप फ़ाइल को मेज़ पर छोड़ भी सकते हैं।
+
+## Colecciones (Android: strings_col_pt6d.xml)
+col-graf-forma = आकार
+col-graf-barras = पट्टियाँ
+col-graf-columnas = स्तंभ
+col-graf-anillo = छल्ला
+col-graf-valor-de = मान: { $d1 }
+col-graf-de-prop = किसका: { $d1 }
+col-graf-de = { $d2 } का { $d1 }
+col-graf-titulo = { $d2 } के अनुसार { $d1 }
+col-graf-como-tabla = तालिका के रूप में देखें
+col-graf-como-grafico = चार्ट के रूप में देखें
+col-graf-categoria = श्रेणी
+col-graf-barra = { $d1 }: { $d2 }
+col-graf-barra-pct = { $d1 }: { $d2 } ({ $d3 })
+col-graf-ver-filas = पंक्तियाँ देखें
+col-graf-sin-eje = «देखें» में वह गुण चुनें जिससे चार्ट समूहित हो
+
+## Colecciones (Android: strings_col_galeria_calendario.xml)
+col-cal-del-al = { $d1 } से { $d2 } तक
+col-cal-mes = महीना
+col-cal-semana = सप्ताह
+col-cal-todo-el-dia = पूरा दिन
+
+## Colecciones (Android: strings_col_galeria_calendario.xml)
+col-gal-ajuste = फ़िट
+col-gal-encajar = फ़िट करें
+col-gal-portada = कवर
+col-gal-portada-imagen = पहली छवि
+col-gal-portada-ninguna = कोई कवर नहीं
+col-gal-recortar = क्रॉप करें
+col-gal-tamano = आकार
+col-gal-tamano-g = बड़े
+col-gal-tamano-m = मध्यम
+col-gal-tamano-p = छोटे
+
+## Colecciones (Android: strings_col_plantillas.xml)
+col-pla-titulo = नई पंक्ति
+col-pla-subtitulo = { $d1 } · टेम्पलेट चुनें
+col-pla-por-defecto = डिफ़ॉल्ट
+col-pla-resumen = { $d1 } और { $d2 }
+col-pla-en-blanco = खाली
+col-pla-en-blanco-desc = कोई गुण भरा नहीं
+col-pla-plantillas = टेम्पलेट
+col-pla-crear = पंक्ति बनाएँ
+col-pla-elegir = टेम्पलेट चुनें
+col-pla-gestionar = { $d1 } के टेम्पलेट
+col-pla-nueva = नया टेम्पलेट
+col-pla-nueva-nombre = नया टेम्पलेट
+col-pla-editar = टेम्पलेट संपादित करें
+col-pla-duplicar = डुप्लिकेट करें
+col-pla-copia-de = { $d1 } (प्रति)
+col-pla-borrar = टेम्पलेट हटाएँ
+col-pla-marcar-defecto = “{ $d1 }” में डिफ़ॉल्ट बनाएँ
+col-pla-quitar-defecto = डिफ़ॉल्ट से हटाएँ
+col-pla-nombre = टेम्पलेट का नाम
+col-pla-editando = आप टेम्पलेट “{ $d1 }” संपादित कर रहे हैं
+col-pla-editando-desc = यहाँ जो डालेंगे वह इससे बनी हर नई पंक्ति में दिखेगा
+col-pla-relativos = सापेक्ष मान
+col-pla-rel-hoy = आज
+col-pla-rel-ahora = अभी
+col-pla-rel-yo = मैं
+col-pla-rel-esta-pagina = यह पृष्ठ
+col-pla-rel-ninguno = कोई नहीं
+col-pla-rel-de = { $d1 }: { $d2 }
+col-pla-terminar = हो गया
+col-pla-ninguna = इस डेटाबेस में अभी कोई टेम्पलेट नहीं है। नई पंक्तियाँ एक टैप में भरने के लिए एक बनाएँ।
+col-pla-vista-enlazada = लिंक किया गया दृश्य
+col-pla-opciones = टेम्पलेट विकल्प
+col-pla-elegida = चयनित
+col-plc-titulo = नया डेटाबेस
+col-plc-subtitulo = खाली शुरू करें या टेम्पलेट से
+col-plc-en-blanco = खाली डेटाबेस
+col-plc-en-blanco-desc = केवल शीर्षक गुण
+col-plc-mias = मेरे टेम्पलेट
+col-plc-con-ejemplos = उदाहरण पंक्तियों के साथ
+col-plc-crear = डेटाबेस बनाएँ
+col-plc-guardar-como = टेम्पलेट के रूप में सहेजें
+col-plc-guardar-titulo = डेटाबेस को टेम्पलेट के रूप में सहेजें
+col-plc-incluir-filas = पंक्तियों को उदाहरण के रूप में शामिल करें
+col-plc-guardada = टेम्पलेट सहेजा गया: { $d1 }
+col-plc-borrar = टेम्पलेट हटाएँ
+col-plc-resumen = { $d1 } · { $d2 } · { $d3 }
+col-pla-n-propiedades = { $d1 ->
+    [one] { $d1 } गुण
+   *[other] { $d1 } गुण
+}
+col-pla-n-secciones = { $d1 ->
+    [one] { $d1 } खंड
+   *[other] { $d1 } खंड
+}
+col-plc-n-vistas = { $d1 ->
+    [one] { $d1 } दृश्य
+   *[other] { $d1 } दृश्य
+}
+
+## Colecciones (Android: strings_col_pt6d.xml)
+col-crono-fin-de = अंत: { $d1 }
+col-crono-fin-rango = { $d1 } की अवधि
+col-crono-depende-de = इस पर निर्भर: { $d1 }
+col-crono-ninguna = कोई नहीं
+
+## Colecciones (Android: strings_col_fila.xml)
+col-fila-historial = इतिहास
+col-com-del-bloque = ब्लॉक की टिप्पणियाँ
+col-com-enviar = भेजें
+col-com-escribir = टिप्पणी लिखें
+col-com-reabrir = फिर खोलें
+col-com-resolver = हल करें
+col-com-responder = जवाब दें
+col-com-vacio = इस ब्लॉक पर कोई टिप्पणी नहीं है।
+col-hist-ayer = कल
+col-hist-hoy = आज
+col-hist-bloque-borrado = ब्लॉक हटाया गया
+col-hist-bloque-cambiado = ब्लॉक बदला गया
+col-hist-bloque-nuevo = ब्लॉक जोड़ा गया
+col-hist-borrada = पंक्ति हटाई गई
+col-hist-creada = पंक्ति बनाई गई
+col-hist-restaurada = पंक्ति बहाल की गई
+col-hist-choque = सिंक टकराव
+col-hist-este-aparato = यह डिवाइस
+col-hist-recuperar = यह मान वापस लाएँ
+col-hist-vacio = इस डिवाइस पर अभी कोई बदलाव दर्ज नहीं है।
+col-hist-valor = { $d1 }: { $d2 } → { $d3 }
+col-com-n = { $d1 ->
+    [one] { $d1 } टिप्पणी
+   *[other] { $d1 } टिप्पणियाँ
+}
+
+## Colecciones (Android: strings_col_fila.xml)
+col-bloque-comentar = टिप्पणी करें
+
+## Colecciones (Android: strings_col_pt6d.xml)
+col-crono-cambiar-fechas = शुरुआत और अंत बदलें
+col-crono-inicio = शुरुआत
+col-crono-fin = अंत
+col-crono-sin-fin = पड़ाव (बिना अंत)
+col-crono-campo-antes = { $d1 }: एक दिन पहले
+col-crono-campo-despues = { $d1 }: एक दिन बाद
+
+## Colecciones (Android: strings_col_plantillas.xml)
+col-enl-insertar = किसी अन्य डेटाबेस का दृश्य
+col-enl-insertar-desc = अपने फ़िल्टर के साथ किसी अन्य डेटाबेस का लाइव दृश्य
+col-enl-elegir-coleccion = डेटाबेस चुनें
+col-enl-elegir-vista = “{ $d1 }” का दृश्य चुनें
+col-enl-sin-colecciones = अभी कोई डेटाबेस नहीं है। मेज़ में एक बनाएँ।
+col-enl-limite = प्रति पृष्ठ अधिकतम 10 लिंक किए गए दृश्य
+col-enl-no-disponible = डेटाबेस उपलब्ध नहीं (पहुँच नहीं या हटाया गया)
+col-enl-cargando = लोड हो रहा है…
+col-enl-vacia = कोई पंक्ति फ़िल्टर से मेल नहीं खाती
+col-enl-ver-todas = सभी देखें · { $d1 }
+col-enl-nueva-fila = { $d1 } में नई पंक्ति
+col-enl-opciones = लिंक किए गए दृश्य के विकल्प
+col-enl-cambiar-vista = दृश्य बदलें
+col-enl-editar-filtro = फ़िल्टर संपादित करें
+col-enl-altura = ऊँचाई
+col-enl-quitar = इस पृष्ठ से हटाएँ
+col-enl-quitar-desc = डेटाबेस नहीं बदलेगा
+col-enl-descripcion = { $d1 } का लिंक किया गया दृश्य, { $d2 }, { $d3 }
+col-enl-proximos = अगले 30 दिन
+col-enl-todas = सभी
+col-enl-aviso-prestada = इस पृष्ठ का दृश्य: इसे बदलने से डेटाबेस नहीं बदलता
+col-enl-hoy = आज
+col-enl-manana = कल
+
+## Colecciones (Android: strings_col_plantillas.xml)
+col-plt-grupo-obra = निर्माण (वास्तुकला और इंजीनियरिंग)
+col-plt-grupo-estudios = पढ़ाई
+col-plt-p-id = ID
+col-plt-p-estado = स्थिति
+col-plt-p-responsable = ज़िम्मेदार
+col-plt-p-obra = परियोजना
+col-plt-v-todos = सभी
+col-plt-v-por-estado = स्थिति के अनुसार
+col-plt-v-calendario = कैलेंडर
+col-plt-o-pendiente = लंबित
+col-plt-o-en-curso = प्रगति में
+col-plt-planos-nombre = ड्रॉइंग रजिस्टर
+col-plt-planos-desc = अनुशासन, संशोधन और जारी स्थिति के अनुसार ड्रॉइंग
+col-plt-planos-p-titulo = कोड और शीर्षक
+col-plt-planos-p-disciplina = अनुशासन
+col-plt-planos-p-revision = संशोधन
+col-plt-planos-p-entrega = डिलीवरी
+col-plt-planos-p-archivo = फ़ाइल
+col-plt-planos-o-borrador = ड्राफ़्ट
+col-plt-planos-o-revision = समीक्षा में
+col-plt-planos-o-emitido = जारी
+col-plt-planos-o-anulado = रद्द
+col-plt-planos-o-arquitectura = वास्तुकला
+col-plt-planos-o-estructura = संरचना
+col-plt-planos-o-instalaciones = सेवाएँ (MEP)
+col-plt-planos-t-nuevo = नई ड्रॉइंग
+col-plt-planos-s-cambios = इस संशोधन में बदलाव
+col-plt-planos-s-observaciones = टिप्पणियाँ
+col-plt-planos-e1 = A-101 भूतल योजना
+col-plt-planos-e2 = A-201 उन्नयन
+col-plt-planos-e3 = E-102 पहली मंज़िल का स्लैब
+col-plt-planos-e4 = I-301 जल निकासी
+col-plt-rfi-nombre = सूचना अनुरोध (RFI)
+col-plt-rfi-desc = डिज़ाइनर या साइट प्रबंधक से प्रश्न, समय-सीमा और उत्तर के साथ
+col-plt-rfi-p-pregunta = प्रश्न
+col-plt-rfi-p-dirigida = किसे
+col-plt-rfi-p-plazo = समय-सीमा
+col-plt-rfi-p-respuesta = उत्तर
+col-plt-rfi-o-abierta = खुला
+col-plt-rfi-o-respondida = उत्तर मिला
+col-plt-rfi-o-cerrada = बंद
+col-plt-rfi-v-abiertas = खुले
+col-plt-rfi-t-nueva = सूचना अनुरोध
+col-plt-rfi-s-pregunta = प्रश्न
+col-plt-rfi-s-respuesta = उत्तर
+col-plt-rfi-s-documentos = दस्तावेज़
+col-plt-rfi-e1 = ग्रिड 4 पर नींव का स्तर?
+col-plt-rfi-e2 = छत वॉटरप्रूफ़िंग का प्रकार
+col-plt-rfi-e3 = बीम V-12 से सेवाओं का मार्ग
+col-plt-rfi-e4 = उत्तरी अग्रभाग की फ़िनिश
+col-plt-rfi-r2 = बजरी सुरक्षा के साथ बिटुमिन झिल्ली
+col-plt-rfi-r4 = स्वीकृत नमूने के अनुसार हल्का धूसर कंपोज़िट पैनल
+col-plt-inc-nombre = साइट समस्याएँ
+col-plt-inc-desc = प्राथमिकता, क्षेत्र, ज़िम्मेदार और फ़ोटो सहित कमियाँ
+col-plt-inc-p-descripcion = विवरण
+col-plt-inc-p-prioridad = प्राथमिकता
+col-plt-inc-p-zona = क्षेत्र
+col-plt-inc-p-limite = अंतिम तिथि
+col-plt-inc-p-fotos = फ़ोटो
+col-plt-inc-o-resuelta = हल हुआ
+col-plt-inc-o-alta = उच्च
+col-plt-inc-o-media = मध्यम
+col-plt-inc-o-baja = निम्न
+col-plt-inc-v-urgentes = अत्यावश्यक
+col-plt-inc-t-nueva = समस्या
+col-plt-inc-s-que = क्या समस्या है
+col-plt-inc-s-fotos = फ़ोटो
+col-plt-inc-s-solucion = समाधान
+col-plt-inc-e1 = ब्लॉक दीवार में दरार
+col-plt-inc-e2 = पाइप के छेदों की सीलिंग
+col-plt-inc-e3 = पैरापेट कोपिंग की फ़िनिश
+col-plt-inc-e4 = स्तंभों की पेंटिंग
+col-plt-inc-z1 = भूतल, ग्रिड B
+col-plt-inc-z2 = प्लांट रूम
+col-plt-inc-z3 = छत
+col-plt-inc-z4 = पार्किंग
+col-plt-actas-nombre = साइट बैठक कार्यवृत्त
+col-plt-actas-desc = तारीख, उपस्थित लोगों और निर्णयों के साथ दौरे व बैठकें
+col-plt-actas-p-titulo = शीर्षक
+col-plt-actas-p-fecha = तारीख
+col-plt-actas-p-tipo = प्रकार
+col-plt-actas-p-asistentes = उपस्थित
+col-plt-actas-p-acuerdos = निर्णय
+col-plt-actas-p-firmada = हस्ताक्षरित
+col-plt-actas-o-semanal = साप्ताहिक
+col-plt-actas-o-extraordinaria = विशेष
+col-plt-actas-o-recepcion = हस्तांतरण
+col-plt-actas-v-recientes = हाल के
+col-plt-actas-t-semanal = साप्ताहिक दौरा
+col-plt-actas-t-recepcion = कार्य हस्तांतरण निरीक्षण
+col-plt-actas-s-asistentes = उपस्थित लोग और मौसम
+col-plt-actas-s-trabajos = कार्य की प्रगति
+col-plt-actas-s-acuerdos = निर्णय
+col-plt-actas-s-estancias = कमरे-दर-कमरे जाँच
+col-plt-actas-s-cocina = रसोई
+col-plt-actas-s-banos = बाथरूम
+col-plt-actas-s-dormitorios = शयनकक्ष
+col-plt-actas-e1 = साप्ताहिक दौरा सं. 12
+col-plt-actas-e2 = साप्ताहिक दौरा सं. 13
+col-plt-actas-e3 = ग्राहक के साथ बैठक
+col-plt-actas-e4 = भूतल का आंशिक हस्तांतरण
+col-plt-actas-a1 = पहली मंज़िल की विभाजन दीवारों का लेआउट स्वीकृत
+col-plt-actas-a3 = खिड़कियों की डिलीवरी एक सप्ताह पहले
+col-plt-asig-nombre = विषय
+col-plt-asig-desc = सेमेस्टर, शिक्षक, क्रेडिट और अंक
+col-plt-asig-p-nombre = विषय
+col-plt-asig-p-cuatrimestre = सेमेस्टर
+col-plt-asig-p-profesor = शिक्षक
+col-plt-asig-p-creditos = क्रेडिट
+col-plt-asig-p-nota = अंक
+col-plt-asig-p-aula-virtual = पाठ्यक्रम पेज
+col-plt-asig-o-primero = पहला
+col-plt-asig-o-segundo = दूसरा
+col-plt-asig-o-cursando = चल रहा
+col-plt-asig-o-aprobada = उत्तीर्ण
+col-plt-asig-t-nueva = विषय
+col-plt-asig-s-temario = पाठ्यक्रम
+col-plt-asig-s-evaluacion = मूल्यांकन
+col-plt-asig-s-apuntes = नोट्स
+col-plt-asig-e1 = कलन I
+col-plt-asig-e2 = भौतिकी II
+col-plt-asig-e3 = तकनीकी ड्रॉइंग
+col-plt-asig-e4 = कला इतिहास
+col-plt-trab-nombre = असाइनमेंट
+col-plt-trab-desc = क्या जमा करना है, कब तक और कहाँ तक हुआ
+col-plt-trab-p-titulo = असाइनमेंट
+col-plt-trab-p-entrega = जमा करने की तारीख
+col-plt-trab-p-en-grupo = समूह में
+col-plt-trab-p-enlace = लिंक
+col-plt-trab-o-por-empezar = शुरू नहीं
+col-plt-trab-o-entregado = जमा किया
+col-plt-trab-t-nuevo = असाइनमेंट
+col-plt-trab-s-enunciado = निर्देश
+col-plt-trab-s-borrador = ड्राफ़्ट
+col-plt-trab-s-entregado = जमा किया
+col-plt-trab-e1 = प्रयोगशाला रिपोर्ट
+col-plt-trab-e2 = अंतिम परियोजना का मॉडल
+col-plt-trab-e3 = अध्याय 3 के अभ्यास
+col-plt-trab-e4 = पुनर्जागरण पर निबंध
+col-plt-exa-nombre = परीक्षाएँ
+col-plt-exa-desc = तारीखें, कमरे, विषय और तैयारी की स्थिति
+col-plt-exa-p-examen = परीक्षा
+col-plt-exa-p-fecha = तारीख
+col-plt-exa-p-aula = कमरा
+col-plt-exa-p-tipo = प्रकार
+col-plt-exa-p-temas = विषय-वस्तु
+col-plt-exa-p-preparacion = तैयारी
+col-plt-exa-o-parcial = मध्यावधि
+col-plt-exa-o-final = अंतिम
+col-plt-exa-o-recuperacion = पुनः परीक्षा
+col-plt-exa-o-sin-empezar = शुरू नहीं
+col-plt-exa-o-repasando = दोहरा रहा
+col-plt-exa-o-listo = तैयार
+col-plt-exa-v-proximos = आगामी
+col-plt-exa-t-nuevo = परीक्षा
+col-plt-exa-s-temas = शामिल विषय
+col-plt-exa-s-dudas = शंकाएँ
+col-plt-exa-s-resumen = सारांश
+col-plt-exa-e1 = कलन I मध्यावधि
+col-plt-exa-e2 = भौतिकी II अंतिम
+col-plt-exa-e3 = तकनीकी ड्रॉइंग: शीट
+col-plt-exa-e4 = कला इतिहास पुनः परीक्षा
+col-plt-exa-t1 = सीमाएँ, अवकलज और समाकलन
+## Base de datos rapida (Android 0.287.0, Ajustes › Rendimiento)
+almacen-rapida-titulo = तेज़ डेटाबेस
+almacen-rapida-desc = आपके संदेश एक तेज़ डेटाबेस में भी सहेजे जाते हैं। अगर कुछ गड़बड़ हो, तो आप पिछले भंडार पर लौट सकते हैं: कुछ भी नहीं खोता।
+almacen-rapida-activa = तेज़ डेटाबेस: चालू
+almacen-rapida-migrando = तेज़ डेटाबेस: स्थानांतरण { $porcentaje } %
+almacen-rapida-espera = तेज़ डेटाबेस: प्रतीक्षा में ({ $motivo })
+almacen-motivo-apagada = बंद
+almacen-motivo-sin-espacio = पर्याप्त जगह नहीं
+almacen-motivo-comprobando = जाँच हो रही है
+almacen-motivo-reintento = बाद में फिर कोशिश होगी
+almacen-rapida-volver = पिछले भंडार पर लौटें
+almacen-rapida-activar = तेज़ डेटाबेस चालू करें
+almacen-rapida-ocupa = { $mb } MB जगह लेता है
+almacen-rapida-confirmar-titulo = पिछले भंडार पर लौटें?
+almacen-rapida-confirmar-texto = तेज़ डेटाबेस हटा दिया जाएगा और उसकी जगह खाली हो जाएगी। आपके संदेश पिछले भंडार में रहते हैं: कुछ भी नहीं खोता।
+## Mesa v3: portada, Inbox y «Anadir a una base» (Android 0.288.0, strings_mesa_inbox.xml)
+mesa-inbox = इनबॉक्स
+mesa-inbox-todo-lo-de = आपकी चैट का सब कुछ · { $d1 }
+mesa-inbox-tarjeta-vacia = आपकी चैट की फ़ोटो, दस्तावेज़, ऑडियो और लिंक यहाँ दिखेंगे।
+mesa-inbox-p-archivo = फ़ाइल
+mesa-inbox-p-enlace = लिंक
+mesa-inbox-tipo-foto = फ़ोटो
+mesa-inbox-tipo-video = वीडियो
+mesa-inbox-tipo-documento = दस्तावेज़
+mesa-inbox-tipo-audio = ऑडियो
+mesa-inbox-tipo-enlace = लिंक
+mesa-inbox-nota-de-voz = वॉइस नोट
+mesa-inbox-v-todo = सभी
+mesa-inbox-v-fotos = फ़ोटो
+mesa-inbox-v-documentos = दस्तावेज़
+mesa-inbox-v-audios = ऑडियो
+mesa-inbox-v-enlaces = लिंक
+mesa-inbox-v-sin-clasificar = अवर्गीकृत
+mesa-inbox-sin-clasificar-ayuda = अवर्गीकृत: जो अभी किसी डेटाबेस में नहीं है।
+mesa-inbox-chat-x = चैट: { $d1 }
+mesa-inbox-base-x = डेटाबेस: { $d1 }
+mesa-inbox-chat-todos = चैट: सभी
+mesa-inbox-chat-sin-nombre = बिना नाम की चैट
+mesa-inbox-buscar = इनबॉक्स में खोजें
+mesa-inbox-recientes = सबसे नए
+mesa-inbox-antiguos = सबसे पुराने
+mesa-inbox-hoy = आज
+mesa-inbox-ayer = कल (बीता)
+mesa-inbox-dia-n = { $d1 } · { $d2 }
+mesa-inbox-vacio = यहाँ अभी कुछ नहीं है। आपकी चैट की फ़ोटो, दस्तावेज़, ऑडियो और लिंक अपने आप दिखेंगे।
+mesa-inbox-nada = इन फ़िल्टर से कुछ नहीं मिला।
+mesa-inbox-elegir-varios = कई चुनें
+mesa-inbox-elegir-todo = सभी चुनें
+mesa-inbox-salir-eleccion = चयन रद्द करें
+mesa-inbox-ver-en-chat = चैट में देखें
+mesa-inbox-anadir-a-base = डेटाबेस में जोड़ें…
+mesa-tus-bases = आपके डेटाबेस
+mesa-sin-bases-titulo = आपके पास अभी कोई डेटाबेस नहीं है
+mesa-sin-bases-texto = अपनी चैट की फ़ोटो, दस्तावेज़ और ऑडियो को मनचाहे कॉलम वाली तालिका में व्यवस्थित करने के लिए एक बनाएँ।
+mesa-nueva-base = नया डेटाबेस
+mesa-nada-sale = आपकी चैट से कुछ नहीं हटता: डेटाबेस केवल फ़ाइलों को लिंक करता है, वे अपनी बातचीत में ही रहती हैं।
+mesa-ninguna-base = इस नाम का कोई डेटाबेस नहीं है।
+mesa-buscar-en-inbox = इनबॉक्स में “{ $d1 }” खोजें
+mesa-mas-vistas = आपके डेटा के और दृश्य
+mesa-mas-vistas-texto = ये आपकी चैट में मौजूद चीज़ों से अपने आप बनते हैं।
+mesa-mas-vistas-tambien = इनबॉक्स में भी
+mesa-mas-vistas-ninguna = और कोई दृश्य नहीं है।
+mesa-hoja-sin-bases = आपके पास अभी कोई डेटाबेस नहीं है। यहीं एक बनाएँ।
+mesa-como-anadirlos = कैसे जोड़ें
+mesa-a-fila-existente = मौजूदा पंक्ति में
+mesa-explica-filas-nuevas = हर फ़ाइल एक पंक्ति बनेगी और उसका नाम शीर्षक होगा। वे अपनी चैट में ही रहेंगी।
+mesa-explica-fila-existente = वे चुनी हुई पंक्ति से लिंक होते हैं। वे अपनी चैट में ही रहते हैं।
+mesa-buscar-fila = पंक्ति खोजें
+mesa-base-sin-filas = इस डेटाबेस में अभी कोई पंक्ति नहीं है।
+mesa-fila-sin-titulo = शीर्षक रहित
+mesa-no-se-pudo-anadir = जोड़ा नहीं जा सका। फिर से कोशिश करें।
+mesa-selector-titulo = इनबॉक्स से चुनें
+mesa-n-elementos = { $d1 ->
+    [one] { $d1 } आइटम
+   *[other] { $d1 } आइटम
+}
+mesa-n-fotos = { $d1 ->
+    [one] { $d1 } फ़ोटो
+   *[other] { $d1 } फ़ोटो
+}
+mesa-n-documentos = { $d1 ->
+    [one] { $d1 } दस्तावेज़
+   *[other] { $d1 } दस्तावेज़
+}
+mesa-n-audios = { $d1 ->
+    [one] { $d1 } ऑडियो
+   *[other] { $d1 } ऑडियो
+}
+mesa-n-enlaces = { $d1 ->
+    [one] { $d1 } लिंक
+   *[other] { $d1 } लिंक
+}
+mesa-inbox-de-n-chats = { $d1 ->
+    [one] आपकी चैट का सब कुछ · { $d1 } चैट
+   *[other] आपकी चैट का सब कुछ · { $d1 } चैट
+}
+mesa-inbox-n-elegidos = { $d1 ->
+    [one] { $d1 } चुना गया
+   *[other] { $d1 } चुने गए
+}
+mesa-anadir-n-a = { $d1 ->
+    [one] { $d1 } आइटम यहाँ जोड़ें…
+   *[other] { $d1 } आइटम यहाँ जोड़ें…
+}
+mesa-anadir-n = { $d1 ->
+    [one] { $d1 } जोड़ें
+   *[other] { $d1 } जोड़ें
+}
+mesa-n-filas-nuevas = { $d1 ->
+    [one] { $d1 } नई पंक्ति
+   *[other] { $d1 } नई पंक्तियाँ
+}
+mesa-resumen-y-mas = { $d1 ->
+    [one] { $d1 } और { $d2 } अन्य
+   *[other] { $d1 } और { $d2 } अन्य
+}
+mesa-anadidos-a = { $d1 ->
+    [one] { $d1 } आइटम “{ $d2 }” में जोड़ा गया
+   *[other] { $d1 } आइटम “{ $d2 }” में जोड़े गए
+}
+## Mesa v3: la tabla (Android 0.288.0, strings_col_tabla_v3.xml)
+col-tabla-adjuntar = जोड़ें
+col-tabla-mas-archivos = +{ $d1 } और
+col-tabla-ordenar = क्रम लगाएँ
+col-tabla-filtrar = फ़िल्टर
+col-tabla-orden-manual = मैन्युअल क्रम
+col-tabla-orden-manual-desc = पंक्तियों को हैंडल से खींचें
+col-tabla-quitar-orden = क्रम हटाएँ
+col-tabla-mas-orden = क्रम के और विकल्प…
+col-tabla-pasar-a-manual = मैन्युअल क्रम पर जाएँ
+col-tabla-fila-movida = पंक्ति खिसकाई गई: «{ $d1 }»
+col-tabla-columna-de-tipo = { $d1 } प्रकार का कॉलम
+col-tabla-orden-antiguas = क्रम: पुराने पहले
+col-tabla-orden-recientes = क्रम: नए पहले
+col-tabla-orden-menor = क्रम: छोटे से बड़ा
+col-tabla-orden-mayor = क्रम: बड़े से छोटा
+col-tabla-orden-az = क्रम: A → Z
+col-tabla-orden-za = क्रम: Z → A
+col-tabla-ocultar-en-vista = इस व्यू में छिपाएँ
+col-tabla-eliminar-propiedad = प्रॉपर्टी हटाएँ
+col-tabla-eliminar-titulo = «{ $d1 }» हटाएँ?
+col-tabla-eliminar-texto = यह अपनी सामग्री सहित सभी पंक्तियों और व्यू से हट जाएगी। आप तुरंत बाद इसे वापस ला सकते हैं।
+col-tabla-eliminar = हटाएँ
+col-tabla-vacia-titulo = डेटाबेस को अपनी चैट से भरें
+col-tabla-vacia-texto = पंक्तियाँ हाथ से बनाएँ या Inbox से फ़ोटो और दस्तावेज़ लाएँ: हर एक नई पंक्ति बन सकता है।
+col-tabla-anadir-inbox = Inbox से जोड़ें
+## Mesa v3: bases, archivos y visor (Android 0.288.0, strings_mesa_bases.xml)
+mesa-b-a-la-papelera = ट्रैश में डालें
+mesa-b-adjuntar = संलग्न करें
+mesa-b-anadir-descripcion = विवरण जोड़ें
+mesa-b-anadir-propiedad = गुण जोड़ें
+mesa-b-archivo-no-esta = फ़ाइल अभी इस डिवाइस पर नहीं है
+mesa-b-borrada = “{ $d1 }” ट्रैश में है। इसे “नया डेटाबेस” से वापस लाया जा सकता है।
+mesa-b-borrar = डेटाबेस हटाएँ
+mesa-b-borrar-texto = यह अपनी पंक्तियों और दृश्यों के साथ ट्रैश में जाएगा और वापस लाया जा सकता है। जुड़ी फ़ाइलें अपनी चैट में ही रहेंगी।
+mesa-b-borrar-titulo = “{ $d1 }” हटाएँ?
+mesa-b-cambiar-icono = आइकन बदलें
+mesa-b-chat = चैट
+mesa-b-chat-x = चैट: { $d1 }
+mesa-b-como-empezar = कैसे शुरू करें
+mesa-b-con-plantilla = या किसी टेम्पलेट से
+mesa-b-crear-base = डेटाबेस बनाएँ
+mesa-b-descripcion = विवरण
+mesa-b-descripcion-opcional = विवरण (वैकल्पिक)
+mesa-b-duplicada = कॉपी बनाई गई: “{ $d1 }”
+mesa-b-duplicar = डेटाबेस की कॉपी बनाएँ
+mesa-b-editar-descripcion = विवरण संपादित करें
+mesa-b-elegir-inbox = इनबॉक्स से चुनें
+mesa-b-en-blanco = खाली
+mesa-b-en-blanco-desc = नाम, फ़ाइलें, डिलीवरी की तारीख और स्थिति वाली तालिका। कॉलम कभी भी बदलें या जोड़ें।
+mesa-b-escuchar = सुनें
+mesa-b-est-en-curso = जारी
+mesa-b-est-entregado = सौंप दिया
+mesa-b-est-nuevo = नया
+mesa-b-est-pendiente = लंबित
+mesa-b-mas-plantillas = और टेम्पलेट
+mesa-b-no-se-pudo = संलग्न नहीं हो सका
+mesa-b-origen-borrado = मूल अब चैट में नहीं है
+mesa-b-papelera = डेटाबेस ट्रैश
+mesa-b-pegar-enlace = लिंक पेस्ट करें
+mesa-b-pl-documentos = दस्तावेज़
+mesa-b-pl-documentos-desc = प्रकार, टैग और तारीख
+mesa-b-pl-entregas = डिलीवरी
+mesa-b-pl-entregas-desc = तारीख और स्थिति के अनुसार बोर्ड
+mesa-b-pl-fotos = फ़ोटो
+mesa-b-pl-fotos-desc = गैलरी में खुलता है
+mesa-b-pl-recibos = रसीदें
+mesa-b-pl-recibos-desc = राशि और “भुगतान हुआ”
+mesa-b-prop-archivos = फ़ाइलें
+mesa-b-prop-entrega = डिलीवरी की तारीख
+mesa-b-prop-estado = स्थिति
+mesa-b-prop-etiquetas = टैग
+mesa-b-prop-fecha = तारीख
+mesa-b-prop-importe = राशि
+mesa-b-prop-pagado = भुगतान हुआ
+mesa-b-prop-tipo = प्रकार
+mesa-b-quitado = { $d1 } से हटाया गया। फ़ाइल मिटाई नहीं गई।
+mesa-b-quitar-de = { $d1 } से हटाएँ
+mesa-b-renombrar = नाम बदलें
+mesa-b-restaurar = वापस लाएँ
+mesa-b-sin-archivos = कोई फ़ाइल नहीं
+mesa-b-sin-filas-que-vincular = जोड़ने के लिए कोई और पंक्ति नहीं है।
+mesa-b-tipo-contrato = अनुबंध
+mesa-b-tipo-factura = चालान
+mesa-b-tipo-informe = रिपोर्ट
+mesa-b-tipo-presupuesto = कोटेशन
+mesa-b-ver-archivo = फ़ाइल देखें
+mesa-b-ver-en-chat = चैट में देखें
+mesa-b-vinculado-con = इससे जुड़ा
+mesa-b-vinculado-con-base = { $d1 } से जुड़ा
+mesa-b-vincular-con = इससे जोड़ें
+mesa-b-vincular-otra = दूसरी पंक्ति से जोड़ें
+mesa-b-vista-galeria = गैलरी
+mesa-b-vista-tabla = तालिका
+mesa-b-vista-tablero = बोर्ड
+mesa-b-ya-estaban = पहले से संलग्न थे
+mesa-b-papelera-n = { $d1 ->
+    [one] ट्रैश ({ $d1 } डेटाबेस)
+   *[other] ट्रैश ({ $d1 } डेटाबेस)
+}
+## Papelera: lo que usa una base (Android 0.288.0, strings_borrados.xml)
+borr-en-uso-titulo = सब कुछ नहीं हटा
+borr-en-uso = “{ $d1 }” नहीं हटा: यह डेटाबेस “{ $d2 }” में इस्तेमाल हो रहा है। इसे वहाँ से निकालें, फिर हमेशा के लिए हटा सकेंगे।
+borr-en-uso-mas = और { $d1 } इस्तेमाल में हैं।
+borr-no-se-vacio = ट्रैश पूरी तरह खाली नहीं हो सका: आपके डेटाबेस जो इस्तेमाल करते हैं, उसे जाँचा या वापस रखा नहीं जा सका। कुछ भी नहीं खोया और फिर से कोशिश की जाएगी।
+mesa-win-del-equipo = इस कंप्यूटर की फ़ाइलें…
+mesa-win-sin-enlace = कोई लिंक कॉपी नहीं किया गया है
+mesa-win-quitar-icono = आइकन हटाएँ
+mesa-b-para-siempre-titulo = “{ $d1 }” को हमेशा के लिए हटाएँ?
+mesa-b-para-siempre-texto = डेटाबेस, उसकी पंक्तियाँ और नोट्स आपके सभी डिवाइस से हट जाएँगे। यहाँ से इसे फिर बहाल नहीं किया जा सकेगा। जो फ़ाइलें अब भी किसी चैट या दूसरे डेटाबेस में हैं, उन्हें कुछ नहीं होगा।
+mesa-b-borrada-para-siempre = “{ $d1 }” हमेशा के लिए हटा दिया गया
+mesa-b-no-borrada = “{ $d1 }” को हटाया नहीं जा सका। कुछ भी नहीं खोया।
+
+svr-ultima-vuelta = पिछला दौर: { $rato }
+svr-cortada = (बाधित)
+svr-milisegundos = { $n } मि.से.
+svr-segundos = { $n } से.
+svr-fase-saludo = अभिवादन
+svr-fase-catalogo = सूची
+svr-fase-inventario = सूचियाँ
+svr-fase-diferencias = अंतर
+svr-fase-aplicar = संदेश लागू करना
+svr-fase-archivos = फ़ाइलें
+svr-fase-cerrar = समापन
+svr-chats = { $chats } चैट · { $quietos } बिना बदलाव · { $parciales } अंतर से · { $huecos } अंतराल के कारण पूरी
+svr-archivos = { $leidos } फ़ाइलें पढ़ी गईं ({ $megas } MB) · { $recordados } याद से
+
+mesa-b-duplicada-sin = { $d1 ->
+    [one] { $d1 } चीज़ कॉपी नहीं हो सकी
+   *[other] { $d1 } चीज़ें कॉपी नहीं हो सकीं
+}
+mesa-b-sin-archivo = “{ $d1 }” में जोड़ा गया, लेकिन फ़ाइल “{ $d2 }” नहीं है: उसे कॉपी नहीं किया जा सका
+mesa-b-no-copiados = कॉपी नहीं हो सका: { $d1 }
+sinc-danado = चैट “{ $chat }” की फ़ाइल “{ $archivo }” इस कंप्यूटर पर ख़राब है और भेजी नहीं जा रही। सही कॉपी वाले डिवाइस से सिंक करने पर यह ठीक हो जाती है।
+sinc-danado-suelto = फ़ाइल “{ $archivo }” इस कंप्यूटर पर ख़राब है और भेजी नहीं जा रही। सही कॉपी वाले डिवाइस से सिंक करने पर यह ठीक हो जाती है।
+sinc-danado-chat = चैट “{ $chat }” सिंक नहीं हो रही: उसकी proyecto.json ख़राब है या पढ़ी नहीं जा सकती। बाकी चैट सामान्य रूप से चल रही हैं।
+sinc-danados-mas = और { $n } अन्य
+arc-cambiaron = इस बीच बदल जाने के कारण संग्रहित नहीं हुईं: { $n }। फिर से कोशिश करें।
+horario-no-leido = समय-सारिणी पढ़ी नहीं जा सकी। कुछ भी नहीं बदला गया; फिर कोशिश करें।
+col-tipo-boton = बटन
+col-tipo-lugar = स्थान
+col-tipo-elige = प्रकार चुनें
+col-tipo-buscar = प्रकार खोजें
+col-tipo-ninguno = इस नाम का कोई प्रकार नहीं है।
+col-tipo-rollup-explica = संबंधित पंक्तियों का डेटा गिनता, जोड़ता या दिखाता है
+col-tipo-rollup-falta = पहले एक संबंध गुण जोड़ें
+col-tabla-cambiar-tipo = प्रकार बदलें
+col-rel-esta-base = यह डेटाबेस
+col-rollup-propiedad = गुण
+col-boton-texto = बटन का टेक्स्ट
+col-boton-confirmar = पुष्टि माँगें
+col-boton-anadir = कार्रवाई जोड़ें
+col-boton-poner = मान सेट करें
+col-boton-crear = पंक्ति बनाएँ
+col-boton-abrir = लिंक खोलें
+col-boton-sin-url = URL गुण ज़रूरी है
+col-boton-en = में
+col-boton-anadir-valor = मान जोड़ें
+col-boton-valor = मान
+col-boton-esta-fila = यह पंक्ति
+col-boton-elegir = मान चुनें…
+col-boton-hacer = चलाएँ
+col-boton-hecho = हो गया
+col-boton-pregunta = इस बटन की कार्रवाइयाँ चलाएँ?
+col-boton-pregunta-en = “{ $d1 }” पर इस बटन की कार्रवाइयाँ चलाएँ?
+col-boton-nada = कुछ नहीं किया गया
+col-boton-no-abre = लिंक नहीं खुल सका।
+col-boton-m-sin-acciones = इस बटन में कोई कार्रवाई नहीं है। गुण संपादित करके जोड़ें।
+col-boton-m-borrada = हटाया गया गुण
+col-boton-m-tipo = गुण अब उस प्रकार का नहीं है जिसे बटन इस्तेमाल करता है
+col-boton-m-opcion = बटन जो विकल्प सेट करता है वह हटा दिया गया है
+col-boton-m-valor = मान मान्य नहीं है या चुना नहीं गया
+col-boton-m-base = डेटाबेस अब उपलब्ध नहीं है
+col-boton-m-permiso = आपको इस डेटाबेस में बदलाव करने की अनुमति नहीं है
+col-boton-m-enlace = इस पंक्ति में लिंक नहीं है
+col-boton-m-desconocida = ऐप के नए संस्करण की कार्रवाई
+col-lugar-pista = नाम, पता, लिंक या निर्देशांक
+col-lugar-quitar = निर्देशांक हटाएँ
+col-lugar-usar = मेरा स्थान इस्तेमाल करें
+col-lugar-buscando = स्थान खोजा जा रहा है…
+col-lugar-abrir = मैप में खोलें
+col-boton-al-pulsar = क्लिक करने पर
+col-boton-m-plantilla = टेम्पलेट में बटन काम नहीं करता: कोई पंक्ति नहीं है
+col-lugar-no = स्थान पता नहीं चल सका। इसे Windows सेटिंग्स › गोपनीयता और सुरक्षा › स्थान में चालू करें, डेस्कटॉप ऐप्स के लिए भी।
+col-lugar-pregunta = PinDesk Windows से इस कंप्यूटर का स्थान पूछेगा और उसके निर्देशांक इस सेल में सहेजेगा।
+col-rel-con = इससे जोड़ें
+col-rollup-calculo = गणना
+col-rollup-filas = संबंधित पंक्तियाँ
+col-rollup-mostrar = मान दिखाएँ
+col-rel-fija = डेटाबेस प्रॉपर्टी बनाते समय चुना जाता है: जुड़ी हुई पंक्तियाँ उसी की हैं। किसी और से जोड़ने के लिए दूसरी प्रॉपर्टी बनाएँ।
+col-conversion-cambian = जिन मानों का पाठ बदलता है: { $d1 }। मूल पाठ “{ $d2 }” में रखा जाता है।

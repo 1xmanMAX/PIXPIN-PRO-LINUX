@@ -10,11 +10,15 @@
 
 use pindesk_bases::decimal::Decimal;
 use pindesk_bases::interfaz::arbol_de_filtro::{self as arbol, ClaseDeOperando};
-use pindesk_bases::interfaz::{EstadoDeBase, vistas};
+use pindesk_bases::interfaz::editor_de_boton::Ruta;
+use pindesk_bases::interfaz::selector_de_tipo as selector;
+use pindesk_bases::interfaz::{EstadoDeBase, tabla, vistas};
 use pindesk_bases::modelo::*;
 use pindesk_render::RectF;
 use pindesk_store::Catalogo;
 
+use super::boton::{self, AccionDeEditor, OtrasBases};
+use super::relaciones::{self, AccionDeRelacion, MenuDeRelacion};
 use super::textos::{self, con, n, t};
 use super::{Accion, Campo, Coleccion, Estilo, Mesa, OpcionDeMenu, Pz, mi};
 
@@ -47,6 +51,16 @@ pub(in super::super) struct BorradorProp {
     /// El aviso de conversion (convertidos, sin convertir, vacios,
     /// cancelada), calculado al cambiar de tipo.
     pub conversion: Option<(usize, usize, usize, bool)>,
+    /// Y cuantos de los que se convierten cambian de texto.
+    pub cambiados: usize,
+    /// El selector de tipo abierto; elegido, se pliega en una linea.
+    pub eligiendo: bool,
+    /// El tipo donde estan las flechas dentro del selector.
+    pub foco_tipo: Option<TipoProp>,
+    /// Lo leido de otras bases para el editor de un boton.
+    pub otras: OtrasBases,
+    /// El error de la formula o del rollup, si lo tiene.
+    pub fallo: Option<String>,
 }
 
 /// El borrador de «Vista nueva».
@@ -106,7 +120,10 @@ pub(in super::super) enum AccionDeHoja {
     AplicarFiltro,
     QuitarFiltros,
     // El editor de propiedad.
+    ElegirTipo,
     TipoDePropiedad(TipoProp),
+    Boton(AccionDeEditor),
+    Relacion(AccionDeRelacion),
     ColorDeOpcion(IdOpcion),
     QuitarOpcion(IdOpcion),
     AnadirOpcion,
@@ -132,9 +149,16 @@ pub(in super::super) enum Desplegable {
     PropiedadDe(Vec<usize>),
     OperadorDe(Vec<usize>),
     ValorDe(Vec<usize>),
-    TipoDePropiedad,
     EleccionNueva,
     EmpezarCon,
+    // El editor de un boton.
+    BotonAnadir,
+    BotonBase(usize),
+    BotonPropiedad(Ruta),
+    BotonValor(Ruta),
+    BotonEnlace(usize),
+    // La relacion o el rollup que se edita.
+    Relacion(MenuDeRelacion),
 }
 
 fn hoja(a: AccionDeHoja) -> Accion {
@@ -163,7 +187,6 @@ impl Hoja {
         match self {
             Hoja::Ver(SubVer::Renombrar) => Some(Campo::NombreVista),
             Hoja::VistaNueva(_) => Some(Campo::NombreVistaNueva),
-            Hoja::Propiedad(b) if b.nueva => Some(Campo::NombrePropiedad),
             _ => None,
         }
     }
@@ -171,7 +194,6 @@ impl Hoja {
     pub fn texto_inicial(&self, e: &EstadoDeBase) -> String {
         match self {
             Hoja::Ver(SubVer::Renombrar) => e.vista().map(|v| v.nombre.clone()).unwrap_or_default(),
-            Hoja::Propiedad(b) => b.p.nombre.clone(),
             _ => String::new(),
         }
     }
@@ -185,7 +207,8 @@ impl Hoja {
         })
     }
 
-    /// El editor de una propiedad (nada: una nueva, de texto).
+    /// El editor de una propiedad (nada: una nueva, de texto, con el
+    /// selector de tipo abierto).
     pub fn propiedad(e: &mut EstadoDeBase, prop: Option<&IdProp>, textos: &Catalogo) -> Hoja {
         let existente = prop.and_then(|id| e.base()?.propiedad(id).cloned());
         let b = match existente {
@@ -194,6 +217,11 @@ impl Hoja {
                 p,
                 nueva: false,
                 conversion: None,
+                cambiados: 0,
+                eligiendo: false,
+                foco_tipo: None,
+                otras: OtrasBases::default(),
+                fallo: None,
             },
             None => {
                 let orden = pindesk_bases::orden::primera();
@@ -209,11 +237,44 @@ impl Hoja {
                     p,
                     nueva: true,
                     conversion: None,
+                    cambiados: 0,
+                    eligiendo: true,
+                    foco_tipo: Some(TipoProp::Texto),
+                    otras: OtrasBases::default(),
+                    fallo: None,
                 }
             }
         };
         Hoja::Propiedad(Box::new(b))
     }
+
+    /// «Cambiar tipo»: el editor con el selector a la vista. El titulo no
+    /// cambia de tipo.
+    pub fn cambiar_tipo(e: &mut EstadoDeBase, prop: &IdProp, textos: &Catalogo) -> Hoja {
+        let mut h = Hoja::propiedad(e, Some(prop), textos);
+        if let Hoja::Propiedad(b) = &mut h {
+            b.eligiendo = b.p.tipo != TipoProp::Titulo;
+            b.foco_tipo = Some(b.p.tipo);
+        }
+        h
+    }
+}
+
+/// La configuracion que tendria la propiedad al pasar a `tipo`; nada si no se
+/// puede (un rollup sin ninguna relacion). Volver al tipo con que llego le
+/// devuelve la suya.
+fn config_para(
+    b: &BorradorProp,
+    base: &Base,
+    tipo: TipoProp,
+    textos: &Catalogo,
+    ids: &mut dyn FnMut() -> String,
+) -> Option<ConfigProp> {
+    if !b.nueva && tipo == b.tipo_antes {
+        return base.propiedad(&b.p.id).map(|p| p.config.clone());
+    }
+    let nombres = |g: GrupoEstado| textos.t(textos::grupo(g));
+    vistas::config_por_defecto(tipo, base, !b.nueva, &nombres, ids)
 }
 
 impl BorradorFiltro {
@@ -358,6 +419,37 @@ impl Mesa {
         });
     }
 
+    /// **Abre el editor de propiedad**, desde donde se abra (la tabla, la
+    /// pagina de la fila o «Ver»), con sus campos puestos: los de la que se
+    /// edito antes se quedaban escritos y al guardar le cambiaban el nombre.
+    pub(super) fn abrir_propiedad(&mut self, h: Hoja) {
+        let Hoja::Propiedad(b) = &h else {
+            return;
+        };
+        let nombre = b.p.nombre.clone();
+        let foco = if b.eligiendo && !b.nueva {
+            Campo::BuscarTipo
+        } else {
+            Campo::NombrePropiedad
+        };
+        let Some(c) = self.coleccion.as_mut() else {
+            return;
+        };
+        c.hoja = Some(h);
+        c.hoja_scroll = 0.0;
+        for (campo, texto) in [
+            (Campo::NombrePropiedad, nombre.as_str()),
+            (Campo::OpcionNueva, ""),
+            (Campo::BuscarTipo, ""),
+        ] {
+            let caja = self.caja(&campo);
+            caja.poner_texto(texto);
+            caja.elegir_todo();
+        }
+        self.foco_campo = Some(foco);
+        self.preparar_editor();
+    }
+
     pub(super) fn hacer_hoja(&mut self, a: AccionDeHoja, textos: &Catalogo) {
         use AccionDeHoja as A;
         let Some(c) = self.coleccion.as_mut() else {
@@ -400,6 +492,7 @@ impl Mesa {
                     self.aviso = Some(super::Aviso {
                         texto: textos.t("col-enlace-copiado"),
                         deshacer: false,
+                        inversa: None,
                         desde: std::time::Instant::now(),
                     });
                 }
@@ -430,14 +523,7 @@ impl Mesa {
             }
             A::EditarPropiedad(p) => {
                 let h = Hoja::propiedad(est, p.as_ref(), textos);
-                let nombre = h.texto_inicial(est);
-                c.hoja = Some(h);
-                c.hoja_scroll = 0.0;
-                let caja = self.caja(&Campo::NombrePropiedad);
-                caja.poner_texto(&nombre);
-                caja.elegir_todo();
-                self.caja(&Campo::OpcionNueva).vaciar();
-                self.foco_campo = Some(Campo::NombrePropiedad);
+                self.abrir_propiedad(h);
                 return;
             }
             A::AlternarOrden(i) => {
@@ -663,6 +749,23 @@ impl Mesa {
                 self.editar_filtro(|_| Some(arbol::vacio()));
                 return;
             }
+            A::ElegirTipo => {
+                if let Some(b) = self.borrador_prop() {
+                    b.eligiendo = true;
+                    b.foco_tipo = Some(b.p.tipo);
+                }
+                self.caja(&Campo::BuscarTipo).vaciar();
+                self.foco_campo = Some(Campo::BuscarTipo);
+                return;
+            }
+            A::Boton(a) => {
+                self.hacer_en_boton(a);
+                return;
+            }
+            A::Relacion(a) => {
+                self.hacer_en_relacion(a);
+                return;
+            }
             A::TipoDePropiedad(tipo) => {
                 let Some(b) = est.base().cloned() else {
                     return;
@@ -673,23 +776,28 @@ impl Mesa {
                 }) else {
                     return;
                 };
-                let convertir = !borrador.nueva && borrador.tipo_antes != tipo;
-                let nombres = |g: GrupoEstado| textos.t(textos::grupo(g));
-                let mut ids = || est.nuevo_id();
-                let Some(config) =
-                    vistas::config_por_defecto(tipo, &b, convertir, &nombres, &mut ids)
-                else {
-                    return;
-                };
-                borrador.p.tipo = tipo;
-                borrador.p.config = config.clone();
-                borrador.conversion = if convertir {
-                    est.previsualizar_conversion(&borrador.p.id, tipo, &config)
-                        .map(|x| (x.convertidos(), x.sin_convertir(), x.vacios(), x.cancelada))
-                } else {
-                    None
-                };
+                if tipo != borrador.p.tipo {
+                    let mut ids = || est.nuevo_id();
+                    let Some(config) = config_para(&borrador, &b, tipo, textos, &mut ids) else {
+                        return;
+                    };
+                    let convertir = !borrador.nueva && borrador.tipo_antes != tipo;
+                    borrador.p.tipo = tipo;
+                    borrador.conversion = if convertir {
+                        let x = est.previsualizar_conversion(&borrador.p.id, tipo, &config);
+                        borrador.cambiados = x.as_ref().map_or(0, |x| x.cambiados());
+                        x.map(|x| (x.convertidos(), x.sin_convertir(), x.vacios(), x.cancelada))
+                    } else {
+                        None
+                    };
+                    borrador.p.config = config;
+                }
+                borrador.eligiendo = false;
+                borrador.fallo = None;
                 c.hoja = Some(Hoja::Propiedad(borrador));
+                c.hoja_scroll = 0.0;
+                self.foco_campo = None;
+                self.preparar_editor();
                 return;
             }
             A::ColorDeOpcion(id) => {
@@ -855,7 +963,7 @@ impl Mesa {
             accion: hoja(a),
         };
         match d {
-            Desplegable::TipoDeVista => TipoVista::TODOS
+            Desplegable::TipoDeVista => tabla::VISTAS_EN_ORDEN
                 .iter()
                 .filter(|tv| vistas::opciones_por_defecto(**tv, base, None, None).is_some())
                 .map(|tv| {
@@ -866,8 +974,7 @@ impl Mesa {
                     )
                 })
                 .collect(),
-            Desplegable::AnadirOrden => base
-                .vivas()
+            Desplegable::AnadirOrden => vistas::con_valor(base)
                 .into_iter()
                 .filter(|p| p.tipo != TipoProp::Archivos)
                 .filter(|p| !vista.ordenes.iter().any(|o| o.ruta.prop == p.id))
@@ -938,7 +1045,7 @@ impl Mesa {
                     Some(Filtro::Condicion { ruta: rp, .. }) => Some(rp.prop.clone()),
                     _ => None,
                 };
-                base.vivas()
+                vistas::con_valor(base)
                     .into_iter()
                     .map(|p| {
                         op(
@@ -1040,23 +1147,6 @@ impl Mesa {
                     _ => Vec::new(),
                 }
             }
-            Desplegable::TipoDePropiedad => {
-                let puesto = match &c.hoja {
-                    Some(Hoja::Propiedad(b)) => b.p.tipo,
-                    _ => return Vec::new(),
-                };
-                vistas::TIPOS_PRINCIPALES
-                    .iter()
-                    .chain(vistas::TIPOS_MAS.iter())
-                    .map(|tp| {
-                        op(
-                            textos.t(textos::tipo_prop(*tp)),
-                            *tp == puesto,
-                            A::TipoDePropiedad(*tp),
-                        )
-                    })
-                    .collect()
-            }
             Desplegable::EleccionNueva => {
                 let Some(Hoja::VistaNueva(b)) = &c.hoja else {
                     return Vec::new();
@@ -1091,6 +1181,14 @@ impl Mesa {
                 }))
                 .collect()
             }
+            Desplegable::Relacion(d) => match &c.hoja {
+                Some(Hoja::Propiedad(b)) => self.opciones_de_relacion(c, b, *d, textos),
+                _ => Vec::new(),
+            },
+            d => match &c.hoja {
+                Some(Hoja::Propiedad(b)) => self.opciones_de_boton(c, b, d, textos),
+                _ => Vec::new(),
+            },
         }
     }
 
@@ -1127,15 +1225,15 @@ fn recorrer(f: &Filtro, ruta: &mut Vec<usize>, cb: &mut dyn FnMut(&[usize], &Fil
 // ─────────────────────────────── Pintar ───────────────────────────────
 
 /// Lo que se apila en una hoja: va bajando `y`.
-struct Pila<'a, 'b, 'c> {
-    pz: &'a Pz<'b, 'c>,
-    x: f32,
-    ancho: f32,
-    y: f32,
+pub(super) struct Pila<'a, 'b, 'c> {
+    pub pz: &'a Pz<'b, 'c>,
+    pub x: f32,
+    pub ancho: f32,
+    pub y: f32,
 }
 
 impl Pila<'_, '_, '_> {
-    fn r(&self, alto: f32) -> RectF {
+    pub(super) fn r(&self, alto: f32) -> RectF {
         RectF {
             x: self.x,
             y: self.y,
@@ -1144,13 +1242,13 @@ impl Pila<'_, '_, '_> {
         }
     }
 
-    fn fila(&mut self, texto: &str, detalle: Option<&str>, marcada: bool, a: Accion) {
+    pub(super) fn fila(&mut self, texto: &str, detalle: Option<&str>, marcada: bool, a: Accion) {
         let r = self.r(40.0);
         self.pz.fila(r, texto, detalle, marcada, a);
         self.y += r.alto;
     }
 
-    fn nota(&mut self, texto: &str) {
+    pub(super) fn nota(&mut self, texto: &str) {
         let e = self.pz.e;
         self.pz.p.texto_ajustado(
             texto,
@@ -1167,7 +1265,7 @@ impl Pila<'_, '_, '_> {
         self.y += h + 12.0 * e;
     }
 
-    fn titulo(&mut self, texto: &str) {
+    pub(super) fn titulo(&mut self, texto: &str) {
         let e = self.pz.e;
         self.y += 6.0 * e;
         self.pz
@@ -1277,7 +1375,7 @@ pub(super) fn pintar(m: &Mesa, pz: &Pz, caja: RectF, c: &Coleccion, h: &Hoja) ->
         match h {
             Hoja::Ver(s) => pintar_ver(m, &mut pila, c, *s),
             Hoja::Filtros(b) => pintar_filtros(m, &mut pila, c, b),
-            Hoja::Propiedad(b) => pintar_propiedad(m, &mut pila, b),
+            Hoja::Propiedad(b) => pintar_propiedad(m, &mut pila, c, b),
             Hoja::VistaNueva(b) => pintar_vista_nueva(m, &mut pila, c, b),
         }
         alto_contenido = pila.y + c.hoja_scroll - cuerpo.y + 16.0 * e;
@@ -1400,7 +1498,7 @@ fn pintar_pie(m: &Mesa, pz: &Pz, pie: RectF, c: &Coleccion, h: &Hoja) {
 }
 
 /// Un boton desplegable: su texto y la flecha; abre su menu.
-fn desplegable(pz: &Pz, r: RectF, texto: &str, d: Desplegable) {
+pub(super) fn desplegable(pz: &Pz, r: RectF, texto: &str, d: Desplegable) {
     let e = pz.e;
     let fondo = if pz.sobre(r) {
         pz.t.fila_sobre
@@ -2307,7 +2405,7 @@ fn pintar_condicion(
     pila.y += tarjeta.alto + 8.0 * e;
 }
 
-fn pintar_propiedad(m: &Mesa, pila: &mut Pila, b: &BorradorProp) {
+fn pintar_propiedad(m: &Mesa, pila: &mut Pila, c: &Coleccion, b: &BorradorProp) {
     let pz = pila.pz;
     let e = pz.e;
     let tx = pz.tx;
@@ -2324,22 +2422,13 @@ fn pintar_propiedad(m: &Mesa, pila: &mut Pila, b: &BorradorProp) {
         &tx.t("col-nombre"),
     );
     pila.y += 44.0 * e;
-    pila.titulo(&tx.t("col-tipo"));
     if b.p.tipo == TipoProp::Titulo {
+        pila.titulo(&tx.t("col-tipo"));
         pila.nota(&tx.t("col-titulo-no-cambia"));
+    } else if b.eligiendo {
+        pintar_selector(m, pila, c, b);
     } else {
-        let r = pila.r(36.0);
-        desplegable(
-            pz,
-            RectF {
-                x: r.x + 12.0 * e,
-                ancho: r.ancho - 24.0 * e,
-                ..r
-            },
-            &tx.t(textos::tipo_prop(b.p.tipo)),
-            Desplegable::TipoDePropiedad,
-        );
-        pila.y += 44.0 * e;
+        pintar_tipo_puesto(pila, b.p.tipo);
     }
     // El aviso de conversion, antes de guardar (§3.1).
     if let Some((convertidos, sin, _vacios, cancelada)) = b.conversion {
@@ -2359,7 +2448,16 @@ fn pintar_propiedad(m: &Mesa, pila: &mut Pila, b: &BorradorProp) {
             con(tx, "col-conversion-conserva", &[t(&tipo), n(convertidos)])
         };
         pila.nota(&texto);
+        if b.cambiados > 0 && !cancelada {
+            pila.nota(&con(
+                tx,
+                "col-conversion-cambian",
+                &[n(b.cambiados), t(&antes)],
+            ));
+        }
     }
+    boton::pintar_editor(m, pila, c, b);
+    relaciones::pintar(m, pila, c, b);
     // Las opciones (seleccion, varias, estado).
     if let Some(o) = b.p.opciones() {
         pila.titulo(&tx.t(if b.conversion.is_some() {
@@ -2457,6 +2555,294 @@ fn pintar_propiedad(m: &Mesa, pila: &mut Pila, b: &BorradorProp) {
     }
 }
 
+/// El tipo ya elegido, plegado en una linea: pulsarlo abre el selector.
+fn pintar_tipo_puesto(pila: &mut Pila, tipo: TipoProp) {
+    let pz = pila.pz;
+    let e = pz.e;
+    pila.titulo(&pz.tx.t("col-tipo"));
+    let r = pila.r(40.0);
+    let r = RectF {
+        x: r.x + 12.0 * e,
+        ancho: r.ancho - 24.0 * e,
+        ..r
+    };
+    let fondo = if pz.sobre(r) {
+        pz.t.fila_sobre
+    } else {
+        pz.t.buscador
+    };
+    pz.p.rellenar_redondeado(r, 8.0 * e, fondo);
+    let cambiar = pz.tx.t("col-tabla-cambiar-tipo");
+    let w = pz.p.medir_texto(&cambiar, 12.0 * e).0;
+    icono_y_nombre(
+        pz,
+        r,
+        tipo,
+        r.ancho - w - 24.0 * e,
+        pz.t.texto,
+        pz.t.apagado,
+    );
+    pz.texto_centrado(
+        &cambiar,
+        r.x + r.ancho - w - 12.0 * e,
+        r,
+        12.0 * e,
+        w,
+        pz.t.enviar,
+    );
+    pz.zona(r, hoja(AccionDeHoja::ElegirTipo));
+    pila.y += 48.0 * e;
+}
+
+fn icono_y_nombre(
+    pz: &Pz,
+    r: RectF,
+    tipo: TipoProp,
+    ancho: f32,
+    letra: pindesk_render::Color,
+    tinta: pindesk_render::Color,
+) {
+    let e = pz.e;
+    let lado = 18.0 * e;
+    pz.p.icono(
+        super::celdas::icono_de_tipo(tipo),
+        RectF {
+            x: r.x + 10.0 * e,
+            y: r.y + (r.alto - lado) / 2.0,
+            ancho: lado,
+            alto: lado,
+        },
+        tinta,
+    );
+    pz.texto_centrado(
+        &pz.tx.t(textos::tipo_prop(tipo)),
+        r.x + 38.0 * e,
+        r,
+        13.0 * e,
+        ancho - 38.0 * e,
+        letra,
+    );
+}
+
+/// El alto de una fila del selector y del hueco entre dos grupos.
+const ALTO_TIPO: f32 = 38.0;
+const HUECO_DE_GRUPO: f32 = 14.0;
+/// La linea que explica el rollup, debajo de su fila.
+const ALTO_EXPLICACION: f32 = 14.0;
+
+/// A que alto de la rejilla (escala 100) esta la fila de `tipo`.
+fn altura_de(grupos: &[Vec<TipoProp>], tipo: Option<TipoProp>) -> f32 {
+    let mut y = 0.0;
+    for (g, grupo) in grupos.iter().enumerate() {
+        if g > 0 {
+            y += HUECO_DE_GRUPO;
+        }
+        for fila in grupo.chunks(selector::COLUMNAS) {
+            if tipo.is_some_and(|t| fila.contains(&t)) {
+                return y;
+            }
+            y += ALTO_TIPO;
+            if fila.contains(&TipoProp::Resumen) {
+                y += ALTO_EXPLICACION;
+            }
+        }
+    }
+    y
+}
+
+/// **«Selecciona el tipo»**: el buscador y los tipos en dos columnas y tres
+/// grupos. Es el mismo en la tabla, en la pagina de la fila y al cambiar de
+/// tipo. Con el raton, o con las flechas e Intro (`Mesa::tecla_del_selector`).
+fn pintar_selector(m: &Mesa, pila: &mut Pila, c: &Coleccion, b: &BorradorProp) {
+    let pz = pila.pz;
+    let e = pz.e;
+    let tx = pz.tx;
+    pila.titulo(&tx.t("col-tipo-elige"));
+    let r = pila.r(34.0);
+    m.campo_buscar(
+        pz,
+        RectF {
+            x: r.x + 12.0 * e,
+            ancho: r.ancho - 24.0 * e,
+            ..r
+        },
+        Campo::BuscarTipo,
+        "col-tipo-buscar",
+        hoja(AccionDeHoja::ElegirTipo),
+    );
+    pila.y += 42.0 * e;
+    let grupos = selector::visibles(&m.texto_de(&Campo::BuscarTipo), &|t| {
+        tx.t(textos::tipo_prop(t))
+    });
+    if grupos.is_empty() {
+        pila.nota(&tx.t("col-tipo-ninguno"));
+        return;
+    }
+    let foco = selector::foco(&grupos, b.foco_tipo);
+    let base = c.estado.base();
+    let w = (pila.ancho - 24.0 * e) / selector::COLUMNAS as f32;
+    for (g, grupo) in grupos.iter().enumerate() {
+        if g > 0 {
+            let y = pila.y + HUECO_DE_GRUPO * e / 2.0;
+            pz.p.linea(
+                (pila.x + 16.0 * e, y),
+                (pila.x + pila.ancho - 16.0 * e, y),
+                1.0,
+                pz.t.separador,
+            );
+            pila.y += HUECO_DE_GRUPO * e;
+        }
+        for fila in grupo.chunks(selector::COLUMNAS) {
+            for (k, tipo) in fila.iter().enumerate() {
+                let r = RectF {
+                    x: pila.x + 12.0 * e + k as f32 * w,
+                    y: pila.y + 1.0 * e,
+                    ancho: w - 4.0 * e,
+                    alto: (ALTO_TIPO - 2.0) * e,
+                };
+                let puesto = *tipo == b.p.tipo;
+                let puede = puesto
+                    || base.is_some_and(|x| {
+                        config_para(b, x, *tipo, tx, &mut || "x".into()).is_some()
+                    });
+                if puesto {
+                    pz.p.rellenar_redondeado(r, 8.0 * e, pz.t.fila_elegida);
+                } else if puede && pz.sobre(r) {
+                    pz.p.rellenar_redondeado(r, 8.0 * e, pz.t.fila_sobre);
+                }
+                if foco == Some(*tipo) {
+                    pz.p.trazar_redondeado(r, 8.0 * e, 1.5 * e, pz.t.enviar);
+                    // Las flechas lo dejan a la vista.
+                    m.tipo_enfocado.set(Some((r.y, e)));
+                }
+                let (letra, tinta) = if puesto {
+                    (pz.t.texto_elegido, pz.t.texto_elegido)
+                } else if puede {
+                    (pz.t.texto, pz.t.apagado)
+                } else {
+                    let c = super::con_alfa(pz.t.apagado, 0.6);
+                    (c, c)
+                };
+                icono_y_nombre(pz, r, *tipo, r.ancho - 6.0 * e, letra, tinta);
+                pz.zona(
+                    r,
+                    if puede {
+                        hoja(AccionDeHoja::TipoDePropiedad(*tipo))
+                    } else {
+                        Accion::Nada
+                    },
+                );
+            }
+            // Que hace un rollup, o que le falta, debajo de su fila.
+            if fila.contains(&TipoProp::Resumen) {
+                let puede = base.is_some_and(|x| {
+                    config_para(b, x, TipoProp::Resumen, tx, &mut || "x".into()).is_some()
+                });
+                pila.y += ALTO_TIPO * e;
+                pz.p.texto_linea(
+                    &tx.t(if puede {
+                        "col-tipo-rollup-explica"
+                    } else {
+                        "col-tipo-rollup-falta"
+                    }),
+                    pila.x
+                        + 12.0 * e
+                        + w * fila
+                            .iter()
+                            .position(|t| *t == TipoProp::Resumen)
+                            .unwrap_or(0) as f32
+                        + 38.0 * e,
+                    pila.y - 4.0 * e,
+                    11.0 * e,
+                    w - 44.0 * e,
+                    pz.t.apagado,
+                );
+                pila.y += ALTO_EXPLICACION * e;
+            } else {
+                pila.y += ALTO_TIPO * e;
+            }
+        }
+    }
+    pila.y += 8.0 * e;
+}
+
+impl Mesa {
+    /// Las teclas del selector de tipo: arriba, abajo y Tab siempre; las
+    /// demas flechas, Inicio y Fin, con el buscador vacio; Intro elige y
+    /// Escape borra lo escrito o lo pliega.
+    pub(super) fn tecla_del_selector(&mut self, vk: u32, shift: bool, textos: &Catalogo) -> bool {
+        if self.menu.is_some() || self.encima.is_some() {
+            return false;
+        }
+        let campo = self.foco_campo.clone();
+        let busca = self.texto_de(&Campo::BuscarTipo);
+        let Some(b) = self.borrador_prop().filter(|b| b.eligiendo) else {
+            return false;
+        };
+        use tabla::Tecla as T;
+        let tecla = match vk {
+            super::VK_ARRIBA => T::Arriba,
+            super::VK_ABAJO => T::Abajo,
+            super::VK_TAB if shift => T::TabAtras,
+            super::VK_TAB => T::Tab,
+            super::VK_IZQUIERDA if busca.is_empty() => T::Izquierda,
+            super::VK_DERECHA if busca.is_empty() => T::Derecha,
+            super::VK_INICIO if busca.is_empty() => T::Inicio,
+            super::VK_FIN if busca.is_empty() => T::Fin,
+            super::VK_ENTRAR | super::VK_ESCAPE if campo != Some(Campo::NombrePropiedad) => {
+                let foco = b.foco_tipo;
+                let nueva = b.nueva;
+                if vk == super::VK_ENTRAR {
+                    let grupos = selector::visibles(&busca, &|t| textos.t(textos::tipo_prop(t)));
+                    if let Some(t) = selector::foco(&grupos, foco) {
+                        self.hacer_hoja(AccionDeHoja::TipoDePropiedad(t), textos);
+                    }
+                } else if !busca.is_empty() {
+                    self.caja(&Campo::BuscarTipo).vaciar();
+                } else if nueva {
+                    return false;
+                } else {
+                    b.eligiendo = false;
+                    self.foco_campo = None;
+                }
+                return true;
+            }
+            _ => return false,
+        };
+        if campo == Some(Campo::NombrePropiedad) {
+            // Del nombre se baja al selector.
+            if matches!(tecla, T::Abajo | T::Tab) {
+                self.foco_campo = Some(Campo::BuscarTipo);
+                return true;
+            }
+            return false;
+        }
+        let grupos = selector::visibles(&busca, &|t| textos.t(textos::tipo_prop(t)));
+        let desde = selector::foco(&grupos, b.foco_tipo);
+        let hasta = selector::mover(&grupos, desde, tecla);
+        b.foco_tipo = hasta;
+        self.foco_campo = Some(Campo::BuscarTipo);
+        // Que quede a la vista: se sabe donde se pinto el de antes.
+        if let (Some((y, e)), Some(caja), Some(c)) = (
+            self.tipo_enfocado.get(),
+            self.caja_hoja.get(),
+            self.coleccion.as_mut(),
+        ) {
+            let y = y + (altura_de(&grupos, hasta) - altura_de(&grupos, desde)) * e;
+            let arriba = caja.y + (52.0 + 8.0) * e;
+            let abajo = caja.y + caja.alto - (56.0 + 8.0) * e;
+            let paso = if y < arriba {
+                y - arriba
+            } else {
+                (y + ALTO_TIPO * e - abajo).max(0.0)
+            };
+            c.hoja_scroll = (c.hoja_scroll + paso).clamp(0.0, self.tope_hoja.get());
+            self.tipo_enfocado.set(Some((y - paso, e)));
+        }
+        true
+    }
+}
+
 fn pintar_vista_nueva(m: &Mesa, pila: &mut Pila, c: &Coleccion, b: &BorradorVista) {
     let pz = pila.pz;
     let e = pz.e;
@@ -2481,7 +2867,7 @@ fn pintar_vista_nueva(m: &Mesa, pila: &mut Pila, c: &Coleccion, b: &BorradorVist
     // Los siete tipos en rejilla; sin con que (sin fecha…), apagados.
     let columnas = if pila.ancho > 420.0 * e { 3 } else { 2 };
     let w = (pila.ancho - 24.0 * e - (columnas as f32 - 1.0) * 8.0 * e) / columnas as f32;
-    for (i, tipo) in TipoVista::TODOS.iter().enumerate() {
+    for (i, tipo) in tabla::VISTAS_EN_ORDEN.iter().enumerate() {
         let col = i % columnas;
         let fila = i / columnas;
         let r = RectF {
@@ -2539,7 +2925,7 @@ fn pintar_vista_nueva(m: &Mesa, pila: &mut Pila, c: &Coleccion, b: &BorradorVist
             },
         );
     }
-    let filas = TipoVista::TODOS.len().div_ceil(columnas);
+    let filas = tabla::VISTAS_EN_ORDEN.len().div_ceil(columnas);
     pila.y += filas as f32 * 64.0 * e + 8.0 * e;
     if let Some(elecciones) = vistas::elecciones_de(b.tipo, base) {
         pila.titulo(&tx.t(textos::eleccion_de(b.tipo)));

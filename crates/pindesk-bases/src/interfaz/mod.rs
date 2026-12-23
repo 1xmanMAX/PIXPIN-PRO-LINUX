@@ -7,13 +7,25 @@
 pub mod arbol_de_filtro;
 pub mod calendario;
 pub mod colocar;
+pub mod copia;
 pub mod cronograma;
 pub mod cuerpo;
+pub mod editor_de_boton;
+pub mod editor_de_relaciones;
+pub mod enlaces;
+pub mod enlazada;
+pub mod esquemas;
 pub mod estado;
+pub mod ficha;
+pub mod galeria;
+pub mod grafico;
 pub mod grupos;
+pub mod inbox;
 pub mod nucleo;
+pub mod relacionadas;
+pub mod selector_de_tipo;
 pub mod tabla;
 pub mod valores;
 pub mod vistas;
 
-pub use estado::{Accion, EstadoDeBase, Hecho, RepoCompartido};
+pub use estado::{Accion, EstadoDeBase, Hecho, Pulsado, RepoCompartido};

@@ -8,7 +8,6 @@
 //! Mayus (o la horizontal) para ir de lado, Ctrl+rueda para el zoom del
 //! cronograma, y el boton derecho en vez de la pulsacion larga.
 
-use pindesk_bases::interfaz::valores::ValoresDeFila;
 use pindesk_bases::modelo::*;
 use pindesk_geom::Punto;
 use pindesk_render::RectF;
@@ -27,10 +26,12 @@ const PASO_DE_LADO: f32 = 64.0;
 pub(super) fn registro() -> RegistroDePintores {
     let mut r = RegistroDePintores::default();
     r.registrar(Box::new(super::tabla::PintorDeTabla::default()));
+    r.registrar(Box::new(super::lista::PintorDeLista::default()));
     r.registrar(Box::new(super::tablero::PintorDeTablero::default()));
     r.registrar(Box::new(super::galeria::PintorDeGaleria));
     r.registrar(Box::new(super::calendario::PintorDeCalendario::default()));
     r.registrar(Box::new(super::cronograma::PintorDeCronograma::default()));
+    r.registrar(Box::new(super::grafico::PintorDeGrafico::default()));
     r
 }
 
@@ -48,14 +49,7 @@ impl Mesa {
         let est = &c.estado;
         let (base, vista) = (est.base()?, est.vista()?);
         let ahora = ahora_local();
-        let valores = ValoresDeFila::new(
-            base,
-            est.filas(),
-            &est.formateador,
-            ahora.fecha,
-            desfase_ms(),
-        )
-        .con_formulas(c.formulas.clone(), ahora.clone());
+        let valores = est.valores(c.formulas.clone(), desfase_ms())?;
         let datos = DatosDeVista {
             base,
             vista,
@@ -72,6 +66,8 @@ impl Mesa {
             celda: c.celda.as_ref(),
             editando: c.editando.as_ref(),
             valores: &valores,
+            adjunto: &|uid| self.portada_de(uid),
+            archivo: &|r| self.ver_archivo(r),
         };
         Some(f(&datos))
     }
@@ -83,7 +79,7 @@ impl Mesa {
         self.con_datos(c, |datos| {
             let pintor = self.pintores.de(datos.vista.tipo);
             pz.p.con_recorte(cuerpo, |_| {
-                let alto = pintor.pintar(pz, cuerpo, datos, c.scroll);
+                let alto = pintor.pintar(pz, cuerpo, datos, c.scroll + self.desfase.get());
                 self.tope.set((alto - cuerpo.alto + 24.0 * e).max(0.0));
             });
             if let Some((f, p)) = &c.editando
@@ -95,7 +91,12 @@ impl Mesa {
                     alto: r.alto.max(34.0 * e),
                     ..r
                 };
-                self.campo(pz, r, Campo::Celda, "");
+                self.campo(
+                    pz,
+                    r,
+                    Campo::Celda,
+                    &super::celdas::invitacion(pz, datos.base, p),
+                );
             }
         });
     }
@@ -151,8 +152,9 @@ impl Mesa {
     // ─────────────────────────────── Boton derecho ───────────────────────────────
 
     /// El boton derecho: el menu de la zona de debajo (si la hay).
-    pub(super) fn pulsar_derecho(&mut self, l: Punto) {
+    pub(super) fn pulsar_derecho(&mut self, l: Punto, textos: &Catalogo) {
         self.menu = None;
+        self.raton = Some(l);
         let capa_arriba = self.zonas.borrow().iter().map(|z| z.capa).max();
         let pulsada = {
             let zonas = self.zonas.borrow();
@@ -163,18 +165,20 @@ impl Mesa {
                 .find(|z| z.r.contiene(l))
                 .map(|z| z.accion.clone())
         };
-        if let Some(Accion::Menu(opciones)) = pulsada
+        if let Some(Accion::Vista(p)) = pulsada {
+            self.pedido_de_vista(p, textos);
+        } else if let Some(Accion::Menu(opciones)) = pulsada
             && !opciones.is_empty()
         {
-            self.menu = Some(Menu {
-                ancla: RectF {
+            self.menu = Some(Menu::en(
+                RectF {
                     x: l.x as f32,
                     y: l.y as f32,
                     ancho: 0.0,
                     alto: 0.0,
                 },
                 opciones,
-            });
+            ));
         }
     }
 
@@ -302,8 +306,11 @@ impl Mesa {
                 valores,
                 ordenes,
             } => {
-                c.estado.mover_fila(&fila, &valores, &ordenes);
+                let hecho = c.estado.mover_fila(&fila, &valores, &ordenes);
                 self.despues(textos);
+                if hecho && valores.is_empty() {
+                    self.avisar_de_la_fila_movida(&fila, textos);
+                }
             }
             PedidoDeVista::PonerValores(l) => {
                 c.estado.poner_valores(&l);
@@ -331,7 +338,15 @@ impl Mesa {
                         .base()
                         .and_then(|b| b.propiedad(&p))
                         .is_some_and(|x| x.tipo == TipoProp::Titulo);
-                    if es_titulo {
+                    let es_boton = c
+                        .estado
+                        .base()
+                        .and_then(|b| b.propiedad(&p))
+                        .is_some_and(|x| x.tipo == TipoProp::Boton);
+                    if es_boton {
+                        // Solo se pulsa en el boton (o con Intro), no en lo
+                        // que le sobra a la celda.
+                    } else if es_titulo {
                         self.abrir_fila(&f, textos);
                     } else {
                         self.editar_celda(&f, &p, textos);
@@ -348,8 +363,69 @@ impl Mesa {
                     self.despues(textos);
                 }
             }
+            PedidoDeVista::DuplicarFila(f) => {
+                c.estado.duplicar_fila(&f);
+                self.despues(textos);
+            }
+            PedidoDeVista::BorrarFila(f) => {
+                c.estado.borrar_fila(&f);
+                self.despues(textos);
+            }
+            PedidoDeVista::BorrarPropiedad(p) => {
+                c.estado.borrar_propiedad(&p);
+                self.despues(textos);
+            }
+            a @ (PedidoDeVista::Adjuntar(..)
+            | PedidoDeVista::AbrirArchivo(..)
+            | PedidoDeVista::OpcionesDeArchivo(..)
+            | PedidoDeVista::QuitarArchivo(..)) => self.pedido_de_archivo(a, textos),
             otro => self.pedido_de_vista(otro, textos),
         }
+    }
+
+    /// Una fila recien creada en la tabla: se escribe su nombre ahi mismo.
+    pub(super) fn nombrar_en_la_tabla(&mut self, f: Option<IdFila>, textos: &Catalogo) {
+        let Some(c) = self.coleccion.as_mut() else {
+            return;
+        };
+        let (Some(f), Some(p)) = (
+            f,
+            c.estado
+                .base()
+                .and_then(|b| b.titulo())
+                .map(|p| p.id.clone()),
+        ) else {
+            return;
+        };
+        let en_tabla = c.estado.vista().is_some_and(|v| v.tipo == TipoVista::Tabla);
+        if !en_tabla || c.documento.is_some() {
+            return;
+        }
+        // La nueva suele ir al final: que se vea.
+        let ultima = c.estado.resultado().filas().last() == Some(&f);
+        if ultima && self.tope.get() > 0.0 {
+            c.scroll = self.tope.get() + 52.0;
+        }
+        self.editar_celda(&f, &p, textos);
+    }
+
+    fn avisar_de_la_fila_movida(&mut self, f: &IdFila, textos: &Catalogo) {
+        let Some(c) = self.coleccion.as_ref() else {
+            return;
+        };
+        let titulo = c
+            .estado
+            .base()
+            .zip(c.estado.filas().fila(f))
+            .map(|(b, f)| pindesk_bases::interfaz::enlaces::titulo_de_fila(b, f))
+            .filter(|s| !s.trim().is_empty())
+            .unwrap_or_else(|| textos.t("col-fmt-sin-titulo"));
+        self.aviso = Some(Aviso {
+            texto: con(textos, "col-tabla-fila-movida", &[t(&titulo)]),
+            deshacer: true,
+            inversa: None,
+            desde: std::time::Instant::now(),
+        });
     }
 
     // ─────────────────────────────── Editar una celda ───────────────────────────────
@@ -362,12 +438,17 @@ impl Mesa {
         let Some(c) = self.coleccion.as_mut() else {
             return;
         };
-        if c.estado.solo_lectura() {
-            return;
-        }
         let Some(prop) = c.estado.base().and_then(|b| b.propiedad(p)).cloned() else {
             return;
         };
+        if prop.tipo == TipoProp::Boton {
+            // Tambien en una base de solo lectura: puede solo abrir enlaces.
+            self.pulsar_boton(f, p, false, textos);
+            return;
+        }
+        if c.estado.solo_lectura() {
+            return;
+        }
         let Some(fila) = c.estado.filas().fila(f).cloned() else {
             return;
         };
@@ -375,11 +456,23 @@ impl Mesa {
             m.aviso = Some(Aviso {
                 texto: textos.t(clave),
                 deshacer: false,
+                inversa: None,
                 desde: std::time::Instant::now(),
             });
         };
         if prop.tipo == TipoProp::Id {
             return aviso(self, "col-tabla-id-no-editable");
+        }
+        // De un calculo que falla, el porque.
+        let fallo = c
+            .estado
+            .valores(c.formulas.clone(), desfase_ms())
+            .and_then(|v| match v.calculado(&fila, &prop) {
+                pindesk_bases::servicios::Dato::Error(e) => Some(e.mensaje),
+                _ => None,
+            });
+        if let Some(mensaje) = fallo {
+            return self.avisar(mensaje);
         }
         if prop.tipo.es_calculado()
             || matches!(prop.config, ConfigProp::Relacion { duenia: false, .. })
@@ -432,43 +525,32 @@ impl Mesa {
                 Some(l)
             }
             TipoProp::Relacion => {
-                let misma = matches!(&prop.config, ConfigProp::Relacion { destino, .. } if *destino == c.estado.id);
-                if !misma {
-                    return aviso(self, "col-win-relacion-otra");
-                }
                 let varias = matches!(prop.config, ConfigProp::Relacion { varias: true, .. });
                 let elegidas = match &actual {
                     Some(Valor::Relacion(s)) => s.clone(),
                     _ => Default::default(),
                 };
-                let titulo = c.estado.base().and_then(|b| b.titulo()).cloned();
-                let l = c
-                    .estado
-                    .filas()
-                    .filas()
-                    .filter(|x| x.id != *f)
-                    .take(40)
-                    .map(|x| {
-                        let nombre = titulo
-                            .as_ref()
-                            .and_then(|t| match x.valores.get(&t.id) {
-                                Some(Valor::Texto(s)) if !s.trim().is_empty() => Some(s.clone()),
-                                _ => None,
-                            })
-                            .unwrap_or_else(|| textos.t("col-fmt-sin-titulo"));
-                        let esta = elegidas.contains(&x.id);
+                // De esta base o de otra; ninguna fila consigo misma.
+                let Some(filas) =
+                    super::boton::filas_para_elegir(c, &prop, &elegidas, Some(f), textos)
+                else {
+                    return aviso(self, "col-boton-m-base");
+                };
+                let l = filas
+                    .into_iter()
+                    .map(|(id, titulo, esta)| {
                         let mut s = if varias {
                             elegidas.clone()
                         } else {
                             Default::default()
                         };
                         if esta {
-                            s.remove(&x.id);
+                            s.remove(&id);
                         } else {
-                            s.insert(x.id.clone());
+                            s.insert(id);
                         }
                         OpcionDeMenu {
-                            texto: nombre,
+                            texto: titulo,
                             marcada: esta,
                             accion: accion_poner((!s.is_empty()).then_some(Valor::Relacion(s))),
                         }
@@ -476,7 +558,10 @@ impl Mesa {
                     .collect();
                 Some(l)
             }
-            TipoProp::Archivos => return aviso(self, "col-win-archivos-no"),
+            TipoProp::Archivos => {
+                let p = PedidoDeVista::Adjuntar(f.clone(), p.clone());
+                return self.pedido_de_archivo(p, textos);
+            }
             _ => None,
         };
         let tipo = c.estado.vista().map(|v| v.tipo);
@@ -486,7 +571,7 @@ impl Mesa {
                 if let Some(ancla) = ancla
                     && !opciones.is_empty()
                 {
-                    self.menu = Some(Menu { ancla, opciones });
+                    self.menu = Some(Menu::en(ancla, opciones));
                 }
             }
             None => {
@@ -534,6 +619,7 @@ impl Mesa {
                 self.aviso = Some(Aviso {
                     texto: con(textos, clave, &[t(&texto)]),
                     deshacer: false,
+                    inversa: None,
                     desde: std::time::Instant::now(),
                 });
                 self.foco_campo = Some(Campo::Celda);

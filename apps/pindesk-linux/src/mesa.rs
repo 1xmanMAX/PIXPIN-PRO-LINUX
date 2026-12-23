@@ -35,17 +35,47 @@
 //! elegido, Ctrl+A elige todas (en modo seleccion), Escape cierra lo de
 //! encima (menu, hoja, busqueda, seleccion) o vuelve al inicio.
 
+mod a_una_base;
+mod adjuntar;
+mod archivos;
+mod base;
+mod boton;
 mod calendario;
 mod celdas;
+mod comentarios;
+mod conectores;
 mod cronograma;
+mod desde_chat;
+mod en_fondo;
+mod enlazadas;
 mod fila;
 mod galeria;
+mod grafico;
+mod historial;
+mod hoja_archivo;
 mod hojas;
+mod ia;
+mod inbox;
+mod lista;
+mod lugar;
 mod pintores;
+mod plantillas;
+mod portada;
+mod relaciones;
+mod semana;
 mod tabla;
 mod tablero;
+mod tarea;
 mod textos;
+mod ventana;
+mod vincular;
 mod vistas;
+use ventana::*;
+pub(crate) use ventana::{fichero_del_mensaje as fichero_de_mensaje, tomar_refrescar};
+
+/// Las fotos ya subidas para pintar (las portadas de la galeria, los
+/// archivos): `ruta -> (mapa, ancho, alto)`. La ventana las sube.
+pub(crate) type Fotos = HashMap<std::path::PathBuf, (pindesk_render::Mapa, u32, u32)>;
 
 use std::cell::{Cell, RefCell};
 use std::collections::{BTreeMap, BTreeSet, HashMap};
@@ -119,6 +149,9 @@ fn tecla_pulsada_ahora(vk: u32) -> bool {
     }
 }
 
+pub(super) use conectores::PedidoAVentana;
+use conectores::{AccionEncima, Encima};
+pub(super) use desde_chat::{DesdeMensaje, se_convierte};
 pub(super) use hojas::{AccionDeHoja, Desplegable, Hoja};
 use pintores::{Arrastre, PedidoDeVista, RegistroDePintores};
 use textos::{con, n, t};
@@ -127,7 +160,15 @@ const VK_RETROCESO: u32 = 0x08;
 const VK_ENTRAR: u32 = 0x0D;
 const VK_ESCAPE: u32 = 0x1B;
 const VK_SUPR: u32 = 0x2E;
+const VK_TAB: u32 = 0x09;
+const VK_FIN: u32 = 0x23;
+const VK_INICIO: u32 = 0x24;
+const VK_IZQUIERDA: u32 = 0x25;
+const VK_ARRIBA: u32 = 0x26;
+const VK_ABAJO: u32 = 0x28;
+const VK_DERECHA: u32 = 0x27;
 const VK_A: u32 = 0x41;
+const VK_V: u32 = 0x56;
 const VK_F: u32 = 0x46;
 const VK_Y: u32 = 0x59;
 const VK_Z: u32 = 0x5A;
@@ -145,10 +186,22 @@ const RECIENTES: usize = 8;
 pub(super) enum Campo {
     BuscarMesa,
     BuscarColeccion,
+    BuscarInbox,
+    /// El nombre de una base nueva y la fila que se busca al anadir algo.
+    NombreBase,
+    DescripcionBase,
+    BuscarFila,
     NombreVista,
     NombreVistaNueva,
     NombrePropiedad,
     OpcionNueva,
+    /// El selector de tipo de una propiedad.
+    BuscarTipo,
+    /// El editor de un boton: su texto y el valor de una de sus acciones.
+    TextoBoton,
+    ValorBoton(pindesk_bases::interfaz::editor_de_boton::Ruta),
+    /// La fuente de una formula.
+    Formula,
     /// El valor de la condicion del filtro en esa ruta.
     Valor(Vec<usize>),
     /// El «hasta» de un rango.
@@ -157,6 +210,13 @@ pub(super) enum Campo {
     Celda,
     /// Lo que se escribe en un bloque del documento de una fila (PT7).
     Bloque,
+    /// El nombre de la coleccion nueva al importar (PT9).
+    NombreImportacion,
+    /// El texto pegado para la IA y un valor de su vista previa (PT10).
+    TextoIa,
+    ValorIa,
+    /// Un comentario nuevo o una respuesta, sobre un bloque (PT7).
+    Comentario,
 }
 
 /// **Lo que hace cada zona pulsable.** Se apunta al pintar y se hace al
@@ -169,10 +229,29 @@ pub(super) enum Accion {
     CerrarBusquedaMesa,
     Inicio,
     AbrirColeccion(IdBase),
-    /// Crear una coleccion; con chat, dentro de esa pagina.
-    CrearColeccion(Option<String>),
-    AbrirPagina(String),
-    Plegar(String),
+    /// Desde una vista enlazada: abrir su coleccion (y esa fila).
+    AbrirEnlazada(IdBase, Option<IdFila>),
+    /// «Ver todas» de una vista enlazada: la coleccion entera con la vista
+    /// del bloque prestada (su filtro y el extra unidos con Y).
+    VerTodas(IdBase, Box<pindesk_bases::modelo::Vista>),
+    /// El Inbox, buscar algo en el, y las vistas que se hacen solas.
+    IrAlInbox,
+    BuscarEnInbox(String),
+    MasVistas,
+    Inbox(inbox::AccionDeInbox),
+    /// Elegir del Inbox lo que entra como filas nuevas en la base abierta.
+    FilasDelInbox,
+    Adjuntar(adjuntar::AccionDeAdjuntar),
+    /// El constructor de filtros de la vista.
+    Filtrar,
+    /// Solo decir algo (la clave de su texto).
+    Avisar(&'static str),
+    /// «Deshacer» del aviso de abajo.
+    DeshacerAviso,
+    Base(Box<base::AccionDeBase>),
+    Archivo(hoja_archivo::AccionDeArchivo),
+    /// Las filas con que vincular la abierta, y la elegida.
+    Vincular(Option<(IdBase, IdFila)>),
     Volver,
     ElegirVista(IdVista),
     AbrirBusqueda,
@@ -192,17 +271,27 @@ pub(super) enum Accion {
     Desplegar(Box<Desplegable>),
     /// Un menu ya hecho por un pintor (el de una columna, una tarjeta…).
     Menu(Vec<OpcionDeMenu>),
+    /// Lo de los conectores (importar, exportar, pegar).
+    Encima(Box<AccionEncima>),
+    /// Abrir el asistente de importacion (a la coleccion abierta o nueva).
+    Importar(bool),
+    Exportar,
+    PegarFilas,
+    /// La IA de la coleccion: crear filas (false) o rellenar (true).
+    Ia(bool),
+    /// Las plantillas de fila y las propias de coleccion (PT8).
+    Plantilla(plantillas::AccionDePlantilla),
 }
 
 /// Lo que pide Mesa a la ventana.
-#[derive(Debug, Clone, PartialEq, Eq)]
+#[derive(Debug, Clone, PartialEq)]
 pub(super) enum Respuesta {
     /// No era suyo: que siga su camino.
     NoEsMio,
     /// Atendido (hay que repintar).
     Hecho,
-    /// Abrir ese chat (una pagina del arbol): la ventana vuelve al chat.
-    AbrirChat(String),
+    /// Un dialogo del sistema (abrir o guardar un archivo).
+    Pedir(PedidoAVentana),
 }
 
 /// Un evento de la ventana, ya en coordenadas de la ventana.
@@ -239,9 +328,13 @@ const CAPA_HOJA: u8 = 1;
 const CAPA_MENU: u8 = 2;
 
 /// Un menu desplegable abierto: sus opciones, colgando de `ancla`.
+/// Con mas opciones de las que caben, se desplaza con la rueda.
 pub(super) struct Menu {
     ancla: RectF,
     opciones: Vec<OpcionDeMenu>,
+    /// La primera que se ve, y donde quedo pintado con cuantas cabian.
+    primera: usize,
+    pintado: Cell<Option<(RectF, usize)>>,
 }
 
 #[derive(Debug, Clone, PartialEq)]
@@ -255,8 +348,22 @@ pub(super) struct OpcionDeMenu {
 struct Aviso {
     texto: String,
     deshacer: bool,
+    /// Lo que lo deshace si la base no es la abierta.
+    inversa: Option<(IdBase, Operacion)>,
     desde: Instant,
 }
+
+/// Lo que se ve sin ninguna base abierta.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
+pub(super) enum Pantalla {
+    #[default]
+    Inicio,
+    Inbox,
+    MasVistas,
+}
+
+/// Lee el indice del Inbox (con el nombre de la base de cada chat de base).
+type LeerIndice = Box<dyn Fn(&HashMap<String, String>) -> pindesk_bases::interfaz::inbox::Indice>;
 
 /// La pantalla de una coleccion abierta.
 pub(super) struct Coleccion {
@@ -279,6 +386,17 @@ pub(super) struct Coleccion {
     formulas: std::sync::Arc<pindesk_bases::formulas::MotorDeFormulas>,
     /// La fila abierta como documento (PT7), encima de la vista.
     documento: Option<fila::Documento>,
+    /// En modo plantilla (§10.3): la plantilla de fila que se edita como
+    /// una fila, sobre `plantillas::modo::RepositorioDePlantilla`.
+    pub plantilla: Option<String>,
+    /// Abierta desde el documento de una fila (una vista enlazada): a donde
+    /// vuelve «Volver».
+    vuelta: Option<(IdBase, IdFila)>,
+    /// Sobre una vista prestada (`RepositorioDeVistaPrestada`).
+    prestada: bool,
+    /// Editando el filtro extra de ese bloque enlazado del documento de
+    /// `vuelta`: al volver, lo de la vista prestada se guarda en el bloque.
+    pub filtro_de: Option<(IdBloque, enlazadas::Prestado)>,
 }
 
 /// **Mesa**: si se ve, quien tiene el teclado, lo abierto y donde quedo
@@ -294,7 +412,11 @@ pub(super) struct Mesa {
     pintores: RegistroDePintores,
     pub coleccion: Option<Coleccion>,
     recientes: Vec<IdBase>,
-    desplegadas: BTreeSet<String>,
+    pantalla: Pantalla,
+    inbox: inbox::EstadoInbox,
+    leer_indice: Option<LeerIndice>,
+    /// A donde van los archivos del equipo que se estan eligiendo.
+    adjuntar_a: Option<inbox::ParaElegir>,
     pub campos: HashMap<Campo, redaccion::CajaLinea>,
     pub foco_campo: Option<Campo>,
     menu: Option<Menu>,
@@ -305,11 +427,41 @@ pub(super) struct Mesa {
     /// La zona entera y el tope del scroll del ultimo fotograma.
     pintada: Cell<Option<Rect>>,
     tope: Cell<f32>,
+    /// Lo que una vista pidio desplazarse ella sola (la Semana, a las
+    /// 8:00): se suma a `Coleccion::scroll` al pintar y se le pasa en
+    /// cuanto se toca el desplazamiento.
+    desfase: Cell<f32>,
     tope_hoja: Cell<f32>,
     /// La caja de la hoja abierta (para la rueda y el clic fuera).
     caja_hoja: Cell<Option<RectF>>,
-    /// La pagina (chat) pedida al pulsar en el arbol; la contesta `evento`.
-    pagina_pedida: Option<String>,
+    /// Donde se pinto el tipo que tienen las flechas del selector (su `y` y
+    /// la escala).
+    tipo_enfocado: Cell<Option<(f32, f32)>>,
+    /// Vuelve a leer las colecciones del sistema (chats, mensajes, tareas).
+    refrescar_sistema: Option<Box<dyn Fn()>>,
+    /// Lo de encima de todo: importar, exportar, confirmar un pegado.
+    encima: Option<Encima>,
+    encima_scroll: f32,
+    /// Un dialogo del sistema pedido al pulsar; lo contesta `evento`.
+    pedido: Option<PedidoAVentana>,
+    /// La raiz de datos, el aparato y el almacen (guardar el origen de la
+    /// IA en el chat de la coleccion); nada en la Mesa de memoria.
+    raiz: Option<std::path::PathBuf>,
+    aparato: String,
+    almacen: Option<std::sync::Arc<dyn pindesk_almacen::AlmacenDeMensajes>>,
+    idioma: pindesk_store::Idioma,
+    /// Las fotos que pidio el ultimo fotograma (portadas) y los ficheros de
+    /// los mensajes del chat de la coleccion abierta, por uid.
+    fotos_pedidas: RefCell<Vec<std::path::PathBuf>>,
+    adjuntos: RefCell<HashMap<String, archivos::AdjuntosDelChat>>,
+    /// Los hilos abiertos por bloque de la fila abierta (PT7).
+    contadores: RefCell<comentarios::Contadores>,
+    /// Las consultas de las vistas enlazadas a la vista (PT8).
+    enlazadas: RefCell<enlazadas::CacheDeEnlazadas>,
+    /// Lo que se esta haciendo en otro hilo (copiar, sacar huellas).
+    trabajos: Vec<en_fondo::EnFondo>,
+    /// Las bases que se estan borrando para siempre: ya no se ensenan.
+    borrando: std::collections::HashSet<IdBase>,
 }
 
 impl Default for Mesa {
@@ -330,7 +482,7 @@ impl Mesa {
     /// **Mesa sobre el almacen de verdad** de la raiz de datos: lo hecho se
     /// guarda en los chats de coleccion. Sin identidad de este equipo, en
     /// memoria (con su aviso).
-    pub fn en(raiz: &std::path::Path) -> Mesa {
+    pub fn en(raiz: &std::path::Path, idioma: pindesk_store::Idioma) -> Mesa {
         let aparato = pindesk_proyecto::identidad::Identidad::leer_o_crear(raiz, "PC")
             .map(|i| i.yo.codigo())
             .unwrap_or_default();
@@ -341,13 +493,55 @@ impl Mesa {
             pindesk_almacen::del_proceso(raiz);
         let repo = pindesk_almacen::colecciones::RepositorioDeBasesAlmacen::new(
             raiz,
-            almacen,
+            almacen.clone(),
             &aparato,
             Box::new(reloj_ms),
             reloj_ms() as u64,
         );
         let yo = repo.yo.clone();
-        Mesa::con_repo(Rc::new(RefCell::new(repo)), yo, true)
+        // **Las colecciones del sistema** (PT9): los chats, mensajes y
+        // tareas de siempre, vistos como colecciones, junto a las propias.
+        let textos =
+            pindesk_bases::sistema::TextosDelSistemaPorClaves::new(Box::new(move |clave| {
+                texto_en(idioma, clave)
+            }));
+        let sistema = pindesk_bases::sistema::RepositorioDelSistema::new(
+            Box::new(pindesk_proyecto::colecciones::FuenteDelAlmacen::new(raiz)),
+            // Lo propio (esquema y valores que el usuario anade) vive en el
+            // almacen y viaja (`LoPropioQueViaja`); lo del archivo local de
+            // antes se migra una vez.
+            Box::new(pindesk_almacen::lo_propio_que_viaja::LoPropioQueViaja::new(
+                pindesk_almacen::lo_propio_que_viaja::SitioEnElAlmacen::new(raiz),
+                Some(raiz.join("colecciones").join("sistema")),
+            )),
+            Some(Box::new(
+                pindesk_proyecto::colecciones::EscritorDelAlmacen::new(raiz),
+            )),
+            Box::new(textos),
+            &zona_id(),
+            Box::new(reloj_ms),
+        )
+        .con_identidad(yo.clone(), &aparato);
+        let combinado = Rc::new(RefCell::new(
+            pindesk_bases::sistema::RepositorioConSistema::new(repo, sistema),
+        ));
+        let para_refrescar = combinado.clone();
+        let para_el_inbox = combinado.clone();
+        let mut m = Mesa::con_repo(combinado, yo, true);
+        m.refrescar_sistema = Some(Box::new(move || {
+            para_refrescar.borrow().sistema.refrescar()
+        }));
+        m.leer_indice = Some(Box::new(move |bases| {
+            para_el_inbox
+                .borrow()
+                .sistema
+                .con_foto(|foto| pindesk_bases::interfaz::inbox::Indice::de(foto, bases))
+        }));
+        m.raiz = Some(raiz.to_path_buf());
+        m.aparato = aparato;
+        m.almacen = Some(almacen);
+        m.idioma = idioma;
+        m
     }
 
     fn con_repo(repo: RepoCompartido, yo: BTreeSet<String>, guarda: bool) -> Mesa {
@@ -360,7 +554,10 @@ impl Mesa {
             pintores: vistas::registro(),
             coleccion: None,
             recientes: Vec::new(),
-            desplegadas: BTreeSet::new(),
+            pantalla: Pantalla::Inicio,
+            inbox: inbox::EstadoInbox::default(),
+            leer_indice: None,
+            adjuntar_a: None,
             campos: HashMap::new(),
             foco_campo: None,
             menu: None,
@@ -370,21 +567,55 @@ impl Mesa {
             zonas: RefCell::new(Vec::new()),
             pintada: Cell::new(None),
             tope: Cell::new(0.0),
+            desfase: Cell::new(0.0),
             tope_hoja: Cell::new(0.0),
             caja_hoja: Cell::new(None),
-            pagina_pedida: None,
+            tipo_enfocado: Cell::new(None),
+            refrescar_sistema: None,
+            encima: None,
+            encima_scroll: 0.0,
+            pedido: None,
+            raiz: None,
+            aparato: String::new(),
+            almacen: None,
+            idioma: pindesk_store::Idioma::Espanol,
+            fotos_pedidas: RefCell::new(Vec::new()),
+            adjuntos: RefCell::new(HashMap::new()),
+            contadores: RefCell::new(comentarios::Contadores::default()),
+            enlazadas: RefCell::new(enlazadas::CacheDeEnlazadas::default()),
+            trabajos: Vec::new(),
+            borrando: Default::default(),
         }
     }
 }
 
-/// Copia texto al portapapeles del sistema (arboard).
-fn copiar_texto(t: &str) -> Option<()> {
-    arboard::Clipboard::new().ok()?.set_text(t.to_owned()).ok()
+thread_local! {
+    /// Los textos de las colecciones del sistema (nombres de colecciones y
+    /// propiedades): un catalogo propio, en el idioma de la ventana.
+    static CATALOGO_DEL_SISTEMA: RefCell<Option<Catalogo>> = const { RefCell::new(None) };
 }
 
-/// El texto del portapapeles del sistema, si lo hay.
-fn leer_texto() -> Option<String> {
-    arboard::Clipboard::new().ok()?.get_text().ok()
+/// Un texto del catalogo sin tenerlo a mano (lo que se pide al pintar una
+/// celda, el nombre de una nota de voz).
+fn texto_en(idioma: pindesk_store::Idioma, clave: &str) -> String {
+    CATALOGO_DEL_SISTEMA.with(|c| {
+        c.borrow_mut()
+            .get_or_insert_with(|| Catalogo::nuevo(idioma))
+            .t(clave)
+    })
+}
+
+/// La zona del aparato como desfase fijo (`+01:00`), la de las fechas que
+/// se escriben y se muestran.
+pub(super) fn zona_id() -> String {
+    let m = pindesk_sistema::entorno::desfase_local_ms() / 60_000;
+    let s = if m < 0 { '-' } else { '+' };
+    format!("{s}{:02}:{:02}", m.abs() / 60, m.abs() % 60)
+}
+
+pub(super) fn zona_del_aparato() -> pindesk_bases::formulas::zonas::Zona {
+    pindesk_bases::formulas::zonas::Zona::de(&zona_id())
+        .unwrap_or_else(pindesk_bases::formulas::zonas::Zona::utc)
 }
 
 fn reloj_ms() -> i64 {
@@ -396,9 +627,7 @@ fn reloj_ms() -> i64 {
 /// **«Ahora»** para las fechas relativas: el dia y la hora locales y el
 /// desfase con UTC como zona (`+01:00`).
 fn ahora_local() -> Ahora {
-    let desfase_ms = pindesk_sistema::entorno::desfase_local_ms();
-    let local = reloj_ms() + desfase_ms;
-    let desfase = desfase_ms / 60_000;
+    let local = reloj_ms() + pindesk_sistema::entorno::desfase_local_ms();
     let dia = Dia::de_ordinal(local.div_euclid(86_400_000));
     let ms = local.rem_euclid(86_400_000);
     let hora = Hora::nueva(
@@ -407,16 +636,30 @@ fn ahora_local() -> Ahora {
         (ms / 1000 % 60) as u32,
     )
     .unwrap_or(Hora::hm(0, 0));
-    let signo = if desfase < 0 { '-' } else { '+' };
     Ahora {
         fecha: dia,
         hora,
-        zona: format!("{signo}{:02}:{:02}", desfase.abs() / 60, desfase.abs() % 60),
+        zona: zona_id(),
     }
 }
 
 impl Mesa {
     /// La parte del interruptor que va puesta, si es Mesa.
+    /// Si hay algo en marcha en otro hilo (un trabajo, la IA): la ventana
+    /// sigue latiendo para recogerlo.
+    pub(super) fn ocupada(&self) -> bool {
+        !self.trabajos.is_empty() || matches!(&self.encima, Some(Encima::Ia(ia)) if ia.pensando())
+    }
+
+    /// Las fotos que pidio el ultimo fotograma, para subirlas antes del
+    /// siguiente.
+    pub(super) fn fotos_a_cargar(&self) -> Vec<std::path::PathBuf> {
+        if !self.abierta {
+            return Vec::new();
+        }
+        self.fotos_pedidas.borrow().clone()
+    }
+
     #[allow(dead_code)]
     pub(super) fn abierta(&self) -> bool {
         self.abierta
@@ -427,11 +670,42 @@ impl Mesa {
         self.abierta = mesa;
         self.foco = self.abierta;
         self.menu = None;
-        if !self.abierta {
+        if self.abierta {
+            self.refrescar();
+        } else {
             self.foco_campo = None;
             self.pintada.set(None);
             self.zonas.borrow_mut().clear();
         }
+    }
+
+    /// **Lo que cambio en las bases sin pasar por la abierta** (la
+    /// sincronizacion, otra ventana, una fila hecha en otra base): si es de
+    /// la abierta o de una de la que lee, se vuelve a consultar. Devuelve si
+    /// habia algo.
+    pub(super) fn atender_cambios(&mut self) -> bool {
+        let cambios = self.repo.borrow_mut().tomar_cambios();
+        if cambios.is_empty() {
+            return false;
+        }
+        self.enlazadas.borrow_mut().olvidar();
+        if let Some(c) = self.coleccion.as_mut() {
+            c.estado.escuchar(&cambios);
+        }
+        true
+    }
+
+    /// Vuelve a leer lo que hay en PinDesk (las colecciones del sistema).
+    fn refrescar(&mut self) {
+        if let Some(f) = &self.refrescar_sistema {
+            f();
+            let _ = self.repo.borrow_mut().tomar_cambios();
+            if let Some(c) = self.coleccion.as_mut() {
+                c.estado.recargar();
+            }
+        }
+        self.adjuntos.borrow_mut().clear();
+        self.recalcular_inbox();
     }
 
     pub(super) fn tiene_el_teclado(&self) -> bool {
@@ -445,6 +719,13 @@ impl Mesa {
 
     /// Para dormir el bucle: la rayita de un campo parpadea.
     pub(super) fn ms_hasta_parpadeo(&self, ahora: Instant) -> Option<u32> {
+        // Mientras la IA piensa, se mira cada poco si llego la respuesta.
+        if matches!(&self.encima, Some(Encima::Ia(ia)) if ia.pensando()) {
+            return Some(100);
+        }
+        if !self.trabajos.is_empty() {
+            return Some(en_fondo::CADA_MS);
+        }
         let c = self.foco_campo.as_ref()?;
         self.campos.get(c)?.ms_hasta_parpadeo(ahora)
     }
@@ -518,7 +799,7 @@ impl Mesa {
                     return Respuesta::NoEsMio;
                 }
                 self.foco = true;
-                self.pulsar_derecho(l);
+                self.pulsar_derecho(l, textos);
                 Respuesta::Hecho
             }
             Entrada::Rueda(delta, l) => {
@@ -530,15 +811,24 @@ impl Mesa {
                     let (x, y) = (l.x as f32, l.y as f32);
                     x >= c.x && x <= c.x + c.ancho && y >= c.y && y <= c.y + c.alto
                 });
-                if self.menu.is_some() {
-                    self.menu = None;
+                if let Some(m) = self.menu.as_mut() {
+                    if !m.rueda(delta) {
+                        self.menu = None;
+                    }
+                } else if self.en_inbox() && self.encima.is_none() {
+                    let tope = self.tope.get();
+                    self.inbox.scroll = (self.inbox.scroll - paso).clamp(0.0, tope);
                 } else if !en_hoja && self.rueda_de_vista(delta, textos) {
                     // De lado (Mayus o la rueda horizontal) o zoom (Ctrl).
+                } else if en_hoja && self.encima.is_some() {
+                    self.encima_scroll =
+                        (self.encima_scroll - paso).clamp(0.0, self.tope_hoja.get());
                 } else if en_hoja && let Some(c) = self.coleccion.as_mut() {
                     c.hoja_scroll = (c.hoja_scroll - paso).clamp(0.0, self.tope_hoja.get());
                 } else if let Some(c) = self.coleccion.as_mut() {
                     if c.hoja.is_none() {
-                        c.scroll = (c.scroll - paso).clamp(0.0, self.tope.get());
+                        c.scroll =
+                            (c.scroll + self.desfase.take() - paso).clamp(0.0, self.tope.get());
                     }
                 } else {
                     self.scroll = (self.scroll - paso).clamp(0.0, self.tope.get());
@@ -557,7 +847,10 @@ impl Mesa {
                 if !self.tiene_el_teclado() {
                     return Respuesta::NoEsMio;
                 }
-                if self.tecla_de_vista(vk, shift, ctrl, textos) {
+                if !self.en_inbox()
+                    && self.encima.is_none()
+                    && self.tecla_de_vista(vk, shift, ctrl, textos)
+                {
                     return Respuesta::Hecho;
                 }
                 self.tecla(vk, shift, ctrl, textos)
@@ -604,7 +897,11 @@ impl Mesa {
         let Some((accion, r)) = pulsada else {
             // Fuera de la hoja: se cierra, como un dialogo ligero.
             if capa_arriba == Some(CAPA_HOJA) {
-                self.cerrar_hoja();
+                if self.encima.is_some() {
+                    self.encima = None;
+                } else {
+                    self.cerrar_hoja();
+                }
             }
             self.foco_campo = None;
             return Respuesta::Hecho;
@@ -628,13 +925,16 @@ impl Mesa {
     }
 
     fn respuesta_pendiente(&mut self) -> Respuesta {
-        match self.pagina_pedida.take() {
-            Some(id) => Respuesta::AbrirChat(id),
-            None => Respuesta::Hecho,
+        if let Some(p) = self.pedido.take() {
+            return Respuesta::Pedir(p);
         }
+        Respuesta::Hecho
     }
 
     fn tecla(&mut self, vk: u32, shift: bool, ctrl: bool, textos: &Catalogo) -> Respuesta {
+        if !ctrl && self.tecla_del_selector(vk, shift, textos) {
+            return Respuesta::Hecho;
+        }
         // Primero el campo con el teclado.
         if let Some(campo) = self.foco_campo.clone() {
             match vk {
@@ -666,6 +966,23 @@ impl Mesa {
             if campo == Campo::Bloque && self.tecla_de_bloque(vk, shift, textos) {
                 return Respuesta::Hecho;
             }
+            // Ctrl+Z en una celda recien abierta, sin nada que deshacer en
+            // ella: es el de la Mesa (deshace la fila), no el de la caja.
+            let de_la_mesa = ctrl
+                && !shift
+                && vk == VK_Z
+                && campo == Campo::Celda
+                && !self.caja(&campo).hay_deshacer();
+            if de_la_mesa {
+                // La fila que se nombraba se va: ni su editor ni su celda.
+                self.foco_campo = None;
+                if let Some(c) = self.coleccion.as_mut() {
+                    c.editando = None;
+                    c.celda = None;
+                }
+                self.paso(true, textos);
+                return Respuesta::Hecho;
+            }
             let r = self
                 .caja(&campo)
                 .tecla(vk, shift, ctrl, &mut redaccion::PortapapelesSistema);
@@ -687,6 +1004,30 @@ impl Mesa {
                 self.escape();
                 Respuesta::Hecho
             }
+            (VK_IZQUIERDA | VK_DERECHA, _) if matches!(self.encima, Some(Encima::Archivo(_))) => {
+                let pasos = if vk == VK_IZQUIERDA { -1 } else { 1 };
+                self.hacer_archivo(hoja_archivo::AccionDeArchivo::Pasar(pasos), textos);
+                Respuesta::Hecho
+            }
+            (VK_ENTRAR, _) if matches!(self.encima, Some(Encima::Archivo(_))) => {
+                self.hacer_archivo(hoja_archivo::AccionDeArchivo::Abrir, textos);
+                Respuesta::Hecho
+            }
+            // Con una hoja encima, lo de debajo no se toca.
+            _ if self.encima.is_some() => Respuesta::Hecho,
+            (VK_F, true) if self.en_inbox() => {
+                self.foco_campo = Some(Campo::BuscarInbox);
+                Respuesta::Hecho
+            }
+            (VK_A, true) if self.en_inbox() => {
+                self.elegir_todo_el_inbox();
+                Respuesta::Hecho
+            }
+            (VK_Z, true) if self.aviso.as_ref().is_some_and(|a| a.inversa.is_some()) => {
+                self.deshacer_aviso(textos);
+                Respuesta::Hecho
+            }
+            (VK_Z | VK_Y | VK_V | VK_SUPR | VK_RETROCESO, _) if self.en_inbox() => Respuesta::Hecho,
             (VK_Z, true) => {
                 self.paso(true, textos);
                 Respuesta::Hecho
@@ -703,6 +1044,23 @@ impl Mesa {
                     }
                     Some(_) => {}
                     None => self.foco_campo = Some(Campo::BuscarMesa),
+                }
+                Respuesta::Hecho
+            }
+            (VK_V, true) => {
+                // Ctrl+V en una celda de archivos o en la pagina de una fila:
+                // adjuntar lo copiado; en una coleccion: pegar filas.
+                if self.pegar_archivos(textos) {
+                    return Respuesta::Hecho;
+                }
+                if self.coleccion.as_ref().is_some_and(|c| {
+                    c.hoja.is_none()
+                        && c.documento.is_none()
+                        && !c.estado.solo_lectura()
+                        && !c.estado.id.es_del_sistema()
+                }) && self.encima.is_none()
+                {
+                    self.pegar_filas(textos);
                 }
                 Respuesta::Hecho
             }
@@ -731,7 +1089,17 @@ impl Mesa {
 
     /// Escape: cierra lo de mas arriba.
     fn escape(&mut self) {
+        if self.encima.take().is_some() {
+            self.foco_campo = None;
+            return;
+        }
+        if self.en_inbox() {
+            self.atras_del_inbox();
+            return;
+        }
         let Some(c) = self.coleccion.as_mut() else {
+            self.pantalla = Pantalla::Inicio;
+            self.scroll = 0.0;
             return;
         };
         if let Some(h) = c.hoja.as_mut() {
@@ -777,8 +1145,14 @@ impl Mesa {
 
     /// Tras escribir: el error o lo hecho, al aviso de abajo.
     fn despues(&mut self, textos: &Catalogo) {
-        // Lo que cambio en el repositorio ya lo recargo el estado.
-        let _ = self.repo.borrow_mut().tomar_cambios();
+        // Lo suyo ya lo recargo el estado; lo de otras bases de las que lee
+        // (o que llego mientras tanto), aqui.
+        let cambios = self.repo.borrow_mut().tomar_cambios();
+        if let Some(c) = self.coleccion.as_mut()
+            && cambios.iter().any(|x| x.base != c.estado.id)
+        {
+            c.estado.escuchar(&cambios);
+        }
         let Some(c) = self.coleccion.as_mut() else {
             return;
         };
@@ -787,6 +1161,7 @@ impl Mesa {
             self.aviso = Some(Aviso {
                 texto: textos.t(textos::error(&e)),
                 deshacer: false,
+                inversa: None,
                 desde: Instant::now(),
             });
         } else if let Some(h) = c.estado.hecho() {
@@ -797,10 +1172,12 @@ impl Mesa {
                 Hecha::Editadas => con(textos, "col-hecho-editadas", &[n(h.n)]),
                 Hecha::VistaBorrada => textos.t("col-hecho-vista-borrada"),
                 Hecha::Convertida => textos.t("col-hecho-convertida"),
+                Hecha::Boton => textos.t("col-boton-hecho"),
             };
             self.aviso = Some(Aviso {
                 texto,
                 deshacer: true,
+                inversa: None,
                 desde: Instant::now(),
             });
         }
@@ -811,17 +1188,33 @@ impl Mesa {
         match campo {
             Campo::BuscarMesa => {
                 let aguja = self.texto_de(campo);
-                if let Some(b) = self.colecciones_filtradas(&aguja).first() {
+                if let Some(b) = self.bases_filtradas(&aguja).first() {
                     let id = b.id.clone();
                     self.abrir_coleccion(&id, textos);
                 }
             }
+            Campo::NombreBase | Campo::DescripcionBase
+                if matches!(self.encima, Some(Encima::Base(_))) =>
+            {
+                let a = match self.encima {
+                    Some(Encima::Base(base::HojaDeBase::Nueva { .. })) => base::AccionDeBase::Crear,
+                    _ => base::AccionDeBase::Guardar,
+                };
+                self.hacer_base(a, textos);
+            }
+            Campo::NombreBase => self.hacer_encima(
+                AccionEncima::AUnaBase(a_una_base::AccionDeAnadir::Crear),
+                textos,
+            ),
             Campo::NombreVista => self.hacer_hoja(AccionDeHoja::GuardarNombreVista, textos),
             Campo::NombreVistaNueva => self.hacer_hoja(AccionDeHoja::CrearVista, textos),
             Campo::OpcionNueva => self.hacer_hoja(AccionDeHoja::AnadirOpcion, textos),
             Campo::NombrePropiedad => self.hacer_hoja(AccionDeHoja::GuardarPropiedad, textos),
             Campo::Celda => self.guardar_celda(textos),
             Campo::Bloque => self.guardar_bloque(true, textos),
+            Campo::NombreImportacion => self.hacer_encima(AccionEncima::Importar, textos),
+            Campo::ValorIa => self.escribir_valor_ia(textos),
+            Campo::Comentario => self.enviar_comentario(),
             _ => {}
         }
     }
@@ -832,12 +1225,17 @@ impl Mesa {
         let texto = self.texto_de(campo);
         match campo {
             Campo::BuscarMesa => self.scroll = 0.0,
+            Campo::BuscarInbox => self.buscar_en_inbox(&texto),
             Campo::BuscarColeccion => {
                 if let Some(c) = self.coleccion.as_mut() {
                     c.estado.buscar(Some(&texto));
                     c.scroll = 0.0;
+                    self.desfase.set(0.0);
                 }
             }
+            Campo::Formula => self.formula_escrita(&texto),
+            Campo::TextoBoton => self.texto_de_boton_escrito(&texto),
+            Campo::ValorBoton(ruta) => self.valor_de_boton_escrito(ruta, &texto),
             Campo::Valor(ruta) | Campo::Hasta(ruta) => {
                 let hasta = matches!(campo, Campo::Hasta(_));
                 if let Some(Hoja::Filtros(b)) =
@@ -874,15 +1272,84 @@ impl Mesa {
             }
             Accion::Inicio => {
                 self.coleccion = None;
+                self.pantalla = Pantalla::Inicio;
+                self.inbox.para = None;
+                self.scroll = 0.0;
+                self.refrescar();
+            }
+            Accion::IrAlInbox => {
+                self.coleccion = None;
+                self.pantalla = Pantalla::Inbox;
+                self.abrir_inbox(None);
+            }
+            Accion::BuscarEnInbox(texto) => {
+                self.coleccion = None;
+                self.pantalla = Pantalla::Inbox;
+                self.abrir_inbox(None);
+                self.caja(&Campo::BuscarInbox).poner_texto(&texto);
+                self.buscar_en_inbox(&texto);
+            }
+            Accion::MasVistas => {
+                self.coleccion = None;
+                self.inbox.para = None;
+                self.pantalla = Pantalla::MasVistas;
                 self.scroll = 0.0;
             }
-            Accion::AbrirColeccion(id) => self.abrir_coleccion(&id, textos),
-            Accion::CrearColeccion(chat) => self.crear_coleccion(chat, textos),
-            Accion::AbrirPagina(id) => self.pagina_pedida = Some(id),
-            Accion::Plegar(id) => {
-                if !self.desplegadas.remove(&id) {
-                    self.desplegadas.insert(id);
+            Accion::Inbox(a) => self.hacer_inbox(a, textos),
+            Accion::FilasDelInbox => {
+                if let Some(base) = self.coleccion.as_ref().map(|c| c.estado.id.clone()) {
+                    self.abrir_inbox(Some(inbox::ParaElegir { base, fila: None }));
                 }
+            }
+            Accion::Adjuntar(a) => self.hacer_adjuntar(a, textos),
+            Accion::Filtrar => {
+                if let Some(c) = self.coleccion.as_mut() {
+                    c.hoja = Some(Hoja::Ver(hojas::SubVer::Principal));
+                    c.hoja_scroll = 0.0;
+                }
+                self.hacer_hoja(AccionDeHoja::AbrirFiltros, textos);
+            }
+            Accion::Avisar(clave) => self.avisar(textos.t(clave)),
+            Accion::Base(a) => self.hacer_base(*a, textos),
+            Accion::Archivo(a) => self.hacer_archivo(a, textos),
+            Accion::Vincular(None) => self.abrir_vincular(),
+            Accion::Vincular(Some((b, f))) => self.vincular_con(&b, &f, textos),
+            Accion::DeshacerAviso => self.deshacer_aviso(textos),
+            Accion::AbrirColeccion(id) => self.abrir_coleccion(&id, textos),
+            Accion::AbrirEnlazada(id, fila) => {
+                let vuelta = self.de_donde();
+                self.abrir_coleccion(&id, textos);
+                if let Some(c) = self.coleccion.as_mut() {
+                    c.vuelta = vuelta;
+                }
+                if let Some(f) = fila {
+                    self.abrir_fila(&f, textos);
+                }
+            }
+            Accion::VerTodas(id, vista) => {
+                let vuelta = self.de_donde();
+                let prestado = pindesk_bases::interfaz::enlazada::RepositorioDeVistaPrestada::new(
+                    self.repo.clone(),
+                    id.clone(),
+                    *vista,
+                );
+                let repo: RepoCompartido = std::rc::Rc::new(std::cell::RefCell::new(prestado));
+                self.abrir_coleccion_con(&id, repo, textos);
+                if let Some(c) = self.coleccion.as_mut() {
+                    c.vuelta = vuelta;
+                    c.prestada = true;
+                }
+            }
+            Accion::Volver if self.en_inbox() => {
+                // Al elegir varios, «Cancelar la seleccion»; si no, atras.
+                if !self.inbox.eligiendo {
+                    self.buscar_en_inbox("");
+                }
+                self.atras_del_inbox();
+            }
+            Accion::Volver if self.coleccion.is_none() => {
+                self.pantalla = Pantalla::Inicio;
+                self.scroll = 0.0;
             }
             Accion::Volver => {
                 if self
@@ -891,6 +1358,15 @@ impl Mesa {
                     .is_some_and(|c| c.documento.is_some())
                 {
                     self.cerrar_fila(textos);
+                } else if let Some((base, fila)) =
+                    self.coleccion.as_mut().and_then(|c| c.vuelta.take())
+                {
+                    let filtro = self.coleccion.as_mut().and_then(|c| c.filtro_de.take());
+                    self.abrir_coleccion(&base, textos);
+                    self.abrir_fila(&fila, textos);
+                    if let Some((bloque, prestado)) = filtro {
+                        self.guardar_filtro_enlazado(&fila, &bloque, &prestado, textos);
+                    }
                 } else {
                     self.coleccion = None;
                 }
@@ -899,6 +1375,7 @@ impl Mesa {
                 if let Some(c) = self.coleccion.as_mut() {
                     c.estado.elegir_vista(&v);
                     c.scroll = 0.0;
+                    self.desfase.set(0.0);
                 }
             }
             Accion::AbrirBusqueda => {
@@ -917,11 +1394,11 @@ impl Mesa {
             Accion::Deshacer => self.paso(true, textos),
             Accion::Rehacer => self.paso(false, textos),
             Accion::NuevaFila => {
-                if let Some(c) = self.coleccion.as_mut() {
-                    let f = c.estado.crear_fila(BTreeMap::new());
-                    c.enfocada = f;
-                }
+                // Con la plantilla de por defecto de la vista (PT8).
+                let defecto = self.plantilla_por_defecto().map(|p| p.id);
+                let f = self.crear_fila_con(defecto.as_deref(), BTreeMap::new());
                 self.despues(textos);
+                self.nombrar_en_la_tabla(f, textos);
             }
             Accion::EmpezarSeleccion => {
                 if let Some(c) = self.coleccion.as_mut() {
@@ -952,6 +1429,7 @@ impl Mesa {
                 self.despues(textos);
             }
             Accion::Vista(p) => self.pedido_de_vista(p, textos),
+            Accion::AbrirHoja(h) if matches!(*h, Hoja::Propiedad(_)) => self.abrir_propiedad(*h),
             Accion::AbrirHoja(h) => {
                 if let Some(c) = self.coleccion.as_mut() {
                     let h = *h;
@@ -975,21 +1453,24 @@ impl Mesa {
                 if !opciones.is_empty()
                     && let Some(r) = r
                 {
-                    self.menu = Some(Menu {
-                        ancla: rf(r),
-                        opciones,
-                    });
+                    self.menu = Some(Menu::en(rf(r), opciones));
                 }
             }
+            Accion::Encima(a) => self.hacer_encima(*a, textos),
+            Accion::Importar(a_la_abierta) => self.abrir_importar(a_la_abierta),
+            Accion::Exportar => {
+                self.encima = Some(Encima::Exportar { entera: false });
+                self.encima_scroll = 0.0;
+            }
+            Accion::PegarFilas => self.pegar_filas(textos),
+            Accion::Ia(rellenar) => self.abrir_ia(rellenar),
+            Accion::Plantilla(a) => self.hacer_plantilla(a, textos),
             Accion::Desplegar(d) => {
                 let opciones = self.opciones_de(&d, textos);
                 if !opciones.is_empty()
                     && let Some(r) = r
                 {
-                    self.menu = Some(Menu {
-                        ancla: rf(r),
-                        opciones,
-                    });
+                    self.menu = Some(Menu::en(rf(r), opciones));
                 }
             }
         }
@@ -1024,8 +1505,10 @@ impl Mesa {
                 self.despues(textos);
             }
             PedidoDeVista::CrearFila(valores) => {
-                c.estado.crear_fila(valores);
+                let defecto = self.plantilla_por_defecto().map(|p| p.id);
+                let f = self.crear_fila_con(defecto.as_deref(), valores);
                 self.despues(textos);
+                self.nombrar_en_la_tabla(f, textos);
             }
             PedidoDeVista::EditarPropiedad(prop) => {
                 let h = Hoja::propiedad(&mut c.estado, prop.as_ref(), textos);
@@ -1037,6 +1520,21 @@ impl Mesa {
                     textos,
                 );
             }
+            PedidoDeVista::CambiarTipo(prop) => {
+                let h = Hoja::cambiar_tipo(&mut c.estado, &prop, textos);
+                self.hacer(
+                    Accion::AbrirHoja(Box::new(h)),
+                    Punto { x: 0, y: 0 },
+                    None,
+                    &[],
+                    textos,
+                );
+            }
+            PedidoDeVista::PulsarBoton(f, p, si) => self.pulsar_boton(&f, &p, si, textos),
+            PedidoDeVista::AbrirLugar(f, p) => self.abrir_lugar(&f, &p, textos),
+            PedidoDeVista::UsarMiUbicacion(f, p, si) => {
+                self.usar_mi_ubicacion(f, p, si, textos);
+            }
             nuevo @ (PedidoDeVista::Abrir(_)
             | PedidoDeVista::Agarrar(..)
             | PedidoDeVista::MoverFila { .. }
@@ -1044,7 +1542,14 @@ impl Mesa {
             | PedidoDeVista::CambiarVista(_)
             | PedidoDeVista::Celda(..)
             | PedidoDeVista::EditarCelda(..)
-            | PedidoDeVista::Pegar(..)) => self.pedido_nuevo(nuevo, textos),
+            | PedidoDeVista::Pegar(..)
+            | PedidoDeVista::DuplicarFila(_)
+            | PedidoDeVista::BorrarFila(_)
+            | PedidoDeVista::BorrarPropiedad(_)
+            | PedidoDeVista::Adjuntar(..)
+            | PedidoDeVista::AbrirArchivo(..)
+            | PedidoDeVista::OpcionesDeArchivo(..)
+            | PedidoDeVista::QuitarArchivo(..)) => self.pedido_nuevo(nuevo, textos),
             doc @ (PedidoDeVista::CerrarFila
             | PedidoDeVista::IrAFila(_)
             | PedidoDeVista::Bloque(_)
@@ -1064,15 +1569,15 @@ impl Mesa {
                 if let Some(l) = self.raton
                     && !opciones.is_empty()
                 {
-                    self.menu = Some(Menu {
-                        ancla: RectF {
+                    self.menu = Some(Menu::en(
+                        RectF {
                             x: l.x as f32,
                             y: l.y as f32,
                             ancho: 1.0,
                             alto: 1.0,
                         },
                         opciones,
-                    });
+                    ));
                 }
             }
             PedidoDeVista::Interno(v) => {
@@ -1089,30 +1594,42 @@ impl Mesa {
         self.repo.borrow().bases()
     }
 
-    fn colecciones_filtradas(&self, aguja: &str) -> Vec<ResumenBase> {
-        let aguja = pindesk_bases::conversion::sin_acentos(aguja.trim()).to_lowercase();
-        self.colecciones()
-            .into_iter()
-            .filter(|b| {
-                aguja.is_empty()
-                    || pindesk_bases::conversion::sin_acentos(&b.nombre)
-                        .to_lowercase()
-                        .contains(&aguja)
-            })
-            .collect()
-    }
-
     fn abrir_coleccion(&mut self, id: &IdBase, textos: &Catalogo) {
         let repo: RepoCompartido = self.repo.clone();
+        self.abrir_coleccion_con(id, repo, textos);
+    }
+
+    /// El documento abierto ahora (coleccion y fila), para volver a el.
+    fn de_donde(&self) -> Option<(IdBase, IdFila)> {
+        let c = self.coleccion.as_ref()?;
+        Some((c.estado.id.clone(), c.documento.as_ref()?.fila.clone()))
+    }
+
+    /// Igual, sobre otro repositorio (el del modo plantilla, el de una
+    /// vista prestada).
+    fn abrir_coleccion_con(&mut self, id: &IdBase, repo: RepoCompartido, textos: &Catalogo) {
         let formateador = pindesk_store::textos_formato::formateador_para(textos.idioma());
+        // El mismo motor para las celdas y para los filtros y el orden.
+        let formulas = std::sync::Arc::new(pindesk_bases::formulas::MotorDeFormulas::new(
+            formateador.clone(),
+            std::sync::Arc::new(
+                pindesk_store::textos_formulas::TextosDeFormulasFluent::nuevo(textos.idioma()),
+            ),
+        ));
+        let motor =
+            MotorDeConsultasColumnar::new(formateador.clone()).con_formulas(formulas.clone());
         let mut estado = EstadoDeBase::new(id.clone(), repo, Box::new(ahora_local))
             .con_yo(self.yo.clone())
-            .con_formateador(formateador.clone())
-            .con_motor(Box::new(MotorDeConsultasColumnar::new(formateador.clone())));
+            .con_formateador(formateador)
+            .con_motor(Box::new(motor));
         estado.recargar();
-        self.recientes.retain(|r| r != id);
-        self.recientes.insert(0, id.clone());
-        self.recientes.truncate(RECIENTES);
+        self.desfase.set(0.0);
+        self.inbox.para = None;
+        if !id.es_del_sistema() {
+            self.recientes.retain(|r| r != id);
+            self.recientes.insert(0, id.clone());
+            self.recientes.truncate(RECIENTES);
+        }
         self.caja(&Campo::BuscarColeccion).vaciar();
         self.coleccion = Some(Coleccion {
             estado,
@@ -1127,26 +1644,31 @@ impl Mesa {
             celda: None,
             editando: None,
             documento: None,
-            formulas: std::sync::Arc::new(pindesk_bases::formulas::MotorDeFormulas::new(
-                formateador.clone(),
-                std::sync::Arc::new(
-                    pindesk_store::textos_formulas::TextosDeFormulasFluent::nuevo(textos.idioma()),
-                ),
-            )),
+            plantilla: None,
+            vuelta: None,
+            prestada: false,
+            filtro_de: None,
+            formulas,
         });
         self.menu = None;
         self.foco_campo = None;
     }
 
-    /// **Una coleccion nueva** con su titulo y su primera vista con el
-    /// nombre de serie, traducido (`ponerNombresDeSerie`), y abierta.
-    fn crear_coleccion(&mut self, chat: Option<String>, textos: &Catalogo) {
+    /// **Una base de datos nueva** con su titulo y su primera vista con el
+    /// nombre de serie, traducido (`ponerNombresDeSerie`), y abierta. Desde
+    /// una plantilla propia (PT8) si la hay.
+    fn crear_coleccion_desde(
+        &mut self,
+        chat: Option<String>,
+        desde: Option<&pindesk_bases::servicios::PlantillaDeBase>,
+        textos: &Catalogo,
+    ) {
         let dentro = chat.map(|c| IdFila::new(format!("chat:{c}")));
-        let id = self.repo.borrow_mut().crear_base(
-            &textos.t("col-coleccion-nueva-nombre"),
-            dentro,
-            None,
+        let nombre = desde.map_or_else(
+            || textos.t("col-coleccion-nueva-nombre"),
+            |p| p.nombre.clone(),
         );
+        let id = self.repo.borrow_mut().crear_base(&nombre, dentro, desde);
         {
             let mut r = self.repo.borrow_mut();
             if let Some(b) = r.base(&id) {
@@ -1190,6 +1712,7 @@ impl Mesa {
         textos: &Catalogo,
         fichas: &[pindesk_proyecto::almacen::Ficha],
         ahora: Instant,
+        fotos: Option<&Fotos>,
     ) {
         let zona = zona_de(d);
         if !self.abierta || zona.ancho == 0 || zona.alto == 0 {
@@ -1203,7 +1726,13 @@ impl Mesa {
             .coleccion
             .as_ref()
             .and_then(|c| c.hoja.as_ref())
-            .map(|_| hojas::caja_de_hoja(rf(zona), escala as f32 / 100.0, d.pie_lista as f32));
+            .map(|_| ())
+            .or(self.encima.as_ref().map(|_| ()))
+            .map(|_| hojas::caja_de_hoja(rf(zona), escala as f32 / 100.0, d.pie_lista as f32))
+            .map(|c| match &self.encima {
+                Some(Encima::Confirmar(_)) => mas_baja(c, 230.0 * escala as f32 / 100.0),
+                _ => c,
+            });
         self.caja_hoja.set(caja_hoja);
         let capa_raton = match self.raton {
             Some(l) if self.menu.as_ref().is_some_and(|m| m.contiene(l, escala)) => CAPA_MENU,
@@ -1222,7 +1751,11 @@ impl Mesa {
             capa_raton,
             noche: es_noche(tema),
             ahora,
+            fotos,
+            pedidas: &self.fotos_pedidas,
+            desfase: &self.desfase,
         };
+        self.fotos_pedidas.borrow_mut().clear();
         let z = rf(zona);
         p.con_recorte(z, |p| {
             p.rellenar(z, tema.lista);
@@ -1249,7 +1782,7 @@ impl Mesa {
                 (None, contenido)
             };
             if let Some(a) = arbol {
-                self.pintar_arbol(&pz, a, fichas);
+                self.pintar_arbol(&pz, a);
                 p.linea(
                     (a.x + a.ancho + 0.5, a.y),
                     (a.x + a.ancho + 0.5, a.y + a.alto),
@@ -1258,8 +1791,10 @@ impl Mesa {
                 );
             }
             match &self.coleccion {
+                _ if self.en_inbox() => self.pintar_inbox(&pz, resto),
                 Some(c) => self.pintar_coleccion(&pz, resto, c),
-                None => self.pintar_inicio(&pz, resto, fichas),
+                None if self.pantalla == Pantalla::MasVistas => self.pintar_mas_vistas(&pz, resto),
+                None => self.pintar_portada(&pz, resto, fichas),
             }
             self.pintar_aviso(&pz, contenido);
             if let (Some(c), Some(caja)) = (&self.coleccion, caja_hoja)
@@ -1282,380 +1817,21 @@ impl Mesa {
                 let tope = hojas::pintar(self, &pz, caja, c, h);
                 self.tope_hoja.set(tope);
             }
+            if let (Some(en), Some(caja)) = (&self.encima, caja_hoja) {
+                pz.capa.set(CAPA_HOJA);
+                p.rellenar(
+                    z,
+                    con_alfa(Color::NEGRO, if es_noche(tema) { 0.55 } else { 0.32 }),
+                );
+                pz.zona(z, Accion::Nada);
+                let tope = self.pintar_encima(&pz, caja, en);
+                self.tope_hoja.set(tope);
+            }
             if let Some(m) = &self.menu {
                 pz.capa.set(CAPA_MENU);
                 m.pintar(&pz, z);
             }
         });
-    }
-
-    fn pintar_arbol(&self, pz: &Pz, r: RectF, fichas: &[pindesk_proyecto::almacen::Ficha]) {
-        let e = pz.e;
-        let todas = self.colecciones();
-        let mut y = r.y + 12.0 * e;
-        let x = r.x + 12.0 * e;
-        let ancho = r.ancho - 24.0 * e;
-        let alto = 36.0 * e;
-        pz.p.texto_linea(
-            &pz.tx.t("col-mesa-arbol"),
-            x + 4.0 * e,
-            y,
-            13.0 * e,
-            ancho,
-            pz.t.apagado,
-        );
-        y += 26.0 * e;
-        let fila =
-            |y: f32, nivel: f32, icono: &Icono, texto: &str, accion: Accion, elegida: bool| {
-                let f = RectF {
-                    x: x + nivel * 18.0 * e,
-                    y,
-                    ancho: ancho - nivel * 18.0 * e,
-                    alto,
-                };
-                if elegida {
-                    pz.p.rellenar_redondeado(f, 8.0 * e, pz.t.fila_elegida);
-                } else if pz.sobre(f) {
-                    pz.p.rellenar_redondeado(f, 8.0 * e, pz.t.fila_sobre);
-                }
-                let c = if elegida {
-                    pz.t.texto_elegido
-                } else {
-                    pz.t.texto
-                };
-                let lado = 18.0 * e;
-                pz.p.icono(
-                    icono,
-                    RectF {
-                        x: f.x + 8.0 * e,
-                        y: f.y + (alto - lado) / 2.0,
-                        ancho: lado,
-                        alto: lado,
-                    },
-                    if elegida { c } else { pz.t.apagado },
-                );
-                pz.texto_centrado(texto, f.x + 34.0 * e, f, 13.0 * e, f.ancho - 40.0 * e, c);
-                pz.zona(f, accion);
-            };
-        let abierta = self.coleccion.as_ref().map(|c| c.estado.id.clone());
-        fila(
-            y,
-            0.0,
-            &mi::GRID_VIEW,
-            &pz.tx.t("col-mesa-inicio"),
-            Accion::Inicio,
-            abierta.is_none(),
-        );
-        y += alto + 8.0 * e;
-        pz.seccion(&pz.tx.t("col-colecciones"), x + 4.0 * e, y, ancho);
-        y += 24.0 * e;
-        let nombre = |b: &ResumenBase| {
-            if b.nombre.trim().is_empty() {
-                pz.tx.t("col-sin-nombre")
-            } else {
-                b.nombre.clone()
-            }
-        };
-        for b in todas.iter().filter(|b| pagina_de(b).is_none()) {
-            if y > r.y + r.alto {
-                break;
-            }
-            fila(
-                y,
-                0.0,
-                &mi::TABLE_CHART,
-                &nombre(b),
-                Accion::AbrirColeccion(b.id.clone()),
-                abierta.as_ref() == Some(&b.id),
-            );
-            y += alto;
-        }
-        y += 8.0 * e;
-        pz.seccion(&pz.tx.t("col-mesa-paginas"), x + 4.0 * e, y, ancho);
-        y += 24.0 * e;
-        for f in fichas {
-            if y > r.y + r.alto {
-                break;
-            }
-            let hijas: Vec<&ResumenBase> = todas
-                .iter()
-                .filter(|b| pagina_de(b) == Some(f.id.as_str()))
-                .collect();
-            let desplegada = self.desplegadas.contains(&f.id);
-            // El triangulo de plegar, si hay colecciones dentro.
-            let tri = RectF {
-                x,
-                y,
-                ancho: 22.0 * e,
-                alto,
-            };
-            let pagina = RectF {
-                x: x + 22.0 * e,
-                ancho: ancho - 22.0 * e - 28.0 * e,
-                alto,
-                y,
-            };
-            if !hijas.is_empty() {
-                let lado = 16.0 * e;
-                pz.p.icono(
-                    if desplegada {
-                        &mi::KEYBOARD_ARROW_DOWN
-                    } else {
-                        &mi::CHEVRON_RIGHT
-                    },
-                    RectF {
-                        x: tri.x + 3.0 * e,
-                        y: tri.y + (alto - lado) / 2.0,
-                        ancho: lado,
-                        alto: lado,
-                    },
-                    pz.t.apagado,
-                );
-                pz.zona(tri, Accion::Plegar(f.id.clone()));
-            }
-            if pz.sobre(pagina) {
-                pz.p.rellenar_redondeado(pagina, 8.0 * e, pz.t.fila_sobre);
-            }
-            let lado = 18.0 * e;
-            pz.p.icono(
-                &mi::FORUM,
-                RectF {
-                    x: pagina.x + 6.0 * e,
-                    y: y + (alto - lado) / 2.0,
-                    ancho: lado,
-                    alto: lado,
-                },
-                pz.t.apagado,
-            );
-            pz.texto_centrado(
-                &f.nombre,
-                pagina.x + 30.0 * e,
-                pagina,
-                13.0 * e,
-                pagina.ancho - 34.0 * e,
-                pz.t.texto,
-            );
-            pz.zona(pagina, Accion::AbrirPagina(f.id.clone()));
-            // «+»: una coleccion nueva dentro de esta pagina.
-            let mas = RectF {
-                x: pagina.x + pagina.ancho + 2.0 * e,
-                y: y + 4.0 * e,
-                ancho: 26.0 * e,
-                alto: alto - 8.0 * e,
-            };
-            if pz.sobre(mas) || pz.sobre(pagina) {
-                pz.boton_icono(
-                    mas,
-                    &mi::ADD,
-                    Accion::CrearColeccion(Some(f.id.clone())),
-                    true,
-                );
-            }
-            y += alto;
-            if desplegada {
-                for b in hijas {
-                    fila(
-                        y,
-                        1.5,
-                        &mi::TABLE_CHART,
-                        &nombre(b),
-                        Accion::AbrirColeccion(b.id.clone()),
-                        abierta.as_ref() == Some(&b.id),
-                    );
-                    y += alto;
-                }
-            }
-        }
-    }
-
-    fn pintar_inicio(&self, pz: &Pz, r: RectF, fichas: &[pindesk_proyecto::almacen::Ficha]) {
-        let e = pz.e;
-        let margen = 24.0 * e;
-        let x = r.x + margen;
-        let ancho = (r.ancho - 2.0 * margen).max(0.0);
-        let mut y = r.y + 16.0 * e - self.scroll;
-        // La barra: el titulo, el buscador y «+ Coleccion nueva».
-        pz.p.texto_linea(
-            &pz.tx.t("col-mesa"),
-            x,
-            y + 6.0 * e,
-            22.0 * e,
-            160.0 * e,
-            pz.t.texto,
-        );
-        let nueva = pz.tx.t("col-coleccion-nueva");
-        let w_nueva = pz.p.medir_texto(&nueva, 13.0 * e).0 + 48.0 * e;
-        let boton = RectF {
-            x: x + ancho - w_nueva,
-            y,
-            ancho: w_nueva,
-            alto: 36.0 * e,
-        };
-        pz.boton(
-            boton,
-            Some(&mi::ADD),
-            &nueva,
-            Accion::CrearColeccion(None),
-            Estilo::Primario,
-        );
-        let buscar = RectF {
-            x: x + 120.0 * e,
-            y,
-            ancho: (boton.x - x - 132.0 * e).max(0.0),
-            alto: 36.0 * e,
-        };
-        self.campo_buscar(
-            pz,
-            buscar,
-            Campo::BuscarMesa,
-            "col-mesa-buscar",
-            Accion::CerrarBusquedaMesa,
-        );
-        y += 48.0 * e;
-        // El aviso de vista previa: solo si lo hecho vive en memoria (sin
-        // el almacen de verdad, `Mesa::en`).
-        if !self.guarda {
-            let aviso = pz.tx.t("col-win-aviso-prueba");
-            let lado = 16.0 * e;
-            pz.p.icono(
-                &mi::INFO,
-                RectF {
-                    x,
-                    y: y + 1.0 * e,
-                    ancho: lado,
-                    alto: lado,
-                },
-                pz.t.apagado,
-            );
-            pz.p.texto_ajustado(
-                &aviso,
-                x + lado + 8.0 * e,
-                y,
-                12.0 * e,
-                ancho - lado - 8.0 * e,
-                pz.t.apagado,
-            );
-            let (_, h) =
-                pz.p.medir_texto_ajustado(&aviso, 12.0 * e, ancho - lado - 8.0 * e);
-            y += h.max(lado) + 14.0 * e;
-        }
-        let aguja = self.texto_de(&Campo::BuscarMesa);
-        let todas = self.colecciones();
-        let filtradas = self.colecciones_filtradas(&aguja);
-        // «Seguir donde lo dejaste»: las ultimas abiertas.
-        let recientes: Vec<&ResumenBase> = self
-            .recientes
-            .iter()
-            .filter_map(|id| todas.iter().find(|b| &b.id == id))
-            .take(4)
-            .collect();
-        if !recientes.is_empty() && aguja.trim().is_empty() {
-            pz.seccion(&pz.tx.t("col-mesa-seguir"), x, y, ancho);
-            y += 26.0 * e;
-            let por_fila = ((ancho / (200.0 * e)) as usize).clamp(1, 4);
-            let w = (ancho - (por_fila as f32 - 1.0) * 10.0 * e) / por_fila as f32;
-            for (i, b) in recientes.iter().take(por_fila).enumerate() {
-                let tarjeta = RectF {
-                    x: x + i as f32 * (w + 10.0 * e),
-                    y,
-                    ancho: w,
-                    alto: 84.0 * e,
-                };
-                let fondo = if pz.sobre(tarjeta) {
-                    pz.t.fila_sobre
-                } else {
-                    pz.t.buscador
-                };
-                pz.p.rellenar_redondeado(tarjeta, 14.0 * e, fondo);
-                pz.p.icono(
-                    &mi::TABLE_CHART,
-                    RectF {
-                        x: tarjeta.x + 14.0 * e,
-                        y: tarjeta.y + 12.0 * e,
-                        ancho: 20.0 * e,
-                        alto: 20.0 * e,
-                    },
-                    pz.t.enviar,
-                );
-                pz.p.texto_linea(
-                    &nombre_de(pz.tx, b),
-                    tarjeta.x + 14.0 * e,
-                    tarjeta.y + 38.0 * e,
-                    14.0 * e,
-                    tarjeta.ancho - 28.0 * e,
-                    pz.t.texto,
-                );
-                pz.p.texto_linea(
-                    &con(pz.tx, "col-n-filas", &[n(b.filas)]),
-                    tarjeta.x + 14.0 * e,
-                    tarjeta.y + 58.0 * e,
-                    12.0 * e,
-                    tarjeta.ancho - 28.0 * e,
-                    pz.t.apagado,
-                );
-                pz.zona(tarjeta, Accion::AbrirColeccion(b.id.clone()));
-            }
-            y += 84.0 * e + 18.0 * e;
-        }
-        pz.seccion(&pz.tx.t("col-colecciones"), x, y, ancho);
-        y += 26.0 * e;
-        if filtradas.is_empty() {
-            let vacia = pz.tx.t(if aguja.trim().is_empty() {
-                "col-mesa-vacia"
-            } else {
-                "col-mesa-nada"
-            });
-            pz.p.texto_ajustado(&vacia, x, y, 13.0 * e, ancho, pz.t.apagado);
-            y += pz.p.medir_texto_ajustado(&vacia, 13.0 * e, ancho).1 + 12.0 * e;
-        }
-        for b in &filtradas {
-            let detalle = con(pz.tx, "col-n-filas", &[n(b.filas)]);
-            pz.fila_grande(
-                RectF {
-                    x,
-                    y,
-                    ancho,
-                    alto: 56.0 * e,
-                },
-                &mi::TABLE_CHART,
-                &nombre_de(pz.tx, b),
-                Some(&detalle),
-                Accion::AbrirColeccion(b.id.clone()),
-            );
-            y += 56.0 * e;
-        }
-        let aguja_min = pindesk_bases::conversion::sin_acentos(aguja.trim()).to_lowercase();
-        let paginas: Vec<_> = fichas
-            .iter()
-            .filter(|f| {
-                aguja_min.is_empty()
-                    || pindesk_bases::conversion::sin_acentos(&f.nombre)
-                        .to_lowercase()
-                        .contains(&aguja_min)
-            })
-            .collect();
-        if !paginas.is_empty() {
-            y += 12.0 * e;
-            pz.seccion(&pz.tx.t("col-mesa-paginas"), x, y, ancho);
-            y += 26.0 * e;
-            for f in paginas {
-                pz.fila_grande(
-                    RectF {
-                        x,
-                        y,
-                        ancho,
-                        alto: 52.0 * e,
-                    },
-                    &mi::FORUM,
-                    &f.nombre,
-                    None,
-                    Accion::AbrirPagina(f.id.clone()),
-                );
-                y += 52.0 * e;
-            }
-        }
-        let alto_todo = y + self.scroll - r.y + 24.0 * e;
-        self.tope.set((alto_todo - r.alto).max(0.0));
     }
 
     /// Un buscador: la lupa, la caja y la «x» si hay algo escrito.
@@ -1753,6 +1929,26 @@ impl Mesa {
 
     fn pintar_coleccion(&self, pz: &Pz, r: RectF, c: &Coleccion) {
         let e = pz.e;
+        // Sobre una vista prestada, el aviso arriba.
+        let r = if c.prestada && c.documento.is_none() {
+            let alto = 28.0 * e;
+            pz.p.rellenar(RectF { alto, ..r }, con_alfa(pz.t.enviar, 0.12));
+            pz.p.texto_linea(
+                &pz.tx.t("col-enl-aviso-prestada"),
+                r.x + 16.0 * e,
+                r.y + 7.0 * e,
+                12.0 * e,
+                r.ancho - 32.0 * e,
+                pz.t.texto,
+            );
+            RectF {
+                y: r.y + alto,
+                alto: (r.alto - alto).max(0.0),
+                ..r
+            }
+        } else {
+            r
+        };
         let est = &c.estado;
         let (Some(base), Some(vista)) = (est.base(), est.vista()) else {
             pz.p.texto_ajustado(
@@ -1779,6 +1975,10 @@ impl Mesa {
             return;
         };
         if let Some(d) = &c.documento {
+            let r = match &c.plantilla {
+                Some(id) => self.pintar_modo_plantilla(pz, r, c, id),
+                None => r,
+            };
             self.pintar_documento(pz, r, c, d);
             return;
         }
@@ -1786,38 +1986,8 @@ impl Mesa {
         let x = r.x + margen;
         let ancho = (r.ancho - 2.0 * margen).max(0.0);
         let mut y = r.y + 10.0 * e;
-        // La cabecera: volver, el nombre y el recuento.
-        let volver = RectF {
-            x: r.x + 8.0 * e,
-            y,
-            ancho: 36.0 * e,
-            alto: 36.0 * e,
-        };
-        pz.boton_icono(volver, &mi::ARROW_BACK, Accion::Volver, true);
-        let nombre = if base.nombre.trim().is_empty() {
-            pz.tx.t("col-sin-nombre")
-        } else {
-            base.nombre.clone()
-        };
-        let res = est.resultado();
-        let recuento = con(pz.tx, "col-recuento", &[n(res.coinciden), n(res.total)]);
-        let w_rec = pz.p.medir_texto(&recuento, 12.0 * e).0;
-        pz.p.texto_linea(
-            &nombre,
-            volver.x + volver.ancho + 8.0 * e,
-            y + 4.0 * e,
-            20.0 * e,
-            (ancho - w_rec - 70.0 * e).max(0.0),
-            pz.t.texto,
-        );
-        pz.p.texto(
-            &recuento,
-            x + ancho - w_rec,
-            y + 11.0 * e,
-            12.0 * e,
-            pz.t.apagado,
-        );
-        y += 44.0 * e;
+        // La cabecera: volver, el icono, el nombre y la descripcion.
+        y = self.pintar_cabecera_de_base(pz, r, base).max(y);
         if est.solo_lectura() {
             let t = pz.tx.t("col-solo-lectura");
             pz.p.texto_ajustado(&t, x, y, 12.0 * e, ancho, pz.t.apagado);
@@ -1891,98 +2061,20 @@ impl Mesa {
             pz.t.separador,
         );
         y += 8.0 * e;
-        // La barra: buscar, «Ver (n)», deshacer, rehacer, seleccionar, «+ Nueva».
-        let alto_barra = 34.0 * e;
-        let nueva = pz.tx.t("col-nueva");
-        let w_nueva = pz.p.medir_texto(&nueva, 13.0 * e).0 + 44.0 * e;
-        let mut bx = x + ancho;
-        if !est.solo_lectura() {
-            bx -= w_nueva;
-            pz.boton(
-                RectF {
-                    x: bx,
-                    y,
-                    ancho: w_nueva,
-                    alto: alto_barra,
-                },
-                Some(&mi::ADD),
-                &nueva,
-                Accion::NuevaFila,
-                Estilo::Primario,
-            );
-            bx -= 8.0 * e;
-        }
-        for (icono, accion, activo) in [
-            (
-                &mi::CHECK_BOX,
-                Accion::EmpezarSeleccion,
-                !est.seleccionando(),
-            ),
-            (&mi::REDO, Accion::Rehacer, est.puede_rehacer()),
-            (&mi::UNDO, Accion::Deshacer, est.puede_deshacer()),
-        ] {
-            bx -= alto_barra;
-            pz.boton_icono(
-                RectF {
-                    x: bx,
-                    y,
-                    ancho: alto_barra,
-                    alto: alto_barra,
-                },
-                icono,
-                if activo { accion } else { Accion::Nada },
-                activo,
-            );
-            bx -= 2.0 * e;
-        }
-        let n_ver = Filtro::condiciones(vista.filtro.as_ref())
-            + vista.ordenes.len()
-            + usize::from(vista.agrupar.is_some());
-        let ver = if n_ver > 0 {
-            con(pz.tx, "col-win-ver-n", &[n(n_ver)])
-        } else {
-            pz.tx.t("col-ver")
-        };
-        let w_ver = pz.p.medir_texto(&ver, 13.0 * e).0 + 44.0 * e;
-        bx -= w_ver + 6.0 * e;
-        pz.boton(
+        // La barra: Ordenar, Filtrar, Ver, deshacer y rehacer si se puede,
+        // buscar, «⋮» y «+ Nueva ▾».
+        self.pintar_barra_de_la_vista(
+            pz,
             RectF {
-                x: bx,
+                x,
                 y,
-                ancho: w_ver,
-                alto: alto_barra,
+                ancho,
+                alto: ALTO_BARRA * e,
             },
-            Some(&mi::VIEW_SIDEBAR),
-            &ver,
-            Accion::AbrirHoja(Box::new(Hoja::Ver(hojas::SubVer::Principal))),
-            if n_ver > 0 {
-                Estilo::Marcado
-            } else {
-                Estilo::Normal
-            },
+            c,
+            vista,
         );
-        let buscar = RectF {
-            x,
-            y,
-            ancho: (bx - x - 8.0 * e).max(0.0),
-            alto: alto_barra,
-        };
-        if c.buscando {
-            self.campo_buscar(
-                pz,
-                buscar,
-                Campo::BuscarColeccion,
-                "col-buscar",
-                Accion::CerrarBusqueda,
-            );
-        } else {
-            let lupa = RectF {
-                ancho: alto_barra,
-                ..buscar
-            };
-            pz.boton_icono(lupa, &mi::SEARCH, Accion::AbrirBusqueda, true);
-        }
-        y += alto_barra + 8.0 * e;
+        y += (ALTO_BARRA + 8.0) * e;
         // La barra de seleccion.
         if est.seleccionando() {
             let barra = RectF {
@@ -2075,6 +2167,181 @@ impl Mesa {
         self.pintar_vista(pz, cuerpo, c);
     }
 
+    fn pintar_barra_de_la_vista(&self, pz: &Pz, r: RectF, c: &Coleccion, vista: &Vista) {
+        let e = pz.e;
+        let est = &c.estado;
+        let lado = r.alto;
+        let ancho_de = |texto: &str| pz.p.medir_texto(texto, 13.0 * e).0 + 44.0 * e;
+        // Por la derecha.
+        let mut bx = r.x + r.ancho;
+        let crea = !est.solo_lectura() && !est.id.es_del_sistema();
+        if crea {
+            // «▾»: con que plantilla; «+ Nueva», la de por defecto.
+            bx -= 28.0 * e;
+            let flecha = RectF {
+                x: bx,
+                ancho: 28.0 * e,
+                ..r
+            };
+            pz.boton(
+                flecha,
+                None,
+                "▾",
+                Accion::Menu(self.menu_de_nueva_fila(pz.tx)),
+                Estilo::Marcado,
+            );
+            let nueva = pz.tx.t("col-nueva");
+            let w = ancho_de(&nueva);
+            bx -= w + 2.0 * e;
+            pz.boton(
+                RectF {
+                    x: bx,
+                    ancho: w,
+                    ..r
+                },
+                Some(&mi::ADD),
+                &nueva,
+                Accion::NuevaFila,
+                Estilo::Primario,
+            );
+            bx -= 6.0 * e;
+        }
+        let mut iconos = vec![(
+            &mi::MORE_VERT,
+            Accion::Menu(self.menu_de_coleccion(pz.tx, est)),
+        )];
+        if est.puede_rehacer() {
+            iconos.push((&mi::REDO, Accion::Rehacer));
+        }
+        if est.puede_deshacer() {
+            iconos.push((&mi::UNDO, Accion::Deshacer));
+        }
+        for (icono, accion) in iconos {
+            bx -= lado;
+            pz.boton_icono(
+                RectF {
+                    x: bx,
+                    ancho: lado,
+                    ..r
+                },
+                icono,
+                accion,
+                true,
+            );
+            bx -= 2.0 * e;
+        }
+        // Por la izquierda.
+        let primero = vista.ordenes.first().and_then(|o| {
+            let p = est.base()?.propiedad(&o.ruta.prop)?;
+            Some((p.nombre.clone(), o.asc))
+        });
+        let n_filtro = Filtro::condiciones(vista.filtro.as_ref());
+        let filtrar = pz.tx.t("col-tabla-filtrar");
+        let botones = [
+            (
+                texto_de_orden(&pz.tx.t("col-tabla-ordenar"), primero.as_ref()),
+                Accion::Menu(self.menu_de_orden(pz.tx, vista, est.solo_lectura())),
+                &mi::SORT,
+                primero.is_some(),
+            ),
+            (
+                if n_filtro > 0 {
+                    format!("{filtrar} {n_filtro}")
+                } else {
+                    filtrar
+                },
+                Accion::Filtrar,
+                &mi::FILTER_LIST,
+                n_filtro > 0,
+            ),
+            (
+                pz.tx.t("col-ver"),
+                Accion::AbrirHoja(Box::new(Hoja::Ver(hojas::SubVer::Principal))),
+                &mi::TUNE,
+                vista.agrupar.is_some(),
+            ),
+        ];
+        let mut x = r.x;
+        for (i, (texto, accion, icono, puesto)) in botones.into_iter().enumerate() {
+            // Sin sitio para el nombre, solo el icono.
+            let entero = ancho_de(&texto).min(220.0 * e);
+            let w = if x + entero + (2 - i) as f32 * 40.0 * e > bx - lado {
+                lado + 6.0 * e
+            } else {
+                entero
+            };
+            let texto = if w < entero { String::new() } else { texto };
+            pz.boton(
+                RectF { x, ancho: w, ..r },
+                Some(icono),
+                &texto,
+                accion,
+                if puesto {
+                    Estilo::Marcado
+                } else {
+                    Estilo::Normal
+                },
+            );
+            x += w + 6.0 * e;
+        }
+        let buscar = RectF {
+            x,
+            ancho: (bx - x - 6.0 * e).max(0.0),
+            ..r
+        };
+        if c.buscando {
+            self.campo_buscar(
+                pz,
+                buscar,
+                Campo::BuscarColeccion,
+                "col-buscar",
+                Accion::CerrarBusqueda,
+            );
+        } else if buscar.ancho >= lado {
+            let lupa = RectF {
+                x: buscar.x + buscar.ancho - lado,
+                ancho: lado,
+                ..r
+            };
+            pz.boton_icono(lupa, &mi::SEARCH, Accion::AbrirBusqueda, true);
+        }
+    }
+
+    /// El menu de «Ordenar»: orden manual (en la tabla), quitar el orden y
+    /// la hoja de siempre.
+    fn menu_de_orden(&self, tx: &Catalogo, v: &Vista, solo_lectura: bool) -> Vec<OpcionDeMenu> {
+        let mut l = Vec::new();
+        if !solo_lectura {
+            let mut sin = v.clone();
+            sin.ordenes.clear();
+            let quitar = Accion::Vista(PedidoDeVista::CambiarVista(Box::new(sin)));
+            if v.tipo == TipoVista::Tabla {
+                l.push(OpcionDeMenu {
+                    texto: tx.t("col-tabla-orden-manual"),
+                    marcada: v.ordenes.is_empty(),
+                    accion: if v.ordenes.is_empty() {
+                        Accion::Avisar("col-tabla-orden-manual-desc")
+                    } else {
+                        quitar.clone()
+                    },
+                });
+            }
+            if !v.ordenes.is_empty() {
+                l.push(OpcionDeMenu {
+                    texto: tx.t("col-tabla-quitar-orden"),
+                    marcada: false,
+                    accion: quitar,
+                });
+            }
+        }
+        l.push(OpcionDeMenu {
+            texto: tx.t("col-tabla-mas-orden"),
+            marcada: false,
+            accion: Accion::AbrirHoja(Box::new(Hoja::Ver(hojas::SubVer::Ordenar))),
+        });
+        l
+    }
+
     fn pintar_aviso(&self, pz: &Pz, r: RectF) {
         let Some(a) = &self.aviso else {
             return;
@@ -2114,8 +2381,29 @@ impl Mesa {
                 alto: caja.alto - 8.0 * e,
             };
             pz.texto_centrado(&deshacer, b.x + 12.0 * e, b, 13.0 * e, w_boton, pz.t.enviar);
-            pz.zona(b, Accion::Deshacer);
+            pz.zona(b, Accion::DeshacerAviso);
         }
+    }
+}
+
+/// La misma caja, centrada y de `alto` como mucho.
+fn mas_baja(c: RectF, alto: f32) -> RectF {
+    let alto = alto.min(c.alto);
+    RectF {
+        y: c.y + (c.alto - alto) / 2.0,
+        alto,
+        ..c
+    }
+}
+
+/// El alto de la barra de la vista (escala 100).
+const ALTO_BARRA: f32 = 34.0;
+
+/// «Ordenar», o el orden puesto: «Fecha ↑».
+fn texto_de_orden(ordenar: &str, primero: Option<&(String, bool)>) -> String {
+    match primero {
+        Some((nombre, asc)) => format!("{nombre} {}", if *asc { "↑" } else { "↓" }),
+        None => ordenar.to_string(),
     }
 }
 
@@ -2190,6 +2478,28 @@ pub(super) struct Pz<'a, 'b> {
     capa_raton: u8,
     pub noche: bool,
     pub ahora: Instant,
+    /// Las fotos ya subidas (las portadas de la galeria) y las que se
+    /// piden para el fotograma siguiente.
+    fotos: Option<&'a Fotos>,
+    pedidas: &'a RefCell<Vec<std::path::PathBuf>>,
+    desfase: &'a Cell<f32>,
+}
+
+impl<'a> Pz<'a, '_> {
+    /// Una vista pide quedar desplazada en `y` (estando en `actual`).
+    pub fn pedir_scroll(&self, actual: f32, y: f32) {
+        self.desfase.set(self.desfase.get() + y - actual);
+    }
+
+    /// La foto de `ruta` si ya esta subida; si no, se pide para el
+    /// fotograma siguiente.
+    pub fn foto(&self, ruta: &std::path::Path) -> Option<(&'a pindesk_render::Mapa, u32, u32)> {
+        let mut l = self.pedidas.borrow_mut();
+        if l.len() < 96 && !l.iter().any(|r| r == ruta) {
+            l.push(ruta.to_path_buf());
+        }
+        self.fotos?.get(ruta).map(|(m, w, h)| (m, *w, *h))
+    }
 }
 
 impl Pz<'_, '_> {
@@ -2467,6 +2777,29 @@ impl Menu {
     const ALTO: f32 = 32.0;
     const ANCHO: f32 = 240.0;
 
+    pub(super) fn en(ancla: RectF, opciones: Vec<OpcionDeMenu>) -> Menu {
+        Menu {
+            ancla,
+            opciones,
+            primera: 0,
+            pintado: Cell::new(None),
+        }
+    }
+
+    /// La rueda sobre el menu: devuelve si se desplazo (o ya estaba al
+    /// final); si cabe entero, no es suya.
+    fn rueda(&mut self, delta: i32) -> bool {
+        let Some((_, caben)) = self.pintado.get() else {
+            return false;
+        };
+        let tope = self.opciones.len().saturating_sub(caben);
+        if tope == 0 {
+            return false;
+        }
+        self.primera = primera_tras_la_rueda(self.primera, tope, delta);
+        true
+    }
+
     fn caja(&self, e: f32, limite: Option<RectF>) -> RectF {
         let alto = (self.opciones.len() as f32 * Self::ALTO + 8.0) * e;
         let ancho = (Self::ANCHO * e).max(self.ancla.ancho);
@@ -2490,7 +2823,11 @@ impl Menu {
     }
 
     fn contiene(&self, l: Punto, escala: u32) -> bool {
-        dentro(self.caja(escala as f32 / 100.0, None), l)
+        let caja = self
+            .pintado
+            .get()
+            .map_or_else(|| self.caja(escala as f32 / 100.0, None), |(r, _)| r);
+        dentro(caja, l)
     }
 
     fn pintar(&self, pz: &Pz, limite: RectF) {
@@ -2499,8 +2836,10 @@ impl Menu {
         pz.p.rellenar_redondeado(caja, 10.0 * e, pz.t.lista);
         pz.p.trazar_redondeado(caja, 10.0 * e, 1.0, pz.t.separador);
         pz.zona(caja, Accion::Nada);
+        let caben = ((caja.alto - 8.0 * e) / (Self::ALTO * e) + 0.01).floor() as usize;
+        self.pintado.set(Some((caja, caben)));
         let mut y = caja.y + 4.0 * e;
-        for o in &self.opciones {
+        for o in self.opciones.iter().skip(self.primera) {
             let r = RectF {
                 x: caja.x + 4.0 * e,
                 y,
@@ -2513,6 +2852,31 @@ impl Menu {
             pz.fila(r, &o.texto, None, o.marcada, o.accion.clone());
             y += Self::ALTO * e;
         }
+        // La raya de por donde va, si no cabe entero.
+        let todas = self.opciones.len();
+        if caben < todas {
+            let hueco = caja.alto - 8.0 * e;
+            pz.p.rellenar_redondeado(
+                RectF {
+                    x: caja.x + caja.ancho - 5.0 * e,
+                    y: caja.y + 4.0 * e + hueco * self.primera as f32 / todas as f32,
+                    ancho: 3.0 * e,
+                    alto: hueco * caben as f32 / todas as f32,
+                },
+                1.5 * e,
+                con_alfa(pz.t.apagado, 0.6),
+            );
+        }
+    }
+}
+
+/// La primera opcion que se ve tras una muesca de la rueda (tres opciones).
+fn primera_tras_la_rueda(primera: usize, tope: usize, delta: i32) -> usize {
+    let paso = 3 * (delta.unsigned_abs() as usize).div_ceil(120);
+    if delta > 0 {
+        primera.saturating_sub(paso)
+    } else {
+        (primera + paso).min(tope)
     }
 }
 
@@ -2542,7 +2906,7 @@ mod pruebas {
     fn una_coleccion_nueva_trae_sus_nombres_de_serie_y_se_abre() {
         let textos = Catalogo::nuevo(pindesk_store::Idioma::Espanol);
         let mut m = mesa_con_una();
-        m.crear_coleccion(None, &textos);
+        m.crear_coleccion_desde(None, None, &textos);
         let c = m.coleccion.as_ref().expect("abierta");
         let b = c.estado.base().unwrap();
         assert_eq!(b.nombre, textos.t("col-coleccion-nueva-nombre"));
@@ -2572,7 +2936,7 @@ mod pruebas {
     fn la_busqueda_de_la_coleccion_filtra_en_directo_y_escape_la_cierra() {
         let textos = Catalogo::nuevo(pindesk_store::Idioma::Espanol);
         let mut m = mesa_con_una();
-        m.crear_coleccion(None, &textos);
+        m.crear_coleccion_desde(None, None, &textos);
         m.hacer(
             Accion::AbrirBusqueda,
             Punto { x: 0, y: 0 },
@@ -2591,6 +2955,64 @@ mod pruebas {
         let c = m.coleccion.as_ref().unwrap();
         assert!(!c.buscando);
         assert_eq!(c.estado.busqueda(), None);
+    }
+
+    #[test]
+    fn el_menu_largo_se_desplaza_de_tres_en_tres_sin_pasarse() {
+        assert_eq!(primera_tras_la_rueda(0, 10, -120), 3);
+        assert_eq!(primera_tras_la_rueda(9, 10, -120), 10);
+        assert_eq!(primera_tras_la_rueda(2, 10, 120), 0);
+        assert_eq!(primera_tras_la_rueda(8, 10, 240), 2);
+    }
+
+    #[test]
+    fn el_boton_de_ordenar_dice_por_que_se_ordena() {
+        assert_eq!(texto_de_orden("Ordenar", None), "Ordenar");
+        assert_eq!(
+            texto_de_orden("Ordenar", Some(&("Fecha".into(), true))),
+            "Fecha ↑"
+        );
+        assert_eq!(
+            texto_de_orden("Ordenar", Some(&("Fecha".into(), false))),
+            "Fecha ↓"
+        );
+    }
+
+    #[test]
+    fn del_inbox_se_vuelve_a_la_portada_con_escape() {
+        let textos = Catalogo::nuevo(pindesk_store::Idioma::Espanol);
+        let mut m = mesa_con_una();
+        m.hacer(Accion::IrAlInbox, Punto { x: 0, y: 0 }, None, &[], &textos);
+        assert!(m.en_inbox());
+        // Suprimir y Ctrl+V no hacen nada ahi.
+        assert_eq!(m.tecla(VK_SUPR, false, false, &textos), Respuesta::Hecho);
+        m.tecla(VK_ESCAPE, false, false, &textos);
+        assert!(!m.en_inbox());
+        assert_eq!(m.pantalla, Pantalla::Inicio);
+    }
+
+    #[test]
+    fn deshacer_el_aviso_de_una_base_que_no_esta_abierta() {
+        use pindesk_bases::interfaz::enlaces::AEnlazar;
+        let textos = Catalogo::nuevo(pindesk_store::Idioma::Espanol);
+        let mut m = mesa_con_una();
+        m.crear_coleccion_desde(None, None, &textos);
+        let id = m.coleccion.as_ref().unwrap().estado.id.clone();
+        m.tecla(VK_ESCAPE, false, false, &textos);
+        let l = [AEnlazar {
+            nombre: "Contrato.pdf".into(),
+            archivo: RefArchivo::mensaje("u1"),
+        }];
+        assert!(m.enlazar_en(&id, None, &l, &textos));
+        assert_eq!(m.repo.borrow().filas(&id).tamano(), 1);
+        m.hacer(
+            Accion::DeshacerAviso,
+            Punto { x: 0, y: 0 },
+            None,
+            &[],
+            &textos,
+        );
+        assert_eq!(m.repo.borrow().filas(&id).tamano(), 0);
     }
 
     #[test]

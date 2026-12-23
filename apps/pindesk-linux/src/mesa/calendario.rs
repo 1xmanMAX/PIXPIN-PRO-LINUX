@@ -16,7 +16,6 @@ use std::cell::{Cell, RefCell};
 use std::collections::BTreeMap;
 
 use pindesk_bases::fecha::Dia;
-use pindesk_bases::formulas::zonas::Zona;
 use pindesk_bases::interfaz::calendario as cal;
 use pindesk_bases::modelo::*;
 use pindesk_render::RectF;
@@ -33,7 +32,14 @@ const ALTO_BARRA: f32 = 20.0;
 pub(super) struct PintorDeCalendario {
     /// El mes que se ensena (nada = el de hoy).
     mes: Cell<Option<(i32, u32)>>,
+    /// Un dia de la semana que se ensena en la vista Semana (nada = hoy).
+    pub(super) semana: Cell<Option<Dia>>,
     apuntes: RefCell<Apuntes>,
+    /// Lo apuntado al pintar la vista Semana (para soltar un arrastre).
+    pub(super) apuntes_semana: RefCell<super::semana::ApuntesDeSemana>,
+    /// La semana (coleccion, vista y primer dia) ya colocada en su primera
+    /// hora con algo: se coloca una vez al llegar a cada semana.
+    pub(super) colocada: RefCell<Option<(IdBase, IdVista, Dia)>>,
 }
 
 #[derive(Default)]
@@ -45,13 +51,9 @@ struct Apuntes {
     semanas: Vec<Vec<Dia>>,
 }
 
-fn zona_del_aparato() -> Zona {
-    let m = pindesk_sistema::entorno::desfase_local_ms() / 60_000;
-    let s = if m < 0 { '-' } else { '+' };
-    Zona::de(&format!("{s}{:02}:{:02}", m.abs() / 60, m.abs() % 60)).unwrap_or_else(Zona::utc)
-}
+use super::zona_del_aparato;
 
-fn prop_fecha<'a>(datos: &DatosDeVista<'a>) -> Option<&'a Propiedad> {
+pub(super) fn prop_fecha<'a>(datos: &DatosDeVista<'a>) -> Option<&'a Propiedad> {
     let OpcionesVista::Calendario { fecha, .. } = &datos.vista.opciones else {
         return None;
     };
@@ -69,7 +71,14 @@ fn mover_mes((a, m): (i32, u32), delta: i64) -> (i32, u32) {
     )
 }
 
-fn primer_dia(datos: &DatosDeVista) -> u32 {
+pub(super) fn modo_de(datos: &DatosDeVista) -> ModoCal {
+    match &datos.vista.opciones {
+        OpcionesVista::Calendario { modo, .. } => *modo,
+        _ => ModoCal::Mes,
+    }
+}
+
+pub(super) fn primer_dia(datos: &DatosDeVista) -> u32 {
     cal::primer_dia_de_semana(datos.formateador.regional.etiqueta)
 }
 
@@ -79,6 +88,13 @@ impl PintorDeVista for PintorDeCalendario {
     }
 
     fn interno(&self, valor: i64, datos: &DatosDeVista) {
+        if modo_de(datos) == ModoCal::Semana {
+            self.semana.set(match valor {
+                0 => None,
+                d => Some(self.semana.get().unwrap_or(datos.hoy).mas_dias(7 * d)),
+            });
+            return;
+        }
         let hoy = (datos.hoy.anio, datos.hoy.mes);
         self.mes.set(match valor {
             0 => None,
@@ -91,6 +107,9 @@ impl PintorDeVista for PintorDeCalendario {
             return None;
         };
         let p = prop_fecha(datos).filter(|p| cal::se_puede_mover(Some(p)))?;
+        if modo_de(datos) == ModoCal::Semana {
+            return self.soltar_en_semana(a, id, p, datos);
+        }
         let dia = self.dia_bajo(a.punto)?;
         let Some(Valor::Fecha { inicio, fin }) = datos.filas.fila(id)?.valores.get(&p.id) else {
             return None;
@@ -113,13 +132,31 @@ impl PintorDeVista for PintorDeCalendario {
             return 0.0;
         };
         let z = zona_del_aparato();
-        let (anio, mes) = self.mes.get().unwrap_or((datos.hoy.anio, datos.hoy.mes));
-        let primero = primer_dia(datos);
-        let semanas = cal::semanas_del_mes(anio, mes, primero);
         let ids = datos.resultado.filas();
         let filas = cal::filas(&ids, datos.filas, datos.base, &prop.id, &z);
         let movible = cal::se_puede_mover(Some(prop)) && !datos.solo_lectura;
-        self.cabecera(pz, zona, datos, anio, mes, &filas);
+        let primero = primer_dia(datos);
+        if modo_de(datos) == ModoCal::Semana {
+            let semana = cal::semana(&self.semana.get().unwrap_or(datos.hoy), primero);
+            let titulo = con(
+                pz.tx,
+                "col-cal-del-al",
+                &[
+                    t(&datos
+                        .formateador
+                        .dia(&semana[0], FormatoFecha::Corta, &datos.hoy)),
+                    t(&datos
+                        .formateador
+                        .dia(&semana[6], FormatoFecha::Corta, &datos.hoy)),
+                ],
+            );
+            self.cabecera(pz, zona, datos, &titulo, &filas);
+            return self.pintar_semana(pz, zona, datos, prop, &semana, &filas, movible, _scroll);
+        }
+        let (anio, mes) = self.mes.get().unwrap_or((datos.hoy.anio, datos.hoy.mes));
+        let semanas = cal::semanas_del_mes(anio, mes, primero);
+        let titulo = datos.formateador.mes(&Dia { anio, mes, dia: 1 });
+        self.cabecera(pz, zona, datos, &titulo, &filas);
         // Los nombres de los dias.
         let x0 = zona.x + 8.0 * e;
         let ancho_dia = (zona.ancho - 16.0 * e) / 7.0;
@@ -226,8 +263,7 @@ impl PintorDeCalendario {
         pz: &Pz,
         zona: RectF,
         datos: &DatosDeVista,
-        anio: i32,
-        mes: u32,
+        titulo: &str,
         filas: &cal::FilasDelCalendario,
     ) {
         let e = pz.e;
@@ -263,18 +299,62 @@ impl PintorDeCalendario {
             Estilo::Normal,
         );
         x += w + 12.0 * e;
-        let titulo = datos.formateador.mes(&Dia { anio, mes, dia: 1 });
         let ancho_sin = if filas.sin_fecha.is_empty() {
             0.0
         } else {
             150.0 * e
         };
+        // Mes o Semana, a la derecha.
+        let mut xd = zona.x + zona.ancho - ancho_sin - 16.0 * e;
+        let modo = modo_de(datos);
+        let mut modos = Vec::new();
+        for (m, clave) in [
+            (ModoCal::Semana, "col-cal-semana"),
+            (ModoCal::Mes, "col-cal-mes"),
+        ] {
+            let texto = pz.tx.t(clave);
+            let w = pz.p.medir_texto(&texto, 13.0 * e).0 + 22.0 * e;
+            xd -= w + 4.0 * e;
+            modos.push((m, texto, xd, w));
+        }
+        for (m, texto, xm, w) in modos {
+            let accion = match &datos.vista.opciones {
+                OpcionesVista::Calendario {
+                    fecha,
+                    modo: actual,
+                } if *actual != m => {
+                    let mut v = datos.vista.clone();
+                    v.opciones = OpcionesVista::Calendario {
+                        fecha: fecha.clone(),
+                        modo: m,
+                    };
+                    Accion::Vista(PedidoDeVista::CambiarVista(Box::new(v)))
+                }
+                _ => Accion::Nada,
+            };
+            let estilo = if m == modo {
+                Estilo::Marcado
+            } else {
+                Estilo::Normal
+            };
+            pz.boton(
+                RectF {
+                    x: xm,
+                    ancho: w,
+                    ..b(xm)
+                },
+                None,
+                &texto,
+                accion,
+                estilo,
+            );
+        }
         pz.p.texto_linea(
-            &titulo,
+            titulo,
             x,
             y + 5.0 * e,
             18.0 * e,
-            (zona.x + zona.ancho - x - ancho_sin - 16.0 * e).max(0.0),
+            (xd - x - 8.0 * e).max(0.0),
             pz.t.texto,
         );
         if !filas.sin_fecha.is_empty() {
@@ -362,7 +442,14 @@ impl PintorDeCalendario {
         });
     }
 
-    fn barra(&self, pz: &Pz, r: RectF, b: &cal::Barra, datos: &DatosDeVista, movible: bool) {
+    pub(super) fn barra(
+        &self,
+        pz: &Pz,
+        r: RectF,
+        b: &cal::Barra,
+        datos: &DatosDeVista,
+        movible: bool,
+    ) {
         let e = pz.e;
         let id = &b.tramo.fila;
         let elegida = datos.seleccion.contains(id);
@@ -410,7 +497,12 @@ impl PintorDeCalendario {
     }
 }
 
-fn menu_de_barra(pz: &Pz, id: &IdFila, datos: &DatosDeVista, movible: bool) -> Vec<OpcionDeMenu> {
+pub(super) fn menu_de_barra(
+    pz: &Pz,
+    id: &IdFila,
+    datos: &DatosDeVista,
+    movible: bool,
+) -> Vec<OpcionDeMenu> {
     let mut l = vec![OpcionDeMenu {
         texto: pz.tx.t("col-accion-abrir"),
         marcada: false,
