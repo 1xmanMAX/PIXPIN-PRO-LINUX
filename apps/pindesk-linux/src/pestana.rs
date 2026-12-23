@@ -158,6 +158,10 @@ impl Pantalla for Pestana {
         let todo = caja(0.0, 0.0, ancho, alto);
         p.rellenar(todo, fondo);
         p.trazar(caja(0.5, 0.5, ancho - 1.0, alto - 1.0), 1.0, borde);
+        if crate::bandeja_temporal::agrupando() {
+            // «Agrupar» armado: el borde azul, como en Windows.
+            p.trazar(caja(1.0, 1.0, ancho - 2.0, alto - 2.0), 2.0, rgb(0x3d9be0));
+        }
         if self.encima {
             p.rellenar(
                 todo,
@@ -214,7 +218,8 @@ impl Pantalla for Pestana {
 
     fn pulsar(&mut self, x: f32, y: f32, derecho: bool) -> Respuesta {
         if derecho {
-            return Respuesta::Hacer(Orden::BandejaTemporal);
+            // El menu: abrir, «Agrupar capturas» y «Limpiar» (Windows).
+            return Respuesta::Hacer(Orden::MenuPestana);
         }
         self.pulsado = Some((x, y));
         self.arrastrando = false;
@@ -254,6 +259,142 @@ impl Pantalla for Pestana {
     }
 }
 
+// ---- El menu del clic derecho ---------------------------------------------
+
+/// Lo que hay en el menu de la pestana.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+enum Opcion {
+    Abrir,
+    Agrupar,
+    Limpiar,
+}
+
+const OPCIONES: [Opcion; 3] = [Opcion::Abrir, Opcion::Agrupar, Opcion::Limpiar];
+/// El alto de una fila del menu (logicos).
+pub const FILA_MENU: f32 = 36.0;
+/// El ancho del menu (logicos).
+pub const ANCHO_MENU: f32 = 230.0;
+
+/// **El menu de la pestana** (el de Windows): una ventanita junto a ella que
+/// se cierra al elegir o al perder el foco. «Limpiar» pide un segundo clic.
+pub struct MenuPestana {
+    oscuro: bool,
+    encima: Option<Opcion>,
+    confirmando: bool,
+    zonas: crate::ui::Zonas<Opcion>,
+}
+
+impl MenuPestana {
+    pub fn nuevo(oscuro: bool) -> MenuPestana {
+        MenuPestana {
+            oscuro,
+            encima: None,
+            confirmando: false,
+            zonas: crate::ui::Zonas::default(),
+        }
+    }
+
+    /// El alto del menu (logicos).
+    pub fn alto() -> f32 {
+        OPCIONES.len() as f32 * FILA_MENU + 8.0
+    }
+
+    fn rotulo(&self, o: Opcion) -> &'static str {
+        match o {
+            Opcion::Abrir => "Abrir la bandeja",
+            Opcion::Agrupar if crate::bandeja_temporal::agrupando() => "Dejar de agrupar",
+            Opcion::Agrupar => "Agrupar capturas",
+            Opcion::Limpiar if self.confirmando => "Pulsa otra vez para vaciarla",
+            Opcion::Limpiar => "Limpiar",
+        }
+    }
+}
+
+impl Pantalla for MenuPestana {
+    fn fondo(&self) -> u32 {
+        if self.oscuro { 0x2c2c2e } else { 0xffffff }
+    }
+
+    fn pintar(&mut self, p: &Pintor, _cx: &mut Contexto, ancho: f32, alto: f32) {
+        self.zonas.limpiar();
+        let (texto, borde, sobre) = if self.oscuro {
+            (rgb(0xf2f2f7), rgba(0xffffff, 0.14), rgba(0xffffff, 0.08))
+        } else {
+            (rgb(0x222222), rgba(0x000000, 0.16), rgba(0x000000, 0.06))
+        };
+        p.trazar(caja(0.5, 0.5, ancho - 1.0, alto - 1.0), 1.0, borde);
+        for (k, o) in OPCIONES.into_iter().enumerate() {
+            let r = caja(4.0, 4.0 + k as f32 * FILA_MENU, ancho - 8.0, FILA_MENU);
+            if self.encima == Some(o) {
+                p.rellenar_redondeado(r, 6.0, sobre);
+            }
+            let icono = match o {
+                Opcion::Abrir => &mi::INBOX,
+                Opcion::Agrupar => &mi::CHECK_BOX_OUTLINE_BLANK,
+                Opcion::Limpiar => &mi::DELETE,
+            };
+            let icono = if o == Opcion::Agrupar && crate::bandeja_temporal::agrupando() {
+                &mi::CHECK_BOX
+            } else {
+                icono
+            };
+            let tinta = if o == Opcion::Limpiar && self.confirmando {
+                rgb(0xe5484d)
+            } else {
+                texto
+            };
+            p.icono(icono, caja(r.x + 8.0, r.y + 8.0, 20.0, 20.0), tinta);
+            p.texto(self.rotulo(o), r.x + 38.0, r.y + 9.0, 13.5, tinta);
+            self.zonas.poner(r, o);
+        }
+    }
+
+    fn raton(&mut self, x: f32, y: f32) -> Respuesta {
+        let e = self.zonas.en(x, y);
+        if e != self.encima {
+            self.encima = e;
+            return Respuesta::Repintar;
+        }
+        Respuesta::Nada
+    }
+
+    fn fuera(&mut self) -> Respuesta {
+        self.encima = None;
+        Respuesta::Repintar
+    }
+
+    fn pulsar(&mut self, x: f32, y: f32, _derecho: bool) -> Respuesta {
+        match self.zonas.en(x, y) {
+            Some(Opcion::Abrir) => Respuesta::HacerYCerrar(Orden::BandejaTemporal),
+            Some(Opcion::Agrupar) => Respuesta::HacerYCerrar(Orden::AgruparCapturas),
+            Some(Opcion::Limpiar) if self.confirmando => {
+                Respuesta::HacerYCerrar(Orden::LimpiarBandeja)
+            }
+            Some(Opcion::Limpiar) => {
+                self.confirmando = true;
+                Respuesta::Repintar
+            }
+            None => Respuesta::Nada,
+        }
+    }
+
+    fn tecla(&mut self, t: crate::ui::Tecla, _ctrl: bool) -> Respuesta {
+        if t == crate::ui::Tecla::Esc {
+            Respuesta::Cerrar
+        } else {
+            Respuesta::Nada
+        }
+    }
+
+    fn efimera(&self) -> bool {
+        true
+    }
+
+    fn nombre(&self) -> &'static str {
+        "menu-pestana"
+    }
+}
+
 #[cfg(test)]
 mod pruebas {
     use super::*;
@@ -290,5 +431,17 @@ mod pruebas {
         assert!(matches!(p.raton(10.0, 30.0), Respuesta::ArrastrarVentana));
         assert!(matches!(p.soltar(10.0, 30.0), Respuesta::Nada));
         let _ = std::fs::remove_dir_all(&raiz);
+    }
+
+    #[test]
+    fn limpiar_pide_un_segundo_clic() {
+        let mut m = MenuPestana::nuevo(false);
+        let r = caja(4.0, 4.0 + 2.0 * FILA_MENU, 200.0, FILA_MENU);
+        m.zonas.poner(r, Opcion::Limpiar);
+        assert_eq!(m.pulsar(20.0, r.y + 5.0, false), Respuesta::Repintar);
+        assert_eq!(
+            m.pulsar(20.0, r.y + 5.0, false),
+            Respuesta::HacerYCerrar(Orden::LimpiarBandeja)
+        );
     }
 }

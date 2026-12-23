@@ -56,14 +56,23 @@ pub enum Orden {
     /// Llevar un archivo a una base de la Mesa (el «Enviar a una base» de
     /// Windows): la Mesa pregunta a cual y que hacer con el.
     AUnaBase(PathBuf),
+    /// El menu del clic derecho de la pestana de la bandeja.
+    MenuPestana,
+    /// Armar o soltar «Agrupar capturas» (la tanda de la bandeja).
+    AgruparCapturas,
+    /// Vaciar la bandeja temporal (lo fijado se queda).
+    LimpiarBandeja,
     /// Cerrar PinDesk.
     Salir,
 }
 
 /// Las ordenes sin argumentos y su palabra (en la linea de comandos y en
 /// el enchufe).
-const PALABRAS: [(&str, Orden); 19] = [
+const PALABRAS: [(&str, Orden); 22] = [
     ("capturar", Orden::Capturar),
+    ("menu-pestana", Orden::MenuPestana),
+    ("agrupar-capturas", Orden::AgruparCapturas),
+    ("limpiar-bandeja", Orden::LimpiarBandeja),
     ("copiar-pantalla", Orden::CapturarYCopiar),
     ("pinear-portapapeles", Orden::PinearPortapapeles),
     ("galeria", Orden::AbrirGaleria),

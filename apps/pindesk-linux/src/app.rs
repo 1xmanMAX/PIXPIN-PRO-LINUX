@@ -238,6 +238,8 @@ fn arrancar(primera: Vec<Orden>) -> Result<(), String> {
         paso_clics: false,
         callados,
         latido: None,
+        mirar_completa: None,
+        pestana_escondida: false,
     };
     bucle.run_app(&mut app).map_err(|e| e.to_string())
 }
@@ -347,6 +349,10 @@ struct App {
     callados: std::sync::Arc<std::sync::atomic::AtomicBool>,
     /// Cuando toca repintar las ventanas que laten (`Pantalla::latido`).
     latido: Option<Instant>,
+    /// Cuando toca volver a mirar si hay algo a pantalla completa (para
+    /// esconder la pestana, como en Windows), y si esta escondida.
+    mirar_completa: Option<Instant>,
+    pestana_escondida: bool,
 }
 
 impl App {
@@ -414,8 +420,8 @@ impl App {
             match datos::guardar_en_galeria(&raiz, &img) {
                 // Y a la bandeja temporal, como cada captura en Windows.
                 Ok(r) => {
-                    let o = pindesk_bandeja::Origen::Captura;
-                    if let Err(e) = crate::bandeja_temporal::meter(&raiz, &r, o) {
+                    // Suelta, o sumada a la tanda con «Agrupar» armado.
+                    if let Err(e) = crate::bandeja_temporal::meter_captura(&raiz, &r) {
                         eprintln!("pindesk: la bandeja no guardo la captura: {e}");
                     }
                 }
@@ -542,6 +548,15 @@ impl App {
                 }
             }
             Orden::AbrirPestana => self.abrir_pestana(el),
+            Orden::MenuPestana => self.abrir_menu_pestana(el),
+            Orden::AgruparCapturas => {
+                crate::bandeja_temporal::armar(!crate::bandeja_temporal::agrupando());
+                self.refrescar_ui();
+            }
+            Orden::LimpiarBandeja => {
+                crate::bandeja_temporal::vaciar(&self.raiz);
+                self.refrescar_ui();
+            }
             Orden::AUnaBase(ruta) => {
                 self.orden(el, Orden::AbrirPinDesk);
                 for v in self.ventanas.values_mut() {
@@ -1217,6 +1232,69 @@ impl App {
         });
     }
 
+    /// **El menu de la pestana** (su clic derecho): junto a ella, por dentro
+    /// de la pantalla.
+    fn abrir_menu_pestana(&mut self, el: &ActiveEventLoop) {
+        let Some((px, py)) = self
+            .ventanas
+            .values()
+            .find(
+                |v| matches!(&v.tipo, Tipo::Ui { pantalla, .. } if pantalla.nombre() == "pestana"),
+            )
+            .and_then(|v| v.win.outer_position().ok())
+            .map(|p| (p.x, p.y))
+        else {
+            return;
+        };
+        let (_, my, _, mh, escala) = monitor_principal(el);
+        let (w, h) = (
+            (crate::pestana::ANCHO_MENU as f64 * escala) as i32,
+            (crate::pestana::MenuPestana::alto() as f64 * escala) as i32,
+        );
+        let y = py.clamp(my, my + mh - h);
+        let oscuro = crate::escritorio::oscuro(&self.raiz);
+        let atr = {
+            use winit::platform::x11::{WindowAttributesExtX11, WindowType};
+            Window::default_attributes()
+                .with_title("PinDesk — menú de la pestaña")
+                .with_decorations(false)
+                .with_resizable(false)
+                .with_window_level(WindowLevel::AlwaysOnTop)
+                .with_inner_size(PhysicalSize::new(w as u32, h as u32))
+                .with_position(PhysicalPosition::new(px - w - 4, y))
+                .with_x11_window_type(vec![WindowType::PopupMenu])
+        };
+        self.abrir_ui(el, "menu-pestana", || {
+            (
+                atr,
+                Box::new(crate::pestana::MenuPestana::nuevo(oscuro)) as Box<dyn PantallaUi>,
+            )
+        });
+    }
+
+    /// Cada segundo, con la pestana abierta: si la ventana activa esta a
+    /// pantalla completa (una pelicula, una presentacion), la pestana se
+    /// esconde y vuelve al salir. Devuelve cuando hay que volver a mirar.
+    fn mirar_pantalla_completa(&mut self) -> Option<Instant> {
+        let pestana = self.ventanas.values().find(
+            |v| matches!(&v.tipo, Tipo::Ui { pantalla, .. } if pantalla.nombre() == "pestana"),
+        )?;
+        let ahora = Instant::now();
+        if self.mirar_completa.is_some_and(|t| ahora < t) {
+            return self.mirar_completa;
+        }
+        let completa = activa_a_pantalla_completa_x11();
+        if completa != self.pestana_escondida {
+            self.pestana_escondida = completa;
+            pestana.win.set_visible(!completa);
+            if !completa {
+                pestana.win.request_redraw();
+            }
+        }
+        self.mirar_completa = Some(ahora + Duration::from_millis(1000));
+        self.mirar_completa
+    }
+
     /// El panel de la bandeja, junto al raton (como sale junto al icono), o
     /// lo cierra si ya estaba abierto.
     fn abrir_panel(&mut self, el: &ActiveEventLoop) {
@@ -1576,6 +1654,44 @@ fn poner_opacidad_x11(win: &Window, opacidad: f32) {
     let _ = c.flush();
 }
 
+/// Si la ventana activa de X11 esta a pantalla completa
+/// (`_NET_WM_STATE_FULLSCREEN` en su `_NET_WM_STATE`).
+fn activa_a_pantalla_completa_x11() -> bool {
+    use x11rb::connection::Connection;
+    use x11rb::protocol::xproto::{AtomEnum, ConnectionExt as _};
+    let Ok((c, n)) = x11rb::connect(None) else {
+        return false;
+    };
+    let raiz = c.setup().roots[n].root;
+    let atomo = |nombre: &[u8]| {
+        c.intern_atom(false, nombre)
+            .ok()
+            .and_then(|r| r.reply().ok())
+            .map(|r| r.atom)
+    };
+    let (Some(activa), Some(estado), Some(completa)) = (
+        atomo(b"_NET_ACTIVE_WINDOW"),
+        atomo(b"_NET_WM_STATE"),
+        atomo(b"_NET_WM_STATE_FULLSCREEN"),
+    ) else {
+        return false;
+    };
+    let Some(ventana) = c
+        .get_property(false, raiz, activa, AtomEnum::WINDOW, 0, 1)
+        .ok()
+        .and_then(|r| r.reply().ok())
+        .and_then(|r| r.value32().and_then(|mut v| v.next()))
+        .filter(|w| *w != 0)
+    else {
+        return false;
+    };
+    c.get_property(false, ventana, estado, AtomEnum::ATOM, 0, 32)
+        .ok()
+        .and_then(|r| r.reply().ok())
+        .and_then(|r| r.value32().map(|v| v.collect::<Vec<u32>>()))
+        .is_some_and(|v| v.contains(&completa))
+}
+
 /// El monitor principal: `(x, y, ancho, alto, escala)`.
 fn monitor_principal(el: &ActiveEventLoop) -> (i32, i32, i32, i32, f64) {
     el.primary_monitor()
@@ -1654,9 +1770,13 @@ impl ApplicationHandler<Evento> for App {
             .filter(|(_, v)| matches!(&v.tipo, Tipo::Ui { pantalla, .. } if pantalla.latido()))
             .map(|(id, _)| *id)
             .collect();
+        let completa = self.mirar_pantalla_completa();
         if laten.is_empty() {
             self.latido = None;
-            el.set_control_flow(winit::event_loop::ControlFlow::Wait);
+            el.set_control_flow(match completa {
+                Some(t) => winit::event_loop::ControlFlow::WaitUntil(t),
+                None => winit::event_loop::ControlFlow::Wait,
+            });
             return;
         }
         let ahora = Instant::now();
@@ -1670,6 +1790,7 @@ impl ApplicationHandler<Evento> for App {
             self.latido = Some(ahora + Duration::from_millis(500));
         }
         if let Some(t) = self.latido {
+            let t = completa.map_or(t, |c| c.min(t));
             el.set_control_flow(winit::event_loop::ControlFlow::WaitUntil(t));
         }
     }

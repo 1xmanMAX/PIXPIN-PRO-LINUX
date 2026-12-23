@@ -103,6 +103,53 @@ pub fn meter(raiz: &Path, ruta: &Path, origen: Origen) -> std::io::Result<u64> {
     })
 }
 
+/// «Agrupar capturas» armado (el menu de la pestana): cada captura se suma
+/// a la tanda hasta soltarlo, como en Windows.
+static AGRUPANDO: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
+/// La tanda en curso: el id de su elemento de grupo.
+static TANDA: std::sync::Mutex<Option<u64>> = std::sync::Mutex::new(None);
+
+/// Si «Agrupar capturas» esta armado.
+pub fn agrupando() -> bool {
+    AGRUPANDO.load(std::sync::atomic::Ordering::Relaxed)
+}
+
+/// **Arma o suelta «Agrupar»**: al soltarlo, la siguiente empieza otra.
+pub fn armar(si: bool) {
+    if AGRUPANDO.swap(si, std::sync::atomic::Ordering::Relaxed) != si && !si {
+        *TANDA.lock().unwrap_or_else(|e| e.into_inner()) = None;
+    }
+}
+
+/// **Una captura recien guardada**: suelta o, con «Agrupar» armado, sumada
+/// a la tanda (un solo elemento con sus piezas).
+pub fn meter_captura(raiz: &Path, ruta: &Path) -> std::io::Result<u64> {
+    if !agrupando() {
+        return meter(raiz, ruta, Origen::Captura);
+    }
+    let tanda = *TANDA.lock().unwrap_or_else(|e| e.into_inner());
+    if let Some(id) = tanda {
+        let nombre = ruta
+            .file_name()
+            .map(|n| n.to_string_lossy().into_owned())
+            .unwrap_or_else(|| "captura.png".into());
+        let bytes = std::fs::read(ruta)?;
+        let sumada = con(raiz, |a| a.anadir_a_grupo(id, &nombre, &bytes, ahora()));
+        if sumada.is_ok() {
+            return Ok(id);
+        }
+    }
+    let id = meter(raiz, ruta, Origen::Captura)?;
+    *TANDA.lock().unwrap_or_else(|e| e.into_inner()) = Some(id);
+    Ok(id)
+}
+
+/// **Limpiar**: fuera todo lo que no esta fijado. Devuelve cuantos.
+pub fn vaciar(raiz: &Path) -> usize {
+    *TANDA.lock().unwrap_or_else(|e| e.into_inner()) = None;
+    con(raiz, |a| a.vaciar())
+}
+
 /// De donde vino, dicho corto.
 fn origen(o: Origen) -> &'static str {
     match o {
