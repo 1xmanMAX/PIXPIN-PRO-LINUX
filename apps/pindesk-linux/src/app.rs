@@ -131,6 +131,18 @@ fn arrancar(primera: Vec<Orden>) -> Result<(), String> {
     .ok_or("ya hay otra PinDesk escuchando")?;
 
     let raiz = datos::raiz();
+    // **La base de datos rapida**, como en Windows: encendida de fabrica,
+    // migra sola de fondo tras el arranque (y la migracion espera ademas
+    // 90 s antes de lo caro). El JSONL se sigue escribiendo siempre.
+    {
+        let raiz = raiz.clone();
+        let _ = std::thread::Builder::new()
+            .name("base-rapida".into())
+            .spawn(move || {
+                std::thread::sleep(Duration::from_secs(3));
+                let _ = pindesk_almacen::del_proceso(&raiz);
+            });
+    }
     // Lo que se copia en cualquier aplicacion, a la bandeja temporal.
     let p = proxy.clone();
     crate::vigia_portapapeles::escuchar(raiz.clone(), move || {
