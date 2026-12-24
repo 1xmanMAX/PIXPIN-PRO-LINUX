@@ -15,6 +15,8 @@
 //!   de cada accion, `ExecuteScript`), [`NavegadorWeb::captura`] (el
 //!   protocolo de DevTools, `Page.captureScreenshot` en JPEG) y
 //!   [`NavegadorWeb::devtools`] para lo demas.
+//! - **Varias paginas**: cada una es un `NavegadorWeb`; las de fondo se
+//!   esconden y se duermen ([`NavegadorWeb::suspender`]).
 //! - **Para el usuario**: atras, adelante, recargar, parar y el esquema de
 //!   color (la luna/sol, `prefers-color-scheme`); el video a pantalla
 //!   completa de la pagina ([`SucesoNav::PantallaCompleta`]); el bloqueo de
@@ -32,14 +34,19 @@ use std::rc::Rc;
 
 use pindesk_geom::Rect;
 use webview2_com::Microsoft::Web::WebView2::Win32::{
-    COREWEBVIEW2_DOWNLOAD_STATE_COMPLETED, COREWEBVIEW2_DOWNLOAD_STATE_IN_PROGRESS,
-    COREWEBVIEW2_PERMISSION_KIND_CAMERA, COREWEBVIEW2_PERMISSION_KIND_MICROPHONE,
-    COREWEBVIEW2_PERMISSION_KIND_UNKNOWN_PERMISSION, COREWEBVIEW2_PERMISSION_STATE_ALLOW,
-    COREWEBVIEW2_PERMISSION_STATE_DENY, COREWEBVIEW2_PRINT_ORIENTATION_PORTRAIT,
+    COREWEBVIEW2_BROWSING_DATA_KINDS, COREWEBVIEW2_BROWSING_DATA_KINDS_ALL_SITE,
+    COREWEBVIEW2_BROWSING_DATA_KINDS_BROWSING_HISTORY, COREWEBVIEW2_BROWSING_DATA_KINDS_DISK_CACHE,
+    COREWEBVIEW2_BROWSING_DATA_KINDS_DOWNLOAD_HISTORY,
+    COREWEBVIEW2_BROWSING_DATA_KINDS_GENERAL_AUTOFILL, COREWEBVIEW2_DOWNLOAD_STATE_COMPLETED,
+    COREWEBVIEW2_DOWNLOAD_STATE_IN_PROGRESS, COREWEBVIEW2_PERMISSION_KIND_CAMERA,
+    COREWEBVIEW2_PERMISSION_KIND_MICROPHONE, COREWEBVIEW2_PERMISSION_KIND_UNKNOWN_PERMISSION,
+    COREWEBVIEW2_PERMISSION_STATE_ALLOW, COREWEBVIEW2_PERMISSION_STATE_DENY,
+    COREWEBVIEW2_PRINT_DIALOG_KIND_BROWSER, COREWEBVIEW2_PRINT_ORIENTATION_PORTRAIT,
     COREWEBVIEW2_WEB_RESOURCE_CONTEXT, COREWEBVIEW2_WEB_RESOURCE_CONTEXT_ALL,
-    COREWEBVIEW2_WEB_RESOURCE_CONTEXT_DOCUMENT, ICoreWebView2, ICoreWebView2_4, ICoreWebView2_7,
+    COREWEBVIEW2_WEB_RESOURCE_CONTEXT_DOCUMENT, ICoreWebView2, ICoreWebView2_3, ICoreWebView2_4,
+    ICoreWebView2_7, ICoreWebView2_8, ICoreWebView2_13, ICoreWebView2_14, ICoreWebView2_16,
     ICoreWebView2Controller, ICoreWebView2Environment, ICoreWebView2Environment6,
-    ICoreWebView2PermissionRequestedEventArgs3, ICoreWebView2Settings2,
+    ICoreWebView2PermissionRequestedEventArgs3, ICoreWebView2Profile2, ICoreWebView2Settings2,
 };
 use webview2_com::{
     CallDevToolsProtocolMethodCompletedHandler, CoTaskMemPWSTR,
@@ -63,6 +70,21 @@ type ElDesvio = Rc<RefCell<Option<Desvio>>>;
 pub enum SucesoNav {
     /// Empezo a cargar una pagina.
     Cargando(String),
+    /// **La direccion de lo que ya se ve** (`Source`): la unica que se
+    /// ensena. La de [`SucesoNav::Cargando`] es adonde se quiere ir, y una
+    /// pagina puede dejarla colgada para parecer otra.
+    Direccion(String),
+    /// El certificado de ese servidor no vale (WebView2 avisa el mismo).
+    CertificadoMalo(String),
+    /// La pagina suena, o dejo de sonar.
+    Suena(bool),
+    /// Un atajo de [`NavegadorWeb::poner_atajos`] pulsado en la pagina.
+    Atajo {
+        vk: u32,
+        ctrl: bool,
+        shift: bool,
+        alt: bool,
+    },
     /// Acabo de cargar (bien o no).
     Cargado { ok: bool },
     /// Cambio el titulo.
@@ -447,6 +469,141 @@ impl NavegadorWeb {
         );
     }
 
+    /// **Los atajos del navegador** (Ctrl+L, Ctrl+T…): `es` dice si una
+    /// tecla con sus modificadores (Ctrl, Mayus, Alt) lo es; entonces la
+    /// pagina no la ve y llega como [`SucesoNav::Atajo`]. Se llama una vez.
+    pub fn poner_atajos(&self, es: Rc<dyn Fn(u32, bool, bool, bool) -> bool>) {
+        use webview2_com::AcceleratorKeyPressedEventHandler;
+        use webview2_com::Microsoft::Web::WebView2::Win32::{
+            COREWEBVIEW2_KEY_EVENT_KIND_KEY_DOWN, COREWEBVIEW2_KEY_EVENT_KIND_SYSTEM_KEY_DOWN,
+        };
+        use windows::Win32::UI::Input::KeyboardAndMouse::{
+            GetKeyState, VIRTUAL_KEY, VK_CONTROL, VK_MENU, VK_SHIFT,
+        };
+        let sucesos = self.sucesos.clone();
+        let manejador = AcceleratorKeyPressedEventHandler::create(Box::new(move |_c, args| {
+            let Some(args) = args else { return Ok(()) };
+            let (mut clase, mut vk) = (Default::default(), 0u32);
+            // SAFETY: `args` vive durante el evento; las salidas son locales.
+            unsafe {
+                args.KeyEventKind(&mut clase)?;
+                args.VirtualKey(&mut vk)?;
+            }
+            if clase != COREWEBVIEW2_KEY_EVENT_KIND_KEY_DOWN
+                && clase != COREWEBVIEW2_KEY_EVENT_KIND_SYSTEM_KEY_DOWN
+            {
+                return Ok(());
+            }
+            // SAFETY: solo lee el estado de una tecla.
+            let pulsada = |t: VIRTUAL_KEY| unsafe { GetKeyState(i32::from(t.0)) < 0 };
+            let (ctrl, shift, alt) = (pulsada(VK_CONTROL), pulsada(VK_SHIFT), pulsada(VK_MENU));
+            if es(vk, ctrl, shift, alt) {
+                // SAFETY: propiedad del propio evento.
+                unsafe { args.SetHandled(true)? };
+                sucesos.borrow_mut().push_back(SucesoNav::Atajo {
+                    vk,
+                    ctrl,
+                    shift,
+                    alt,
+                });
+            }
+            Ok(())
+        }));
+        let mut token = 0i64;
+        // SAFETY: controlador vivo; el manejador queda referenciado por el.
+        if let Err(e) = unsafe {
+            self.controlador
+                .add_AcceleratorKeyPressed(&manejador, &mut token)
+        } {
+            tracing::warn!(error = %e, "navegador: sin atajos");
+        }
+    }
+
+    /// **Se ve o no** (una pagina de fondo no pinta).
+    pub fn mostrar(&self, si: bool) {
+        // SAFETY: controlador vivo.
+        let _ = unsafe { self.controlador.SetIsVisible(si) };
+    }
+
+    /// **Duerme una pagina que no se ve** (`TrySuspend`): sin temporizadores
+    /// ni guiones, y con la memoria baja. Al ensenarla despierta sola.
+    pub fn suspender(&self) {
+        let manejador =
+            webview2_com::TrySuspendCompletedHandler::create(Box::new(move |hecho, si| {
+                tracing::debug!(bien = hecho.is_ok(), si, "navegador: pagina suspendida");
+                Ok(())
+            }));
+        // SAFETY: vista viva; el manejador lo retiene WebView2 hasta llamarlo.
+        let hecho = unsafe {
+            self.vista
+                .cast::<ICoreWebView2_3>()
+                .and_then(|v| v.TrySuspend(&manejador))
+        };
+        if let Err(e) = hecho {
+            tracing::debug!(error = %e, "navegador: la pagina no se pudo suspender");
+        }
+        self.pedir_memoria(true);
+    }
+
+    /// La despierta (y a ensenarla: [`NavegadorWeb::mostrar`]).
+    pub fn despertar(&self) {
+        // SAFETY: vista viva. Falla si no estaba suspendida, y da igual.
+        let _ = unsafe {
+            self.vista
+                .cast::<ICoreWebView2_3>()
+                .and_then(|v| v.Resume())
+        };
+        self.pedir_memoria(false);
+    }
+
+    /// El zoom de la pagina (`ZoomFactor`, 1 es el 100 %).
+    pub fn zoom(&self) -> f64 {
+        crate::zoom_de(&self.controlador)
+    }
+
+    pub fn poner_zoom(&self, zoom: f64) {
+        crate::poner_zoom_en(&self.controlador, zoom);
+    }
+
+    /// **Imprimir**: la vista previa del navegador (`ShowPrintUI`), que la
+    /// pagina no puede cambiar; con un WebView2 viejo, su `window.print()`.
+    pub fn imprimir(&self) {
+        // SAFETY: vista viva.
+        let hecho = unsafe {
+            self.vista
+                .cast::<ICoreWebView2_16>()
+                .and_then(|v| v.ShowPrintUI(COREWEBVIEW2_PRINT_DIALOG_KIND_BROWSER))
+        };
+        if let Err(e) = hecho {
+            tracing::debug!(error = %e, "navegador: sin ShowPrintUI");
+            self.ejecutar("window.print()", Box::new(|_| {}));
+        }
+    }
+
+    /// **Corta (o deja) las cookies de terceros** en esta pagina, desde la
+    /// proxima carga. WebView2 no tiene un ajuste para esto: se usa el del
+    /// protocolo de DevTools (`Network.setCookieControls`), que es por
+    /// pagina y solo vale con `Network.enable` (sin guardar los cuerpos de
+    /// lo que baja). `al_volver`: si este WebView2 lo entiende.
+    pub fn cortar_cookies_de_terceros(
+        &self,
+        cortar: bool,
+        al_volver: Box<dyn FnOnce(bool) + 'static>,
+    ) {
+        self.devtools(
+            "Network.enable",
+            r#"{"maxTotalBufferSize":0,"maxResourceBufferSize":0}"#,
+            Box::new(|_| {}),
+        );
+        self.devtools(
+            "Network.setCookieControls",
+            &format!(
+                r#"{{"enableThirdPartyCookieRestriction":{cortar},"disableThirdPartyCookieMetadata":{cortar},"disableThirdPartyCookieHeuristics":{cortar}}}"#
+            ),
+            Box::new(move |r| al_volver(r.is_some())),
+        );
+    }
+
     /// El esquema de color que se le pide a la pagina.
     pub fn poner_oscuro(&self, oscuro: bool) {
         crate::poner_esquema(&self.controlador, oscuro);
@@ -620,6 +777,46 @@ impl Drop for NavegadorWeb {
     }
 }
 
+/// **Borra los datos de navegacion** del perfil: cookies y lo que las
+/// paginas guardan en el equipo, la cache, el historial, la lista de
+/// descargas (no los ficheros) y lo recordado de los formularios. Las
+/// contrasenas guardadas y los ajustes, no. El perfil es el mismo de los
+/// visores de PinDesk: lo que un HTML abierto alli guardara en el
+/// navegador se va tambien. Solo tras confirmarlo la persona.
+pub(crate) fn borrar_datos_de(vista: &ICoreWebView2, al_volver: Box<dyn FnOnce(bool) + 'static>) {
+    let que = COREWEBVIEW2_BROWSING_DATA_KINDS(
+        COREWEBVIEW2_BROWSING_DATA_KINDS_ALL_SITE.0
+            | COREWEBVIEW2_BROWSING_DATA_KINDS_DISK_CACHE.0
+            | COREWEBVIEW2_BROWSING_DATA_KINDS_DOWNLOAD_HISTORY.0
+            | COREWEBVIEW2_BROWSING_DATA_KINDS_GENERAL_AUTOFILL.0
+            | COREWEBVIEW2_BROWSING_DATA_KINDS_BROWSING_HISTORY.0,
+    );
+    let al_volver = Rc::new(RefCell::new(Some(al_volver)));
+    let avisar = al_volver.clone();
+    let manejador =
+        webview2_com::ClearBrowsingDataCompletedHandler::create(Box::new(move |hecho| {
+            if let Some(f) = avisar.borrow_mut().take() {
+                f(hecho.is_ok());
+            }
+            Ok(())
+        }));
+    // SAFETY: vista viva; el perfil sale de ella y el manejador lo
+    // retiene WebView2 hasta llamarlo.
+    let pedido = unsafe {
+        vista
+            .cast::<ICoreWebView2_13>()
+            .and_then(|v| v.Profile())
+            .and_then(|p| p.cast::<ICoreWebView2Profile2>())
+            .and_then(|p| p.ClearBrowsingData(que, &manejador))
+    };
+    if let Err(e) = pedido {
+        tracing::warn!(error = %e, "navegador: no se pudieron borrar los datos");
+        if let Some(f) = al_volver.borrow_mut().take() {
+            f(false);
+        }
+    }
+}
+
 fn escuchar(
     vista: &ICoreWebView2,
     controlador: &ICoreWebView2Controller,
@@ -640,6 +837,20 @@ fn escuchar(
             // SAFETY: propiedad del propio evento.
             unsafe { args.SetCancel(true)? };
             s1.borrow_mut().push_back(SucesoNav::Bloqueado(uri));
+        }
+        Ok(())
+    }));
+    // La direccion de lo que se ve: cambia al llegar la pagina nueva (y con
+    // `pushState`), no al pedirla.
+    let s8 = sucesos.clone();
+    let direccion = webview2_com::SourceChangedEventHandler::create(Box::new(move |v, _| {
+        if let Some(v) = v {
+            let mut u = PWSTR::null();
+            // SAFETY: la vista vive durante el evento; la cadena se libera.
+            if unsafe { v.Source(&mut u) }.is_ok() {
+                s8.borrow_mut()
+                    .push_back(SucesoNav::Direccion(take_pwstr(u)));
+            }
         }
         Ok(())
     }));
@@ -800,6 +1011,9 @@ fn escuchar(
             .add_NavigationStarting(&empieza, &mut token)
             .map_err(error)?;
         vista
+            .add_SourceChanged(&direccion, &mut token)
+            .map_err(error)?;
+        vista
             .add_NavigationCompleted(&acaba, &mut token)
             .map_err(error)?;
         vista
@@ -814,6 +1028,45 @@ fn escuchar(
         vista
             .add_PermissionRequested(&permiso, &mut token)
             .map_err(error)?;
+    }
+    // Si suena (una pagina que suena no se duerme al pasar al fondo).
+    if let Ok(v8) = vista.cast::<ICoreWebView2_8>() {
+        let s9 = sucesos.clone();
+        let suena = webview2_com::IsDocumentPlayingAudioChangedEventHandler::create(Box::new(
+            move |v, _| {
+                let mut si = windows::core::BOOL::default();
+                if let Some(v) = v
+                    && let Ok(v8) = v.cast::<ICoreWebView2_8>()
+                    // SAFETY: la vista vive durante el evento; `si` es local.
+                    && unsafe { v8.IsDocumentPlayingAudio(&mut si) }.is_ok()
+                {
+                    s9.borrow_mut().push_back(SucesoNav::Suena(si.as_bool()));
+                }
+                Ok(())
+            },
+        ));
+        // SAFETY: como arriba.
+        let _ = unsafe { v8.add_IsDocumentPlayingAudioChanged(&suena, &mut token) };
+    }
+    // Un certificado que no vale: se apunta (la direccion no sale como
+    // segura aunque se siga) y el aviso lo pone WebView2, como siempre.
+    if let Ok(v14) = vista.cast::<ICoreWebView2_14>() {
+        let s10 = sucesos.clone();
+        let malo = webview2_com::ServerCertificateErrorDetectedEventHandler::create(Box::new(
+            move |_v, args| {
+                if let Some(args) = args {
+                    let mut u = PWSTR::null();
+                    // SAFETY: `args` vive durante el evento; la cadena se libera.
+                    if unsafe { args.RequestUri(&mut u) }.is_ok() {
+                        s10.borrow_mut()
+                            .push_back(SucesoNav::CertificadoMalo(take_pwstr(u)));
+                    }
+                }
+                Ok(())
+            },
+        ));
+        // SAFETY: como arriba.
+        let _ = unsafe { v14.add_ServerCertificateErrorDetected(&malo, &mut token) };
     }
     // Las descargas: siempre paradas, y se avisa.
     if let Ok(v4) = vista.cast::<ICoreWebView2_4>() {

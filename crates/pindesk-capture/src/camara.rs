@@ -26,15 +26,19 @@
 use std::path::Path;
 
 use windows::Devices::Enumeration::{DeviceClass, DeviceInformation, Panel};
+use windows::Graphics::Imaging::{BitmapPixelFormat, BitmapSize};
+use windows::Media::Capture::Frames::{
+    MediaFrameReader, MediaFrameReaderStartStatus, MediaFrameSource, MediaFrameSourceKind,
+};
 use windows::Media::Capture::{
-    MediaCapture, MediaCaptureInitializationSettings, MediaStreamType, PhotoCaptureSource,
-    StreamingCaptureMode,
+    MediaCapture, MediaCaptureInitializationSettings, MediaCaptureMemoryPreference,
+    MediaStreamType, PhotoCaptureSource, StreamingCaptureMode,
 };
 use windows::Media::MediaProperties::{
-    IMediaEncodingProperties, ImageEncodingProperties, MediaEncodingProfile,
+    IMediaEncodingProperties, ImageEncodingProperties, MediaEncodingProfile, MediaEncodingSubtypes,
     VideoEncodingProperties, VideoEncodingQuality,
 };
-use windows::Storage::Streams::{DataReader, InMemoryRandomAccessStream};
+use windows::Storage::Streams::{Buffer, DataReader, InMemoryRandomAccessStream};
 use windows::Storage::{CreationCollisionOption, StorageFolder};
 use windows::core::{HSTRING, Interface};
 
@@ -178,6 +182,65 @@ impl Camara {
             con_sonido: false,
             clip: None,
         })
+    }
+
+    /// **Abre la camara `id` para hacer una foto viendola**: sin microfono y
+    /// con los fotogramas en la memoria, que es lo que lee [`Camara::vista`].
+    pub fn abrir_con_vista(id: &str) -> Result<Camara, ErrorCamara> {
+        let ajustes = MediaCaptureInitializationSettings::new()?;
+        ajustes.SetVideoDeviceId(&HSTRING::from(id))?;
+        ajustes.SetStreamingCaptureMode(StreamingCaptureMode::Video)?;
+        ajustes.SetPhotoCaptureSource(PhotoCaptureSource::Auto)?;
+        ajustes.SetMemoryPreference(MediaCaptureMemoryPreference::Cpu)?;
+        let captura = MediaCapture::new()?;
+        captura.InitializeWithSettingsAsync(&ajustes)?.join()?;
+        Ok(Camara {
+            captura,
+            con_sonido: false,
+            clip: None,
+        })
+    }
+
+    /// **Lo que ve la camara, en vivo**, reducido a `lado` px por su lado
+    /// mayor (lo reduce Windows). Se para al soltarlo.
+    pub fn vista(&self, lado: u32) -> Result<VistaCamara, ErrorCamara> {
+        let mut elegida: Option<MediaFrameSource> = None;
+        for par in self.captura.FrameSources()? {
+            let f = par.Value()?;
+            let info = f.Info()?;
+            if info.SourceKind()? != MediaFrameSourceKind::Color {
+                continue;
+            }
+            // El de la vista previa antes que el de grabar.
+            if elegida.is_none() || info.MediaStreamType()? == MediaStreamType::VideoPreview {
+                elegida = Some(f);
+            }
+        }
+        let fuente = elegida.ok_or_else(|| ErrorCamara {
+            codigo: SIN_CAMARAS,
+            mensaje: "la camara no da fotogramas de color".into(),
+        })?;
+        let formato = fuente.CurrentFormat()?.VideoFormat()?;
+        let (w, h) = reducido(formato.Width()?, formato.Height()?, lado);
+        let lector = self
+            .captura
+            .CreateFrameReaderWithSubtypeAndSizeAsync(
+                &fuente,
+                &MediaEncodingSubtypes::Bgra8()?,
+                BitmapSize {
+                    Width: w,
+                    Height: h,
+                },
+            )?
+            .join()?;
+        let vista = VistaCamara { lector };
+        match vista.lector.StartAsync()?.join()? {
+            MediaFrameReaderStartStatus::Success => Ok(vista),
+            otro => Err(ErrorCamara {
+                codigo: 0x8000_4005,
+                mensaje: format!("la vista de la camara no empezo ({})", otro.0),
+            }),
+        }
     }
 
     /// El tipo de flujo de Windows de `f`.
@@ -363,6 +426,62 @@ impl Camara {
     }
 }
 
+/// `ancho` x `alto` con el lado mayor en `lado` como mucho, sin deformar y en
+/// pares (los formatos de video no admiten lados impares).
+fn reducido(ancho: u32, alto: u32, lado: u32) -> (u32, u32) {
+    let (w, h) = (ancho.max(2) as f64, alto.max(2) as f64);
+    let k = (f64::from(lado.max(2)) / w.max(h)).min(1.0);
+    let par = |v: f64| (((v * k) / 2.0).round() as u32 * 2).max(2);
+    (par(w), par(h))
+}
+
+/// La camara en vivo ([`Camara::vista`]).
+pub struct VistaCamara {
+    lector: MediaFrameReader,
+}
+
+impl VistaCamara {
+    /// El ultimo fotograma, en RGBA. `None` si aun no hay ninguno.
+    pub fn fotograma(&self) -> Option<pindesk_codec::ImagenRgba> {
+        let mapa = self
+            .lector
+            .TryAcquireLatestFrame()
+            .ok()?
+            .VideoMediaFrame()
+            .ok()?
+            .SoftwareBitmap()
+            .ok()?;
+        if mapa.BitmapPixelFormat().ok()? != BitmapPixelFormat::Bgra8 {
+            return None;
+        }
+        let ancho = u32::try_from(mapa.PixelWidth().ok()?).ok()?;
+        let alto = u32::try_from(mapa.PixelHeight().ok()?).ok()?;
+        let bytes = ancho.checked_mul(alto)?.checked_mul(4)?;
+        let bufer = Buffer::Create(bytes).ok()?;
+        mapa.CopyToBuffer(&bufer).ok()?;
+        let mut pixeles = vec![0u8; bytes as usize];
+        DataReader::FromBuffer(&bufer)
+            .ok()?
+            .ReadBytes(&mut pixeles)
+            .ok()?;
+        for p in pixeles.chunks_exact_mut(4) {
+            p.swap(0, 2);
+            p[3] = 255;
+        }
+        Some(pindesk_codec::ImagenRgba {
+            ancho,
+            alto,
+            pixeles,
+        })
+    }
+}
+
+impl Drop for VistaCamara {
+    fn drop(&mut self) {
+        let _ = self.lector.Close();
+    }
+}
+
 impl Drop for Camara {
     fn drop(&mut self) {
         if let Err(e) = self.parar_clip() {
@@ -438,5 +557,20 @@ impl Drop for Apartamento {
             // mismo hilo (el guardia no cruza hilos).
             unsafe { windows::Win32::System::Com::CoUninitialize() };
         }
+    }
+}
+
+#[cfg(test)]
+mod pruebas {
+    use super::*;
+
+    #[test]
+    fn la_vista_se_reduce_sin_deformar_y_en_pares() {
+        assert_eq!(reducido(1920, 1080, 960), (960, 540));
+        assert_eq!(reducido(1080, 1920, 960), (540, 960));
+        assert_eq!(reducido(4000, 3000, 961), (962, 720));
+        // Caso negativo: una chica no se agranda, y una rota no da cero.
+        assert_eq!(reducido(640, 480, 960), (640, 480));
+        assert_eq!(reducido(0, 0, 0), (2, 2));
     }
 }

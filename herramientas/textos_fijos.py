@@ -55,6 +55,8 @@ NO_SE_TRADUCEN = [
     # Las teclas, como las rotula Windows en el teclado.
     "Ctrl", "Alt", "Shift", "Mayús", "Esc", "Enter", "Intro", "Supr", "Tab", "Ág", "AvPág", "RePág", "Inicio",
     "Fin", "Espacio", "Win",
+    # La marca de Windows de lo que llega de internet (`Zone.Identifier`).
+    "ZoneId",
 ]
 
 # Las pantallas de la auditoria que ya no tienen ni un texto escrito en el codigo (un nombre que acaba en `/` es

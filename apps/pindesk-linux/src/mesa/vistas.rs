@@ -401,6 +401,11 @@ impl Mesa {
         if !en_tabla || c.documento.is_some() {
             return;
         }
+        if c.estado.calculando() {
+            // Su sitio lo dice la consulta que esta en marcha.
+            c.por_nombrar = Some(f);
+            return;
+        }
         // La nueva suele ir al final: que se vea.
         let ultima = c.estado.resultado().filas().last() == Some(&f);
         if ultima && self.tope.get() > 0.0 {
@@ -431,8 +436,8 @@ impl Mesa {
     // ─────────────────────────────── Editar una celda ───────────────────────────────
 
     /// **Editar una celda en su sitio** (los editores de PT6a, a la manera
-    /// del escritorio): la casilla cambia sin mas; las opciones y las
-    /// relaciones de esta coleccion salen en un menu; el resto, en un campo
+    /// del escritorio): la casilla cambia sin mas; las opciones
+    /// salen en un menu y las relaciones en una lista con buscador; el resto, en un campo
     /// de una linea encima de la celda (Intro guarda, Escape cancela).
     pub(super) fn editar_celda(&mut self, f: &IdFila, p: &IdProp, textos: &Catalogo) {
         let Some(c) = self.coleccion.as_mut() else {
@@ -525,38 +530,12 @@ impl Mesa {
                 Some(l)
             }
             TipoProp::Relacion => {
-                let varias = matches!(prop.config, ConfigProp::Relacion { varias: true, .. });
-                let elegidas = match &actual {
-                    Some(Valor::Relacion(s)) => s.clone(),
-                    _ => Default::default(),
-                };
                 // De esta base o de otra; ninguna fila consigo misma.
-                let Some(filas) =
-                    super::boton::filas_para_elegir(c, &prop, &elegidas, Some(f), textos)
-                else {
-                    return aviso(self, "col-boton-m-base");
-                };
-                let l = filas
-                    .into_iter()
-                    .map(|(id, titulo, esta)| {
-                        let mut s = if varias {
-                            elegidas.clone()
-                        } else {
-                            Default::default()
-                        };
-                        if esta {
-                            s.remove(&id);
-                        } else {
-                            s.insert(id);
-                        }
-                        OpcionDeMenu {
-                            texto: titulo,
-                            marcada: esta,
-                            accion: accion_poner((!s.is_empty()).then_some(Valor::Relacion(s))),
-                        }
-                    })
-                    .collect();
-                Some(l)
+                let para = super::elegir_filas::ParaQue::Celda(f.clone(), p.clone());
+                if !self.abrir_elegir_filas(&prop, para, textos) {
+                    aviso(self, "col-boton-m-base");
+                }
+                return;
             }
             TipoProp::Archivos => {
                 let p = PedidoDeVista::Adjuntar(f.clone(), p.clone());

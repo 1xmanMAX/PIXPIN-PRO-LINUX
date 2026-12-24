@@ -11,7 +11,8 @@
 //!   Microsoft / Apple…» de un inicio de sesión abre una ventana con medidas
 //!   (`window.open(…, "width=…")`) que luego vuelve a su página y se cierra
 //!   sola. Va a una ventana propia solo si la pidió un toque del usuario y no
-//!   navega el agente; lo demás, en la misma vista, como siempre.
+//!   navega el agente; un enlace a otra ventana (`target=_blank`), a una
+//!   página nueva con la misma condición; lo demás, en la misma vista.
 //!   Google no deja entrar dentro de una app: eso sigue con su aviso
 //!   (`anuncios::es_login_de_google`).
 
@@ -105,12 +106,27 @@ pub fn sitio(url: &str) -> String {
     format!("{esquema}://{}", servidor.to_ascii_lowercase())
 }
 
-/// **¿La ventana emergente va a una ventana propia?** Solo la de un
-/// `window.open` con medidas (la de un inicio de sesión), pedida con un
-/// toque del usuario y sin el agente navegando.
-pub fn ventana_propia(url: &str, toque: bool, con_medidas: bool, agente: bool) -> bool {
+/// Adónde va una ventana nueva que pide una web.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Destino {
+    /// La de un inicio de sesión (`window.open` con medidas): su ventanita.
+    Ventanita,
+    /// Un enlace en otra ventana: una página nueva.
+    PaginaNueva,
+    /// Sin un toque del usuario, con el agente navegando o a algo que no es
+    /// de la web: la misma vista (que solo va a `http(s)`).
+    EnLaMisma,
+}
+
+/// **Adónde va la ventana nueva** que pide una web.
+pub fn destino_de_la_ventana(url: &str, toque: bool, con_medidas: bool, agente: bool) -> Destino {
     // `about:blank`: muchas la abren en blanco y luego le ponen la dirección.
-    toque && con_medidas && !agente && (!sitio(url).is_empty() || url == "about:blank")
+    let vale = !sitio(url).is_empty() || url == "about:blank";
+    match (toque && !agente && vale, con_medidas) {
+        (true, true) => Destino::Ventanita,
+        (true, false) => Destino::PaginaNueva,
+        _ => Destino::EnLaMisma,
+    }
 }
 
 /// Las medidas de la ventana propia: las pedidas, entre un mínimo y un
@@ -118,6 +134,33 @@ pub fn ventana_propia(url: &str, toque: bool, con_medidas: bool, agente: bool) -
 pub fn medidas_de_la_ventana(pedidas: Option<(u32, u32)>) -> (u32, u32) {
     let (a, l) = pedidas.unwrap_or((520, 680));
     (a.clamp(360, 1200), l.clamp(420, 900))
+}
+
+/// **Las cookies de terceros** (Android `tercerosPara`): apagadas de serie;
+/// se encienden en el menú para todas las webs.
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
+pub struct Cookies {
+    pub de_terceros: bool,
+}
+
+impl Cookies {
+    /// **¿Se cortan en la página de `url`?** En los sitios de los accesos
+    /// de la página de inicio, nunca: sus inicios de sesión y sus
+    /// comprobaciones las necesitan.
+    pub fn se_cortan(self, url: &str, accesos: &crate::accesos::Accesos) -> bool {
+        !self.de_terceros && !accesos.es_acceso(&crate::instantanea::dominio_de(url))
+    }
+
+    pub fn de_json(t: &str) -> Cookies {
+        let v: Value = serde_json::from_str(t).unwrap_or(Value::Null);
+        Cookies {
+            de_terceros: v.get("terceros").and_then(Value::as_bool) == Some(true),
+        }
+    }
+
+    pub fn a_json(self) -> String {
+        json!({ "terceros": self.de_terceros }).to_string()
+    }
 }
 
 #[cfg(test)]
@@ -147,6 +190,23 @@ mod tests {
     }
 
     #[test]
+    fn las_cookies_de_terceros_se_cortan_salvo_en_los_accesos() {
+        let mut a = crate::accesos::Accesos::default();
+        let c = Cookies::default();
+        assert!(c.se_cortan("https://elpais.com/", &a));
+        assert!(!c.se_cortan("https://chatgpt.com/c/1", &a));
+        assert!(!c.se_cortan("https://auth.chatgpt.com/", &a));
+        // Un nombre parecido no es un acceso.
+        assert!(c.se_cortan("https://chatgpt.com.malo.es/", &a));
+        a.quitar("chatgpt");
+        assert!(!c.se_cortan("https://chatgpt.com/", &a));
+        let si = Cookies { de_terceros: true };
+        assert!(!si.se_cortan("https://elpais.com/", &a));
+        assert_eq!(Cookies::de_json(&si.a_json()), si);
+        assert_eq!(Cookies::de_json("roto"), c);
+    }
+
+    #[test]
     fn el_sitio_de_una_direccion() {
         assert_eq!(sitio("http://a.es:8080/x"), "http://a.es:8080");
         assert_eq!(sitio("https://usuario@b.es/"), "https://b.es");
@@ -155,14 +215,20 @@ mod tests {
     }
 
     #[test]
-    fn solo_las_emergentes_de_un_toque_van_a_su_ventana() {
+    fn las_ventanas_nuevas_de_un_toque_no_se_llevan_la_pagina() {
+        use Destino::*;
         let login = "https://login.microsoftonline.com/common/oauth2";
-        assert!(ventana_propia(login, true, true, false));
-        assert!(!ventana_propia(login, false, true, false));
-        assert!(!ventana_propia(login, true, false, false));
-        assert!(!ventana_propia(login, true, true, true));
-        assert!(ventana_propia("about:blank", true, true, false));
-        assert!(!ventana_propia("file:///C:/x", true, true, false));
+        let d = destino_de_la_ventana;
+        assert_eq!(d(login, true, true, false), Ventanita);
+        assert_eq!(d("about:blank", true, true, false), Ventanita);
+        assert_eq!(d(login, true, false, false), PaginaNueva);
+        // Sin toque, con el agente o a un fichero, nada nuevo.
+        assert_eq!(d(login, false, true, false), EnLaMisma);
+        assert_eq!(d(login, false, false, false), EnLaMisma);
+        assert_eq!(d(login, true, true, true), EnLaMisma);
+        assert_eq!(d(login, true, false, true), EnLaMisma);
+        assert_eq!(d("file:///C:/x", true, true, false), EnLaMisma);
+        assert_eq!(d("javascript:alert(1)", true, false, false), EnLaMisma);
         assert_eq!(medidas_de_la_ventana(None), (520, 680));
         assert_eq!(medidas_de_la_ventana(Some((10, 5000))), (360, 900));
     }

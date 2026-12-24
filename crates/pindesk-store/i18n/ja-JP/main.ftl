@@ -7182,3 +7182,235 @@ col-rollup-filas = 関連する行
 col-rollup-mostrar = 値を表示
 col-rel-fija = データベースはプロパティの作成時に選びます。関連付け済みの行はそのデータベースのものです。別のデータベースと関連付けるには、別のプロパティを作成してください。
 col-conversion-cambian = テキストが変わる値: { $d1 }。元のテキストは「{ $d2 }」に残ります。
+mesa-b-calculando = 計算中…
+mesa-b-paso-imposible = 実行できません。この手順で変更した対象はもうありません。もう一度行うと、これを飛ばして前の手順に進みます。
+mesa-b-paso-en-parte = 完了しました（もう存在しない行を除く）。
+mesa-b-pasos-saltados = 実行できなくなったため飛ばした手順: { $d1 }
+
+
+## El candado del lienzo (Android 0.289)
+lienzo-bloquear-menu = ロック (Ctrl+Shift+L)
+lienzo-desbloquear-menu = これをロック解除
+lienzo-desbloquear-todo-menu = すべてロック解除
+
+## Un SVG en el visor de paginas (Android 0.289)
+svg-no-se-ve = この SVG を表示できません。破損しているか、大きすぎます。
+
+## Ajustes › Voz › Palabras (Android 0.289)
+voz-palabras-titulo = 単語
+voz-palabras-desc = 音声が書き間違える名前や用語を教える
+voz-palabras-vacio = まだ単語を教えていません。単語を書き、「=」の後に発音、「;」の後に用途を書きます。エージェントに「DeepSeek という単語を覚えて」と言うこともできます。
+voz-palabras-como = 「=」の後に発音や聞き間違え（カンマ区切り）、「;」の後に用途。どちらも省略できます。
+voz-palabras-marcador = DeepSeek = dipsik, deep sick
+voz-palabras-guardar = 保存
+voz-palabras-corregir = 修正
+voz-palabras-oye = 聞こえ方: { $formas }
+
+## «Adjuntar» › «Cámara»: una foto con la webcam (Android 0.289)
+adjuntar-camara = カメラ
+foto-camara-hacer = 撮影
+foto-camara-adjuntar = 添付
+foto-camara-repetir = 撮り直す
+foto-camara-otra = 別のカメラ
+foto-camara-no-guardada = 写真を保存できませんでした
+
+## Guardar un lienzo sin pisar lo que llego mientras estaba abierto
+lienzo-sin-juntar = この図は別の場所で変更されましたが、その変更を読み取れません。元のファイルはそのままです。あなたの作業はここにあります: { $copia }
+
+## Ponerse al dia con el lienzo abierto
+lienzo-al-dia-menu = このキャンバスを最新にする
+lienzo-recoger-menu = 届いた変更を取り込む
+lienzo-recoger-aviso = キャンバスに変更が届きました。右クリックで取り込めます
+
+navegar-cinta-escribe = アドレスまたは検索語を入力
+navegar-cinta-direccion = アドレス (Ctrl+L)
+navegar-cinta-copiar = アドレスをコピー
+navegar-cinta-copiada = アドレスをコピーしました
+navegar-cinta-nueva = 新しいページ (Ctrl+T)
+navegar-cinta-nueva-nombre = 新しいページ
+navegar-cinta-cerrar = このページを閉じる (Ctrl+W)
+navegar-cinta-suena = 音声を再生中
+navegar-cinta-no-segura = 保護されていません
+navegar-cinta-segura = 保護された接続 (https)
+navegar-cinta-http = 接続は暗号化されていません (http)。ここに入力した内容を他人に読まれる可能性があります。
+navegar-cinta-certificado = このサイトの証明書は無効です。なりすましの可能性があります。
+navegar-cinta-no-se-abre = 「{ $esquema }」のアドレスはここでは開けません。Web ページ (http または https) のみです。
+navegar-cinta-completa = { $sitio } は全画面表示中です。F11 で終了します。
+navegar-accesos = ショートカット
+navegar-menu = その他: 共有、印刷、Cookie、データの削除
+navegar-cookies-no = この WebView2 はサードパーティ Cookie をブロックできません。更新してください。
+navegar-borrar-titulo = 閲覧データを削除しますか?
+navegar-borrar-texto = Cookie、Web サイトがこのパソコンに保存したデータ、キャッシュ、履歴、記憶されたフォーム入力、マイクを許可したサイトを削除します。開いているセッションは終了し、各サイトに再度ログインする必要があります。ビューアーで開いた HTML ページがブラウザーに保存したものも消えます。チャット、ファイル、保存したパスワード、ショートカットは変わりません。元に戻せません。 開いているページは再読み込みされます。
+navegar-borrar-mal = 閲覧データを削除できませんでした。
+navegar-compartir-mal = 共有パネルを開けませんでした。
+navegar-formato-dibujado = 描いたもの・枠を含む画像
+navegar-guardar-dibujado-mal = 描いたものを含む画像を保存できませんでした。
+navegar-accesos-editar = 編集
+navegar-accesos-nombre = 名前
+navegar-accesos-url = アドレス (https://…)
+navegar-accesos-restablecer = リセット
+navegar-accesos-anadir = 追加
+navegar-accesos-subir = 上へ
+navegar-accesos-bajar = 下へ
+navegar-accesos-ocultar = スタートページから隠す
+navegar-accesos-mostrar = スタートページに表示
+navegar-accesos-quitar = 削除
+navegar-accesos-listo = 完了
+navegar-accesos-vacio = ショートカットはありません:「編集」で追加できます。
+navegar-accesos-editor = アシスタントのショートカット
+navegar-accesos-nuevo = ショートカットを追加
+navegar-accesos-mala = まだリストにないウェブサイト (https://…) を入力してください
+navegar-compartir-enlace = 共有
+navegar-compartir-pdf = PDFとして共有
+navegar-cookies-terceros = サードパーティ Cookie
+navegar-borrar = 閲覧データを削除
+navegar-borrados = 閲覧データを削除しました
+navegar-imprimir = 印刷 (Ctrl+P)
+
+## Subtitulos en vivo de cualquier programa (Android SubtitulosService)
+comando-subtitulos-en-vivo = ライブ字幕
+subtitulos-vivo-fuente-equipo = PC の音
+subtitulos-vivo-fuente-micro = マイク
+subtitulos-vivo-preparando = 準備中… まだ聞いていません。
+subtitulos-vivo-escuchando-equipo = PC で再生中の音を聞き取り中…
+subtitulos-vivo-escuchando-microfono = マイクを聞き取り中…
+subtitulos-vivo-escuchando-nube = クラウド音声でマイクを聞き取り中…
+subtitulos-vivo-sin-audio = PC の音を取得できませんでした：スピーカーかヘッドホンの接続を確認してください。
+subtitulos-vivo-mover = ドラッグして移動
+subtitulos-vivo-cambiar-fuente = PC の音とマイクを切り替え
+subtitulos-vivo-letra-menos = 文字を小さく
+subtitulos-vivo-letra-mas = 文字を大きく
+subtitulos-vivo-fondo = 背景の不透明度
+subtitulos-vivo-ancho = ドラッグして幅を変更
+subtitulos-vivo-parar = 停止して閉じる
+ajustes2-ayuda-subtitulos-vivo = どのプログラムの音声も、最前面に文字で表示します。この PC で処理し、音声は保存しません。トレイアイコンからも使え、ショートカットは「ショートカット」で設定できます。
+ajustes2-subtitulos-vivo-fuente = 音声の入力元
+ajustes2-ayuda-subtitulos-vivo-fuente = PC の音が外に送られることはありません。マイクは、このセクションで聞き取りにサーバーを選んだ場合だけクラウドを使います。
+
+## Ver un video mientras llega de otro aparato (Android ArchivoQueLlega)
+video-llega-se-ve = 受信中（{ $pct }%）。届いた分はもう見られます。追いついたら残りを待ちます。
+video-llega-al-final = 受信中（{ $pct }%）。Windows はこの動画を途中では再生できません。すべて届くとここに表示されます。
+video-llega-llegando = 受信中（{ $pct }%）…
+video-llega-parado = { $pct }% で停止：しばらく何も届いていません。次の同期でここから続きます。
+video-llega-nada = この動画はこの PC になく、いまは受信していません。持っているデバイスと同期してください。優先して届きます。
+video-llega-entero = すべて届きました。
+video-llega-no-se-ve = すべて届きましたが、この PC の PinDesk では再生できません（多くはコーデック不足）。別のプログラムで開いてください。
+video-llega-abrir = 関連プログラムで開く
+
+## Borrar todos mis datos (Android PrivacidadYDatos)
+datos-borrar-boton = 自分のデータをすべて削除
+datos-borrar-boton-corto = 削除…
+datos-borrar-ayuda = この PC の PinDesk をインストール直後の状態に戻します。削除されるものとされないものを先に示し、コピーの保存も選べます。
+datos-borrar-titulo = この PC のデータをすべて削除しますか？
+datos-borrar-que = 完全に削除されるもの：PinDesk がこの PC に保存しているすべて — チャット、メモ、ピン、キャンバス、録音とその文字起こし、タスク、時間割、専用フォルダーのキャプチャ、設定、ダウンロードしたモデル、アカウントのログイン状態、AI キー。
+datos-borrar-cuanto = { $archivos } 個のファイル（{ $megas } MB）、場所：
+datos-borrar-queda = 削除されないもの：ほかのデバイスのデータ（この PC のリンクは解除され、削除は伝わりません）、アカウントとクラウド上のもの、別のフォルダーに保存したもの、プログラム本体。
+datos-borrar-enlazadas = 次のフォルダーは PinDesk からリンクされています。リンクだけを外し、中身は残ります。
+datos-borrar-sin-vuelta = 元に戻せません。実行のため PinDesk は終了します。コピーは、データと外部ファイルに付けた注釈を含む ZIP です。含まれないもの：AI キーとコネクター、アカウントのセッション、モデル、ログ、ほかのデバイスとのリンク、ブラウザーのデータ（ミニアプリが保存した内容も）、リンクされたフォルダー、PinDesk が自動で作り直すもの。完全に作れなければ何も削除しません。
+datos-borrar-con-copia = コピーを保存
+datos-borrar-sin-copia = コピーなし
+datos-borrar-copia-tipo = PinDesk のコピー
+datos-borrar-copia-dentro = そこではコピーも削除されてしまいます（またはフォルダーがありません）。別のフォルダーを選んでください。何も削除していません。
+datos-borrar-grabando = 授業か会議を録音中です。終了してからもう一度お試しください。何も削除していません。
+datos-borrar-no-empezo = 開始できませんでした。何も削除していません。もう一度お試しください。
+datos-borrar-portatil = この PinDesk はポータブル版です。データは同じフォルダーにあり、ご自身のファイルと並んでいる可能性があるため、ここからは削除しません。PinDesk を終了し、次の場所から必要なものを削除してください：{ $carpeta } — AI キーとセッションはそこではなく %LOCALAPPDATA% にあり、インストール版の PinDesk と共用です。削除すると両方から消えます。
+datos-borrar-enlace = このデータフォルダーは別の場所へのリンクです。PinDesk は自分のフォルダーの外は削除しません。何も削除していません：{ $carpeta }
+datos-borrar-titulo-hecho = PinDesk のデータの削除
+datos-borrar-hecho = この PC から PinDesk のデータを削除しました。次に開くとインストール直後の状態で始まります。
+datos-borrar-quedan = ほぼすべて削除しましたが、次のものは別のプログラムが使用中で、まだこの PC にあります。閉じて（または Windows を再起動して）手動で削除してください：
+datos-borrar-sincro = 同期フォルダーを別のプログラムが使用中です。先に外さないと削除がほかのデバイスに伝わる恐れがあるため、何も削除していません。Windows を再起動してもう一度お試しください。
+datos-borrar-sigue-abierta = PinDesk が終了しなかったため、何も削除していません。トレイアイコンから終了してもう一度お試しください。
+datos-borrar-copia-fallo = コピーを完全に作成できなかったため、何も削除していません。理由：{ $motivo }
+datos-borrar-copia-hecha = コピーは確認済みです：{ $copia }。復元するには、PinDesk を開いてほかのデバイスと再びリンクする前に、{ $carpeta } に展開してください。その後、アカウントにサインインし、キーを入力してからリンクします。
+
+## Comunidad: explorar, publicar y «Mis aportes» (Android ComunidadActivity)
+funciones-comunidad = コミュニティ
+funciones-comunidad-detalle = みんなの共有
+pro-f-comunidad = コミュニティ
+comunidad-explorar = 探す
+comunidad-mis-aportes = 自分の投稿
+comunidad-publicar = 公開…
+comunidad-publicar-ya = 公開する
+comunidad-buscar = ミニアプリ、図形、テンプレートを検索…（Enter）
+comunidad-todo = すべて
+comunidad-tipo-miniapp = ミニアプリ
+comunidad-tipo-figura = 図形
+comunidad-tipo-plantilla = テンプレート
+comunidad-tipo-lienzo = キャンバス
+comunidad-tipo-plano = 図面
+comunidad-tipo-documento = 文書
+comunidad-tipo-otro = その他
+comunidad-orden-populares = 人気
+comunidad-orden-nuevas = 新着
+comunidad-orden-descargas = ダウンロード順
+comunidad-ver-mas = もっと見る
+comunidad-entrar = ログイン
+comunidad-entra = 自分の投稿の表示と公開には、PinDesk アカウントでログインしてください。
+comunidad-reintentar = 再試行
+comunidad-vacia = まだ何もありません。
+comunidad-sin-resultados = 検索結果がありません。
+comunidad-sin-aportes = まだ何も公開していません。
+comunidad-anonimo = 匿名
+comunidad-de-y-version = 作者：{ $autor } · v{ $n }
+comunidad-va-publicada = 公開中
+comunidad-va-en-revision = 確認中
+comunidad-va-rechazada = 却下
+comunidad-va-oculta = 非表示
+comunidad-descargar = 保存して開く
+comunidad-me-gusta = いいね
+comunidad-te-gusta = いいね済み
+comunidad-denunciar = 報告
+comunidad-denunciar-que-pasa = どんな問題ですか？（スパム、不快、動かない…）
+comunidad-denunciada = ありがとうございます。確認します。
+comunidad-version-nueva = 新しいバージョン
+comunidad-quitar = ギャラリーから削除
+comunidad-quitar-pregunta = コミュニティに表示されなくなり、元に戻せません。すでに保存した人の手元には残ります。
+comunidad-quitada = コミュニティから削除しました。
+comunidad-es-codigo = 他の人が作ったコードです。PinDesk のビューアーで開きますが、インターネットに接続できます。信頼できる場合だけ開いてください。
+comunidad-es-de-otro = 他の人の作品です。図形は自分の図形へ、それ以外は保存済みメッセージに入ります。
+comunidad-en-figuras = 「{ $titulo }」をキャンバスの図形に追加しました。
+comunidad-en-guardados = 「{ $titulo }」を保存済みメッセージに入れました。
+comunidad-que-compartir = 何を共有しますか？
+comunidad-archivo-del-pc = この PC のファイル…
+comunidad-de-tus-chats = チャットから
+comunidad-tus-figuras = キャンバスの図形
+comunidad-poner-portada = クリックして表紙を設定
+comunidad-campo-titulo = タイトル
+comunidad-campo-descripcion = 説明と使い方
+comunidad-campo-etiquetas = タグ（カンマ区切り）
+comunidad-puedo-compartirlo = 自分で作ったもの、または共有してよいもので、個人情報は含みません
+comunidad-publico-resumen = 公開されるもの：ファイルそのもの、ここに書いた内容、表紙、あなたの名（姓を除く）。送信前にもう一度表示します。写真からは位置情報とカメラの情報を取り除きます。
+comunidad-publico-titulo-ventana = コミュニティに公開
+comunidad-publico-cabeza = これは公開されます。だれでも見たり保存したりできます：
+comunidad-publico-archivo = ファイル「{ $archivo }」（{ $tamano }）とその中身すべて
+comunidad-publico-titulo = タイトル「{ $titulo }」
+comunidad-publico-descripcion = 説明
+comunidad-publico-etiquetas = タグ：{ $etiquetas }
+comunidad-publico-portada = 表紙
+comunidad-publico-autor = あなたの名前：「{ $autor }」（メールは出ません）
+comunidad-publico-pie = 表示前に確認します。「自分の投稿」から削除できますが、すでに保存した人の手元には残ります。公開しますか？
+comunidad-enviada = ありがとうございます！確認後に公開されます。
+comunidad-publicada = 公開しました！
+comunidad-falta-titulo = タイトルを付けてください（3 文字以上）。
+comunidad-falta-permiso = 共有してよいことにチェックを入れてください。
+comunidad-fallo-entra = PinDesk アカウントでログインしてください。
+comunidad-fallo-red = コミュニティに接続できません。インターネットを確認して再試行してください。
+comunidad-fallo-bloqueada = このアカウントはコミュニティでブロックされています。
+comunidad-fallo-hoy = 今日はもうたくさん公開しました。続きは明日に。
+comunidad-fallo-grande = ファイルが大きすぎます（最大 3 MB）。
+comunidad-fallo-ya-no = もうコミュニティにありません。
+comunidad-fallo-despacio = 試行が多すぎます。少し待ってください。
+comunidad-fallo-huella = 届いたものが公開内容と一致しないため、保存しませんでした。
+comunidad-fallo-tipo = この種類のファイルは、コミュニティでの公開・保存に対応していません。
+comunidad-fallo-leer = そのファイルを読み取れませんでした。
+comunidad-fallo-otro = サーバーで処理できませんでした。後でお試しください。
+privacidad-comunidad-que = コミュニティで公開したものと、あなたの名
+privacidad-comunidad-adonde = PinDesk のサーバー（全員に公開）
+privacidad-comunidad-cuando = 公開時に確認した場合のみ。メールは表示されません。「自分の投稿」で削除できます。
+
+## Privacidad y comunidad: lo que se queda y lo que se avisa
+datos-borrar-en-red = 注意：このフォルダーはネットワーク上にあります。この PC だけでなく、同じユーザーでこのフォルダーを使うすべての PC の PinDesk のデータが削除されます：
+comunidad-sin-visor = このページはコミュニティのもので、PinDesk のビューアーでのみ開きますが、今は使用できません（Microsoft Edge WebView2 が必要です）。開いていません。
+comunidad-fallo-metadatos = その写真から隠れた情報（撮影場所や機器）を取り除けなかったため、公開しません。別のプログラムで保存し直してから、もう一度お試しください。
+comunidad-publico-sin-portada = この版には表紙がありません。現在の表紙は削除されます。
+comunidad-publico-delata = 注意：この種類のファイルには、氏名、PC 内のパス、日付、位置情報が含まれることがあり、PinDesk は取り除きません。先に確認してください。

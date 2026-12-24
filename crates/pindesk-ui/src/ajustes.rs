@@ -191,8 +191,25 @@ pub fn piezas_de_tarjeta(
 pub const MUESTRA: f32 = 32.0;
 pub const MUESTRAS_HUECO: f32 = 12.0;
 pub const MUESTRAS_NOMBRE: f32 = 22.0;
-/// Lo que mide el control entero: dos filas y el nombre.
+/// Lo que mide el control entero con dos filas y el nombre (lo normal; en un
+/// panel estrecho son mas: [`alto_de_muestras`]).
 pub const MUESTRAS_ALTO: f32 = 2.0 * MUESTRA + MUESTRAS_HUECO + MUESTRAS_NOMBRE;
+
+/// **Cuantas muestras van por fila** en una fila de ajustes de `ancho`
+/// logicos: la mitad (dos filas) o, si no caben, las que quepan. Se deja
+/// siempre el sitio del boton de volver a fabrica: asi las muestras no
+/// cambian de sitio al elegir una.
+fn muestras_por_fila(cuantas: usize, ancho: f32) -> usize {
+    let hueco = ancho - 2.0 * TARJETA_RELLENO - CONTROL_ALTO - HUECO;
+    let caben = ((hueco + MUESTRAS_HUECO) / (MUESTRA + MUESTRAS_HUECO)).floor() as usize;
+    cuantas.div_ceil(2).min(caben).max(1)
+}
+
+/// Lo que miden las filas de muestras, sin el nombre de debajo.
+pub fn alto_de_muestras(cuantas: usize, ancho: f32) -> f32 {
+    let filas = cuantas.div_ceil(muestras_por_fila(cuantas, ancho)).max(2) as f32;
+    filas * MUESTRA + (filas - 1.0) * MUESTRAS_HUECO
+}
 
 /// Una muestra de [`Control::Muestras`]: su relleno (`0xRRGGBB`), un anillo
 /// dentro si lo lleva (el negro puro, con el acento que pintaria) y su
@@ -326,8 +343,8 @@ impl Fila {
             GRUPO_ALTO
         } else if matches!(self.control, Control::Tarjetas { .. }) {
             self.alto_de_tarjeta() + 2.0 * FILA_AIRE
-        } else if matches!(self.control, Control::Muestras { .. }) {
-            MUESTRAS_ALTO + 2.0 * FILA_AIRE
+        } else if let Control::Muestras { muestras, .. } = &self.control {
+            alto_de_muestras(muestras.len(), ancho) + MUESTRAS_NOMBRE + 2.0 * FILA_AIRE
         } else if control_debajo(self, ancho) {
             self.alto_de_los_textos() + DEBAJO_HUECO + alto_de_debajo(self, ancho) + 2.0 * FILA_AIRE
         } else {
@@ -1035,7 +1052,7 @@ pub fn sitios_de_la_maqueta(fila: &Fila, r: Recta) -> Option<[Recta; 2]> {
     let Control::Muestras { muestras, .. } = &fila.control else {
         return None;
     };
-    let por_fila = muestras.len().div_ceil(2).max(1) as f32;
+    let por_fila = muestras_por_fila(muestras.len(), r.ancho) as f32;
     let izquierda = r.x + TARJETA_RELLENO + por_fila * (MUESTRA + MUESTRAS_HUECO) + TARJETAS_HUECO;
     let mut derecha = r.x + r.ancho - TARJETA_RELLENO;
     if fila.cambiado {
@@ -1108,18 +1125,21 @@ pub fn partes_de_fila(fila: &Fila, r: Recta) -> Vec<(Parte, Recta)> {
             return v;
         }
         Control::Muestras { muestras, .. } => {
-            // Dos filas desde la izquierda; si cambio, volver a fabrica a la
+            // Dos filas (o mas, si es estrecho) desde la izquierda; si
+            // cambio, volver a fabrica a la
             // derecha, centrado en las muestras.
             if fila.cambiado {
                 let c = Recta {
                     x: derecha - CONTROL_ALTO,
-                    y: r.y + FILA_AIRE + (2.0 * MUESTRA + MUESTRAS_HUECO - CONTROL_ALTO) / 2.0,
+                    y: r.y
+                        + FILA_AIRE
+                        + (alto_de_muestras(muestras.len(), r.ancho) - CONTROL_ALTO) / 2.0,
                     ancho: CONTROL_ALTO,
                     alto: CONTROL_ALTO,
                 };
                 v.push((Parte::Restablecer, c));
             }
-            let por_fila = muestras.len().div_ceil(2).max(1);
+            let por_fila = muestras_por_fila(muestras.len(), r.ancho);
             let izquierda = r.x + TARJETA_RELLENO;
             for i in 0..muestras.len() {
                 let (f, k) = (i / por_fila, i % por_fila);
@@ -2299,6 +2319,38 @@ mod pruebas {
                 .all(|(_, c)| c.x + c.ancho <= r.ancho && c.y + c.alto <= r.alto)
         );
         assert_eq!(p[3].0, Parte::Elegir(3));
+        // En un panel estrecho (Ajustes a 360) ocho no caben: van en mas
+        // filas, la fila de ajustes crece, y nada se sale ni se pisa.
+        for cambiado in [false, true] {
+            let mut f = muestras.clone();
+            f.cambiado = cambiado;
+            let ancho = 304.0;
+            assert!(f.alto_en(ancho) > f.alto());
+            let r = Recta {
+                x: 0.0,
+                y: 0.0,
+                ancho,
+                alto: f.alto_en(ancho),
+            };
+            let p = partes_de_fila(&f, r);
+            assert_eq!(p.len(), 15 + usize::from(cambiado));
+            for (k, (pa, c)) in p.iter().enumerate() {
+                assert!(c.x >= 0.0 && c.x + c.ancho <= ancho, "{pa:?} se sale");
+                assert!(
+                    c.y + c.alto + MUESTRAS_NOMBRE <= r.alto,
+                    "{pa:?} pisa el nombre"
+                );
+                for (pb, d) in &p[k + 1..] {
+                    assert!(
+                        c.x + c.ancho <= d.x
+                            || d.x + d.ancho <= c.x
+                            || c.y + c.alto <= d.y
+                            || d.y + d.alto <= c.y,
+                        "{pa:?} pisa {pb:?}"
+                    );
+                }
+            }
+        }
         // Las miniaturas del tema, a la derecha de las muestras: sin
         // pisarlas, sin salirse y, con «volver a fabrica», sin pisar su boton.
         let [dia, noche] = sitios_de_la_maqueta(&muestras, r).expect("caben en 600");

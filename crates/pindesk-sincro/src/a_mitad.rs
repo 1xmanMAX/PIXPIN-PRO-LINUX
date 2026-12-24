@@ -29,13 +29,16 @@ pub fn visto<'a>(apuntes: impl IntoIterator<Item = &'a Apunte>) -> Visto {
         .collect()
 }
 
-/// `llegan`, con lo de aqui dentro si se toco despues de verlo.
+/// `llegan`, con lo de aqui dentro si se toco despues de verlo. `resumen` es
+/// el de un mensaje de aqui como se le dijo al otro
+/// ([`crate::para_el_par::ParaElPar::resumen`]).
 pub fn sin_pisar<D: Disco + ?Sized>(
     d: &D,
     chat: &str,
     llegan: &[String],
     visto: &Visto,
     acordado: Option<&Mapa>,
+    resumen: &dyn Fn(&Json) -> String,
 ) -> io::Result<Vec<String>> {
     if llegan.is_empty() {
         return Ok(Vec::new());
@@ -46,7 +49,7 @@ pub fn sin_pisar<D: Disco + ?Sized>(
         let suyo = kotlin::mensaje_de_texto(t)?;
         let clave = kotlin::unico(&suyo);
         let mio = mios.get(&clave)?;
-        let ahora = kotlin::resumen_de(mio);
+        let ahora = resumen(mio);
         let lo_vi = visto.get(&clave);
         if lo_vi == Some(&ahora) || ahora == kotlin::resumen_de(&suyo) {
             return None;
@@ -58,14 +61,16 @@ pub fn sin_pisar<D: Disco + ?Sized>(
             mio_mas_nuevo: true,
             desfase: 0,
         };
-        fusion::json(
+        let junto = fusion::json(
             base.as_ref(),
             Some(mio),
             Some(&suyo),
             &criterio,
             &mut Cuenta::default(),
-        )
-        .map(|j| j.a_texto())
+        )?;
+        // Lo acordado sera lo que mando, que aqui ya no queda tal cual.
+        let _ = d.escribir_objeto(&kotlin::resumen_de(&suyo), &kotlin::texto_de_base(&suyo));
+        Some(junto.a_texto())
     };
     Ok(llegan
         .iter()

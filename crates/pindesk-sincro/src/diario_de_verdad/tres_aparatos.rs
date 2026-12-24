@@ -26,11 +26,19 @@ use super::*;
 use crate::borrados;
 use crate::medidas;
 
+mod actualizar;
+
 const CODIGO: &str = "ABCDE23456";
 const NOMBRES: [&str; 3] = ["A", "B", "C"];
 /// La coleccion y las otras: las filas van en [COL].
 const COL: &str = "colBASE000001";
 const CHATS: [&str; 5] = [GENERAL, "p1", "p2", "p3", COL];
+/// Dice `bases1`.
+const NUEVA: usize = 0;
+/// El PC 0.25.31: no la dice, pero junta las filas por registros.
+const PC_DE_ANTES: usize = 1;
+/// Un Android sin ella: por parrafos, y sin `propiedades`.
+const ANDROID_DE_ANTES: usize = 2;
 const DIA: i64 = 86_400_000;
 
 fn mira<T>(m: &Mutex<T>) -> MutexGuard<'_, T> {
@@ -53,6 +61,10 @@ struct Ap {
     desfase: AtomicI64,
     /// Si es una version de antes (sin `desde1`).
     de_antes: AtomicUsize,
+    /// Si sabe de bases de datos: [NUEVA], [PC_DE_ANTES] o [ANDROID_DE_ANTES].
+    version: AtomicUsize,
+    /// Los archivos, por el camino de siempre.
+    sin_trozos: AtomicUsize,
     con_copia: AtomicUsize,
 }
 
@@ -81,6 +93,7 @@ struct Mundo {
 impl Drop for Mundo {
     fn drop(&mut self) {
         let _ = std::fs::remove_dir_all(&self.raiz);
+        mira(&crate::para_el_par::COMO_OTRO).retain(|r, _| !r.starts_with(&self.raiz));
     }
 }
 
@@ -161,6 +174,8 @@ impl Mundo {
             vida: AtomicUsize::new(0),
             desfase: AtomicI64::new(0),
             de_antes: AtomicUsize::new(0),
+            version: AtomicUsize::new(NUEVA),
+            sin_trozos: AtomicUsize::new(0),
             con_copia: AtomicUsize::new(0),
         });
         let m = Arc::new(Mundo {
@@ -276,10 +291,57 @@ impl Mundo {
     }
 
     fn sabe(&self, x: usize) -> Vec<&'static str> {
-        if self.nuevo && self.ap[x].de_antes.load(Ordering::SeqCst) == 0 {
+        let mut sabe = if self.nuevo && self.ap[x].de_antes.load(Ordering::SeqCst) == 0 {
             crate::CAPACIDADES.to_vec()
         } else {
             sin_diferencias()
+        };
+        let v = self.version(x);
+        let trozos = self.ap[x].sin_trozos.load(Ordering::SeqCst) == 0;
+        sabe.retain(|c| match *c {
+            crate::TROZOS => trozos,
+            crate::bases1::CAPACIDAD => v == NUEVA,
+            crate::puerta_del_marcador::CAPACIDAD => v != ANDROID_DE_ANTES,
+            _ => true,
+        });
+        sabe
+    }
+
+    /// Que hace de verdad ese aparato con lo que le llega.
+    fn es(&self, x: usize, como: crate::para_el_par::Como) {
+        mira(&crate::para_el_par::COMO_OTRO).insert(self.raiz.join(NOMBRES[x]), como);
+    }
+
+    fn version(&self, x: usize) -> usize {
+        // Para saber si algo ya pasaba: el mismo guion sin `bases1`.
+        if std::env::var_os("PINDESK_SIN_BASES1").is_some() {
+            return PC_DE_ANTES;
+        }
+        self.ap[x].version.load(Ordering::SeqCst)
+    }
+
+    /// Se actualiza, o vuelve a la de antes: un Android de antes reescribe
+    /// su chat sin las claves que no conoce.
+    fn poner_version(&self, x: usize, v: usize) {
+        self.ap[x].version.store(v, Ordering::SeqCst);
+        use crate::para_el_par::Como;
+        self.es(
+            x,
+            if v == PC_DE_ANTES {
+                Como::PcDeAntes
+            } else {
+                Como::Este
+            },
+        );
+        if v == ANDROID_DE_ANTES {
+            let d = self.d(x);
+            let mut l = d.leer_mensajes();
+            for m in &mut l {
+                if let Json::Objeto(o) = m {
+                    o.quitar("propiedades");
+                }
+            }
+            d.escribir_mensajes(&l).unwrap();
         }
     }
 
@@ -310,11 +372,13 @@ impl Mundo {
         };
         let medida = a.raiz().join("sincro/ultima-vuelta.json");
         let _ = std::fs::remove_file(&medida);
+        crate::fusion::POR_PARRAFOS.set(self.version(x) == ANDROID_DE_ANTES);
         let r = conectado(&a, &b, false, None, &self.reloj, como, |s| {
             let ahora = || self.reloj.ahora() + desfases[0];
             let mut hecho = Hecho::default();
             crate::vuelta::una(s, None, &mut hecho, "", &ahora, &mut |_| {}).map(|_| ())
         });
+        crate::fusion::POR_PARRAFOS.set(false);
         let mut c = mira(&self.cuentas);
         c.vueltas += 1;
         if let Some(r) = medidas::ultima(&a.raiz()) {
@@ -400,6 +464,58 @@ impl Mundo {
             let texto = con_celda(kotlin::cadena(&m, "texto").unwrap(), prop, valor);
             retocar(&d, fila, &texto);
         }
+    }
+
+    fn quita_celda(&self, x: usize, fila: &str, prop: &str) {
+        self.reloj.tic();
+        let d = self.d(x);
+        if let Some(m) = mensaje_con(&d, fila) {
+            let suya = format!("{{\"id\":\"{prop}\",");
+            let l: Vec<&str> = kotlin::cadena(&m, "texto")
+                .unwrap()
+                .lines()
+                .filter(|l| !l.starts_with(&suya))
+                .collect();
+            retocar(&d, fila, &l.join("\n"));
+        }
+    }
+
+    /// Un valor de una coleccion del sistema en un mensaje.
+    fn propiedad(&self, x: usize, id: &str, prop: &str, valor: serde_json::Value) {
+        self.reloj.tic();
+        let d = self.d(x);
+        let mut l = d.leer_mensajes();
+        let Some(Json::Objeto(o)) = l.iter_mut().find(|m| kotlin::cadena(m, "id") == Some(id))
+        else {
+            return;
+        };
+        let mut p = o.obtener("propiedades").map_or(json!({}), Json::a_valor);
+        p["sis"][prop] = valor;
+        o.poner("propiedades", Json::de_valor(&p));
+        d.escribir_mensajes(&l).unwrap();
+    }
+
+    /// Que `propiedades` de [Mundo::propiedad] tiene un mensaje.
+    fn las_del_sistema(&self, x: usize, id: &str) -> BTreeSet<String> {
+        mensaje_con(&self.d(x), id)
+            .as_ref()
+            .and_then(crate::bases1::propiedades)
+            .and_then(|p| p.a_valor()["sis"].as_object().cloned())
+            .map(|o| o.keys().cloned().collect())
+            .unwrap_or_default()
+    }
+
+    fn propiedad_del_proyecto(&self, x: usize, id: &str, valor: &str) {
+        self.reloj.tic();
+        let d = self.d(x);
+        let mut l = d.leer_proyectos();
+        for p in &mut l {
+            if kotlin::cadena(p, "id") == Some(id) {
+                let v = Json::de_valor(&json!({"sis": {"estado": valor}}));
+                kotlin::poner(p, "propiedades", v);
+            }
+        }
+        d.escribir_proyectos(&l).unwrap();
     }
 
     /// Como borra el chat: con su marca y a la papelera.
@@ -554,6 +670,9 @@ fn paso(m: &Mundo, x: &mut Azar, solo_chat: bool) -> Option<fn(&Arc<Mundo>, usiz
                     "referencia": id}),
             );
         }
+        (62, Some(id)) if m.version(quien) != ANDROID_DE_ANTES => {
+            m.propiedad(quien, id, &format!("p{}", b % 3), json!(b % 89));
+        }
         (62..=64, _) => {
             m.fila(quien);
         }
@@ -628,6 +747,7 @@ fn paso(m: &Mundo, x: &mut Azar, solo_chat: bool) -> Option<fn(&Arc<Mundo>, usiz
         (96, _) => {
             // Se actualiza, o vuelve a la de antes.
             m.ap[quien].de_antes.fetch_xor(1, Ordering::SeqCst);
+            m.poner_version(quien, b % 3);
         }
         (97.., _) => {
             for o in (0..3).filter(|o| *o != quien) {
@@ -808,6 +928,8 @@ struct Verdad {
     mensajes: BTreeMap<String, (usize, String, String, bool)>,
     /// Mensaje → (ruta, resumen del archivo).
     adjuntos: BTreeMap<String, (String, String)>,
+    /// Fila que solo toca su dueno → (dueno, si vive).
+    filas: BTreeMap<String, (usize, bool)>,
     /// (fila, propiedad) → valor. Cada celda se escribe una sola vez.
     celdas: BTreeMap<(String, String), String>,
     /// Lo que volvio alguna vez de la papelera. No se borra otra vez: si un
@@ -868,6 +990,29 @@ fn usuario(m: &Mundo, v: &Mutex<Verdad>, k: usize, x: &mut Azar) {
                 }
             }
         }
+        7 if b % 4 < 3 => {
+            // Una fila que solo toca su dueno: nueva, con otra celda o fuera.
+            let l: Vec<String> = v
+                .filas
+                .iter()
+                .filter(|(id, f)| **f == (k, true) && mensaje_con(&m.d(k), id).is_some())
+                .map(|(id, _)| id.clone())
+                .collect();
+            let fila = if l.is_empty() || b % 4 == 0 {
+                m.fila(k)
+            } else {
+                l[b % l.len()].clone()
+            };
+            v.filas.insert(fila.clone(), (k, b % 4 != 2));
+            if b % 4 == 2 {
+                m.borra(k, &fila);
+                v.celdas.retain(|(f, _), _| *f != fila);
+            } else {
+                let (prop, valor) = (format!("prop{}", m.otro_id()), format!("v{b}"));
+                m.celda(k, &fila, &prop, json!(valor));
+                v.celdas.insert((fila, prop), valor);
+            }
+        }
         _ => {
             // Una celda sin escribir de cualquier fila, o una fila nueva.
             let l: Vec<String> = m
@@ -876,6 +1021,7 @@ fn usuario(m: &Mundo, v: &Mutex<Verdad>, k: usize, x: &mut Azar) {
                 .iter()
                 .filter(|m| kotlin::cadena(m, "miniapp") == Some("fila"))
                 .filter_map(|m| kotlin::cadena(m, "id").map(str::to_string))
+                .filter(|id| !v.filas.contains_key(id))
                 .collect();
             let fila = if l.is_empty() || q == 7 {
                 m.fila(k)
@@ -904,6 +1050,7 @@ fn comprobar(m: &Mundo, v: &Verdad) -> Result<(), String> {
         let l = d.leer_mensajes();
         let mut hay = BTreeMap::new();
         let mut celdas = BTreeMap::new();
+        let mut filas = BTreeSet::new();
         for j in &l {
             let c = |k: &str| kotlin::cadena(j, k).unwrap_or_default().to_string();
             match kotlin::cadena(j, "miniapp") {
@@ -916,6 +1063,9 @@ fn comprobar(m: &Mundo, v: &Verdad) -> Result<(), String> {
                     }
                 }
                 Some("fila") => {
+                    if !filas.insert(c("id")) {
+                        return Err(format!("{nombre}: repetida {}", c("id")));
+                    }
                     for r in c("texto").lines().skip(1) {
                         let r: serde_json::Value = serde_json::from_str(r).unwrap();
                         let t = |k: &str| r[k].as_str().unwrap_or_default().to_string();
@@ -938,6 +1088,27 @@ fn comprobar(m: &Mundo, v: &Verdad) -> Result<(), String> {
         }
         if let Some(id) = hay.keys().find(|id| !vivos.contains_key(*id)) {
             return Err(format!("{nombre}: sobra {id}"));
+        }
+        for (id, (_, vive)) in &v.filas {
+            if filas.contains(id) == *vive {
+                continue;
+            }
+            // Borrada cuando a otro aparato aun no le habia llegado su ultima
+            // celda (una vuelta cortada, una copia de antes): la regla es que
+            // se queda, y que se avisa ([`borrados`]).
+            let uid = format!("u-{id}");
+            // El aviso, donde se ve de que va: donde sigue o donde se borro.
+            let avisada = (0..3).any(|k| {
+                let d = m.d(k);
+                let suyo = |u: Option<&str>| u == Some(uid.as_str());
+                borrados::avisos(&*d).iter().any(|a| suyo(a.uid.as_deref()))
+                    && (mensaje_con(&d, id).is_some()
+                        || d.marcas().iter().any(|k| suyo(k.uid.as_deref())))
+            });
+            if *vive || !avisada {
+                return Err(format!("{nombre}: la fila {id}, viva {vive}"));
+            }
+            celdas.retain(|(f, _), _| f != id);
         }
         if celdas != v.celdas {
             let faltan: Vec<_> = v
@@ -979,6 +1150,10 @@ fn nada_se_pierde(rango: std::ops::Range<u64>, pasos: usize) {
         // Para saber si algo ya pasaba: el mismo guion sin `desde1`.
         let nuevo = std::env::var_os("PINDESK_SIN_DESDE1").is_none();
         let m = Mundo::nuevo(&format!("c{semilla}"), nuevo);
+        // El tercero, una de cada tres veces, es un PC sin `bases1`, y a
+        // mitad del guion se actualiza.
+        let version = if semilla % 3 == 1 { PC_DE_ANTES } else { NUEVA };
+        m.poner_version(2, version);
         let v = Arc::new(Mutex::new(Verdad::default()));
         let mut x = Azar(semilla * 104_729);
         al_dia(&m);
@@ -990,6 +1165,9 @@ fn nada_se_pierde(rango: std::ops::Range<u64>, pasos: usize) {
             if x.de(6) == 0 {
                 let l = [0, 3_600_000, -7_200_000, 5 * DIA, -5 * DIA];
                 m.ap[x.de(3)].desfase.store(l[x.de(5)], Ordering::SeqCst);
+            }
+            if i == pasos / 2 {
+                m.poner_version(2, NUEVA);
             }
             if i == pasos / 3 {
                 m.hacer_copia(x.de(3));
@@ -1159,4 +1337,153 @@ fn tres_aparatos_muchas_semillas() {
 #[ignore = "larga: muchas semillas"]
 fn nada_se_pierde_muchas_semillas() {
     nada_se_pierde(semillas(150), 25);
+}
+
+/// **Los tres tocan a la vez las mismas filas**, sin cortes: columnas
+/// distintas de la misma fila, celdas quitadas, filas nuevas y borradas,
+/// `propiedades`, y el tercero sin `bases1` hasta que se actualiza. Tras cada
+/// ronda los tres tienen exactamente lo que dejo cada uno.
+fn filas_a_la_vez(rango: std::ops::Range<u64>, rondas: usize) {
+    let _fila = EN_FILA.lock().unwrap_or_else(|e| e.into_inner());
+    diario::poner_activo(true);
+    let t = std::time::Instant::now();
+    let cuantas = rango.end - rango.start;
+    let (mut vueltas, mut fallos) = (0, Vec::new());
+    'semillas: for semilla in rango {
+        let m = Mundo::nuevo(&format!("f{semilla}"), true);
+        let mut x = Azar(semilla * 15_485_863);
+        // El tercero: un Android de antes, un PC de antes o ya al dia. Y a
+        // veces el segundo tambien es un PC de antes.
+        m.poner_version(2, x.de(3));
+        // Con un Android de antes, no: entre ellos ya se perdian celdas (el PC
+        // de antes no rescata lo que el otro pierde por parrafos).
+        let segundo = if m.version(2) == ANDROID_DE_ANTES {
+            NUEVA
+        } else {
+            x.de(2)
+        };
+        m.poner_version(1, segundo);
+        // El primero, a veces un movil 0.289.0.
+        let movil = x.de(2) == 0;
+        if movil {
+            m.es(0, crate::para_el_par::Como::Android);
+        }
+        let actualiza = [1 + x.de(rondas), 1 + x.de(rondas)];
+        // Fila → propiedad → valor. Y las `propiedades` de una nota.
+        let mut verdad: BTreeMap<String, BTreeMap<String, String>> = BTreeMap::new();
+        let mut propias: BTreeSet<String> = BTreeSet::new();
+        let nota = m.escribe(0, "p1", "con propiedades");
+        for _ in 0..4 {
+            verdad.insert(m.fila(x.de(3)), BTreeMap::new());
+        }
+        al_dia(&m);
+        for ronda in 0..rondas {
+            // Lo que se quita estaba en los tres al empezar la ronda.
+            let mut habia: Vec<(String, String)> = verdad
+                .iter()
+                .flat_map(|(f, c)| c.keys().map(|p| (f.clone(), p.clone())))
+                .collect();
+            let mut enteras: Vec<String> = verdad.keys().cloned().collect();
+            for (k, cuando) in actualiza.iter().enumerate() {
+                if ronda == *cuando {
+                    m.poner_version(k + 1, NUEVA);
+                }
+            }
+            for _ in 0..3 + x.de(10) {
+                let (k, b) = (x.de(3), x.de(1 << 20));
+                match x.de(10) {
+                    0 => {
+                        verdad.insert(m.fila(k), BTreeMap::new());
+                    }
+                    1 if enteras.len() > 2 => {
+                        // Una fila que nadie mas toca en esta ronda.
+                        let f = enteras.swap_remove(b % enteras.len());
+                        habia.retain(|(h, _)| *h != f);
+                        let igual =
+                            |x: usize| mensaje_con(&m.d(x), &f).map(|m| kotlin::resumen_de(&m));
+                        if igual(0).is_some() && igual(0) == igual(1) && igual(1) == igual(2) {
+                            m.borra(k, &f);
+                            verdad.remove(&f);
+                        }
+                    }
+                    2 | 3 if !habia.is_empty() => {
+                        let (f, p) = habia.swap_remove(b % habia.len());
+                        m.quita_celda(k, &f, &p);
+                        verdad.get_mut(&f).unwrap().remove(&p);
+                    }
+                    // Un movil toma las que le manda un PC de antes por
+                    // todas las que hay, y pierde las suyas.
+                    4 if m.version(k) == NUEVA || (m.version(k) == PC_DE_ANTES && !movil) => {
+                        let p = format!("s{}", m.otro_id());
+                        m.propiedad(k, &nota, &p, json!(b));
+                        propias.insert(p);
+                    }
+                    5 => m.vuelta(k, (k + 1 + b % 2) % 3, [None, None]).unwrap(),
+                    _ => {
+                        let l: Vec<String> = verdad
+                            .keys()
+                            .filter(|f| mensaje_con(&m.d(k), f).is_some())
+                            .cloned()
+                            .collect();
+                        let f = l[b % l.len()].clone();
+                        let (p, v) = (format!("prop{}", m.otro_id()), format!("v{b}"));
+                        m.celda(k, &f, &p, json!(v));
+                        verdad.get_mut(&f).unwrap().insert(p, v);
+                    }
+                }
+            }
+            al_dia(&m);
+            for (k, nombre) in NOMBRES.iter().enumerate() {
+                let mut hay = BTreeMap::new();
+                for j in m.d(k).leer_mensajes() {
+                    let c = |k: &str| kotlin::cadena(&j, k).unwrap_or_default().to_string();
+                    if c("miniapp") != "fila" {
+                        continue;
+                    }
+                    let celdas: BTreeMap<String, String> = c("texto")
+                        .lines()
+                        .skip(1)
+                        .map(|r| serde_json::from_str::<serde_json::Value>(r).unwrap())
+                        .map(|r| {
+                            let t = |k: &str| r[k].as_str().unwrap_or_default().to_string();
+                            (t("id"), t("v"))
+                        })
+                        .collect();
+                    if hay.insert(c("id"), celdas).is_some() {
+                        fallos.push(format!("{semilla}/{ronda} {nombre}: repetida {}", c("id")));
+                    }
+                }
+                let suyas = m.las_del_sistema(k, &nota);
+                let bien = suyas == propias
+                    // Al PC de antes no se le mandan.
+                    || m.version(k) != NUEVA;
+                if hay != verdad || !bien {
+                    let versiones = [0, 1, 2].map(|k| m.version(k));
+                    fallos.push(format!(
+                        "semilla {semilla}, ronda {ronda}, {nombre}, versiones {versiones:?}\n{}\n{suyas:?} {propias:?}",
+                        que_difiere(&format!("{verdad:#?}"), &format!("{hay:#?}"))
+                    ));
+                    continue 'semillas;
+                }
+            }
+        }
+        vueltas += mira(&m.cuentas).vueltas;
+    }
+    println!(
+        "== tres aparatos, filas a la vez: {cuantas} semillas, {vueltas} vueltas, {:?}",
+        t.elapsed()
+    );
+    let n = fallos.len();
+    assert!(fallos.is_empty(), "{n} fallos\n{}", fallos.join("\n\n"));
+}
+
+#[test]
+fn los_tres_tocan_las_mismas_filas_y_queda_lo_de_todos() {
+    filas_a_la_vez(semillas(6), 4);
+}
+
+#[test]
+#[ignore = "larga: muchas semillas"]
+fn filas_a_la_vez_muchas_semillas() {
+    filas_a_la_vez(semillas(300), 6);
 }

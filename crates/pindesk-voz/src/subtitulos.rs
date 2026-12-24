@@ -8,6 +8,8 @@
 //! vivo. Aqui, lo puro: el estado que pinta la franja ([`Pizarra`],
 //! [`a_la_vista`]); quien pinta decide colores y sitio.
 
+use crate::llamada::oido::{EleccionDelOido, Reconocedor};
+
 /// Una frase cerrada: su numero, su texto y si ya se afino (Qwen3-ASR o el
 /// servidor la cambiaron en su sitio).
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -141,9 +143,60 @@ pub fn ficha(idioma: Option<&str>) -> Option<String> {
         .map(|c| c.split(['-', '_']).next().unwrap_or(c).to_uppercase())
 }
 
+/// **Por donde se oye** para los subtitulos de cualquier programa.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Camino {
+    /// Vosk de corrido, en el PC: lo que se va oyendo y cada frase.
+    Corriente,
+    /// Frase a frase con el reconocedor elegido. `nube`: por el servidor.
+    Frases { nube: bool },
+}
+
+/// **El camino** segun lo elegido en Ajustes › Voz. Todo en el PC, salvo que
+/// el usuario **ya haya elegido** el servidor y sea el microfono: el sonido
+/// de un programa no sale nunca del PC (como en Android: ademas, un video
+/// entero se comeria el cupo de frases del dia).
+pub fn camino(
+    eleccion: EleccionDelOido,
+    vosk_listo: bool,
+    del_microfono: bool,
+    hay_sesion: bool,
+) -> Camino {
+    match eleccion {
+        EleccionDelOido::Solo(Reconocedor::Servidor) if del_microfono && hay_sesion => {
+            Camino::Frases { nube: true }
+        }
+        EleccionDelOido::Solo(Reconocedor::Whisper | Reconocedor::Windows) => {
+            Camino::Frases { nube: false }
+        }
+        _ if vosk_listo => Camino::Corriente,
+        _ => Camino::Frases { nube: false },
+    }
+}
+
 #[cfg(test)]
 mod pruebas {
     use super::*;
+
+    #[test]
+    fn a_la_nube_solo_el_microfono_y_solo_si_ya_se_eligio() {
+        use EleccionDelOido::{Automatico, Solo};
+        let nube = Camino::Frases { nube: true };
+        // Lo unico que va a la nube.
+        assert_eq!(camino(Solo(Reconocedor::Servidor), true, true, true), nube);
+        for eleccion in EleccionDelOido::OPCIONES {
+            for vosk in [false, true] {
+                // El sonido del PC, nunca; sin sesion, tampoco.
+                assert_ne!(camino(eleccion, vosk, false, true), nube, "{eleccion:?}");
+                assert_ne!(camino(eleccion, vosk, true, false), nube, "{eleccion:?}");
+            }
+        }
+        // En automatico tampoco, aunque haya sesion.
+        assert_eq!(camino(Automatico, true, true, true), Camino::Corriente);
+        let local = Camino::Frases { nube: false };
+        assert_eq!(camino(Automatico, false, true, true), local);
+        assert_eq!(camino(Solo(Reconocedor::Windows), true, true, true), local);
+    }
 
     #[test]
     fn con_algo_a_medias_la_ultima_cerrada_y_lo_que_se_oye() {

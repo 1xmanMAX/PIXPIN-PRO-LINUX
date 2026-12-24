@@ -7175,3 +7175,235 @@ col-rollup-filas = Baris terkait
 col-rollup-mostrar = Tampilkan nilai
 col-rel-fija = Basis data dipilih saat properti dibuat: baris yang sudah terkait adalah miliknya. Untuk mengaitkan yang lain, buat properti lain.
 col-conversion-cambian = Nilai yang teksnya berubah: { $d1 }. Teks aslinya disimpan di “{ $d2 }”.
+mesa-b-calculando = Menghitung…
+mesa-b-paso-imposible = Tidak bisa: yang diubah langkah itu sudah tidak ada. Ulangi untuk melewatinya dan lanjut ke langkah sebelumnya.
+mesa-b-paso-en-parte = Selesai, kecuali pada baris yang sudah tidak ada.
+mesa-b-pasos-saltados = Langkah yang dilewati karena sudah tidak bisa dilakukan: { $d1 }
+
+
+## El candado del lienzo (Android 0.289)
+lienzo-bloquear-menu = Kunci (Ctrl+Shift+L)
+lienzo-desbloquear-menu = Buka kunci ini
+lienzo-desbloquear-todo-menu = Buka kunci semua
+
+## Un SVG en el visor de paginas (Android 0.289)
+svg-no-se-ve = SVG ini tidak dapat ditampilkan: rusak atau terlalu besar.
+
+## Ajustes › Voz › Palabras (Android 0.289)
+voz-palabras-titulo = Kata
+voz-palabras-desc = Ajari suara nama dan istilah yang salah ditulisnya
+voz-palabras-vacio = Anda belum mengajarkan kata apa pun. Tulis katanya, bunyinya setelah “=” dan kegunaannya setelah “;”. Anda juga bisa berkata ke agen “pelajari kata DeepSeek”.
+voz-palabras-como = Setelah “=”, bunyinya atau yang salah terdengar, pisahkan dengan koma; setelah “;”, kegunaannya. Keduanya opsional.
+voz-palabras-marcador = DeepSeek = dipsik, deep sick
+voz-palabras-guardar = Simpan
+voz-palabras-corregir = Perbaiki
+voz-palabras-oye = Terdengar: { $formas }
+
+## «Adjuntar» › «Cámara»: una foto con la webcam (Android 0.289)
+adjuntar-camara = Kamera
+foto-camara-hacer = Ambil foto
+foto-camara-adjuntar = Lampirkan
+foto-camara-repetir = Ulangi
+foto-camara-otra = Kamera lain
+foto-camara-no-guardada = Foto tidak dapat disimpan
+
+## Guardar un lienzo sin pisar lo que llego mientras estaba abierto
+lienzo-sin-juntar = Gambar ini berubah di tempat lain dan perubahan itu tidak dapat dibaca. Berkasnya dibiarkan; pekerjaan Anda ada di: { $copia }
+
+## Ponerse al dia con el lienzo abierto
+lienzo-al-dia-menu = Perbarui kanvas ini
+lienzo-recoger-menu = Ambil yang sudah tiba
+lienzo-recoger-aviso = Ada perubahan untuk kanvas Anda: klik kanan untuk mengambilnya
+
+navegar-cinta-escribe = Ketik alamat atau pencarian
+navegar-cinta-direccion = Alamat (Ctrl+L)
+navegar-cinta-copiar = Salin alamat
+navegar-cinta-copiada = Alamat disalin
+navegar-cinta-nueva = Halaman baru (Ctrl+T)
+navegar-cinta-nueva-nombre = Halaman baru
+navegar-cinta-cerrar = Tutup halaman ini (Ctrl+W)
+navegar-cinta-suena = Sedang memutar suara
+navegar-cinta-no-segura = Tidak aman
+navegar-cinta-segura = Koneksi aman (https)
+navegar-cinta-http = Koneksi tidak dienkripsi (http): orang lain dapat membaca yang Anda ketik di sini.
+navegar-cinta-certificado = Sertifikat situs ini tidak valid: mungkin bukan situs yang sebenarnya.
+navegar-cinta-no-se-abre = Alamat «{ $esquema }» tidak dibuka di sini: hanya halaman web (http atau https).
+navegar-cinta-completa = { $sitio } dalam layar penuh. F11 untuk keluar.
+navegar-accesos = Pintasan
+navegar-menu = Lainnya: bagikan, cetak, cookie, dan hapus data
+navegar-cookies-no = WebView2 ini tidak dapat memblokir cookie pihak ketiga: perbarui.
+navegar-borrar-titulo = Hapus data penjelajahan?
+navegar-borrar-texto = Ini menghapus cookie, data yang disimpan situs web di komputer ini, cache, riwayat, isian formulir yang diingat, dan situs yang diizinkan memakai mikrofon. Sesi yang terbuka akan ditutup: Anda harus masuk lagi di setiap situs. Yang disimpan di browser oleh halaman HTML yang dibuka di penampil juga dihapus. Obrolan, file, sandi tersimpan, dan pintasan Anda tidak disentuh. Tidak dapat dibatalkan. Halaman yang terbuka dimuat ulang.
+navegar-borrar-mal = Data penjelajahan tidak dapat dihapus.
+navegar-compartir-mal = Panel berbagi tidak dapat dibuka.
+navegar-formato-dibujado = Gambar dengan coretan atau bingkai
+navegar-guardar-dibujado-mal = Gambar dengan coretan tidak dapat disimpan.
+navegar-accesos-editar = Edit
+navegar-accesos-nombre = Nama
+navegar-accesos-url = Alamat (https://…)
+navegar-accesos-restablecer = Atur ulang
+navegar-accesos-anadir = Tambah
+navegar-accesos-subir = Naikkan
+navegar-accesos-bajar = Turunkan
+navegar-accesos-ocultar = Sembunyikan dari halaman awal
+navegar-accesos-mostrar = Tampilkan di halaman awal
+navegar-accesos-quitar = Hapus
+navegar-accesos-listo = Selesai
+navegar-accesos-vacio = Tidak ada pintasan: tambahkan dengan «Edit».
+navegar-accesos-editor = Pintasan asisten
+navegar-accesos-nuevo = Tambah pintasan
+navegar-accesos-mala = Tulis situs web (https://…) yang belum ada di daftar
+navegar-compartir-enlace = Bagikan
+navegar-compartir-pdf = Bagikan sebagai PDF
+navegar-cookies-terceros = Cookie pihak ketiga
+navegar-borrar = Hapus data penjelajahan
+navegar-borrados = Data penjelajahan dihapus
+navegar-imprimir = Cetak (Ctrl+P)
+
+## Subtitulos en vivo de cualquier programa (Android SubtitulosService)
+comando-subtitulos-en-vivo = Teks langsung
+subtitulos-vivo-fuente-equipo = Suara PC
+subtitulos-vivo-fuente-micro = Mikrofon
+subtitulos-vivo-preparando = Menyiapkan… Belum mendengarkan.
+subtitulos-vivo-escuchando-equipo = Mendengarkan yang diputar di PC…
+subtitulos-vivo-escuchando-microfono = Mendengarkan mikrofon…
+subtitulos-vivo-escuchando-nube = Mendengarkan mikrofon dengan suara di cloud…
+subtitulos-vivo-sin-audio = Suara PC tidak dapat didengar: pastikan ada speaker atau headphone.
+subtitulos-vivo-mover = Seret untuk memindahkan
+subtitulos-vivo-cambiar-fuente = Beralih antara suara PC dan mikrofon
+subtitulos-vivo-letra-menos = Huruf lebih kecil
+subtitulos-vivo-letra-mas = Huruf lebih besar
+subtitulos-vivo-fondo = Opasitas latar
+subtitulos-vivo-ancho = Seret untuk mengubah lebar
+subtitulos-vivo-parar = Berhenti dan tutup
+ajustes2-ayuda-subtitulos-vivo = Yang diucapkan di program apa pun, tertulis di atas segalanya. Di PC ini, tanpa menyimpan audio. Juga di ikon baki; pintasannya diatur di Pintasan.
+ajustes2-subtitulos-vivo-fuente = Sumber
+ajustes2-ayuda-subtitulos-vivo-fuente = Suara PC tidak pernah keluar dari sini. Mikrofon memakai cloud hanya jika kamu memilih server untuk mendengar di bagian ini.
+
+## Ver un video mientras llega de otro aparato (Android ArchivoQueLlega)
+video-llega-se-ve = Sedang datang ({ $pct } %). Yang sudah tiba bisa ditonton; jika tersusul, sisanya ditunggu.
+video-llega-al-final = Sedang datang ({ $pct } %). Windows tidak bisa memutar video ini setengah jadi: akan tampil di sini setelah lengkap.
+video-llega-llegando = Sedang datang ({ $pct } %)…
+video-llega-parado = Berhenti di { $pct } %: sudah beberapa saat tidak ada yang datang. Akan lanjut dari sini saat sinkron berikutnya.
+video-llega-nada = Video ini tidak ada di PC ini dan sedang tidak datang. Sinkronkan dengan perangkat yang memilikinya; ini akan didahulukan.
+video-llega-entero = Sudah tiba seluruhnya.
+video-llega-no-se-ve = Sudah lengkap, tetapi PinDesk tidak bisa memutarnya di PC ini (biasanya codec-nya tidak ada). Buka dengan program lain.
+video-llega-abrir = Buka di programnya
+
+## Borrar todos mis datos (Android PrivacidadYDatos)
+datos-borrar-boton = Hapus semua data saya
+datos-borrar-boton-corto = Hapus…
+datos-borrar-ayuda = Mengembalikan PinDesk seperti baru dipasang di PC ini. Sebelumnya diberi tahu apa yang dihapus dan tidak, serta ditawari menyimpan salinan.
+datos-borrar-titulo = Hapus semua datamu dari PC ini?
+datos-borrar-que = DIHAPUS selamanya: semua yang disimpan PinDesk di PC ini — obrolan, catatan, pin, kanvas, rekaman dan teksnya, tugas, jadwal, tangkapan di foldernya, pengaturan, model yang diunduh, sesi akunmu, dan kunci AI-mu.
+datos-borrar-cuanto = { $archivos } berkas ({ $megas } MB) di:
+datos-borrar-queda = TIDAK dihapus: isi perangkatmu yang lain (PC ini tidak lagi tertaut dan tidak ada penghapusan yang sampai ke sana), akunmu dan yang ada di cloud, yang kamu simpan di folder lain, serta programnya.
+datos-borrar-enlazadas = Folder milikmu ini ditautkan dari PinDesk: tautannya dilepas dan isinya tetap ada.
+datos-borrar-sin-vuelta = Tidak bisa dibatalkan. PinDesk akan ditutup untuk melakukannya. Salinannya berupa ZIP berisi datamu dan catatanmu pada berkas luar. TIDAK termasuk: kunci AI dan konektor, sesi akunmu, model, log, tautan ke perangkat lain, data peramban (juga yang disimpan aplikasi mini), folder tertaut, dan yang dibuat ulang sendiri oleh PinDesk. Jika tidak bisa dibuat utuh, tidak ada yang dihapus.
+datos-borrar-con-copia = Simpan salinan
+datos-borrar-sin-copia = Tanpa salinan
+datos-borrar-copia-tipo = Salinan PinDesk
+datos-borrar-copia-dentro = Di sana salinannya ikut terhapus (atau folder itu tidak ada). Pilih folder lain. Tidak ada yang dihapus.
+datos-borrar-grabando = Kelas atau rapat sedang direkam. Selesaikan dulu lalu coba lagi. Tidak ada yang dihapus.
+datos-borrar-no-empezo = Tidak bisa dimulai: tidak ada yang dihapus. Coba lagi.
+datos-borrar-portatil = PinDesk ini portabel: datanya ada di foldernya sendiri, mungkin bersama berkasmu, dan tidak dihapus dari sini. Tutup PinDesk lalu hapus yang kamu mau dari: { $carpeta } — Kunci AI dan sesimu tidak ada di sana, melainkan di %LOCALAPPDATA%, dipakai bersama PinDesk yang terpasang: jika kamu hapus, keduanya kehilangan.
+datos-borrar-enlace = Folder data ini adalah tautan ke tempat lain, dan PinDesk tidak menghapus di luar foldernya. Tidak ada yang dihapus: { $carpeta }
+datos-borrar-titulo-hecho = Menghapus data PinDesk
+datos-borrar-hecho = Data PinDesk-mu sudah dihapus dari PC ini. Jika dibuka lagi, akan mulai seperti baru dipasang.
+datos-borrar-quedan = Hampir semua terhapus, tetapi program lain sedang memakai ini dan masih ada di PC ini. Tutup programnya (atau mulai ulang Windows) lalu hapus manual:
+datos-borrar-sincro = Program lain sedang memakai folder sinkronisasi. Jika tidak dilepas dulu, penghapusan bisa sampai ke perangkatmu yang lain, jadi tidak ada yang dihapus. Mulai ulang Windows lalu coba lagi.
+datos-borrar-sigue-abierta = PinDesk tidak tertutup: tidak ada yang dihapus. Tutup dari ikon baki lalu coba lagi.
+datos-borrar-copia-fallo = Salinan tidak bisa dibuat utuh, jadi tidak ada yang dihapus. Alasan: { $motivo }
+datos-borrar-copia-hecha = Salinan sudah diperiksa di { $copia }. Untuk memulihkannya, ekstrak ke { $carpeta } SEBELUM membuka PinDesk dan menautkannya lagi ke perangkatmu yang lain. Setelah itu masuk ke akunmu, isi kuncimu, lalu tautkan.
+
+## Comunidad: explorar, publicar y «Mis aportes» (Android ComunidadActivity)
+funciones-comunidad = Komunitas
+funciones-comunidad-detalle = Yang dibagikan orang
+pro-f-comunidad = Komunitas
+comunidad-explorar = Jelajahi
+comunidad-mis-aportes = Kontribusiku
+comunidad-publicar = Terbitkan…
+comunidad-publicar-ya = Terbitkan
+comunidad-buscar = Cari miniapp, bentuk, templat… (Enter)
+comunidad-todo = Semua
+comunidad-tipo-miniapp = Miniapp
+comunidad-tipo-figura = Bentuk
+comunidad-tipo-plantilla = Templat
+comunidad-tipo-lienzo = Kanvas
+comunidad-tipo-plano = Gambar teknik
+comunidad-tipo-documento = Dokumen
+comunidad-tipo-otro = Lainnya
+comunidad-orden-populares = Populer
+comunidad-orden-nuevas = Baru
+comunidad-orden-descargas = Paling banyak diunduh
+comunidad-ver-mas = Lihat lainnya
+comunidad-entrar = Masuk
+comunidad-entra = Masuk dengan akun PinDesk untuk melihat dan menerbitkan kontribusimu.
+comunidad-reintentar = Coba lagi
+comunidad-vacia = Belum ada apa-apa di sini.
+comunidad-sin-resultados = Tidak ada yang cocok dengan pencarian itu.
+comunidad-sin-aportes = Kamu belum menerbitkan apa pun.
+comunidad-anonimo = Anonim
+comunidad-de-y-version = oleh { $autor } · v{ $n }
+comunidad-va-publicada = Terbit
+comunidad-va-en-revision = Sedang ditinjau
+comunidad-va-rechazada = Ditolak
+comunidad-va-oculta = Disembunyikan
+comunidad-descargar = Unduh dan buka
+comunidad-me-gusta = Suka
+comunidad-te-gusta = Kamu suka
+comunidad-denunciar = Laporkan
+comunidad-denunciar-que-pasa = Apa masalahnya? (spam, menyinggung, tidak berfungsi…)
+comunidad-denunciada = Terima kasih: akan kami tinjau.
+comunidad-version-nueva = Versi baru
+comunidad-quitar = Hapus dari galeri
+comunidad-quitar-pregunta = Tidak lagi tampil di komunitas dan tidak bisa dibatalkan. Yang sudah mengunduh tetap punya salinannya.
+comunidad-quitada = Sudah tidak ada di komunitas.
+comunidad-es-codigo = Ini kode orang lain: dibuka di penampil PinDesk, tetapi bisa terhubung ke internet. Buka hanya jika kamu percaya.
+comunidad-es-de-otro = Dibuat orang lain. Bentuk masuk ke bentukmu; lainnya ke pesan tersimpan.
+comunidad-en-figuras = “{ $titulo }” sudah ada di bentuk kanvasmu.
+comunidad-en-guardados = “{ $titulo }” ada di pesan tersimpan.
+comunidad-que-compartir = Apa yang ingin kamu bagikan?
+comunidad-archivo-del-pc = Berkas dari PC ini…
+comunidad-de-tus-chats = Dari obrolanmu
+comunidad-tus-figuras = Bentuk kanvasmu
+comunidad-poner-portada = Klik untuk menambah sampul
+comunidad-campo-titulo = Judul
+comunidad-campo-descripcion = Apa ini dan cara memakainya
+comunidad-campo-etiquetas = Tag, dipisah koma
+comunidad-puedo-compartirlo = Ini buatanku atau boleh kubagikan, dan tidak berisi data pribadi siapa pun
+comunidad-publico-resumen = Menjadi publik: berkas apa adanya, yang kamu tulis di sini, sampul, dan nama depanmu. Akan ditampilkan lagi sebelum dikirim. Lokasi dan data kamera dihapus dari foto.
+comunidad-publico-titulo-ventana = Terbitkan ke komunitas
+comunidad-publico-cabeza = Ini menjadi PUBLIK. Siapa pun bisa melihat dan mengunduhnya:
+comunidad-publico-archivo = Berkas “{ $archivo }” ({ $tamano }), beserta seluruh isinya
+comunidad-publico-titulo = Judul “{ $titulo }”
+comunidad-publico-descripcion = Deskripsi
+comunidad-publico-etiquetas = Tag: { $etiquetas }
+comunidad-publico-portada = Sampul
+comunidad-publico-autor = Namamu: “{ $autor }” (bukan emailmu)
+comunidad-publico-pie = Kami tinjau sebelum tampil. Kamu bisa menghapusnya di “Kontribusiku”, tetapi yang sudah mengunduh tetap punya salinannya. Terbitkan?
+comunidad-enviada = Terima kasih! Akan terbit setelah ditinjau.
+comunidad-publicada = Terbit!
+comunidad-falta-titulo = Beri judul (tiga huruf atau lebih).
+comunidad-falta-permiso = Centang bahwa kamu boleh membagikannya.
+comunidad-fallo-entra = Masuk dengan akun PinDesk untuk melakukan ini.
+comunidad-fallo-red = Tidak terhubung ke komunitas. Periksa internet lalu coba lagi.
+comunidad-fallo-bloqueada = Akun ini diblokir di komunitas.
+comunidad-fallo-hoy = Kamu sudah banyak menerbitkan hari ini: lanjutkan besok.
+comunidad-fallo-grande = Berkas terlalu besar (maksimal 3 MB).
+comunidad-fallo-ya-no = Sudah tidak ada di komunitas.
+comunidad-fallo-despacio = Terlalu banyak percobaan: tunggu sebentar.
+comunidad-fallo-huella = Yang datang bukan yang diterbitkan, jadi tidak disimpan.
+comunidad-fallo-tipo = PinDesk tidak menerbitkan atau mengunduh jenis berkas ini dari komunitas.
+comunidad-fallo-leer = Berkas itu tidak bisa dibaca.
+comunidad-fallo-otro = Server tidak bisa melakukannya. Coba nanti.
+privacidad-comunidad-que = Yang kamu terbitkan di komunitas, dengan nama depanmu
+privacidad-comunidad-adonde = Server PinDesk, terlihat oleh semua orang
+privacidad-comunidad-cuando = Hanya saat menerbitkan, setelah dikonfirmasi. Emailmu tidak ditampilkan. Hapus di “Kontribusiku”.
+
+## Privacidad y comunidad: lo que se queda y lo que se avisa
+datos-borrar-en-red = PERHATIAN: folder ini ada di jaringan. Data PinDesk akan dihapus untuk semua PC yang memakainya dengan penggunamu, bukan hanya di PC ini:
+comunidad-sin-visor = Halaman ini dari komunitas dan hanya terbuka di penampil PinDesk, yang sekarang tidak bisa dipakai (perlu Microsoft Edge WebView2). Halaman tidak dibuka.
+comunidad-fallo-metadatos = Data tersembunyi (di mana dan dengan apa diambil) tidak bisa dihapus dari foto itu, jadi tidak dipublikasikan. Simpan ulang dengan program lain lalu coba lagi.
+comunidad-publico-sin-portada = Versi ini tanpa sampul: sampul yang sekarang dihapus.
+comunidad-publico-delata = PERHATIAN: berkas jenis ini bisa memuat nama lengkapmu, jalur di PC-mu, tanggal, atau lokasi, dan PinDesk tidak menghapusnya. Periksa dulu.

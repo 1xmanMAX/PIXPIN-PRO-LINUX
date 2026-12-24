@@ -75,8 +75,9 @@ pub fn ventana(f: Funcion, raiz: PathBuf, oscuro: bool) -> (WindowAttributes, Bo
             600.0,
             Box::new(color::ColorDelTema::nuevo(raiz, oscuro)),
         ),
-        // La galeria la abre `app.rs` con la suya; por si acaso, la de Color.
-        Funcion::Galeria => (
+        // La galeria la abre `app.rs` con la suya; la comunidad no sale en
+        // Linux (sin cuenta). Por si acaso, la de Color.
+        Funcion::Galeria | Funcion::Comunidad => (
             520.0,
             600.0,
             Box::new(color::ColorDelTema::nuevo(raiz, oscuro)),

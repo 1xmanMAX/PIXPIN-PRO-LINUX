@@ -60,6 +60,7 @@ pub mod grabacion_a_medias;
 pub mod grupos_de_tareas;
 pub mod identidad;
 pub mod importar_hojas;
+pub mod lienzo_al_guardar;
 pub mod lienzo_de_la_foto;
 pub mod memoria_clase;
 pub mod mini;
@@ -173,6 +174,23 @@ pub struct Manifiesto {
     /// Lo que anada una version de Android al manifiesto, tal cual.
     #[serde(flatten)]
     pub resto: serde_json::Map<String, serde_json::Value>,
+}
+
+impl Manifiesto {
+    /// **El que se escribe en un paquete nuevo**, con el
+    /// `"formato_de_antes":"pixpin"` de Android: un movil sin actualizar solo
+    /// abre el paquete si su manifiesto dice `"pixpin"` en algun sitio (quien
+    /// no conoce el campo lo ignora).
+    pub fn nuevo(proyecto: &str, escrito: i64) -> Self {
+        let mut m = Self {
+            escrito,
+            proyecto: proyecto.to_string(),
+            ..Default::default()
+        };
+        m.resto
+            .insert("formato_de_antes".into(), FORMATO_VIEJO.into());
+        m
+    }
 }
 
 impl Default for Manifiesto {

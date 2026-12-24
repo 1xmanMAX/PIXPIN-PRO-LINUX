@@ -83,6 +83,7 @@ apaga cada función.
 | **Conexiones de Google** | Los archivos de Drive que eliges y los eventos del calendario que pides. | Google, solo si conectas tu cuenta (Ajustes › Asistente › Conexiones); se desconecta desde ahí. |
 | **Voces de Microsoft del lector** | El texto que se lee en voz alta. | Microsoft (las voces en línea de Edge), solo si eliges una de esas voces; las voces de Windows funcionan sin red. |
 | **Compartir por enlace** | El archivo que eliges compartir. | Un servicio público de archivos temporales (`litterbox.catbox.moe` o `temp.sh`). Cualquiera con el enlace puede abrirlo hasta que caduque (de horas a días). No lo uses para algo privado. |
+| **Comunidad** | Al explorar, lo que buscas. Al publicar, y solo tras confirmarlo: el archivo, su título, descripción, etiquetas y portada, y tu nombre de pila; **quedan públicos** y cualquiera puede descargarlos. Tu correo no se enseña. | El servidor de PinDesk. Lo publicado se quita en «Mis aportes». |
 | **Descarga de modelos y diccionarios** | Solo la petición de descarga (como en cualquier descarga, el servidor ve tu dirección IP). No se envía contenido tuyo. | `huggingface.co` y `github.com` (Whisper, Qwen3-ASR, Indra, la biblioteca de Vosk), `alphacephei.com` (los modelos de Vosk), `raw.githubusercontent.com` (diccionarios). |
 | **Enlaces que abres** | Al abrir un enlace o un documento con otro programa, se encarga ese programa o tu navegador. | La web o el programa de destino. |
 

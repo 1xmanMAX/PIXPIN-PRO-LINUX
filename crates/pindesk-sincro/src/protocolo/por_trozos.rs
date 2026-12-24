@@ -642,6 +642,7 @@ impl<D: Disco + ?Sized> Respondedor<'_, D> {
     pub(super) fn atender_trozos<F: Read + Write>(
         &self,
         canal: &mut Canal<F>,
+        otro: &Aparato,
         p: &Peticion,
         cruda: &[u8],
         con: &mut Conexion,
@@ -656,7 +657,7 @@ impl<D: Disco + ?Sized> Respondedor<'_, D> {
         match p.t.as_str() {
             tz::DAME => self.trozos_dame(canal, &q, con),
             tz::PIDE => self.trozos_pide(canal, &q, con),
-            tz::PON => self.trozos_pon(canal, &q, con),
+            tz::PON => self.trozos_pon(canal, otro, &q, con),
             tz::FIN => self.trozos_fin(canal, &q, con),
             otra => Err(fallo(format!("No sé qué es «{otra}»"))),
         }
@@ -781,6 +782,7 @@ impl<D: Disco + ?Sized> Respondedor<'_, D> {
     fn trozos_pon<F: Read + Write>(
         &self,
         canal: &mut Canal<F>,
+        otro: &Aparato,
         q: &PeticionDeTrozos,
         con: &mut Conexion,
     ) -> Resultado<()> {
@@ -790,6 +792,16 @@ impl<D: Disco + ?Sized> Respondedor<'_, D> {
             .clone()
             .filter(Manifiesto::valido)
             .ok_or_else(|| fallo("Manifiesto no válido"))?;
+        let resumen = Some(m.resumen.as_str());
+        if !acepta_archivo(self.disco, &mut con.solo_lectura, otro, &c, &rel, resumen)? {
+            return enviar(
+                canal,
+                &RespuestaDeTrozos {
+                    saltado: true,
+                    ..Default::default()
+                },
+            );
+        }
         let raiz = self.disco.raiz();
         let parcial = Parcial::abrir(&raiz, &rel, &m)?;
         // Lo que falta del `.parte` (al acabar se renombra, sin copia).

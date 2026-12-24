@@ -33,6 +33,7 @@ use pindesk_bases::json::{self, Json};
 use pindesk_bases::modelo::*;
 use pindesk_bases::sistema::{
     AlmacenDeLoPropio, BaseDelSistema, ChatDelSistema, LoPropio, LoPropioEnDisco, PropsDelSistema,
+    SinFilaEstable,
 };
 use pindesk_frase::marcador;
 use pindesk_proyecto::almacen::{self, Ficha, Indice};
@@ -421,8 +422,8 @@ fn id_de_chat(f: &Ficha) -> String {
 
 pub struct LoPropioQueViaja<S: SitioDeLoPropio> {
     sitio: RefCell<S>,
-    /// La carpeta de [`LoPropioEnDisco`] que hay que migrar.
-    viejo: Option<PathBuf>,
+    /// Las carpetas de [`LoPropioEnDisco`] que hay que migrar.
+    viejas: Vec<PathBuf>,
     /// El esquema de serie de cada coleccion ([`reducir`]).
     fija: Option<Box<dyn Fn(BaseDelSistema) -> Base>>,
     reloj: Box<dyn Fn() -> i64>,
@@ -437,15 +438,17 @@ pub struct LoPropioQueViaja<S: SitioDeLoPropio> {
 }
 
 impl<S: SitioDeLoPropio> LoPropioQueViaja<S> {
-    pub fn new(sitio: S, viejo: Option<PathBuf>) -> Self {
+    /// `viejas`: las carpetas de antes que se migran, si estan.
+    pub fn new(sitio: S, viejas: impl IntoIterator<Item = PathBuf>) -> Self {
+        let viejas: Vec<PathBuf> = viejas.into_iter().collect();
         let mut semilla = std::time::SystemTime::now()
             .duration_since(std::time::UNIX_EPOCH)
             .map_or(0x9e37_79b9, |d| d.as_nanos() as u64)
             | 1;
         LoPropioQueViaja {
             sitio: RefCell::new(sitio),
-            migrado: Cell::new(viejo.is_none()),
-            viejo,
+            migrado: Cell::new(viejas.is_empty()),
+            viejas,
             fija: None,
             reloj: Box::new(|| {
                 std::time::SystemTime::now()
@@ -919,10 +922,13 @@ impl<S: SitioDeLoPropio> LoPropioQueViaja<S> {
     /// archivo se renombra a `<nombre>.json.migrado`. Si se corta a medias,
     /// la proxima vez se repite y da lo mismo.
     pub fn migrar(&self) {
-        let Some(carpeta) = self.viejo.clone() else {
-            return;
-        };
-        let de_antes = LoPropioEnDisco::new(&carpeta);
+        let fuera = self.viejas.iter().map(|c| self.migrar_la(c)).sum();
+        self.sin_sitio.set(fuera);
+    }
+
+    /// Una carpeta. Devuelve cuantos valores no encontraron sitio.
+    fn migrar_la(&self, carpeta: &Path) -> usize {
+        let de_antes = LoPropioEnDisco::new(carpeta);
         let mut fuera = 0;
         for b in BaseDelSistema::TODAS {
             let archivo = carpeta.join(format!("{}.json", b.nombre()));
@@ -1013,7 +1019,7 @@ impl<S: SitioDeLoPropio> LoPropioQueViaja<S> {
                 let _ = std::fs::remove_file(&archivo);
             }
         }
-        self.sin_sitio.set(fuera);
+        fuera
     }
 
     /// Si alguna tarea de `l` necesitaria un marcador nuevo en una lista donde
@@ -1041,18 +1047,33 @@ impl<S: SitioDeLoPropio> LoPropioQueViaja<S> {
 
     /// La fila estable de una tarea nombrada por su posicion, al ponerle un
     /// valor: como al migrar, pero sin escribir un marcador nuevo en una
-    /// lista donde la puerta no lo deja.
-    fn fila_estable(&self, fila: &IdFila, ahora: &Lectura, lote: &mut Lote) -> Option<IdFila> {
-        let (lista, marca) = partes_de_tarea(fila)?;
-        let i = posicion(marca)?;
-        let l = lote.mensaje(ahora, lista).filter(es_lista)?;
-        let crudo = marcador::casillas(&l.texto).get(i).cloned()?;
+    /// lista donde la puerta no lo deja ni en una tarea que ya no es la que
+    /// se vio (`texto`).
+    fn marcar(
+        &self,
+        fila: &IdFila,
+        texto: Option<&str>,
+        ahora: &Lectura,
+        lote: &mut Lote,
+    ) -> Result<IdFila, SinFilaEstable> {
+        let no_esta = SinFilaEstable::NoEsta;
+        let (lista, marca) = partes_de_tarea(fila).ok_or(no_esta)?;
+        let i = posicion(marca).ok_or(no_esta)?;
+        let l = lote.mensaje(ahora, lista).filter(es_lista).ok_or(no_esta)?;
+        let crudo = marcador::casillas(&l.texto)
+            .get(i)
+            .cloned()
+            .ok_or(no_esta)?;
+        if texto.is_some_and(|t| !es_esa_tarea(&l, i, t)) {
+            return Err(no_esta);
+        }
         let tiene = marcador::de(&crudo)
             .is_some_and(|m| marcador::en_documento(&l.texto).get(m) == Some(&1));
         if !tiene && !(self.puerta)(&l) {
-            return None;
+            return Err(SinFilaEstable::NoSePuede);
         }
         self.estable_al_migrar(BaseDelSistema::Tareas, fila, ahora, lote)
+            .ok_or(no_esta)
     }
 
     /// La fila de una tarea que se nombraba por su posicion: su marcador de
@@ -1117,6 +1138,10 @@ fn valores_de(crudo: &Props, esquema: &Base) -> BTreeMap<IdProp, Valor> {
 }
 
 impl<S: SitioDeLoPropio> AlmacenDeLoPropio for LoPropioQueViaja<S> {
+    fn preparar(&self) {
+        self.migrar_si_falta();
+    }
+
     fn leer(&self, b: BaseDelSistema) -> Option<LoPropio> {
         self.migrar_si_falta();
         let mut l = self.leer_todo();
@@ -1129,6 +1154,52 @@ impl<S: SitioDeLoPropio> AlmacenDeLoPropio for LoPropioQueViaja<S> {
             },
         );
         propio
+    }
+
+    fn leer_varias(&self, bases: &[BaseDelSistema]) -> HashMap<BaseDelSistema, LoPropio> {
+        if bases.is_empty() {
+            return HashMap::new();
+        }
+        self.migrar_si_falta();
+        let mut l = self.leer_todo();
+        let mut entregado = self.entregado.borrow_mut();
+        let mut salida = HashMap::new();
+        for &b in bases {
+            let propio = l.propios.remove(&b);
+            entregado.insert(
+                b,
+                Entregado {
+                    propio: propio.clone(),
+                    texto: l.textos.remove(&b),
+                },
+            );
+            if let Some(p) = propio {
+                salida.insert(b, p);
+            }
+        }
+        salida
+    }
+
+    fn cambia_por_fuera(&self) -> bool {
+        true
+    }
+
+    fn fila_estable(
+        &mut self,
+        b: BaseDelSistema,
+        fila: &IdFila,
+        texto: Option<&str>,
+    ) -> Result<IdFila, SinFilaEstable> {
+        let por_posicion = b == BaseDelSistema::Tareas
+            && partes_de_tarea(fila).is_some_and(|(_, m)| posicion(m).is_some());
+        if !por_posicion {
+            return Ok(fila.clone());
+        }
+        self.migrar_si_falta();
+        let mut lote = Lote::default();
+        let estable = self.marcar(fila, texto, &self.leer_todo(), &mut lote)?;
+        lote.escribir(&mut *self.sitio.borrow_mut());
+        Ok(estable)
     }
 
     fn guardar(&mut self, b: BaseDelSistema, l: &LoPropio) {
@@ -1205,7 +1276,7 @@ impl<S: SitioDeLoPropio> AlmacenDeLoPropio for LoPropioQueViaja<S> {
                 && !todos.is_empty()
                 && partes_de_tarea(fila).is_some_and(|(_, m)| posicion(m).is_some())
             {
-                if let Some(estable) = self.fila_estable(fila, &ahora, &mut lote) {
+                if let Ok(estable) = self.marcar(fila, None, &ahora, &mut lote) {
                     let todos_ = todos
                         .iter()
                         .map(|(k, v)| (k.clone(), Some(v.clone())))
@@ -1228,6 +1299,14 @@ impl<S: SitioDeLoPropio> AlmacenDeLoPropio for LoPropioQueViaja<S> {
             },
         );
     }
+}
+
+/// Si la casilla `i` de `lista` es la tarea que se ve como `texto`, leida
+/// como la lee la coleccion (sin marcador, hora ni etiquetas).
+fn es_esa_tarea(lista: &Mensaje, i: usize, texto: &str) -> bool {
+    pindesk_proyecto::colecciones::de_tareas(lista, "")
+        .get(i)
+        .is_some_and(|t| t.texto.trim() == texto.trim())
 }
 
 /// La carpeta del archivo local de antes, si lo hubo: `<raiz>/mesa/sistema`,

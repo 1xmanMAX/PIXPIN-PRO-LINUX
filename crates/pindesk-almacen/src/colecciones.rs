@@ -601,32 +601,58 @@ impl RepositorioDeBasesAlmacen {
                 let _ =
                     pindesk_sincro::borrados::devolver_varios(&d, &sincro, &claves, reloj_ahora);
             }
+            // Y al historial: la cabecera que vuelve tras irse se ensena como
+            // «restaurada».
+            let mut de_vuelta: Vec<crate::historial::Entrada> = Vec::new();
+            let mut cambiados: Vec<(Mensaje, Mensaje)> = Vec::new();
             let _ = transaccion(self.almacen.as_ref(), &chat, Espera::Agrupada, |t| {
+                de_vuelta.clear();
+                cambiados.clear();
                 for (uid, texto) in &vuelven {
                     if let Some(m) = t
                         .mensajes()
                         .iter()
                         .find(|m| &m.codigo_unico() == uid)
                         .cloned()
-                        && &m.texto != texto
                     {
+                        if let Some(doc) = DocumentoDeRegistros::leer(&m.texto) {
+                            de_vuelta.push(crate::historial::Entrada {
+                                fila: uid.clone(),
+                                k: "cab".into(),
+                                id: "cab".into(),
+                                antes: None,
+                                despues: Some(doc.cabecera),
+                                cuando: reloj_ahora,
+                                aparato: aparato.clone(),
+                                origen: self.origen.into(),
+                                choque: false,
+                            });
+                        }
+                        if &m.texto == texto {
+                            continue;
+                        }
                         let nuevo = Mensaje {
                             texto: texto.clone(),
                             ..m.clone()
                         };
-                        self.historial.apuntar_mensaje(
-                            Some(&m),
-                            &nuevo,
-                            self.origen,
-                            &aparato,
-                            reloj_ahora,
-                            false,
-                        );
+                        cambiados.push((m, nuevo.clone()));
                         t.poner(nuevo);
                     }
                 }
                 Ok(())
             });
+            // Ya sin la llave (N3), y en su orden: vuelve y luego cambia.
+            self.historial.apuntar(base.as_str(), &de_vuelta);
+            for (antes, despues) in &cambiados {
+                self.historial.apuntar_mensaje(
+                    Some(antes),
+                    despues,
+                    self.origen,
+                    &aparato,
+                    reloj_ahora,
+                    false,
+                );
+            }
         }
         if let Some((filas, esquema)) = cambio {
             self.cambios.push(CambioEnBase {

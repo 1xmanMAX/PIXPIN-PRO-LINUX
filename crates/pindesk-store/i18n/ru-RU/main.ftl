@@ -7448,3 +7448,235 @@ col-rollup-filas = Связанные строки
 col-rollup-mostrar = Показать значения
 col-rel-fija = База выбирается при создании свойства: уже связанные строки принадлежат ей. Чтобы связать с другой, создайте ещё одно свойство.
 col-conversion-cambian = Значений, текст которых изменится: { $d1 }. Исходный текст сохранится в «{ $d2 }».
+mesa-b-calculando = Вычисление…
+mesa-b-paso-imposible = Невозможно: того, что менял этот шаг, больше нет. Повторите, чтобы пропустить его и перейти к предыдущему.
+mesa-b-paso-en-parte = Готово, кроме строк, которых больше нет.
+mesa-b-pasos-saltados = Пропущено шагов, которые больше нельзя выполнить: { $d1 }
+
+
+## El candado del lienzo (Android 0.289)
+lienzo-bloquear-menu = Заблокировать (Ctrl+Shift+L)
+lienzo-desbloquear-menu = Разблокировать это
+lienzo-desbloquear-todo-menu = Разблокировать всё
+
+## Un SVG en el visor de paginas (Android 0.289)
+svg-no-se-ve = Не удаётся показать этот SVG: он повреждён или слишком большой.
+
+## Ajustes › Voz › Palabras (Android 0.289)
+voz-palabras-titulo = Слова
+voz-palabras-desc = Научите голос названиям и терминам, которые он пишет с ошибками
+voz-palabras-vacio = Вы ещё не научили ни одному слову. Напишите слово, после «=» — как оно звучит, после «;» — для чего оно. Можно также сказать агенту «запомни слово DeepSeek».
+voz-palabras-como = После «=» — как звучит или что слышится неправильно, через запятую; после «;» — для чего. И то и другое необязательно.
+voz-palabras-marcador = DeepSeek = dipsik, deep sick
+voz-palabras-guardar = Сохранить
+voz-palabras-corregir = Исправить
+voz-palabras-oye = Слышится: { $formas }
+
+## «Adjuntar» › «Cámara»: una foto con la webcam (Android 0.289)
+adjuntar-camara = Камера
+foto-camara-hacer = Сделать фото
+foto-camara-adjuntar = Прикрепить
+foto-camara-repetir = Переснять
+foto-camara-otra = Другая камера
+foto-camara-no-guardada = Не удалось сохранить фото
+
+## Guardar un lienzo sin pisar lo que llego mientras estaba abierto
+lienzo-sin-juntar = Этот рисунок изменён в другом месте, и это изменение не читается. Он не тронут; ваша работа сохранена в: { $copia }
+
+## Ponerse al dia con el lienzo abierto
+lienzo-al-dia-menu = Обновить этот холст
+lienzo-recoger-menu = Подхватить пришедшее
+lienzo-recoger-aviso = Для холста пришли изменения: щёлкните правой кнопкой, чтобы подхватить
+
+navegar-cinta-escribe = Введите адрес или запрос
+navegar-cinta-direccion = Адрес (Ctrl+L)
+navegar-cinta-copiar = Копировать адрес
+navegar-cinta-copiada = Адрес скопирован
+navegar-cinta-nueva = Новая страница (Ctrl+T)
+navegar-cinta-nueva-nombre = Новая страница
+navegar-cinta-cerrar = Закрыть эту страницу (Ctrl+W)
+navegar-cinta-suena = Воспроизводит звук
+navegar-cinta-no-segura = Не защищено
+navegar-cinta-segura = Защищённое соединение (https)
+navegar-cinta-http = Соединение не зашифровано (http): введённое здесь могут прочитать другие.
+navegar-cinta-certificado = Сертификат этого сайта недействителен: возможно, это не тот сайт, за который он себя выдаёт.
+navegar-cinta-no-se-abre = Адреса «{ $esquema }» здесь не открываются: только веб-страницы (http или https).
+navegar-cinta-completa = { $sitio } во весь экран. F11 — выйти.
+navegar-accesos = Ярлыки
+navegar-menu = Ещё: поделиться, печать, cookie и очистка данных
+navegar-cookies-no = Этот WebView2 не умеет блокировать сторонние cookie: обновите его.
+navegar-borrar-titulo = Очистить данные браузера?
+navegar-borrar-texto = Будут удалены cookie, данные сайтов на этом компьютере, кэш, история, запомненные данные форм и список сайтов с доступом к микрофону. Открытые сеансы завершатся: на каждом сайте придётся войти заново. Удалится и то, что сохранили в браузере HTML-страницы, открытые в просмотрщике. Чаты, файлы, сохранённые пароли и ярлыки не затрагиваются. Отменить нельзя. Открытые страницы загрузятся заново.
+navegar-borrar-mal = Не удалось очистить данные браузера.
+navegar-compartir-mal = Не удалось открыть панель «Поделиться».
+navegar-formato-dibujado = Изображение с рисунком или рамками
+navegar-guardar-dibujado-mal = Не удалось сохранить изображение с рисунком.
+navegar-accesos-editar = Изменить
+navegar-accesos-nombre = Название
+navegar-accesos-url = Адрес (https://…)
+navegar-accesos-restablecer = Сбросить
+navegar-accesos-anadir = Добавить
+navegar-accesos-subir = Выше
+navegar-accesos-bajar = Ниже
+navegar-accesos-ocultar = Скрыть со стартовой страницы
+navegar-accesos-mostrar = Показывать на стартовой странице
+navegar-accesos-quitar = Удалить
+navegar-accesos-listo = Готово
+navegar-accesos-vacio = Ярлыков нет: добавьте их через «Изменить».
+navegar-accesos-editor = Ярлыки ассистентов
+navegar-accesos-nuevo = Добавить ярлык
+navegar-accesos-mala = Введите сайт (https://…), которого ещё нет в списке
+navegar-compartir-enlace = Поделиться
+navegar-compartir-pdf = Поделиться как PDF
+navegar-cookies-terceros = Сторонние cookie
+navegar-borrar = Очистить данные браузера
+navegar-borrados = Данные браузера очищены
+navegar-imprimir = Печать (Ctrl+P)
+
+## Subtitulos en vivo de cualquier programa (Android SubtitulosService)
+comando-subtitulos-en-vivo = Субтитры в реальном времени
+subtitulos-vivo-fuente-equipo = Звук ПК
+subtitulos-vivo-fuente-micro = Микрофон
+subtitulos-vivo-preparando = Подготовка… Пока не слушает.
+subtitulos-vivo-escuchando-equipo = Слушаю то, что звучит на ПК…
+subtitulos-vivo-escuchando-microfono = Слушаю микрофон…
+subtitulos-vivo-escuchando-nube = Слушаю микрофон через облако…
+subtitulos-vivo-sin-audio = Не удалось получить звук ПК: проверьте, подключены ли колонки или наушники.
+subtitulos-vivo-mover = Перетащите, чтобы переместить
+subtitulos-vivo-cambiar-fuente = Переключить: звук ПК или микрофон
+subtitulos-vivo-letra-menos = Мельче текст
+subtitulos-vivo-letra-mas = Крупнее текст
+subtitulos-vivo-fondo = Непрозрачность фона
+subtitulos-vivo-ancho = Перетащите, чтобы изменить ширину
+subtitulos-vivo-parar = Остановить и закрыть
+ajustes2-ayuda-subtitulos-vivo = Что говорят в любой программе, поверх всех окон. На этом ПК, без сохранения звука. Есть и в значке в трее; сочетание клавиш задаётся в разделе сочетаний.
+ajustes2-subtitulos-vivo-fuente = Источник
+ajustes2-ayuda-subtitulos-vivo-fuente = Звук ПК никогда его не покидает. Микрофон использует облако, только если в этом разделе выбран сервер для распознавания.
+
+## Ver un video mientras llega de otro aparato (Android ArchivoQueLlega)
+video-llega-se-ve = Загружается ({ $pct } %). Полученное уже можно смотреть; дойдя до конца, видео подождёт остальное.
+video-llega-al-final = Загружается ({ $pct } %). Windows не может показать это видео частично: оно откроется здесь, когда придёт целиком.
+video-llega-llegando = Загружается ({ $pct } %)…
+video-llega-parado = Остановлено на { $pct } %: давно ничего не приходит. Продолжится отсюда при следующей синхронизации.
+video-llega-nada = Этого видео нет на этом ПК, и сейчас оно не загружается. Синхронизируйтесь с устройством, где оно есть: оно пойдёт одним из первых.
+video-llega-entero = Видео получено целиком.
+video-llega-no-se-ve = Видео получено, но PinDesk не может воспроизвести его на этом ПК (обычно не хватает кодека). Откройте его в другой программе.
+video-llega-abrir = Открыть в программе
+
+## Borrar todos mis datos (Android PrivacidadYDatos)
+datos-borrar-boton = Удалить все мои данные
+datos-borrar-boton-corto = Удалить…
+datos-borrar-ayuda = Возвращает PinDesk на этом ПК к состоянию после установки. Сначала покажет, что удаляется, а что нет, и предложит сохранить копию.
+datos-borrar-titulo = Удалить все ваши данные с этого ПК?
+datos-borrar-que = НАВСЕГДА УДАЛИТСЯ всё, что PinDesk хранит на этом ПК: чаты, заметки, закрепления, холсты, записи и их текст, задачи, расписание, снимки из его папки, настройки, загруженные модели, вход в аккаунт и ключи ИИ.
+datos-borrar-cuanto = Файлов: { $archivos } ({ $megas } МБ), в папках:
+datos-borrar-queda = НЕ удаляется: данные на других ваших устройствах (этот ПК перестанет быть связан, и удаление до них не дойдёт), ваш аккаунт и всё, что в облаке, сохранённое вами в других папках и сама программа.
+datos-borrar-enlazadas = Эти ваши папки связаны с PinDesk: ссылка удаляется, содержимое остаётся.
+datos-borrar-sin-vuelta = Отменить нельзя. Для этого PinDesk закроется. Копия — это ZIP с вашими данными и пометками на внешних файлах. В неё НЕ входят: ключи ИИ и коннекторы, сеанс вашей учётной записи, модели, журналы, связь с другими устройствами, данные браузера (в том числе сохранённое мини-приложениями), связанные папки и то, что PinDesk создаёт заново сам. Если она не получится полностью, ничего не удалится.
+datos-borrar-con-copia = Сохранить копию
+datos-borrar-sin-copia = Без копии
+datos-borrar-copia-tipo = Копия PinDesk
+datos-borrar-copia-dentro = Там копия тоже удалилась бы (или такой папки нет). Выберите другую папку. Ничего не удалено.
+datos-borrar-grabando = Идёт запись занятия или встречи. Сначала завершите её и повторите. Ничего не удалено.
+datos-borrar-no-empezo = Не удалось начать: ничего не удалено. Повторите попытку.
+datos-borrar-portatil = Это переносная версия PinDesk: её данные лежат в её же папке, возможно рядом с вашими файлами, и отсюда не удаляются. Закройте PinDesk и удалите нужное из: { $carpeta } — Ключи ИИ и сеанс хранятся не там, а в %LOCALAPPDATA%, и они общие с установленной PinDesk: если их убрать, они пропадут в обеих.
+datos-borrar-enlace = Эта папка данных — ссылка на другое место, а PinDesk не удаляет ничего вне своих папок. Ничего не удалено: { $carpeta }
+datos-borrar-titulo-hecho = Удаление данных PinDesk
+datos-borrar-hecho = Ваши данные PinDesk удалены с этого ПК. При следующем запуске он начнёт работу как после установки.
+datos-borrar-quedan = Удалено почти всё, но это занято другой программой и осталось на ПК. Закройте её (или перезагрузите Windows) и удалите вручную:
+datos-borrar-sincro = Папка синхронизации занята другой программой. Если не убрать её первой, удаление могло бы дойти до других устройств, поэтому ничего не удалено. Перезагрузите Windows и повторите.
+datos-borrar-sigue-abierta = PinDesk не закрылся: ничего не удалено. Закройте его через значок в трее и повторите.
+datos-borrar-copia-fallo = Не удалось полностью сделать копию, поэтому ничего не удалено. Причина: { $motivo }
+datos-borrar-copia-hecha = Копия проверена: { $copia }. Чтобы восстановить её, распакуйте в { $carpeta } ДО того, как открыть PinDesk и снова связать его с другими устройствами. Затем войдите в учётную запись, введите ключи и свяжите его.
+
+## Comunidad: explorar, publicar y «Mis aportes» (Android ComunidadActivity)
+funciones-comunidad = Сообщество
+funciones-comunidad-detalle = Чем делятся люди
+pro-f-comunidad = Сообщество
+comunidad-explorar = Обзор
+comunidad-mis-aportes = Мои публикации
+comunidad-publicar = Опубликовать…
+comunidad-publicar-ya = Опубликовать
+comunidad-buscar = Искать мини-приложения, фигуры, шаблоны… (Enter)
+comunidad-todo = Все
+comunidad-tipo-miniapp = Мини-приложения
+comunidad-tipo-figura = Фигуры
+comunidad-tipo-plantilla = Шаблоны
+comunidad-tipo-lienzo = Холсты
+comunidad-tipo-plano = Чертежи
+comunidad-tipo-documento = Документы
+comunidad-tipo-otro = Другое
+comunidad-orden-populares = Популярные
+comunidad-orden-nuevas = Новые
+comunidad-orden-descargas = По загрузкам
+comunidad-ver-mas = Показать ещё
+comunidad-entrar = Войти
+comunidad-entra = Войдите в аккаунт PinDesk, чтобы видеть и публиковать свои работы.
+comunidad-reintentar = Повторить
+comunidad-vacia = Здесь пока ничего нет.
+comunidad-sin-resultados = По этому запросу ничего нет.
+comunidad-sin-aportes = Вы ещё ничего не опубликовали.
+comunidad-anonimo = Аноним
+comunidad-de-y-version = автор: { $autor } · v{ $n }
+comunidad-va-publicada = Опубликовано
+comunidad-va-en-revision = На проверке
+comunidad-va-rechazada = Отклонено
+comunidad-va-oculta = Скрыто
+comunidad-descargar = Скачать и открыть
+comunidad-me-gusta = Нравится
+comunidad-te-gusta = Вам нравится
+comunidad-denunciar = Пожаловаться
+comunidad-denunciar-que-pasa = Что не так? (спам, оскорбления, не работает…)
+comunidad-denunciada = Спасибо, мы проверим.
+comunidad-version-nueva = Новая версия
+comunidad-quitar = Убрать из галереи
+comunidad-quitar-pregunta = Это исчезнет из сообщества без возможности отмены. У тех, кто уже скачал, копия останется.
+comunidad-quitada = Этого больше нет в сообществе.
+comunidad-es-codigo = Это чужой код: он откроется в просмотрщике PinDesk, но может выходить в интернет. Открывайте, только если доверяете.
+comunidad-es-de-otro = Это сделал другой человек. Фигура попадёт в ваши фигуры, остальное — в сохранённые сообщения.
+comunidad-en-figuras = «{ $titulo }» теперь среди ваших фигур холста.
+comunidad-en-guardados = «{ $titulo }» — в сохранённых сообщениях.
+comunidad-que-compartir = Чем хотите поделиться?
+comunidad-archivo-del-pc = Файл с этого ПК…
+comunidad-de-tus-chats = Из ваших чатов
+comunidad-tus-figuras = Ваши фигуры холста
+comunidad-poner-portada = Нажмите, чтобы добавить обложку
+comunidad-campo-titulo = Название
+comunidad-campo-descripcion = Что это и как пользоваться
+comunidad-campo-etiquetas = Метки через запятую
+comunidad-puedo-compartirlo = Я это сделал или вправе поделиться, и там нет чьих-либо личных данных
+comunidad-publico-resumen = Станет публичным: файл как есть, написанное здесь, обложка и ваше имя. Перед отправкой покажем ещё раз. Из фото убираются место съёмки и данные камеры.
+comunidad-publico-titulo-ventana = Опубликовать в сообществе
+comunidad-publico-cabeza = Это станет ПУБЛИЧНЫМ. Любой сможет увидеть и скачать:
+comunidad-publico-archivo = Файл «{ $archivo }» ({ $tamano }) со всем содержимым
+comunidad-publico-titulo = Название «{ $titulo }»
+comunidad-publico-descripcion = Описание
+comunidad-publico-etiquetas = Метки: { $etiquetas }
+comunidad-publico-portada = Обложка
+comunidad-publico-autor = Ваше имя: «{ $autor }» (не почта)
+comunidad-publico-pie = Мы проверяем перед показом. Убрать можно в «Моих публикациях», но у скачавших копия останется. Опубликовать?
+comunidad-enviada = Спасибо! Будет опубликовано после проверки.
+comunidad-publicada = Опубликовано!
+comunidad-falta-titulo = Дайте название (не меньше трёх букв).
+comunidad-falta-permiso = Отметьте, что вправе этим поделиться.
+comunidad-fallo-entra = Для этого войдите в аккаунт PinDesk.
+comunidad-fallo-red = Нет связи с сообществом. Проверьте интернет и повторите.
+comunidad-fallo-bloqueada = Этот аккаунт заблокирован в сообществе.
+comunidad-fallo-hoy = На сегодня публикаций достаточно, продолжите завтра.
+comunidad-fallo-grande = Файл слишком большой (не более 3 МБ).
+comunidad-fallo-ya-no = Этого уже нет в сообществе.
+comunidad-fallo-despacio = Слишком много попыток, немного подождите.
+comunidad-fallo-huella = Получено не то, что опубликовано, поэтому файл не сохранён.
+comunidad-fallo-tipo = PinDesk не публикует и не скачивает такие файлы из сообщества.
+comunidad-fallo-leer = Не удалось прочитать этот файл.
+comunidad-fallo-otro = Сервер не смог это сделать. Попробуйте позже.
+privacidad-comunidad-que = То, что вы публикуете в сообществе, с вашим именем
+privacidad-comunidad-adonde = Сервер PinDesk, видно всем
+privacidad-comunidad-cuando = Только при публикации, после подтверждения. Почта не показывается. Убрать можно в «Моих публикациях».
+
+## Privacidad y comunidad: lo que se queda y lo que se avisa
+datos-borrar-en-red = ВНИМАНИЕ: эта папка находится в сети. Данные PinDesk удалятся для всех ПК, которые используют её с вашей учётной записью, а не только на этом:
+comunidad-sin-visor = Эта страница из сообщества и открывается только в просмотрщике PinDesk, который сейчас недоступен (нужен Microsoft Edge WebView2). Она не открыта.
+comunidad-fallo-metadatos = Не удалось убрать из этого фото скрытые данные (где и чем оно снято), поэтому оно не публикуется. Сохраните его заново в другой программе и попробуйте ещё раз.
+comunidad-publico-sin-portada = Эта версия без обложки: нынешняя будет убрана.
+comunidad-publico-delata = ВНИМАНИЕ: в файле такого типа могут быть ваше полное имя, пути на вашем ПК, даты или местоположение, и PinDesk их не убирает. Проверьте его заранее.

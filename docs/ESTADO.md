@@ -86,6 +86,9 @@ cargo test --workspace --no-fail-fast -- --test-threads=1
 - Con PinDesk abierta falla la prueba de instancia única de `pindesk-shell`
   (el mutex lo tiene la app de verdad): cerrarla antes.
 - Para una sola parte: `cargo test -j 4 -p pindesk --bin pindesk -- --test-threads=1 <filtro>`.
+- Las de la app en Linux, con wine: `python3 herramientas/pruebas_app_wine.py [filtro]` (`--sin-compilar`
+  para repetir). Falla solo si cae una que no esté en `herramientas/pruebas-app-wine-conocidos.txt`, las que
+  wine no puede hacer (sin Direct3D ni PDF de Windows), cada una con su causa.
 - **Lector de notas sin compilar Rust:** `npm test` en `herramientas/lector-md`;
   para probar la página entera, abrir `lector-md.html` en Edge sin interfaz
   (Playwright) con un `window.chrome.webview` falso.

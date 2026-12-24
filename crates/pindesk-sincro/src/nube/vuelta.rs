@@ -489,6 +489,7 @@ pub fn subir<D: Disco + ?Sized>(
                         prep.nuevo.espacio = s.espacio;
                     }
                     prep.nuevo.faltan = quedan;
+                    recordar_bases(d, chat, &prep.parche.mensajes.poner)?;
                     *est = prep.nuevo;
                     inf.subido = true;
                     return Ok(());
@@ -518,6 +519,7 @@ pub fn subir<D: Disco + ?Sized>(
                     if !s.espacio.is_empty() {
                         prep.nuevo.espacio = s.espacio;
                     }
+                    recordar_bases(d, chat, &prep.parche.mensajes.poner)?;
                     *est = prep.nuevo;
                     inf.subido = true;
                     return Ok(());
@@ -664,6 +666,48 @@ impl Valla {
     }
 }
 
+/// **Lo ultimo que se sabe que hay en la nube de cada documento de una base
+/// de datos** (Android, revision S4, I3): id del mensaje → el mensaje. Es la
+/// base para juntarlo a tres bandas: sin ella, `registros` une los dos lados
+/// y lo que uno quito vuelve. Vale si su resumen es el de lo sabido.
+type Bases = HashMap<String, Value>;
+
+fn archivo_de_bases<D: Disco + ?Sized>(d: &D, chat: &str) -> PathBuf {
+    super::estado::carpeta(&d.sincro())
+        .join("bases")
+        .join(format!("{}.json.gz", disco::limpio(chat)))
+}
+
+fn bases_de<D: Disco + ?Sized>(d: &D, chat: &str) -> Bases {
+    std::fs::read(archivo_de_bases(d, chat))
+        .ok()
+        .and_then(|b| descomprimir(&b).ok())
+        .and_then(|t| serde_json::from_str(&t).ok())
+        .unwrap_or_default()
+}
+
+fn es_documento(m: &Json) -> bool {
+    crate::registros::es_documento(kotlin::cadena(m, "texto"))
+}
+
+fn recordar_bases<D: Disco + ?Sized>(d: &D, chat: &str, puestos: &[Value]) -> std::io::Result<()> {
+    let nuevas: Vec<(String, &Value)> = puestos
+        .iter()
+        .map(|v| (Json::de_valor(v), v))
+        .filter(|(m, _)| es_documento(m))
+        .map(|(m, v)| (id_de(&m), v))
+        .collect();
+    if nuevas.is_empty() {
+        return Ok(());
+    }
+    let mut todas = bases_de(d, chat);
+    for (k, v) in nuevas {
+        todas.insert(k, v.clone());
+    }
+    let f = archivo_de_bases(d, chat);
+    disco::escribir_atomico(&f, &comprimir(&serde_json::to_string(&todas)?))
+}
+
 /// **Pone un parche de la nube aqui.**
 fn aplicar_parche<D: Disco + ?Sized>(
     d: &D,
@@ -692,6 +736,18 @@ fn aplicar_parche<D: Disco + ?Sized>(
         })?;
         est.compartido = Some(resumen_de_compartido(c));
     }
+    let hay_mensajes = !p.mensajes.vacia();
+    let locales: HashMap<String, Json> = if hay_mensajes || p.proyecto.is_some() {
+        let l = d.mensajes(chat)?;
+        l.into_iter().map(|m| (id_de(&m), m)).collect()
+    } else {
+        HashMap::new()
+    };
+    // **La nube no dice quien subio el parche** (decision 9): lo de una
+    // coleccion que solo puede editar este aparato no se toca, y la subida de
+    // despues la deja como esta aqui.
+    let yo = d.identidad().ok().map(|i| i.yo.id);
+    let acepta = crate::bases1::acepta_de_la_nube(yo.as_deref(), locales.values());
     if let Some(v) = p.proyecto.as_ref().filter(|v| !v.is_null()) {
         let suyo = Json::de_valor(v);
         let suyo = kotlin::normalizar_proyecto(&suyo).unwrap_or(suyo);
@@ -703,18 +759,24 @@ fn aplicar_parche<D: Disco + ?Sized>(
             }
             _ => suyo,
         };
-        if mio.as_ref().map(resumen_de_proyecto) != Some(resumen_de_proyecto(&fin)) {
+        // La nube no negocia `bases1`: que falten las `propiedades` no las
+        // borra.
+        let fin = crate::bases1::al_recibir(fin, mio.as_ref(), false);
+        if (acepta || mio.is_none())
+            && mio.as_ref().map(resumen_de_proyecto) != Some(resumen_de_proyecto(&fin))
+        {
             d.guardar_proyecto(&disco::actualizado(mio.as_ref(), &fin))?;
         }
         est.proyecto = Some(rs);
     }
 
-    if !p.mensajes.vacia() {
-        let locales: HashMap<String, Json> = d
-            .mensajes(chat)?
-            .into_iter()
-            .map(|m| (id_de(&m), m))
-            .collect();
+    if hay_mensajes {
+        let bases = bases_de(d, chat);
+        let base_de = |m: &Json, k: &str, sabido: Option<&String>| -> Option<Json> {
+            let b = Json::de_valor(bases.get(k).filter(|_| es_documento(m))?);
+            let b = kotlin::normalizar_mensaje(&b).unwrap_or(b);
+            (Some(&kotlin::resumen_de(&b)) == sabido).then_some(b)
+        };
         let mut poner = Vec::new();
         // **Las marcas de borrado de aqui tambien cuentan en la nube**
         // (Android 0.245, `docs/sincro-borrados.md`). La nube no guarda
@@ -747,10 +809,13 @@ fn aplicar_parche<D: Disco + ?Sized>(
                     if est.mensajes.get(&k) != Some(&kotlin::resumen_de(l))
                         && kotlin::resumen_de(l) != r =>
                 {
-                    fusion::json(None, Some(l), Some(&m), &criterio, &mut cuenta).unwrap_or(m)
+                    let base = base_de(&m, &k, est.mensajes.get(&k));
+                    fusion::json(base.as_ref(), Some(l), Some(&m), &criterio, &mut cuenta)
+                        .unwrap_or(m)
                 }
                 _ => m,
             };
+            let fin = crate::bases1::al_recibir(fin, locales.get(&k), false);
             if locales.get(&k).map(kotlin::resumen_de) != Some(kotlin::resumen_de(&fin)) {
                 poner.push(fin.a_texto());
             }
@@ -779,7 +844,8 @@ fn aplicar_parche<D: Disco + ?Sized>(
             }
             est.mensajes.remove(k);
         }
-        if !poner.is_empty() || !quitar.is_empty() {
+        recordar_bases(d, chat, &p.mensajes.poner)?;
+        if acepta && (!poner.is_empty() || !quitar.is_empty()) {
             // Lo que se va, a la papelera, y lo que vuelve contra una marca,
             // con su aviso (`borrados::aplicar_sabiendo`).
             crate::borrados::aplicar_sabiendo(

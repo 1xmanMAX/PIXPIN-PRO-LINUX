@@ -315,8 +315,10 @@ impl Mesa {
         }
     }
 
-    /// Abre lo enlazado en su visor (o el enlace en el navegador).
-    pub(super) fn abrir_referencia(&mut self, r: &RefArchivo) {
+    /// Abre lo enlazado en su visor (o el enlace en el navegador). `de`: la
+    /// fila y la propiedad desde las que se abre.
+    pub(super) fn abrir_referencia(&mut self, r: &RefArchivo, de: Option<(&IdFila, &IdProp)>) {
+        let de = de.and_then(|(f, p)| self.procedencia_de(f, p, r));
         self.pedido = match r {
             RefArchivo::Enlace(u) => Some(PedidoAVentana::AbrirEnlace(u.clone())),
             _ => r.uid().map(str::to_string).and_then(|uid| {
@@ -328,8 +330,13 @@ impl Mesa {
                 {
                     return Some(PedidoAVentana::AbrirEnlace(u));
                 }
-                self.fichero_de(r)?;
-                Some(PedidoAVentana::AbrirArchivo(r.clone()))
+                // Una hoja, un dibujo o una lista no tienen fichero: se abren
+                // por su mensaje.
+                if self.fichero_de(r).is_none() {
+                    self.para_abrir(r)
+                        .filter(|(_, m)| super::desde_chat::sin_fichero(m))?;
+                }
+                Some(PedidoAVentana::AbrirArchivo(r.clone(), de.map(Box::new)))
             }),
         };
         if self.pedido.is_none() {
@@ -339,7 +346,7 @@ impl Mesa {
     }
 
     pub(super) fn abrir_del_inbox(&mut self, uid: &str, _textos: &Catalogo) {
-        self.abrir_referencia(&RefArchivo::mensaje(uid));
+        self.abrir_referencia(&RefArchivo::mensaje(uid), None);
     }
 
     /// El titulo de una fila de la base abierta (o «Sin titulo»).

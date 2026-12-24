@@ -24,6 +24,7 @@
 //! PinDesk salvo `pindesk-geom`: es capa L1, un cimiento como `pindesk-audio`.
 #![deny(clippy::undocumented_unsafe_blocks)]
 
+pub mod aislada;
 pub mod base64;
 pub mod imprimir;
 pub mod navegador;
@@ -82,6 +83,15 @@ type MontadoHtml = (
     Rc<std::cell::RefCell<Vec<String>>>,
 );
 
+/// Como se abre una pagina.
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
+pub struct Modo {
+    /// La pagina lleva sus gestos: sin el zoom del navegador.
+    pub gestos_propios: bool,
+    /// Es de un desconocido: aparte de las demas (ver [`aislada`]).
+    pub aislada: bool,
+}
+
 /// Un WebView2 empotrado en una ventana de PinDesk, mostrando un `.html`.
 pub struct VisorHtml {
     controlador: ICoreWebView2Controller,
@@ -91,6 +101,8 @@ pub struct VisorHtml {
     /// guardado (el riel de los visores: el desplazamiento al momento y las
     /// teclas pulsadas dentro de la pagina). Ver [`VisorHtml::tomar_mensajes`].
     otros: Rc<std::cell::RefCell<Vec<String>>>,
+    /// Los enlaces pulsados en una pagina aislada, por abrir fuera.
+    enlaces: aislada::Enlaces,
     /// La carpeta propia donde aterrizan las descargas interceptadas y los
     /// datos de usuario del navegador. Se borra al cerrar.
     temporal: PathBuf,
@@ -117,15 +129,24 @@ impl VisorHtml {
         al_tecla: Box<dyn Fn(u32) + 'static>,
         guion: Option<&str>,
     ) -> Result<VisorHtml, ErrorWeb> {
-        Self::nuevo_con_gestos(padre, area, ruta, al_guardar, al_tecla, guion, false)
+        Self::nuevo_con_gestos(
+            padre,
+            area,
+            ruta,
+            al_guardar,
+            al_tecla,
+            guion,
+            Modo::default(),
+        )
     }
 
     /// [`VisorHtml::nuevo`] para una pagina que puede **llevar sus propios
-    /// gestos** (`gestos_propios`: un plano o un lienzo exportados, ver
+    /// gestos** ([`Modo::gestos_propios`]: un plano o un lienzo exportados, ver
     /// `pindesk_ui::gestos_de_la_pagina`; Android v0.203): sin el zoom del
     /// navegador (Ctrl+rueda, Ctrl + y -) ni su pellizco, que agrandarian la
     /// pagina entera, botones incluidos. La rueda y los dedos son de la
-    /// pagina. Se pone antes de abrirla.
+    /// pagina. Se pone antes de abrirla. O **ser de un desconocido**
+    /// ([`Modo::aislada`]).
     pub fn nuevo_con_gestos(
         padre: HWND,
         area: Rect,
@@ -133,7 +154,7 @@ impl VisorHtml {
         al_guardar: Box<dyn Fn(Vec<u8>) + 'static>,
         al_tecla: Box<dyn Fn(u32) + 'static>,
         guion: Option<&str>,
-        gestos_propios: bool,
+        modo: Modo,
     ) -> Result<VisorHtml, ErrorWeb> {
         if !Self::hay_runtime() {
             return Err(ErrorWeb::SinRuntime);
@@ -145,15 +166,22 @@ impl VisorHtml {
             .map_err(|e| ErrorWeb::Creacion(format!("no se pudo crear {temporal:?}: {e}")))?;
 
         let t0 = std::time::Instant::now();
-        let (_entorno, controlador) = entorno_y_controlador(padre)?;
+        let (entorno, controlador) = if modo.aislada {
+            controlador_aparte(padre, &aislada::carpeta())?
+        } else {
+            entorno_y_controlador(padre)?
+        };
+        let enlaces = aislada::Enlaces::default();
         let montado = Self::montar(
+            &entorno,
             &controlador,
             area,
             ruta,
             al_guardar,
             al_tecla,
             guion,
-            gestos_propios,
+            modo,
+            &enlaces,
             &temporal,
             t0,
         );
@@ -162,6 +190,7 @@ impl VisorHtml {
                 controlador,
                 ctrl_p,
                 otros,
+                enlaces,
                 temporal,
             }),
             Err(e) => {
@@ -176,13 +205,15 @@ impl VisorHtml {
     /// colocarlo, conectar sus avisos y abrir la pagina.
     #[allow(clippy::too_many_arguments)] // lo mismo que recibe `nuevo_con_gestos`
     fn montar(
+        entorno: &ICoreWebView2Environment,
         controlador: &ICoreWebView2Controller,
         area: Rect,
         ruta: &Path,
         al_guardar: AlGuardar,
         al_tecla: Box<dyn Fn(u32) + 'static>,
         guion: Option<&str>,
-        gestos_propios: bool,
+        modo: Modo,
+        enlaces: &aislada::Enlaces,
         temporal: &Path,
         t0: std::time::Instant,
     ) -> Result<MontadoHtml, ErrorWeb> {
@@ -205,11 +236,16 @@ impl VisorHtml {
         conectar_descargas(&vista, al_guardar, temporal.to_path_buf())?;
         let ctrl_p = Rc::new(std::cell::Cell::new(false));
         conectar_teclas(controlador, Rc::from(al_tecla), Rc::clone(&ctrl_p))?;
-        if gestos_propios {
+        if modo.gestos_propios {
             sin_zoom_del_navegador(&vista);
         }
 
-        let url = CoTaskMemPWSTR::from(ruta::url_de_fichero(ruta).as_str());
+        let url = if modo.aislada {
+            aislada::preparar(&vista, entorno, ruta, enlaces)?
+        } else {
+            ruta::url_de_fichero(ruta)
+        };
+        let url = CoTaskMemPWSTR::from(url.as_str());
         // SAFETY: `url` mantiene viva la cadena durante toda la llamada, que
         // es lo unico que `Navigate` necesita: WebView2 la copia.
         unsafe { vista.Navigate(*url.as_ref().as_pcwstr()) }
@@ -283,6 +319,12 @@ impl VisorHtml {
     /// vuelta de su bucle.
     pub fn tomar_mensajes(&self) -> Vec<String> {
         std::mem::take(&mut *self.otros.borrow_mut())
+    }
+
+    /// Los enlaces que el usuario pulso en una pagina [`Modo::aislada`]
+    /// desde la ultima vez: `https` a un sitio publico, por abrir fuera.
+    pub fn tomar_enlaces(&self) -> Vec<String> {
+        std::mem::take(&mut *self.enlaces.borrow_mut())
     }
 
     /// **Corre `js` en la pagina** y le da a `al_volver` lo que devuelva,
@@ -637,6 +679,18 @@ pub(crate) fn entorno_y_controlador(
         VIVOS.with(|v| v.set(v.get() + 1));
     }
     hecho
+}
+
+/// **Un controlador con otra carpeta de datos**: otro navegador, que no ve lo
+/// de los demas. Su entorno no se queda en el hilo: lo sostiene el controlador.
+fn controlador_aparte(
+    padre: HWND,
+    carpeta: &Path,
+) -> Result<(ICoreWebView2Environment, ICoreWebView2Controller), ErrorWeb> {
+    let entorno = crear_entorno(carpeta)?;
+    let controlador = crear_controlador(&entorno, padre)?;
+    VIVOS.with(|v| v.set(v.get() + 1));
+    Ok((entorno, controlador))
 }
 
 fn entorno_y_controlador_sin_contar(

@@ -63,7 +63,7 @@ pub fn medida_en_el_lienzo((ancho, alto): (u32, u32)) -> (f32, f32) {
 }
 
 /// Lo que hizo [`asegurar`].
-#[derive(Debug, Clone, PartialEq, Eq)]
+#[derive(Debug, Clone, PartialEq)]
 pub struct Hecho {
     /// El id del lienzo (`lienzos/<id>.excalidraw`).
     pub id: String,
@@ -73,7 +73,13 @@ pub struct Hecho {
     pub adoptados: usize,
     /// Si se apunto la `referencia` en el cuaderno (el mensaje no la tenia).
     pub referencia_puesta: bool,
+    /// Lo que puso [`con_dibujo`]: cada elemento como se dibujo y el `id` con
+    /// que quedo en el lienzo.
+    pub puestos: Puestos,
 }
+
+/// Lo dibujado que ya esta en un lienzo: como se mando y su `id` alli.
+pub type Puestos = Vec<(Elemento, String)>;
 
 /// **Deja la foto `m` con su lienzo, como el movil**, y devuelve su id.
 ///
@@ -105,7 +111,7 @@ pub fn asegurar(
         crear(raiz, proyecto, &ruta, foto, medidas, ahora)?;
         true
     };
-    let adoptados = adoptar(&ruta, foto, medidas, ahora)?;
+    let adoptados = adoptar(raiz, &ruta, foto, medidas, ahora)?;
     let referencia_puesta = if m.referencia.as_deref().is_none_or(str::is_empty) {
         let mut copia = m.clone();
         copia.referencia = Some(id.clone());
@@ -120,6 +126,7 @@ pub fn asegurar(
         creado,
         adoptados,
         referencia_puesta,
+        puestos: Vec::new(),
     })
 }
 
@@ -151,11 +158,14 @@ pub fn con_dibujo(
     let lienzo = pindesk_motor2d::excalidraw::leer(&texto).map_err(io::Error::other)?;
     let mut destino = pindesk_motor2d::excalidraw::a_escena(&lienzo);
     let visibles: Vec<Elemento> = dibujados.iter().filter(|e| !e.borrado).cloned().collect();
-    for e in a_unidades_del_lienzo(&lienzo.elementos(), &visibles, medidas) {
-        destino.anadir(e);
+    for (e, original) in a_unidades_del_lienzo(&lienzo.elementos(), &visibles, medidas)
+        .into_iter()
+        .zip(&visibles)
+    {
+        let id = anadir(&mut destino, e);
+        hecho.puestos.push((original.clone(), id));
     }
-    let nuevo = pindesk_motor2d::excalidraw::con_escena(&lienzo, &destino);
-    escribir_atomico(&ruta, &pindesk_motor2d::excalidraw::escribir(&nuevo))?;
+    guardar_editado(raiz, &ruta, texto, &lienzo, &destino)?;
     hecho.adoptados += visibles
         .iter()
         .filter(|e| !matches!(e.figura, Figura::Imagen { .. }))
@@ -168,46 +178,123 @@ pub fn con_dibujo(
 /// sesion (con el boton) y luego se siguio dibujando, lo que toca es poner
 /// al dia EL MISMO lienzo, no mandar otro mensaje con otra captura.
 ///
-/// Se queda la foto (la primera imagen bloqueada, la que puso
-/// [`con_dibujo`]) y lo demas se cambia por `dibujados` (en pixeles de la
-/// captura, `medidas`), llevado a unidades del lienzo como alli. Lo de antes
-/// no se quita del fichero: se marca `isDeleted` (`con_escena`), que es lo
-/// que le dice al movil «esto se borro» al sincronizar. Devuelve cuantos
-/// trazos quedaron encima. Sin el lienzo, error: no se inventa uno sin foto.
+/// `antes` es lo que esa sesion ya tenia puesto (lo que devolvio el guardado
+/// anterior). Solo se toca eso: lo que sigue igual se deja como este en el
+/// fichero, lo cambiado cambia en su sitio, lo que se quito se marca
+/// `isDeleted` (es lo que le dice al movil «esto se borro») y lo nuevo se
+/// anade. **Lo que entre medias puso otro en ese lienzo se queda** (hasta el
+/// 24-dic-2026 se borraba todo menos la foto, tambien lo del movil).
+/// `dibujados` va en pixeles de la captura (`medidas`). Devuelve lo que queda
+/// puesto. Sin el lienzo, error: no se inventa uno sin foto.
 pub fn cambiar_dibujo(
     raiz: &Path,
     proyecto: &str,
     id_lienzo: &str,
     medidas: (u32, u32),
+    antes: &[(Elemento, String)],
     dibujados: &[Elemento],
-) -> io::Result<usize> {
+) -> io::Result<Puestos> {
     let ruta = almacen::lienzo(raiz, proyecto, id_lienzo);
     let texto = std::fs::read_to_string(&ruta)?;
     let lienzo = pindesk_motor2d::excalidraw::leer(&texto).map_err(io::Error::other)?;
     let mut destino = pindesk_motor2d::excalidraw::a_escena(&lienzo);
-    let la_foto = destino
-        .visibles()
-        .find(|e| e.bloqueado && matches!(e.figura, Figura::Imagen { .. }))
-        .map(|e| e.id);
-    let viejos: Vec<u64> = destino
-        .visibles()
-        .map(|e| e.id)
-        .filter(|id| Some(*id) != la_foto)
-        .collect();
-    for id in viejos {
-        destino.borrar(id);
-    }
     let visibles: Vec<Elemento> = dibujados
         .iter()
         .filter(|e| !e.borrado && !matches!(e.figura, Figura::Imagen { .. }))
         .cloned()
         .collect();
-    for e in a_unidades_del_lienzo(&lienzo.elementos(), &visibles, medidas) {
-        destino.anadir(e);
+    let llevados = a_unidades_del_lienzo(&lienzo.elementos(), &visibles, medidas);
+    // De cada uno de antes, cual es ahora: el que sigue igual o el de su
+    // mismo numero en la sesion.
+    let mut libres: Vec<usize> = (0..visibles.len()).collect();
+    let mut puestos: Vec<Option<String>> = vec![None; visibles.len()];
+    let mut pendientes = Vec::new();
+    for (enviado, id) in antes {
+        match libres.iter().position(|i| visibles[*i] == *enviado) {
+            Some(k) => puestos[libres.remove(k)] = Some(id.clone()),
+            None => pendientes.push((enviado, id)),
+        }
     }
-    let nuevo = pindesk_motor2d::excalidraw::con_escena(&lienzo, &destino);
-    escribir_atomico(&ruta, &pindesk_motor2d::excalidraw::escribir(&nuevo))?;
-    Ok(visibles.len())
+    let en_la_escena = |destino: &pindesk_motor2d::Escena, id: &str| {
+        destino
+            .elementos
+            .iter()
+            .find(|e| pindesk_motor2d::enlace::id_de_texto_de(e) == id)
+            .map(|e| e.id)
+    };
+    for (enviado, id) in pendientes {
+        let alli = en_la_escena(&destino, id);
+        match libres.iter().position(|i| visibles[*i].id == enviado.id) {
+            Some(k) => {
+                let i = libres.remove(k);
+                let mut nuevo = llevados[i].clone();
+                nuevo.extras.id_de_fichero = Some(id.clone());
+                puestos[i] = Some(id.clone());
+                match alli.and_then(|n| destino.buscar_mut(n)) {
+                    Some(e) => {
+                        nuevo.id = e.id;
+                        nuevo.version = e.version;
+                        nuevo.borrado = false;
+                        *e = nuevo;
+                        e.tocar();
+                    }
+                    None => {
+                        destino.anadir(nuevo);
+                    }
+                }
+            }
+            None => {
+                if let Some(n) = alli {
+                    destino.borrar(n);
+                }
+            }
+        }
+    }
+    for i in libres {
+        puestos[i] = Some(anadir(&mut destino, llevados[i].clone()));
+    }
+    guardar_editado(raiz, &ruta, texto, &lienzo, &destino)?;
+    Ok(visibles
+        .into_iter()
+        .zip(puestos)
+        .filter_map(|(e, id)| Some((e, id?)))
+        .collect())
+}
+
+/// Anade `e` como figura nueva y dice con que `id` ira al fichero.
+fn anadir(destino: &mut pindesk_motor2d::Escena, mut e: Elemento) -> String {
+    e.extras.id_de_fichero = None;
+    pindesk_motor2d::enlace::id_de_texto(destino.anadir(e))
+}
+
+/// Escribe lo editado sobre `texto`, juntandolo con lo que haya llegado desde
+/// que se leyo.
+fn guardar_editado(
+    raiz: &Path,
+    ruta: &Path,
+    texto: String,
+    lienzo: &pindesk_motor2d::excalidraw::Lienzo,
+    destino: &pindesk_motor2d::Escena,
+) -> io::Result<()> {
+    use crate::lienzo_al_guardar::{Antes, Guardado, guardar};
+    let nuevo = pindesk_motor2d::excalidraw::con_escena(lienzo, destino);
+    let hecho = guardar(
+        Some(raiz),
+        ruta,
+        // Sin sello: se compara el texto, que esta a mano.
+        &Antes {
+            sello: None,
+            texto: &|| Some(texto.clone()),
+        },
+        &pindesk_motor2d::excalidraw::escribir(&nuevo),
+    )?;
+    match hecho {
+        Guardado::Tal | Guardado::Junto => Ok(()),
+        Guardado::Aparte(copia) => Err(io::Error::other(format!(
+            "el lienzo no se entiende; lo nuevo esta en {}",
+            copia.display()
+        ))),
+    }
 }
 
 /// El lienzo nuevo, con la foto dentro y nada mas.
@@ -324,7 +411,13 @@ fn tipo_de(bytes: &[u8], foto: &Path) -> &'static str {
 /// Pasa lo del `.pixpin2d` de la foto al lienzo `ruta`, y lo renombra.
 /// Devuelve cuantos elementos paso. Sin `.pixpin2d`, nada. Uno que no se
 /// entiende se deja donde esta: mejor que perderlo.
-fn adoptar(ruta: &Path, foto: &Path, medidas: (u32, u32), ahora: i64) -> io::Result<usize> {
+fn adoptar(
+    raiz: &Path,
+    ruta: &Path,
+    foto: &Path,
+    medidas: (u32, u32),
+    ahora: i64,
+) -> io::Result<usize> {
     let viejo = pixpin2d_de(foto);
     if !viejo.is_file() {
         return Ok(0);
@@ -349,8 +442,7 @@ fn adoptar(ruta: &Path, foto: &Path, medidas: (u32, u32), ahora: i64) -> io::Res
         for e in llevados {
             destino.anadir(e);
         }
-        let nuevo = pindesk_motor2d::excalidraw::con_escena(&lienzo, &destino);
-        escribir_atomico(ruta, &pindesk_motor2d::excalidraw::escribir(&nuevo))?;
+        guardar_editado(raiz, ruta, texto, &lienzo, &destino)?;
         cuantos
     };
     // Renombrado y no borrado. Si ya hubo uno adoptado, este no lo pisa.
@@ -514,7 +606,8 @@ mod pruebas {
                 id: "foto-m1".into(),
                 creado: true,
                 adoptados: 0,
-                referencia_puesta: true
+                referencia_puesta: true,
+                puestos: Vec::new(),
             }
         );
         let v = json_del_lienzo(&r, "foto-m1");
@@ -677,15 +770,25 @@ mod pruebas {
         let foto = poner_foto(&r, "pantalla.png");
         let m = mensaje(&r, "m9", None);
         let primera = vec![raya(&[(100.0, 100.0), (200.0, 200.0)], 4.0)];
-        con_dibujo(&r, "p1", &m, &foto, (1920, 1080), &primera, 20).unwrap();
+        let h = con_dibujo(&r, "p1", &m, &foto, (1920, 1080), &primera, 20).unwrap();
         // La sesion sigue: la raya de antes y dos mas.
         let mut ahora = primera.clone();
         ahora.push(raya(&[(300.0, 300.0), (400.0, 350.0)], 4.0));
         ahora.push(raya(&[(10.0, 900.0), (900.0, 10.0)], 4.0));
-        assert_eq!(
-            cambiar_dibujo(&r, "p1", "foto-m9", (1920, 1080), &ahora).unwrap(),
-            3
-        );
+        // Y mientras, el movil anoto algo encima.
+        let ruta = almacen::lienzo(&r, "p1", "foto-m9");
+        let mut v = json_del_lienzo(&r, "foto-m9");
+        v["elements"]
+            .as_array_mut()
+            .unwrap()
+            .push(serde_json::json!({
+            "id": "del-movil", "type": "ellipse", "x": 1, "y": 1, "width": 5, "height": 5,
+            "version": 1, "versionNonce": 1, "updated": 1}));
+        std::fs::write(&ruta, v.to_string()).unwrap();
+        let puestos =
+            cambiar_dibujo(&r, "p1", "foto-m9", (1920, 1080), &h.puestos, &ahora).unwrap();
+        assert_eq!(puestos.len(), 3);
+        assert_eq!(puestos[0], h.puestos[0], "la primera es la misma figura");
         let l = pindesk_motor2d::excalidraw::leer(
             &std::fs::read_to_string(almacen::lienzo(&r, "p1", "foto-m9")).unwrap(),
         )
@@ -693,16 +796,17 @@ mod pruebas {
         let els = l.elementos();
         assert_eq!(
             els.len(),
-            4,
-            "la foto y las tres rayas, sin duplicar la primera"
+            5,
+            "la foto, lo del movil y las tres rayas, sin duplicar la primera"
         );
         assert!(matches!(els[0].figura, Figura::Imagen { .. }) && els[0].bloqueado);
         assert!(
             els[1..]
                 .iter()
+                .filter(|e| e.extras.id_de_fichero.as_deref() != Some("del-movil"))
                 .all(|e| !e.bloqueado && matches!(e.figura, Figura::Lapiz { .. }))
         );
-        // Lo de antes queda en el fichero marcado como borrado (para el movil).
+        // Lo que sigue igual no se borra ni se vuelve a poner.
         let json = json_del_lienzo(&r, "foto-m9");
         let borrados = json["elements"]
             .as_array()
@@ -710,23 +814,23 @@ mod pruebas {
             .iter()
             .filter(|e| e["isDeleted"] == true)
             .count();
-        assert_eq!(borrados, 1);
+        assert_eq!(borrados, 0);
         // Y la foto es la misma de antes: mismo fichero.
         assert_eq!(
             json["elements"][0]["fileId"],
             json_del_lienzo(&r, "foto-m9")["elements"][0]["fileId"]
         );
         assert_eq!(json["files"].as_object().unwrap().len(), 1);
-        // Limpiar todo y salir deja la foto sola.
+        // Limpiar todo y salir deja la foto y lo del movil.
         assert_eq!(
-            cambiar_dibujo(&r, "p1", "foto-m9", (1920, 1080), &[]).unwrap(),
-            0
+            cambiar_dibujo(&r, "p1", "foto-m9", (1920, 1080), &puestos, &[]).unwrap(),
+            []
         );
         let l = pindesk_motor2d::excalidraw::leer(
             &std::fs::read_to_string(almacen::lienzo(&r, "p1", "foto-m9")).unwrap(),
         )
         .unwrap();
-        assert_eq!(l.elementos().len(), 1);
+        assert_eq!(l.elementos().iter().filter(|e| !e.borrado).count(), 2);
         // Un solo mensaje en el cuaderno: poner al dia no manda otro.
         assert_eq!(cuaderno_de(&r).len(), 1);
         let _ = std::fs::remove_dir_all(&r);
@@ -736,7 +840,7 @@ mod pruebas {
     fn poner_al_dia_un_lienzo_que_no_esta_falla_sin_crear_nada() {
         let r = raiz("pantalla-sin-lienzo");
         let tinta = vec![raya(&[(1.0, 1.0), (2.0, 2.0)], 1.0)];
-        assert!(cambiar_dibujo(&r, "p1", "foto-nada", (10, 10), &tinta).is_err());
+        assert!(cambiar_dibujo(&r, "p1", "foto-nada", (10, 10), &[], &tinta).is_err());
         assert!(!almacen::lienzo(&r, "p1", "foto-nada").exists());
         let _ = std::fs::remove_dir_all(&r);
     }

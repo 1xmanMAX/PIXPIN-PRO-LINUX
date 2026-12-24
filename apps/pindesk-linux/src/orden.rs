@@ -56,6 +56,9 @@ pub enum Orden {
     /// Llevar un archivo a una base de la Mesa (el «Enviar a una base» de
     /// Windows): la Mesa pregunta a cual y que hacer con el.
     AUnaBase(PathBuf),
+    /// Abrir una base de datos en la Mesa (su id y, si viene, la vista):
+    /// `pindesk base <id> [--vista V]` o `pindesk pindesk://base/<id>?vista=<V>`.
+    AbrirBase(String, Option<String>),
     /// El menu del clic derecho de la pestana de la bandeja.
     MenuPestana,
     /// Armar o soltar «Agrupar capturas» (la tanda de la bandeja).
@@ -115,6 +118,8 @@ impl Orden {
             Orden::Funcion(f) => format!("funcion {}", f.nombre()),
             Orden::AbrirLienzo(p, r) => format!("lienzo {p} {r}"),
             Orden::AUnaBase(ruta) => format!("a-una-base {}", ruta.display()),
+            Orden::AbrirBase(id, None) => format!("base {id}"),
+            Orden::AbrirBase(id, Some(v)) => format!("base {id} {v}"),
             otra => PALABRAS
                 .iter()
                 .find(|(_, o)| o == otra)
@@ -133,6 +138,12 @@ impl Orden {
         Some(match (cabeza, resto) {
             ("pinear", Some(r)) if !r.is_empty() => Orden::Pinear(PathBuf::from(r)),
             ("a-una-base", Some(r)) if !r.is_empty() => Orden::AUnaBase(PathBuf::from(r)),
+            ("base", Some(r)) => {
+                let mut partes = r.split(' ');
+                let id = partes.next().filter(|s| id_valido(s))?;
+                let vista = partes.next().filter(|s| id_valido(s));
+                Orden::AbrirBase(id.to_string(), vista.map(str::to_string))
+            }
             ("capturar-en", Some(r)) => Orden::CapturarEn(r.parse().ok().filter(|s| *s <= 60)?),
             ("funcion", Some(r)) => Orden::Funcion(funcion(r)?),
             ("lienzo", Some(r)) => {
@@ -218,6 +229,22 @@ pub fn de_argumentos(args: &[String], actual: &std::path::Path) -> Result<Pedido
                 .collect(),
         )),
         "a-una-base" | "--a-una-base" => Err("uso: pindesk a-una-base <archivo>...".into()),
+        "base" | "--base" => {
+            let id = args.get(1).filter(|s| id_valido(s));
+            let vista = match (args.get(2).map(String::as_str), args.get(3)) {
+                (Some("--vista"), Some(v)) if id_valido(v) && args.len() == 4 => Some(v.clone()),
+                (None, _) => None,
+                _ => return Err("uso: pindesk base <id> [--vista V]".into()),
+            };
+            match id {
+                Some(id) => Ok(Pedido::Ordenes(vec![Orden::AbrirBase(id.clone(), vista)])),
+                None => Err("uso: pindesk base <id> [--vista V]".into()),
+            }
+        }
+        e if e.starts_with("pindesk://") && args.len() == 1 => match de_enlace(e) {
+            Some(o) => Ok(Pedido::Ordenes(vec![o])),
+            None => Err(format!("no se entiende el enlace «{e}»")),
+        },
         "funcion" | "--funcion" => match args.get(1).and_then(|n| funcion(n)) {
             Some(f) if args.len() == 2 => Ok(Pedido::Ordenes(vec![Orden::Funcion(f)])),
             _ => Err(format!(
@@ -259,6 +286,7 @@ Uso:
   pindesk pinear <imagen>       Deja una imagen flotando encima de todo
   pindesk pinear-portapapeles   Deja flotando la imagen del portapapeles
   pindesk a-una-base <archivo>  Lleva un archivo a una base de datos de Mesa
+  pindesk base <id> [--vista V] Abre esa base de datos en la Mesa (o su enlace pindesk://base/...)
   pindesk capturar-en <s>       Captura dentro de <s> segundos
   pindesk galeria               Abre la galeria de capturas
   pindesk carpeta               Abre la carpeta de las capturas
@@ -276,6 +304,28 @@ En X11 el atajo de fabrica es Ctrl+Alt+X (el de [atajos] region en
 pindesk.toml). En Wayland, asigna «pindesk capturar» a un atajo en los
 ajustes de teclado de tu escritorio.
 ";
+
+/// Un id de base o de vista: letras y cifras, como lo comprueba Windows.
+fn id_valido(s: &str) -> bool {
+    !s.is_empty() && s.chars().all(|c| c.is_ascii_alphanumeric())
+}
+
+/// **`pindesk://base/<id>?vista=<id>`** (el que copia «Copiar enlace a la
+/// vista»): abrir esa base en la Mesa.
+fn de_enlace(e: &str) -> Option<Orden> {
+    let resto = e.strip_prefix("pindesk://base/")?;
+    let (id, consulta) = resto.split_once('?').unwrap_or((resto, ""));
+    let id = id.trim_end_matches('/');
+    if !id_valido(id) {
+        return None;
+    }
+    let vista = consulta
+        .split('&')
+        .find_map(|par| par.strip_prefix("vista="))
+        .filter(|v| id_valido(v))
+        .map(str::to_string);
+    Some(Orden::AbrirBase(id.to_string(), vista))
+}
 
 #[cfg(test)]
 mod pruebas {
@@ -374,5 +424,20 @@ mod pruebas {
         );
         // Caso negativo: si una no existe, no se toma por fichero.
         assert!(de_argumentos(&args(&["a.png", "no-esta.png"]), &dir).is_err());
+    }
+
+    #[test]
+    fn el_enlace_de_una_vista_abre_su_base() {
+        assert_eq!(
+            de_enlace("pindesk://base/ab12?vista=v9"),
+            Some(Orden::AbrirBase("ab12".into(), Some("v9".into())))
+        );
+        assert_eq!(
+            de_enlace("pindesk://base/ab12"),
+            Some(Orden::AbrirBase("ab12".into(), None))
+        );
+        assert_eq!(de_enlace("pindesk://base/a.b"), None);
+        let o = Orden::AbrirBase("ab12".into(), Some("v9".into()));
+        assert_eq!(Orden::de_linea(&o.a_linea()), Some(o));
     }
 }

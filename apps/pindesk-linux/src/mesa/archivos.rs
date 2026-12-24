@@ -332,9 +332,37 @@ impl Mesa {
         if let Some(e) = self.inbox.indice.con_uid(uid) {
             return self.ver_elemento(e);
         }
-        // Lo que el Inbox no lleva (una copia de la 0.25.28, un lienzo).
+        // Lo que el Inbox no lleva (una copia de la 0.25.28, un lienzo, una
+        // hoja): en el chat que dice la referencia.
         let ruta = self.fichero_de(r);
-        let mensaje = self.mensaje_de(uid);
+        let mensaje = self.mensaje_de(uid).or_else(|| {
+            let chat = r.datos()?.chat.clone().filter(|c| !c.is_empty())?;
+            let m = self.en_el_chat(&chat, uid, |a, i| a.mensajes[i].clone())?;
+            Some((chat, m))
+        });
+        if let Some((chat, m)) = mensaje
+            .as_ref()
+            .filter(|(_, m)| super::desde_chat::sin_fichero(m) && ruta.is_none())
+        {
+            let nombre = pindesk_proyecto::referencia_de_archivo::nombre_de(m);
+            return ArchivoVisto {
+                nombre: if nombre.trim().is_empty() {
+                    super::texto_en(self.idioma, "mesa-inbox-p-archivo")
+                } else {
+                    nombre
+                },
+                tipo: TipoDelInbox::Documento,
+                imagen: None,
+                chat: Some((
+                    chat.clone(),
+                    r.datos()
+                        .and_then(|d| d.nombre_del_chat.clone())
+                        .unwrap_or_default(),
+                )),
+                esta: true,
+                origen_borrado: false,
+            };
+        }
         let hay_mensaje = mensaje.is_some();
         let del_mensaje = mensaje.map(|(_, m)| m.nombre);
         if let Some(d) = r.datos().filter(|_| !hay_mensaje) {

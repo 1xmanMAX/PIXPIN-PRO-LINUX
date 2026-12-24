@@ -34,7 +34,9 @@ use crate::mensajes::{
     Respuesta,
 };
 use crate::mezcla::Mando;
+use crate::para_el_par::ParaElPar;
 use crate::quitar_aparatos;
+use crate::solo_lectura;
 use crate::turno;
 
 mod por_trozos;
@@ -899,6 +901,7 @@ impl<D: Disco + ?Sized> Respondedor<'_, D> {
         // Deflate; con los demas, tal cual.
         canal.poner_comprimir(sus_capacidades.contains(crate::COMPRIMIDO));
         let mut con = Conexion {
+            sabe: sus_capacidades.clone(),
             con_diario: sus_capacidades.contains(crate::DIARIO) && diario::activo(),
             // Solo con quien los dice, dentro del grupo (`sus_capacidades`
             // son las que dicen los dos).
@@ -1027,7 +1030,7 @@ impl<D: Disco + ?Sized> Respondedor<'_, D> {
             // **Las figuras propias** de «Mias» (Android 5-dic-2026): en la
             // carpeta de datos, como en el movil. Ver `figuras`.
             let hecho = if crate::trozos::es_de_trozos(&p.t) {
-                self.atender_trozos(canal, &p, &cruda, &mut con)
+                self.atender_trozos(canal, otro, &p, &cruda, &mut con)
             } else if crate::figuras::es_de_figuras(&p.t) {
                 self.responder_figuras(canal, &p)
             } else if galeria::es_de_galeria(&p.t) {
@@ -1238,6 +1241,7 @@ impl<D: Disco + ?Sized> Respondedor<'_, D> {
     ) -> Resultado<()> {
         let d = self.disco;
         let congelado = crate::archivados::de(&d.raiz(), chat);
+        let par = ParaElPar::de(d, &otro.id, chat, &con.sabe);
         let error = |t: &str| Respuesta {
             error: Some(t.into()),
             ..Default::default()
@@ -1246,12 +1250,20 @@ impl<D: Disco + ?Sized> Respondedor<'_, D> {
             (None, _) => error(crate::archivados::NO_VIAJA),
             (Some(_), _) if de_persona => error("No es un chat compartido contigo"),
             (Some(c), "inventario") => Respuesta {
-                apuntes: if con.con_borrados {
-                    c.apuntes
-                } else {
-                    c.apuntes.iter().map(Apunte::de_antes).collect()
+                apuntes: {
+                    let apuntes = par.corregir(c.apuntes, || {
+                        Ok(crate::archivados::mensajes_por_clave(&d.raiz(), chat))
+                    })?;
+                    if con.con_borrados {
+                        apuntes
+                    } else {
+                        apuntes.iter().map(Apunte::de_antes).collect()
+                    }
                 },
-                proyecto: c.proyecto_portatil,
+                proyecto: c.proyecto_portatil.map(|t| match Json::analizar(&t) {
+                    Ok(p) if crate::bases1::propiedades(&p).is_some() => par.proyecto(&p).a_texto(),
+                    _ => t,
+                }),
                 sello_de_base: d.base(&otro.id, chat).map(|b| b.sello()),
                 ..Default::default()
             },
@@ -1266,7 +1278,10 @@ impl<D: Disco + ?Sized> Respondedor<'_, D> {
                         .senas
                         .iter()
                         .filter_map(|s| {
-                            suyos.iter().find(|(k, _)| k == s).map(|(_, m)| m.a_texto())
+                            suyos
+                                .iter()
+                                .find(|(k, _)| k == s)
+                                .map(|(_, m)| par.mensaje(m))
                         })
                         .collect(),
                     ..Default::default()
@@ -1389,8 +1404,21 @@ impl<D: Disco + ?Sized> Respondedor<'_, D> {
                         cuando: l.cuando - con.desfase,
                         ..l.clone()
                     });
-                let vivo =
-                    d.chats()?.iter().any(|x| x.id == c) || !d.mensajes_por_clave(&c)?.is_empty();
+                let del_chat = d.mensajes_por_clave(&c)?;
+                // (Android, revision S4, I4) Quien no puede editar una
+                // coleccion de solo lectura no la borra aqui: se le dice que
+                // se conserva, y la recupera. Cuenta **quien la borro**, el de
+                // la lapida, que puede llegar por otro. Sin lapida, sin mas.
+                if !acepta_que_borre(&del_chat, l.as_ref(), otro) {
+                    return enviar(
+                        canal,
+                        &Respuesta {
+                            t: l.map(|_| borrados::CONSERVADO.to_string()),
+                            ..Default::default()
+                        },
+                    );
+                }
+                let vivo = d.chats()?.iter().any(|x| x.id == c) || !del_chat.is_empty();
                 let que = match &l {
                     None => borrados::BORRADO,
                     Some(l) if borrados::conservado(d, l) => borrados::CONSERVADO,
@@ -1494,10 +1522,12 @@ impl<D: Disco + ?Sized> Respondedor<'_, D> {
                 let cs = diario.cursores(&otro.id);
                 let desde = cs.chats.values().map(|c| c.n).min().unwrap_or(0);
                 let vista = d.vista_del_diario(desde);
+                let vale = crate::para_el_par::donde_vale(d, &otro.id, &con.sabe);
                 let quietos: Vec<String> = cs
                     .chats
                     .keys()
                     .filter(|c| vista.quieto(&cs, c) && acceso.is_none_or(|a| a.puede(c)))
+                    .filter(|c| vale(c))
                     .cloned()
                     .collect();
                 enviar(
@@ -1531,7 +1561,8 @@ impl<D: Disco + ?Sized> Respondedor<'_, D> {
                 if con.con_diario {
                     con.visto_en.insert(c.clone(), d.diario().ultimo());
                 }
-                let mut apuntes = d.apuntes(&c)?;
+                let mut par = ParaElPar::de(d, &otro.id, &c, &con.sabe);
+                let mut apuntes = par.apuntes()?;
                 con.vistos
                     .insert(c.clone(), crate::a_mitad::visto(&apuntes));
                 let base = d.base(&otro.id, &c);
@@ -1539,7 +1570,10 @@ impl<D: Disco + ?Sized> Respondedor<'_, D> {
                 // lo cambiado en los dos lados, si quedamos donde quien pide
                 // cree y al diario no se le escapo nada; si no, el entero.
                 let mut parcial = None;
-                if let Some(n) = p.cursor.filter(|_| con.por_diferencias) {
+                if let Some(n) = p
+                    .cursor
+                    .filter(|_| con.por_diferencias && par.valen_las_diferencias())
+                {
                     let cs = d.diario().cursores(&otro.id);
                     let suyo = cs.chats.get(&c);
                     let vista = d.vista_del_diario(suyo.map_or(0, |x| x.n));
@@ -1572,7 +1606,7 @@ impl<D: Disco + ?Sized> Respondedor<'_, D> {
                         } else {
                             apuntes.iter().map(Apunte::de_antes).collect()
                         },
-                        proyecto: d.proyecto_portatil(&c)?.map(|p| p.a_texto()),
+                        proyecto: d.proyecto_portatil(&c)?.map(|p| par.proyecto(&p).a_texto()),
                         sello_de_base: base.as_ref().map(|b| b.sello()),
                         sello_fijo: base
                             .as_ref()
@@ -1584,11 +1618,18 @@ impl<D: Disco + ?Sized> Respondedor<'_, D> {
                 )
             }
             "mensajes" => {
-                let suyos = d.mensajes_por_clave(&chat()?)?;
+                let c = chat()?;
+                let suyos = d.mensajes_por_clave(&c)?;
+                let par = ParaElPar::de(d, &otro.id, &c, &con.sabe);
                 let mensajes = p
                     .senas
                     .iter()
-                    .filter_map(|s| suyos.iter().find(|(k, _)| k == s).map(|(_, m)| m.a_texto()))
+                    .filter_map(|s| {
+                        suyos
+                            .iter()
+                            .find(|(k, _)| k == s)
+                            .map(|(_, m)| par.mensaje(m))
+                    })
                     .collect();
                 enviar(
                     canal,
@@ -1601,12 +1642,18 @@ impl<D: Disco + ?Sized> Respondedor<'_, D> {
             "aplicar" => {
                 let c = chat()?;
                 alcances.remove(&c);
+                con.solo_lectura.remove(&c);
                 let acordado = d.base(&otro.id, &c).map(|b| b.mensajes);
                 let visto = con.vistos.entry(c.clone()).or_default();
-                let poner = crate::a_mitad::sin_pisar(d, &c, &p.poner, visto, acordado.as_ref())?;
+                let mut par = ParaElPar::de(d, &otro.id, &c, &con.sabe);
+                let borra = !p.borrar.is_empty() || !p.marcas.is_empty();
+                let poner =
+                    crate::a_mitad::sin_pisar(d, &c, &p.poner, visto, acordado.as_ref(), &|m| {
+                        par.resumen(m)
+                    })?;
                 // Lo que manda es lo que el da por puesto aqui.
                 for m in p.poner.iter().filter_map(|t| kotlin::mensaje_de_texto(t)) {
-                    visto.insert(kotlin::unico(&m), kotlin::resumen_de(&m));
+                    visto.insert(kotlin::unico(&m), par.resumen(&m));
                 }
                 if let Some(a) = acceso {
                     // **De una persona, solo lo de este chat**: ni mensajes
@@ -1615,41 +1662,52 @@ impl<D: Disco + ?Sized> Respondedor<'_, D> {
                     let vedado = |rel: &str| a.vedado(&c, rel);
                     let poner = crate::valla::solo_de_este_chat(d, &c, &poner, &vedado);
                     let marcas = marcas_a_mi_hora(&p.marcas, &c, con);
-                    crate::valla::aplicar_mensajes_guardando_sabiendo(
-                        d,
-                        &c,
-                        &poner,
-                        &p.borrar,
-                        ahora,
-                        &a.prohibidos(),
-                        &borrados::Sabido {
-                            marcas: &marcas,
-                            quien: Some(otro),
-                        },
-                    )?;
+                    if let Some(poner) = par.al_llegar(&poner, borra, false)? {
+                        crate::valla::aplicar_mensajes_guardando_sabiendo(
+                            d,
+                            &c,
+                            &poner,
+                            &p.borrar,
+                            ahora,
+                            &a.prohibidos(),
+                            &borrados::Sabido {
+                                marcas: &marcas,
+                                quien: Some(otro),
+                            },
+                        )?;
+                    }
                     avisos_que_llegan(d, &c, &p.avisos, otro, con);
                     let llega = p.proyecto.as_deref().and_then(kotlin::proyecto_de_texto);
-                    if let Some(pr) = crate::valla::proyecto_seguro(d, &c, llega, &vedado) {
+                    if let Some(pr) = crate::valla::proyecto_seguro(d, &c, llega, &vedado)
+                        && let Some(pr) =
+                            par.proyecto_que_llega(pr, d.proyecto_portatil(&c)?.as_ref())?
+                    {
                         d.guardar_proyecto(&pr)?;
                     }
                     return enviar(canal, &Respuesta::default());
                 }
                 let marcas = marcas_a_mi_hora(&p.marcas, &c, con);
-                borrados::aplicar_sabiendo(
-                    d,
-                    &c,
-                    &poner,
-                    &p.borrar,
-                    ahora,
-                    &borrados::Sabido {
-                        marcas: &marcas,
-                        quien: Some(otro),
-                    },
-                )?;
+                // De quien no puede editar una coleccion, nada.
+                if let Some(poner) = par.al_llegar(&poner, borra, false)? {
+                    borrados::aplicar_sabiendo(
+                        d,
+                        &c,
+                        &poner,
+                        &p.borrar,
+                        ahora,
+                        &borrados::Sabido {
+                            marcas: &marcas,
+                            quien: Some(otro),
+                        },
+                    )?;
+                }
                 // Lo de aqui que sobrevivio a un borrado del otro: se dice a la
                 // vista.
                 avisos_que_llegan(d, &c, &p.avisos, otro, con);
-                if let Some(pr) = p.proyecto.as_deref().and_then(kotlin::proyecto_de_texto) {
+                if let Some(pr) = p.proyecto.as_deref().and_then(kotlin::proyecto_de_texto)
+                    && let Some(pr) =
+                        par.proyecto_que_llega(pr, d.proyecto_portatil(&c)?.as_ref())?
+                {
                     // Si llega el proyecto es que alli decidieron que sigue
                     // vivo: se levanta la lapida o la vuelta siguiente lo
                     // borraria otra vez.
@@ -1787,6 +1845,18 @@ impl<D: Disco + ?Sized> Respondedor<'_, D> {
                 };
                 alcances.remove(&c);
                 conocidos.remove(&rel);
+                if !acepta_archivo(d, &mut con.solo_lectura, otro, &c, &rel, Some(&resumen))? {
+                    // «Ya lo tengo»: no manda ni un trozo, y no cuenta.
+                    enviar(
+                        canal,
+                        &Respuesta {
+                            desde_byte: p.bytes,
+                            ..Default::default()
+                        },
+                    )?;
+                    recibir_trozos(canal, 0, &mut io::sink(), &mut |_| {})?;
+                    return enviar(canal, &no_entra());
+                }
                 let desde = d.ya_llegado(&c, &rel, &resumen, p.bytes);
                 enviar(
                     canal,
@@ -1853,6 +1923,17 @@ impl<D: Disco + ?Sized> Respondedor<'_, D> {
                     recibir_trozos(canal, p.bytes, &mut io::sink(), &mut |_| {})?;
                     return Err(fallo(format!("Ruta no permitida: {rel}")));
                 }
+                if !acepta_archivo(
+                    d,
+                    &mut con.solo_lectura,
+                    otro,
+                    &c,
+                    &rel,
+                    p.resumen.as_deref(),
+                )? {
+                    recibir_trozos(canal, p.bytes, &mut io::sink(), &mut |_| {})?;
+                    return enviar(canal, &no_entra());
+                }
                 let mut roto = None;
                 let entero = d.escribir_archivo_de(
                     &c,
@@ -1893,6 +1974,16 @@ impl<D: Disco + ?Sized> Respondedor<'_, D> {
                 (self.estado)(&format!("Recibiendo cambios de {}", nombre(&rel)));
                 conocidos.remove(&rel);
                 alcances.remove(&c);
+                // Sin base, lo mandara entero, y ahi se le dice que no.
+                if !acepta_archivo(d, &mut con.solo_lectura, otro, &c, &rel, None)? {
+                    return enviar(
+                        canal,
+                        &Respuesta {
+                            falta_base: true,
+                            ..Default::default()
+                        },
+                    );
+                }
                 let puesto = poner_parche(
                     d,
                     &c,
@@ -1964,16 +2055,19 @@ impl<D: Disco + ?Sized> Respondedor<'_, D> {
             "base" => {
                 let c = chat()?;
                 let base = p.base.clone().unwrap_or_default();
+                let mut par = ParaElPar::de(d, &otro.id, &c, &con.sabe);
                 // Antes que la base que los nombra.
                 d.guardar_objetos_de_base(&c, &base);
                 // **Lo mismo acordado, en otro orden**: se queda el de aqui
                 // hasta que el otro diga algo mas (entonces ya guardo el
                 // suyo); si se corta aqui, valen los dos.
+                let nada_pendiente = !par.queda_por_ensenar()?;
                 if d.es_otro_orden(&otro.id, &c, &base) {
                     d.guardar_otro_orden(&otro.id, &c, &base)?;
                     con.orden_por_confirmar = Some(c.clone());
+                    par.al_cerrar(|| Ok(()))?;
                 } else {
-                    d.guardar_base(&otro.id, &c, &base)?;
+                    par.al_cerrar(|| d.guardar_base(&otro.id, &c, &base))?;
                 }
                 d.apuntar_vez(&otro.id, ahora)?;
                 // **Hasta donde quedo igual** (diario): solo si quien dirige
@@ -1984,16 +2078,16 @@ impl<D: Disco + ?Sized> Respondedor<'_, D> {
                 // dirija yo.
                 let mut mio = None;
                 if con.con_diario {
-                    let cursor =
-                        con.visto_en
-                            .get(&c)
-                            .filter(|_| p.entero)
-                            .map(|n| diario::Cursor {
-                                n: *n,
-                                sello: base.sello(),
-                                suyo: p.cursor.filter(|_| con.por_diferencias).unwrap_or(-1),
-                                ..Default::default()
-                            });
+                    let cursor = con
+                        .visto_en
+                        .get(&c)
+                        .filter(|_| p.entero && nada_pendiente)
+                        .map(|n| diario::Cursor {
+                            n: *n,
+                            sello: base.sello(),
+                            suyo: p.cursor.filter(|_| con.por_diferencias).unwrap_or(-1),
+                            ..Default::default()
+                        });
                     mio = cursor.as_ref().map(|c| c.n).filter(|_| con.por_diferencias);
                     d.diario().poner_cursor(&otro.id, &c, cursor);
                 }
@@ -2356,6 +2450,17 @@ fn avisos_que_llegan<D: Disco + ?Sized>(
     }
 }
 
+/// Si quien borro el chat (el de su lapida o, sin ella, quien lo pide) puede
+/// editarlo: solo dice que no de una coleccion de solo lectura
+/// ([`crate::bases1::acepta_cambios_de`]).
+fn acepta_que_borre(del_chat: &[(String, Json)], l: Option<&LapidaDeChat>, otro: &Aparato) -> bool {
+    let quien = l
+        .map(|l| l.aparato.as_str())
+        .filter(|a| !a.trim().is_empty())
+        .unwrap_or(&otro.id);
+    crate::bases1::acepta_cambios_de(Some(quien), del_chat.iter().map(|(_, m)| m))
+}
+
 fn solo_del_grupo(t: &str) -> bool {
     t == crate::al_lienzo::SUELTO
         || t == crate::camara::PETICION
@@ -2385,9 +2490,41 @@ fn suyo<D: Disco + ?Sized>(
     Ok(es)
 }
 
+/// Si se le acepta un archivo a quien dirige ([`solo_lectura`]).
+fn acepta_archivo<D: Disco + ?Sized>(
+    d: &D,
+    mirados: &mut HashMap<String, Option<solo_lectura::Archivos>>,
+    otro: &Aparato,
+    chat: &str,
+    rel: &str,
+    resumen: Option<&str>,
+) -> io::Result<bool> {
+    if !mirados.contains_key(chat) {
+        let p = solo_lectura::Archivos::de(d, chat, &otro.id)?;
+        mirados.insert(chat.to_string(), p);
+    }
+    let permisos = mirados.get(chat).and_then(Option::as_ref);
+    Ok(solo_lectura::acepta(
+        d, permisos, &otro.id, chat, rel, resumen,
+    ))
+}
+
+/// Lo de quien no puede editar no se guarda, sin parar su vuelta: como lo que
+/// se estaba escribiendo.
+fn no_entra() -> Respuesta {
+    Respuesta {
+        saltado: true,
+        ..Default::default()
+    }
+}
+
 /// Lo que recuerda quien responde durante una conexion.
 #[derive(Default)]
 struct Conexion {
+    /// Lo que sabemos hacer los dos.
+    sabe: BTreeSet<String>,
+    /// Los permisos de los archivos de cada chat, ya mirados.
+    solo_lectura: HashMap<String, Option<solo_lectura::Archivos>>,
     /// Lo que es de cada chat, calculado al preguntar por sus archivos: sin
     /// esto, cada archivo pedido volveria a recorrer el chat entero.
     alcances: HashMap<String, HashSet<String>>,
@@ -2667,6 +2804,8 @@ pub struct Sesion<'a, D: Disco + ?Sized, F: Read + Write> {
     /// Lo que paso de un lado a otro en esta vuelta, con su resumen:
     /// `m:<chat>:<clave>` y `f:<chat>:<ruta>`.
     pasados: HashMap<String, String>,
+    /// Los chats cerrados con `bases1` por primera vez en esta vuelta.
+    primeras: BTreeSet<String>,
     conocidos: HashMap<String, ArchivoInfo>,
     chat_de_la_vuelta: String,
     terminada: bool,
@@ -2931,6 +3070,7 @@ impl<'a, D: Disco + ?Sized, F: Read + Write> Sesion<'a, D, F> {
                 desfase,
                 puerto_del_otro: hola.puerto,
                 pasados: HashMap::new(),
+                primeras: BTreeSet::new(),
                 conocidos: HashMap::new(),
                 chat_de_la_vuelta: String::new(),
                 terminada: false,
@@ -3066,6 +3206,7 @@ impl<'a, D: Disco + ?Sized, F: Read + Write> Sesion<'a, D, F> {
                 desfase: hola.reloj - (antes + despues) / 2,
                 puerto_del_otro: hola.puerto,
                 pasados: HashMap::new(),
+                primeras: BTreeSet::new(),
                 conocidos: HashMap::new(),
                 chat_de_la_vuelta: String::new(),
                 terminada: false,
@@ -3417,6 +3558,17 @@ impl<'a, D: Disco + ?Sized, F: Read + Write> Sesion<'a, D, F> {
                         ..Peticion::sobre("levantar", chat)
                     })?;
                 }
+            } else if !acepta_que_borre(&d.mensajes_por_clave(chat)?, Some(l), &self.otro) {
+                // (Android, revision S4, I4) La lapida de quien no puede
+                // editar esta coleccion de solo lectura no se cumple: aqui se
+                // conserva y se le pide que levante la suya. Sin testigos, ni
+                // se borra ni se pide.
+                if con_borrados {
+                    self.pedir(&Peticion {
+                        lapida: Some(l.clone()),
+                        ..Peticion::sobre("levantar", chat)
+                    })?;
+                }
             } else if borrados::intacto(d, chat, l, Some(&self.otro.id.clone())) {
                 let quien = l
                     .de_nombre
@@ -3483,7 +3635,41 @@ impl<'a, D: Disco + ?Sized, F: Read + Write> Sesion<'a, D, F> {
         } else {
             r.archivados.into_iter().collect()
         };
+        if self.acceso.is_none() && self.con_bases1() {
+            self.invitar_de_nuevo()?;
+        }
         Ok(r.chats)
+    }
+
+    /// **Volver a entrar en una coleccion** (Android, revision S4): el otro
+    /// (un movil mio) salio de una de solo lectura, que sale en su catalogo
+    /// como archivada, y ahora si puede editarla. Se le pide que vuelva; si
+    /// habia salido, viaja ya en esta vuelta. Si solo la tenia archivada, o no
+    /// sabe que es, todo sigue igual.
+    fn invitar_de_nuevo(&mut self) -> Resultado<()> {
+        for chat in self.archivados_del_otro.clone() {
+            let mensajes = self.disco.mensajes_por_clave(&chat)?;
+            let permisos = crate::bases1::permisos_de(mensajes.iter().map(|(_, m)| m));
+            let suyo = crate::bases1::identidad(&self.otro.id);
+            if !permisos.is_some_and(|p| p.puede_editar(&suyo)) {
+                continue;
+            }
+            let r = self.pedir_sin_lanzar(&Peticion::sobre("volver", &chat))?;
+            if r.t.as_deref() == Some(crate::bases1::VUELVE) {
+                self.archivados_del_otro.remove(&chat);
+            }
+        }
+        Ok(())
+    }
+
+    /// Con el otro se habla de bases de datos (`bases1`).
+    pub fn con_bases1(&self) -> bool {
+        self.capacidades.contains(crate::bases1::CAPACIDAD)
+    }
+
+    /// `chat` como lo ve el otro.
+    fn par<'b>(&'b self, chat: &'b str) -> ParaElPar<'b, D> {
+        ParaElPar::de(self.disco, &self.otro.id, chat, &self.capacidades)
     }
 
     /// Los chats que el otro dice tener archivados (su ultimo `catalogo`):
@@ -3534,7 +3720,10 @@ impl<'a, D: Disco + ?Sized, F: Read + Write> Sesion<'a, D, F> {
         }
         let cs = self.diario.cursores.as_ref()?;
         let v = self.diario.vista.as_ref()?;
-        cs.chats.get(chat).filter(|_| v.quieto(cs, chat)).cloned()
+        cs.chats
+            .get(chat)
+            .filter(|_| v.quieto(cs, chat) && self.par(chat).valen_las_diferencias())
+            .cloned()
     }
 
     /// Los chats que el otro tiene como quedaron conmigo (`novedades`), o
@@ -3695,7 +3884,7 @@ impl<'a, D: Disco + ?Sized, F: Read + Write> Sesion<'a, D, F> {
             }
             _ => Base::default(),
         };
-        let de_aqui = d.apuntes(chat)?;
+        let de_aqui = self.par(chat).apuntes()?;
         let por_sena = |l: Vec<Apunte>| -> HashMap<String, Apunte> {
             l.into_iter().map(|a| (a.sena.clone(), a)).collect()
         };
@@ -3777,7 +3966,8 @@ impl<'a, D: Disco + ?Sized, F: Read + Write> Sesion<'a, D, F> {
         &mut self,
         chat: &str,
     ) -> Resultado<(Option<Preparado>, Option<Respuesta>)> {
-        if !self.por_diferencias() || !self.usar_diario() {
+        if !self.por_diferencias() || !self.usar_diario() || !self.par(chat).valen_las_diferencias()
+        {
             return Ok((None, None));
         }
         let d = self.disco;
@@ -3801,7 +3991,7 @@ impl<'a, D: Disco + ?Sized, F: Read + Write> Sesion<'a, D, F> {
         self.copiar_antes(chat)?;
         d.sellar()?;
         d.adoptar_documentos()?;
-        let de_aqui = d.apuntes(chat)?;
+        let de_aqui = self.par(chat).apuntes()?;
         let del_diario = d.cambiados_en_el_diario(chat, c.n);
         let Some(mis_cambiados) = diferencias::cambiados(&de_aqui, &mia, del_diario.as_ref())
         else {
@@ -3959,6 +4149,8 @@ impl<'a, D: Disco + ?Sized, F: Read + Write> Sesion<'a, D, F> {
         if self.acceso.is_some() {
             llegan = crate::valla::solo_de_este_chat(d, chat, &llegan, &vedado);
         }
+        let otro = self.otro.id.clone();
+        let mut par = ParaElPar::de(d, &otro, chat, &self.capacidades);
 
         // Lo cambiado en los dos, junto campo a campo, y el texto por
         // parrafos.
@@ -3995,9 +4187,14 @@ impl<'a, D: Disco + ?Sized, F: Read + Write> Sesion<'a, D, F> {
                 let base = acordado
                     .and_then(|r| d.objeto(r))
                     .and_then(|t| Json::analizar(&t).ok());
-                if let Some(junto) =
-                    fusion::json(base.as_ref(), Some(mio), Some(suyo), &criterio, &mut cuenta)
-                {
+                let mio = par.para_juntar(clave, mio);
+                if let Some(junto) = fusion::json(
+                    base.as_ref(),
+                    Some(&mio),
+                    Some(suyo),
+                    &criterio,
+                    &mut cuenta,
+                ) {
                     juntos.push(junto.a_texto());
                 }
             }
@@ -4009,7 +4206,9 @@ impl<'a, D: Disco + ?Sized, F: Read + Write> Sesion<'a, D, F> {
         }
         let visto = crate::a_mitad::visto(prep.mios.values());
         let mut poner_aqui =
-            crate::a_mitad::sin_pisar(d, chat, &llegan, &visto, Some(&prep.base.mensajes))?;
+            crate::a_mitad::sin_pisar(d, chat, &llegan, &visto, Some(&prep.base.mensajes), &|m| {
+                par.resumen(m)
+            })?;
         poner_aqui.extend(juntos.iter().cloned());
         // **Sus marcas, con lo que dicen** (Android 0.245): quien borro,
         // cuando (en la hora de aqui) y su testigo. Las de algo que aqui
@@ -4070,19 +4269,26 @@ impl<'a, D: Disco + ?Sized, F: Read + Write> Sesion<'a, D, F> {
             quien: Some(&self.otro),
         };
         let reloj = (self.ahora)();
-        match &self.acceso {
+        // Las reglas de las bases de datos. De un aparato que no puede editar
+        // esta coleccion no se aplica nada.
+        let puesto = par.al_llegar(&poner_aqui, !borrar_aqui.is_empty(), true)?;
+        match (&self.acceso, &puesto) {
+            (_, None) => {}
             // Lo que se borra por una persona no se lleva nada de otro chat.
-            Some(a) => crate::valla::aplicar_mensajes_guardando_sabiendo(
+            (Some(a), Some(poner)) => crate::valla::aplicar_mensajes_guardando_sabiendo(
                 d,
                 chat,
-                &poner_aqui,
+                poner,
                 &borrar_aqui,
                 reloj,
                 &a.prohibidos(),
                 &sabido,
             )?,
-            None => borrados::aplicar_sabiendo(d, chat, &poner_aqui, &borrar_aqui, reloj, &sabido)?,
+            (None, Some(poner)) => {
+                borrados::aplicar_sabiendo(d, chat, poner, &borrar_aqui, reloj, &sabido)?
+            }
         }
+        let aplicado = puesto.is_some();
         for k in &ganaron_aqui {
             if let Some(a) = prep.suyos.get(k) {
                 borrados::anotar_aviso(
@@ -4108,12 +4314,26 @@ impl<'a, D: Disco + ?Sized, F: Read + Write> Sesion<'a, D, F> {
 
         // Lo que mando.
         let mios = d.mensajes_por_clave(chat)?;
+        // **Coleccion de solo lectura** (decision 9): sin permiso de edicion
+        // aqui, lo de aqui no se manda.
+        let puedo_mandar = crate::bases1::acepta_cambios_de(
+            Some(&d.identidad()?.yo.id),
+            mios.iter().map(|(_, m)| m),
+        );
+        if !puedo_mandar {
+            mandar.clear();
+            juntos.clear();
+        }
         let mut poner: Vec<String> = mandar
             .iter()
             .filter(|k| borrado(&prep.mios, k) == Some(false))
-            .filter_map(|k| mios.iter().find(|(x, _)| x == k).map(|(_, m)| m.a_texto()))
+            .filter_map(|k| mios.iter().find(|(x, _)| x == k))
+            .map(|(_, m)| par.mensaje(m))
             .collect();
-        poner.extend(juntos.iter().cloned());
+        poner.extend(juntos.iter().map(|t| match kotlin::mensaje_de_texto(t) {
+            Some(m) if crate::bases1::propiedades(&m).is_some() => par.mensaje_junto(&m),
+            _ => t.clone(),
+        }));
         let borrar_alli: Vec<String> = mandar
             .iter()
             .filter(|k| borrado(&prep.mios, k) == Some(true))
@@ -4130,12 +4350,17 @@ impl<'a, D: Disco + ?Sized, F: Read + Write> Sesion<'a, D, F> {
         if self.acceso.is_some() {
             suyo = crate::valla::proyecto_seguro(d, chat, suyo, &vedado);
         }
+        let base_del_proyecto = prep
+            .base
+            .proyecto
+            .as_deref()
+            .and_then(kotlin::proyecto_de_texto);
         let mut junto = mio.clone().or(suyo.clone());
         // Con `LoMioManda` ni se pregunta por los archivos del otro: el
         // proyecto de aqui queda entero y solo viaja el suyo si aqui no hay
         // ninguno (`Protocolo.kt:563-575`).
         if let (Some(m), Some(s)) = (&mio, &suyo)
-            && m != s
+            && par.proyecto(m) != *s
             && self.mando == Mando::Acordar
         {
             let alli: HashMap<String, ArchivoInfo> = self
@@ -4152,15 +4377,10 @@ impl<'a, D: Disco + ?Sized, F: Read + Write> Sesion<'a, D, F> {
                     .collect()
             };
             let (de_aqui, de_alli) = (resumenes(&aqui), resumenes(&alli));
-            let base = prep
-                .base
-                .proyecto
-                .as_deref()
-                .and_then(kotlin::proyecto_de_texto);
             junto = crate::mezcla::proyecto_con(
-                Some(m),
+                Some(&par.para_juntar("", m)),
                 Some(s),
-                base.as_ref(),
+                base_del_proyecto.as_ref(),
                 &crate::mezcla::cambiadas(Some(m), &de_aqui, &acordado),
                 &crate::mezcla::cambiadas(Some(s), &de_alli, &acordado),
                 self.desfase,
@@ -4168,13 +4388,16 @@ impl<'a, D: Disco + ?Sized, F: Read + Write> Sesion<'a, D, F> {
             )
             .and_then(|j| kotlin::normalizar_proyecto(&j));
         }
-        if let Some(j) = &junto
-            && Some(j) != mio.as_ref()
+        if let Some(j) = junto
+            && let Some(j) = par.proyecto_que_llega(j, mio.as_ref())?
+            && Some(&j) != mio.as_ref()
         {
-            d.guardar_proyecto(j)?;
+            d.guardar_proyecto(&j)?;
         }
         let para_alla = d
             .proyecto_portatil(chat)?
+            .filter(|_| puedo_mandar)
+            .map(|p| par.proyecto_de_vuelta(&p, suyo.as_ref()))
             .filter(|p| Some(p) != suyo.as_ref())
             .map(|p| p.a_texto());
 
@@ -4230,12 +4453,13 @@ impl<'a, D: Disco + ?Sized, F: Read + Write> Sesion<'a, D, F> {
         // `enlazados::sin_perder_datos`: la vuelta siguiente se los devuelve.)
         let pasaron: HashMap<String, String> = llegan
             .iter()
+            .filter(|_| aplicado)
             .chain(&poner)
             .filter_map(|t| kotlin::mensaje_de_texto(t))
             .map(|m| (kotlin::unico(&m), kotlin::resumen_de(&m)))
             .collect();
-        let borrados_aqui: HashMap<String, String> = d
-            .apuntes(chat)?
+        let borrados_aqui: HashMap<String, String> = par
+            .apuntes()?
             .into_iter()
             .filter(|a| a.borrado)
             .map(|a| (a.sena, a.resumen))
@@ -4273,7 +4497,7 @@ impl<'a, D: Disco + ?Sized, F: Read + Write> Sesion<'a, D, F> {
             .collect();
         let mios: HashMap<String, ArchivoInfo> = self.mis_archivos(&chat)?.into_iter().collect();
         let acordado = traducir(&prep.base.archivos, &mios, &suyos);
-        Ok(self.planear_archivos(chat, acordado, mios, suyos))
+        self.planear_archivos(chat, acordado, mios, suyos)
     }
 
     fn planear_archivos(
@@ -4282,7 +4506,7 @@ impl<'a, D: Disco + ?Sized, F: Read + Write> Sesion<'a, D, F> {
         acordado: BTreeMap<String, String>,
         mios: HashMap<String, ArchivoInfo>,
         suyos: HashMap<String, ArchivoInfo>,
-    ) -> PreparadoArchivos {
+    ) -> Resultado<PreparadoArchivos> {
         let apunte = |a: &ArchivoInfo| Apunte {
             sena: a.ruta.clone(),
             creado: a.tocado,
@@ -4294,24 +4518,38 @@ impl<'a, D: Disco + ?Sized, F: Read + Write> Sesion<'a, D, F> {
         };
         let m: Vec<Apunte> = mios.values().map(apunte).collect();
         let s: Vec<Apunte> = suyos.values().map(apunte).collect();
-        let pasos: Vec<Paso> = diferencia::plan(&m, &s, &acordado)
+        let mut pasos: Vec<Paso> = diferencia::plan(&m, &s, &acordado)
             .into_iter()
             // Con una persona, lo de los demas chats no entra en ningun plan.
             .filter(|p| permitida(p.sena()) && !self.vedado(&chat, p.sena()))
             .collect();
+        if !pasos.is_empty()
+            && let Some(permisos) = solo_lectura::Archivos::de(self.disco, &chat, &self.otro.id)?
+        {
+            let resumen =
+                |l: &HashMap<String, ArchivoInfo>, rel: &str| l.get(rel).map(|a| a.resumen.clone());
+            pasos = pasos
+                .into_iter()
+                .filter_map(|p| {
+                    let (mio, suyo) = (resumen(&mios, p.sena()), resumen(&suyos, p.sena()));
+                    let ac = acordado.get(p.sena()).cloned();
+                    permisos.paso(p, mio.as_deref(), suyo.as_deref(), ac.as_deref())
+                })
+                .collect();
+        }
         let grupos = if pasos.is_empty() {
             HashMap::new()
         } else {
             self.disco.grupos_de_archivos(&chat)
         };
-        PreparadoArchivos {
+        Ok(PreparadoArchivos {
             chat,
             pasos,
             acordado,
             mios,
             suyos,
             grupos,
-        }
+        })
     }
 
     /// **Solo este archivo** (`Sesion.soloEsteArchivo`).
@@ -4337,7 +4575,7 @@ impl<'a, D: Disco + ?Sized, F: Read + Write> Sesion<'a, D, F> {
             .map(|(k, v)| (k.to_string(), v.to_string()))
             .collect();
         let acordado = traducir(&solo, &mios, &suyos);
-        Ok(self.planear_archivos(chat.into(), acordado, mios, suyos))
+        self.planear_archivos(chat.into(), acordado, mios, suyos)
     }
 
     pub fn aplicar_archivos(
@@ -4968,12 +5206,15 @@ impl<'a, D: Disco + ?Sized, F: Read + Write> Sesion<'a, D, F> {
         // escriba despues (el usuario, mientras tanto) queda por encima del
         // cursor y se vera la vuelta siguiente.
         let n_antes = diario::activo().then(|| d.diario().ultimo());
-        let mis_apuntes = d.apuntes(chat)?;
+        let mut par = ParaElPar::de(d, &otro, chat, &self.capacidades);
+        let mis_apuntes = par.apuntes()?;
         // **Por diferencias tambien al cerrar** ([`diferencias`]), con el
         // mismo cursor y la misma base que al preparar. En el segundo cierre
         // de un chat (el de despues de sus archivos) ya son otros.
         let c = prep.parcial.as_ref().filter(|c| {
-            self.por_diferencias() && d.diario().cursores(&otro).chats.get(chat) == Some(c)
+            self.por_diferencias()
+                && par.valen_las_diferencias()
+                && d.diario().cursores(&otro).chats.get(chat) == Some(c)
         });
         let mis_cambiados = c.and_then(|c| {
             let del_diario = d.cambiados_en_el_diario(chat, c.n);
@@ -5047,7 +5288,9 @@ impl<'a, D: Disco + ?Sized, F: Read + Write> Sesion<'a, D, F> {
             &HashSet::new(),
             &|k| pasado("f", k),
         );
-        let mi_proyecto = d.proyecto_portatil(chat)?.map(|p| p.a_texto());
+        let mi_proyecto = d
+            .proyecto_portatil(chat)?
+            .map(|p| par.proyecto(&p).a_texto());
         let proyecto = match (&mi_proyecto, &inv.proyecto) {
             (Some(m), Some(s)) if canonico::de(m) == canonico::de(s) => Some(m.clone()),
             _ => antes.proyecto.clone(),
@@ -5072,15 +5315,16 @@ impl<'a, D: Disco + ?Sized, F: Read + Write> Sesion<'a, D, F> {
             .into_iter()
             .filter(|a| cambiados.as_ref().is_none_or(|c| c.contains(&a.sena)))
             .collect();
-        let entero = self.identicos(
-            &a_mirar,
-            &inv,
-            &mios,
-            &suyos,
-            &base,
-            mi_proyecto.as_deref(),
-            chat,
-        );
+        let entero = !par.queda_por_ensenar()?
+            && self.identicos(
+                &a_mirar,
+                &inv,
+                &mios,
+                &suyos,
+                &base,
+                mi_proyecto.as_deref(),
+                chat,
+            );
         let su_cursor = self
             .pedir(&Peticion {
                 base: Some(base.clone()),
@@ -5092,7 +5336,10 @@ impl<'a, D: Disco + ?Sized, F: Read + Write> Sesion<'a, D, F> {
             })?
             .cursor;
         d.guardar_objetos_de_base(chat, &base);
-        d.guardar_base(&otro, chat, &base)?;
+        if par.es_la_primera() {
+            self.primeras.insert(chat.to_string());
+        }
+        par.al_cerrar(|| d.guardar_base(&otro, chat, &base))?;
         d.apuntar_vez(&otro, ahora)?;
         if let Some(n) = n_antes {
             let cursor = entero.then(|| diario::Cursor {
@@ -5108,6 +5355,27 @@ impl<'a, D: Disco + ?Sized, F: Read + Write> Sesion<'a, D, F> {
                 suyo: su_cursor.filter(|_| self.por_diferencias()).unwrap_or(-1),
             });
             d.diario().poner_cursor(&otro, chat, cursor);
+        }
+        Ok(())
+    }
+
+    /// **Otra pasada por los chats de la primera vez con `bases1`**: lo que
+    /// cada uno no le enseno al otro por si tenia algo mas nuevo
+    /// ([`crate::para_el_par`]) va ahora. Dejarlo para la vuelta siguiente
+    /// daba tiempo a que chocara con un cambio. Solo mensajes y proyecto.
+    pub fn repasar_primeras(&mut self, hecho: &mut Hecho) -> Resultado<()> {
+        for chat in std::mem::take(&mut self.primeras) {
+            self.ceder_si_toca()?;
+            let mut pasar = || -> Resultado<()> {
+                let prep = self.preparar(&chat)?;
+                self.aplicar(&prep, hecho)?;
+                let ahora = (self.ahora)();
+                self.cerrar(&prep, ahora)
+            };
+            match pasar() {
+                Err(e) if e.archivado_alli() => {}
+                otro => otro?,
+            }
         }
         Ok(())
     }

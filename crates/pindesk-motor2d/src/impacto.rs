@@ -94,9 +94,22 @@ pub fn toca(e: &Elemento, p: Punto2) -> bool {
     // aqui, en el picado, y no en cada sitio que elige: asi lo respetan a la
     // vez el clic, la marquesina y la goma, sin que nadie se acuerde. Lo
     // mismo con el mundo: una guia fuera del modo guia (ver `Mundo`).
-    if !tocable(e) {
-        return false;
-    }
+    tocable(e) && toca_su_forma(e, p)
+}
+
+/// **Lo bloqueado que hay bajo `p`**, lo de mas arriba (`marcarClavadoEn` del
+/// movil). Lo bloqueado no responde al clic, asi que sin esta puerta no se
+/// podria soltar una sola cosa: es la que mira el clic derecho.
+pub fn bloqueado_en(elementos: &[Elemento], p: Punto2) -> Option<u64> {
+    elementos
+        .iter()
+        .rev()
+        .find(|e| e.bloqueado && !e.borrado && mundo().admite(e) && toca_su_forma(e, p))
+        .map(|e| e.id)
+}
+
+/// Si el punto cae en la forma de `e`, sin mirar si se puede tocar.
+fn toca_su_forma(e: &Elemento, p: Punto2) -> bool {
     // El angulo se deshace sobre el punto, no sobre la figura: girar el punto
     // es una operacion; girar toda la geometria, cientos.
     let (x0, y0, x1, y1) = e.caja();

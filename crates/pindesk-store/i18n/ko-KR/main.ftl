@@ -7182,3 +7182,235 @@ col-rollup-filas = 관련된 행
 col-rollup-mostrar = 값 표시
 col-rel-fija = 데이터베이스는 속성을 만들 때 선택합니다. 이미 연결된 행은 그 데이터베이스의 것입니다. 다른 데이터베이스와 연결하려면 다른 속성을 만드세요.
 col-conversion-cambian = 텍스트가 바뀌는 값: { $d1 }. 원래 텍스트는 ‘{ $d2 }’에 보관됩니다.
+mesa-b-calculando = 계산 중…
+mesa-b-paso-imposible = 할 수 없습니다. 이 단계에서 변경한 항목이 더 이상 없습니다. 다시 실행하면 건너뛰고 이전 단계로 넘어갑니다.
+mesa-b-paso-en-parte = 더 이상 없는 행을 제외하고 완료했습니다.
+mesa-b-pasos-saltados = 더 이상 할 수 없어 건너뛴 단계: { $d1 }
+
+
+## El candado del lienzo (Android 0.289)
+lienzo-bloquear-menu = 잠그기 (Ctrl+Shift+L)
+lienzo-desbloquear-menu = 이 항목 잠금 해제
+lienzo-desbloquear-todo-menu = 모두 잠금 해제
+
+## Un SVG en el visor de paginas (Android 0.289)
+svg-no-se-ve = 이 SVG를 표시할 수 없습니다. 손상되었거나 너무 큽니다.
+
+## Ajustes › Voz › Palabras (Android 0.289)
+voz-palabras-titulo = 단어
+voz-palabras-desc = 음성이 잘못 적는 이름과 용어를 가르치기
+voz-palabras-vacio = 아직 가르친 단어가 없습니다. 단어를 쓰고 “=” 뒤에 발음을, “;” 뒤에 용도를 적으세요. 에이전트에게 “DeepSeek라는 단어를 배워”라고 말할 수도 있습니다.
+voz-palabras-como = “=” 뒤에는 발음이나 잘못 들리는 말(쉼표로 구분), “;” 뒤에는 용도. 둘 다 선택 사항입니다.
+voz-palabras-marcador = DeepSeek = dipsik, deep sick
+voz-palabras-guardar = 저장
+voz-palabras-corregir = 수정
+voz-palabras-oye = 들리는 말: { $formas }
+
+## «Adjuntar» › «Cámara»: una foto con la webcam (Android 0.289)
+adjuntar-camara = 카메라
+foto-camara-hacer = 사진 찍기
+foto-camara-adjuntar = 첨부
+foto-camara-repetir = 다시 찍기
+foto-camara-otra = 다른 카메라
+foto-camara-no-guardada = 사진을 저장할 수 없습니다
+
+## Guardar un lienzo sin pisar lo que llego mientras estaba abierto
+lienzo-sin-juntar = 이 그림이 다른 곳에서 변경되었지만 그 변경을 읽을 수 없습니다. 원본은 그대로 두었고 작업한 내용은 여기에 있습니다: { $copia }
+
+## Ponerse al dia con el lienzo abierto
+lienzo-al-dia-menu = 이 캔버스를 최신으로
+lienzo-recoger-menu = 도착한 변경 가져오기
+lienzo-recoger-aviso = 캔버스에 변경이 도착했습니다. 마우스 오른쪽 버튼으로 가져오세요
+
+navegar-cinta-escribe = 주소 또는 검색어를 입력하세요
+navegar-cinta-direccion = 주소 (Ctrl+L)
+navegar-cinta-copiar = 주소 복사
+navegar-cinta-copiada = 주소를 복사했습니다
+navegar-cinta-nueva = 새 페이지 (Ctrl+T)
+navegar-cinta-nueva-nombre = 새 페이지
+navegar-cinta-cerrar = 이 페이지 닫기 (Ctrl+W)
+navegar-cinta-suena = 소리 재생 중
+navegar-cinta-no-segura = 안전하지 않음
+navegar-cinta-segura = 안전한 연결 (https)
+navegar-cinta-http = 연결이 암호화되지 않았습니다(http). 여기에 입력한 내용을 다른 사람이 읽을 수 있습니다.
+navegar-cinta-certificado = 이 사이트의 인증서가 유효하지 않습니다. 다른 사이트가 사칭한 것일 수 있습니다.
+navegar-cinta-no-se-abre = «{ $esquema }» 주소는 여기서 열 수 없습니다. 웹페이지(http 또는 https)만 가능합니다.
+navegar-cinta-completa = { $sitio }이(가) 전체 화면입니다. F11로 종료합니다.
+navegar-accesos = 바로가기
+navegar-menu = 더보기: 공유, 인쇄, 쿠키, 데이터 삭제
+navegar-cookies-no = 이 WebView2는 서드파티 쿠키를 차단할 수 없습니다. 업데이트하세요.
+navegar-borrar-titulo = 인터넷 사용 기록을 삭제할까요?
+navegar-borrar-texto = 쿠키, 웹사이트가 이 컴퓨터에 저장한 데이터, 캐시, 방문 기록, 기억된 양식 입력, 마이크를 허용한 사이트가 삭제됩니다. 열려 있는 세션이 종료되어 각 웹사이트에 다시 로그인해야 합니다. 뷰어에서 연 HTML 페이지가 브라우저에 저장한 내용도 삭제됩니다. 채팅, 파일, 저장된 비밀번호, 바로가기는 그대로입니다. 되돌릴 수 없습니다. 열려 있는 페이지는 다시 로드됩니다.
+navegar-borrar-mal = 인터넷 사용 기록을 삭제하지 못했습니다.
+navegar-compartir-mal = 공유 창을 열지 못했습니다.
+navegar-formato-dibujado = 그린 내용 또는 프레임이 있는 이미지
+navegar-guardar-dibujado-mal = 그린 내용이 있는 이미지를 저장하지 못했습니다.
+navegar-accesos-editar = 편집
+navegar-accesos-nombre = 이름
+navegar-accesos-url = 주소 (https://…)
+navegar-accesos-restablecer = 초기화
+navegar-accesos-anadir = 추가
+navegar-accesos-subir = 위로
+navegar-accesos-bajar = 아래로
+navegar-accesos-ocultar = 시작 페이지에서 숨기기
+navegar-accesos-mostrar = 시작 페이지에 표시
+navegar-accesos-quitar = 삭제
+navegar-accesos-listo = 완료
+navegar-accesos-vacio = 바로가기가 없습니다: «편집»으로 추가하세요.
+navegar-accesos-editor = 어시스턴트 바로가기
+navegar-accesos-nuevo = 바로가기 추가
+navegar-accesos-mala = 목록에 아직 없는 웹사이트(https://…)를 입력하세요
+navegar-compartir-enlace = 공유
+navegar-compartir-pdf = PDF로 공유
+navegar-cookies-terceros = 서드파티 쿠키
+navegar-borrar = 인터넷 사용 기록 삭제
+navegar-borrados = 인터넷 사용 기록이 삭제됨
+navegar-imprimir = 인쇄 (Ctrl+P)
+
+## Subtitulos en vivo de cualquier programa (Android SubtitulosService)
+comando-subtitulos-en-vivo = 실시간 자막
+subtitulos-vivo-fuente-equipo = PC 소리
+subtitulos-vivo-fuente-micro = 마이크
+subtitulos-vivo-preparando = 준비 중… 아직 듣고 있지 않습니다.
+subtitulos-vivo-escuchando-equipo = PC에서 재생되는 소리를 듣는 중…
+subtitulos-vivo-escuchando-microfono = 마이크를 듣는 중…
+subtitulos-vivo-escuchando-nube = 클라우드 음성으로 마이크를 듣는 중…
+subtitulos-vivo-sin-audio = PC 소리를 들을 수 없습니다: 스피커나 헤드폰이 연결되어 있는지 확인하세요.
+subtitulos-vivo-mover = 끌어서 이동
+subtitulos-vivo-cambiar-fuente = PC 소리와 마이크 전환
+subtitulos-vivo-letra-menos = 글자 작게
+subtitulos-vivo-letra-mas = 글자 크게
+subtitulos-vivo-fondo = 배경 불투명도
+subtitulos-vivo-ancho = 끌어서 너비 변경
+subtitulos-vivo-parar = 중지하고 닫기
+ajustes2-ayuda-subtitulos-vivo = 어떤 프로그램에서든 말하는 내용을 맨 위에 글로 표시합니다. 이 PC에서 처리하며 오디오는 저장하지 않습니다. 트레이 아이콘에서도 켤 수 있고, 단축키는 단축키 항목에서 정합니다.
+ajustes2-subtitulos-vivo-fuente = 입력 소스
+ajustes2-ayuda-subtitulos-vivo-fuente = PC 소리는 절대 밖으로 나가지 않습니다. 마이크는 이 섹션에서 듣기에 서버를 선택한 경우에만 클라우드를 사용합니다.
+
+## Ver un video mientras llega de otro aparato (Android ArchivoQueLlega)
+video-llega-se-ve = 수신 중({ $pct }%). 도착한 부분은 지금 볼 수 있고, 끝에 닿으면 나머지를 기다립니다.
+video-llega-al-final = 수신 중({ $pct }%). Windows는 이 동영상을 일부만으로 재생할 수 없습니다. 모두 도착하면 여기에 표시됩니다.
+video-llega-llegando = 수신 중({ $pct }%)…
+video-llega-parado = { $pct }%에서 멈춤: 한동안 아무것도 오지 않았습니다. 다음 동기화 때 여기서 이어집니다.
+video-llega-nada = 이 동영상은 이 PC에 없고 지금 오는 중도 아닙니다. 동영상이 있는 기기와 동기화하세요. 먼저 전송됩니다.
+video-llega-entero = 모두 도착했습니다.
+video-llega-no-se-ve = 모두 도착했지만 이 PC의 PinDesk에서는 재생할 수 없습니다(대개 코덱이 없음). 다른 프로그램으로 여세요.
+video-llega-abrir = 연결된 프로그램으로 열기
+
+## Borrar todos mis datos (Android PrivacidadYDatos)
+datos-borrar-boton = 내 데이터 모두 삭제
+datos-borrar-boton-corto = 삭제…
+datos-borrar-ayuda = 이 PC의 PinDesk를 처음 설치한 상태로 되돌립니다. 먼저 무엇이 삭제되고 무엇이 남는지 알려 주고, 사본 저장을 제안합니다.
+datos-borrar-titulo = 이 PC의 모든 데이터를 삭제할까요?
+datos-borrar-que = 영구 삭제: PinDesk가 이 PC에 보관하는 모든 것 — 채팅, 메모, 핀, 캔버스, 녹음과 그 텍스트, 작업, 시간표, 전용 폴더의 캡처, 설정, 내려받은 모델, 계정 로그인 상태, AI 키.
+datos-borrar-cuanto = 파일 { $archivos }개({ $megas } MB), 위치:
+datos-borrar-queda = 삭제되지 않음: 다른 기기의 데이터(이 PC는 연결이 해제되고 삭제가 전달되지 않음), 계정과 클라우드에 있는 것, 다른 폴더에 저장한 것, 프로그램 자체.
+datos-borrar-enlazadas = 다음 폴더는 PinDesk에서 연결된 것입니다. 연결만 제거되고 내용은 남습니다.
+datos-borrar-sin-vuelta = 되돌릴 수 없습니다. 이를 위해 PinDesk가 종료됩니다. 사본은 데이터와 외부 파일에 단 주석이 든 ZIP입니다. 포함되지 않는 것: AI 키와 커넥터, 계정 세션, 모델, 로그, 다른 기기와의 연결, 브라우저 데이터(미니앱이 저장한 것 포함), 연결된 폴더, PinDesk가 스스로 다시 만드는 것. 완전하게 만들 수 없으면 아무것도 삭제하지 않습니다.
+datos-borrar-con-copia = 사본 저장
+datos-borrar-sin-copia = 사본 없이
+datos-borrar-copia-tipo = PinDesk 사본
+datos-borrar-copia-dentro = 그곳에서는 사본도 삭제됩니다(또는 폴더가 없음). 다른 폴더를 고르세요. 아무것도 삭제하지 않았습니다.
+datos-borrar-grabando = 수업이나 회의를 녹음 중입니다. 먼저 끝낸 뒤 다시 시도하세요. 아무것도 삭제하지 않았습니다.
+datos-borrar-no-empezo = 시작할 수 없었습니다. 아무것도 삭제하지 않았습니다. 다시 시도하세요.
+datos-borrar-portatil = 이 PinDesk는 휴대용입니다. 데이터가 같은 폴더에 있고 사용자 파일과 섞여 있을 수 있어 여기서는 삭제하지 않습니다. PinDesk를 닫고 다음 위치에서 원하는 것을 삭제하세요: { $carpeta } — AI 키와 세션은 그곳이 아니라 %LOCALAPPDATA%에 있으며 설치된 PinDesk와 함께 씁니다. 지우면 둘 다에서 사라집니다.
+datos-borrar-enlace = 이 데이터 폴더는 다른 위치로의 링크이며, PinDesk는 자기 폴더 밖은 삭제하지 않습니다. 아무것도 삭제하지 않았습니다: { $carpeta }
+datos-borrar-titulo-hecho = PinDesk 데이터 삭제
+datos-borrar-hecho = 이 PC에서 PinDesk 데이터를 삭제했습니다. 다시 열면 처음 설치한 상태로 시작합니다.
+datos-borrar-quedan = 거의 모두 삭제했지만 다음은 다른 프로그램이 사용 중이라 아직 이 PC에 있습니다. 닫거나 Windows를 다시 시작한 뒤 직접 삭제하세요:
+datos-borrar-sincro = 다른 프로그램이 동기화 폴더를 사용 중입니다. 먼저 제거하지 않으면 삭제가 다른 기기로 전달될 수 있어 아무것도 삭제하지 않았습니다. Windows를 다시 시작한 뒤 다시 시도하세요.
+datos-borrar-sigue-abierta = PinDesk가 종료되지 않아 아무것도 삭제하지 않았습니다. 트레이 아이콘에서 종료한 뒤 다시 시도하세요.
+datos-borrar-copia-fallo = 사본을 완성하지 못해 아무것도 삭제하지 않았습니다. 이유: { $motivo }
+datos-borrar-copia-hecha = 사본을 확인했습니다: { $copia }. 복원하려면 PinDesk를 열고 다른 기기와 다시 연결하기 전에 먼저 { $carpeta }에 압축을 푸세요. 그런 다음 계정에 로그인하고 키를 입력한 뒤 연결하세요.
+
+## Comunidad: explorar, publicar y «Mis aportes» (Android ComunidadActivity)
+funciones-comunidad = 커뮤니티
+funciones-comunidad-detalle = 사람들이 공유한 것
+pro-f-comunidad = 커뮤니티
+comunidad-explorar = 둘러보기
+comunidad-mis-aportes = 내 기여
+comunidad-publicar = 게시…
+comunidad-publicar-ya = 게시
+comunidad-buscar = 미니 앱, 도형, 템플릿 검색… (Enter)
+comunidad-todo = 전체
+comunidad-tipo-miniapp = 미니 앱
+comunidad-tipo-figura = 도형
+comunidad-tipo-plantilla = 템플릿
+comunidad-tipo-lienzo = 캔버스
+comunidad-tipo-plano = 도면
+comunidad-tipo-documento = 문서
+comunidad-tipo-otro = 기타
+comunidad-orden-populares = 인기
+comunidad-orden-nuevas = 최신
+comunidad-orden-descargas = 다운로드순
+comunidad-ver-mas = 더 보기
+comunidad-entrar = 로그인
+comunidad-entra = 내 기여를 보고 게시하려면 PinDesk 계정으로 로그인하세요.
+comunidad-reintentar = 다시 시도
+comunidad-vacia = 아직 아무것도 없습니다.
+comunidad-sin-resultados = 검색 결과가 없습니다.
+comunidad-sin-aportes = 아직 게시한 것이 없습니다.
+comunidad-anonimo = 익명
+comunidad-de-y-version = { $autor } 제작 · v{ $n }
+comunidad-va-publicada = 게시됨
+comunidad-va-en-revision = 검토 중
+comunidad-va-rechazada = 거부됨
+comunidad-va-oculta = 숨김
+comunidad-descargar = 받아서 열기
+comunidad-me-gusta = 좋아요
+comunidad-te-gusta = 좋아함
+comunidad-denunciar = 신고
+comunidad-denunciar-que-pasa = 무엇이 문제인가요? (스팸, 불쾌함, 작동 안 함…)
+comunidad-denunciada = 감사합니다. 검토하겠습니다.
+comunidad-version-nueva = 새 버전
+comunidad-quitar = 갤러리에서 제거
+comunidad-quitar-pregunta = 커뮤니티에서 사라지며 되돌릴 수 없습니다. 이미 받은 사람의 사본은 남습니다.
+comunidad-quitada = 커뮤니티에서 제거했습니다.
+comunidad-es-codigo = 다른 사람의 코드입니다. PinDesk 뷰어에서 열리지만 인터넷에 연결할 수 있습니다. 신뢰할 때만 여세요.
+comunidad-es-de-otro = 다른 사람이 만든 것입니다. 도형은 내 도형으로, 나머지는 저장한 메시지로 들어갑니다.
+comunidad-en-figuras = ‘{ $titulo }’이(가) 캔버스 도형에 추가되었습니다.
+comunidad-en-guardados = ‘{ $titulo }’을(를) 저장한 메시지에 넣었습니다.
+comunidad-que-compartir = 무엇을 공유할까요?
+comunidad-archivo-del-pc = 이 PC의 파일…
+comunidad-de-tus-chats = 내 채팅에서
+comunidad-tus-figuras = 내 캔버스 도형
+comunidad-poner-portada = 클릭해서 표지 추가
+comunidad-campo-titulo = 제목
+comunidad-campo-descripcion = 무엇이며 어떻게 쓰는지
+comunidad-campo-etiquetas = 태그, 쉼표로 구분
+comunidad-puedo-compartirlo = 내가 만들었거나 공유할 수 있으며, 누구의 개인 정보도 없습니다
+comunidad-publico-resumen = 공개되는 것: 파일 그대로, 여기에 쓴 내용, 표지, 이름(성 제외). 보내기 전에 다시 보여 드립니다. 사진에서는 위치와 카메라 정보를 제거합니다.
+comunidad-publico-titulo-ventana = 커뮤니티에 게시
+comunidad-publico-cabeza = 이것은 공개됩니다. 누구나 보고 받을 수 있습니다:
+comunidad-publico-archivo = 파일 ‘{ $archivo }’({ $tamano })과 그 안의 모든 내용
+comunidad-publico-titulo = 제목 ‘{ $titulo }’
+comunidad-publico-descripcion = 설명
+comunidad-publico-etiquetas = 태그: { $etiquetas }
+comunidad-publico-portada = 표지
+comunidad-publico-autor = 내 이름: ‘{ $autor }’(이메일은 아님)
+comunidad-publico-pie = 표시되기 전에 검토합니다. ‘내 기여’에서 제거할 수 있지만 이미 받은 사람의 사본은 남습니다. 게시할까요?
+comunidad-enviada = 감사합니다! 검토 후 게시됩니다.
+comunidad-publicada = 게시했습니다!
+comunidad-falta-titulo = 제목을 붙이세요(세 글자 이상).
+comunidad-falta-permiso = 공유할 수 있다는 항목에 체크하세요.
+comunidad-fallo-entra = 이 작업을 하려면 PinDesk 계정으로 로그인하세요.
+comunidad-fallo-red = 커뮤니티에 연결할 수 없습니다. 인터넷을 확인하고 다시 시도하세요.
+comunidad-fallo-bloqueada = 이 계정은 커뮤니티에서 차단되었습니다.
+comunidad-fallo-hoy = 오늘 많이 게시했습니다. 내일 계속하세요.
+comunidad-fallo-grande = 파일이 너무 큽니다(최대 3MB).
+comunidad-fallo-ya-no = 더 이상 커뮤니티에 없습니다.
+comunidad-fallo-despacio = 시도가 너무 많습니다. 잠시 기다리세요.
+comunidad-fallo-huella = 받은 것이 게시된 것과 달라 저장하지 않았습니다.
+comunidad-fallo-tipo = PinDesk는 이런 종류의 파일을 커뮤니티에 게시하거나 받지 않습니다.
+comunidad-fallo-leer = 그 파일을 읽을 수 없습니다.
+comunidad-fallo-otro = 서버가 처리하지 못했습니다. 나중에 시도하세요.
+privacidad-comunidad-que = 커뮤니티에 게시한 것과 내 이름
+privacidad-comunidad-adonde = PinDesk 서버, 모두에게 공개
+privacidad-comunidad-cuando = 게시할 때 확인한 뒤에만. 이메일은 표시되지 않습니다. ‘내 기여’에서 제거합니다.
+
+## Privacidad y comunidad: lo que se queda y lo que se avisa
+datos-borrar-en-red = 주의: 이 폴더는 네트워크에 있습니다. 이 PC뿐 아니라 같은 사용자로 이 폴더를 쓰는 모든 PC의 PinDesk 데이터가 삭제됩니다:
+comunidad-sin-visor = 이 페이지는 커뮤니티에서 온 것이라 PinDesk 뷰어에서만 열리는데, 지금은 뷰어를 쓸 수 없습니다(Microsoft Edge WebView2 필요). 열지 않았습니다.
+comunidad-fallo-metadatos = 그 사진에서 숨은 정보(촬영 장소와 기기)를 제거하지 못해 게시하지 않습니다. 다른 프로그램으로 다시 저장한 뒤 시도하세요.
+comunidad-publico-sin-portada = 이 버전에는 표지가 없습니다. 지금 표지는 제거됩니다.
+comunidad-publico-delata = 주의: 이런 파일에는 전체 이름, PC 경로, 날짜, 위치가 들어 있을 수 있으며 PinDesk는 이를 제거하지 않습니다. 먼저 확인하세요.

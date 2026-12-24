@@ -1163,7 +1163,7 @@ impl Diario {
     /// escritos). Lo encontrado se apunta como diga `b.detectado`. Va al
     /// empezar cada vuelta, en los dos lados. Devuelve cuantos apunto.
     pub fn barrer(&self, b: &Barrido<'_>) -> usize {
-        let antes = self.leer_huellas();
+        let (antes, tomada_antes) = self.leer_huellas().unzip();
         let ahora = self.recorrer(b);
         let tomada = ahora_ms();
         let (huella_apuntada, ultimo, perdido) = {
@@ -1178,29 +1178,34 @@ impl Diario {
         let mut guardar: BTreeMap<String, Huella> = BTreeMap::new();
         for (rel, h) in ahora {
             let previa = antes.as_ref().and_then(|a| a.get(&rel));
-            let reciente = !h.virtual_
-                && tomada - ((h.fecha / 1_000_000) as i64) < RECIENTE_MS
-                && h.bytes <= TOPE_DE_CRC;
+            let cabe = !h.virtual_ && h.bytes <= TOPE_DE_CRC;
+            let reciente = tomada - h.ultima_ms() < RECIENTE_MS;
             let iguales = previa.is_some_and(|p| p.texto() == h.texto());
-            let con_crc = iguales && previa.is_some_and(|p| p.crc.is_some());
-            let mut cambio = !iguales;
-            let mut crc = None;
-            if con_crc {
-                crc = crc_de(&self.raiz.join(&rel));
-                if crc != previa.and_then(|p| p.crc) {
-                    cambio = true;
-                }
-            }
-            if reciente && crc.is_none() {
-                crc = crc_de(&self.raiz.join(&rel));
-            }
+            // **Se escribio encima y se le puso su fecha de antes**: solo lo
+            // dice la fecha de cambio, donde el disco la lleva. Tambien la
+            // mueve lo que no toca el contenido (un atributo, otro nombre):
+            // con su CRC de antes se sabe; sin el, cuenta como cambio una vez.
+            let movida = iguales && previa.is_some_and(|p| p.cambio_distinto(&h));
+            // Lo escrito en el mismo tic que el barrido de antes puede no
+            // haber movido ninguna fecha. Donde no hay fecha de cambio, en
+            // cuanto hay CRC se mira siempre.
+            let dudosa = iguales
+                && (h.cambio < 0 || h.ultima_ms() > tomada_antes.unwrap_or(i64::MAX) - RECIENTE_MS);
+            let crc_previo = previa.and_then(|p| p.crc).filter(|_| iguales);
+            let con_crc = crc_previo.is_some() && (movida || dudosa);
+            let crc = if con_crc || (cabe && (reciente || movida)) {
+                crc_de(&self.raiz.join(&rel))
+            } else {
+                crc_previo
+            };
+            let cambio = !iguales || if con_crc { crc != crc_previo } else { movida };
             let texto = h.texto();
             guardar.insert(rel.clone(), Huella { crc, ..h });
             if antes.is_none() || !cambio {
                 continue;
             }
             // Lo apunto quien lo escribio, con esta misma huella: ya esta.
-            if huella_apuntada.get(&rel) == Some(&texto) && !con_crc {
+            if huella_apuntada.get(&rel) == Some(&texto) && !con_crc && !movida {
                 continue;
             }
             let accion = if previa.is_none() { ALTA } else { CAMBIO };
@@ -1231,11 +1236,14 @@ impl Diario {
         n
     }
 
-    fn leer_huellas(&self) -> Option<BTreeMap<String, Huella>> {
+    /// Lo del barrido de antes y cuando se tomo.
+    fn leer_huellas(&self) -> Option<(BTreeMap<String, Huella>, i64)> {
         let texto = std::fs::read_to_string(self.archivo_de_huellas()).ok()?;
         let mut salida = BTreeMap::new();
+        let mut tomada = i64::MAX;
         for l in texto.lines() {
-            if l.starts_with('#') {
+            if let Some(t) = l.strip_prefix('#') {
+                tomada = t.trim().parse().unwrap_or(i64::MAX);
                 continue;
             }
             let p: Vec<&str> = l.split('\t').collect();
@@ -1253,22 +1261,25 @@ impl Diario {
                     fecha,
                     nodo: p[3].to_string(),
                     crc: (p[4] != "-").then(|| p[4].parse().ok()).flatten(),
+                    // Las de antes de la 0.25.32 no la llevan: no se sabe.
+                    cambio: p.get(5).and_then(|c| c.parse().ok()).unwrap_or(-1),
                     virtual_,
                 },
             );
         }
-        Some(salida)
+        Some((salida, tomada))
     }
 
     fn escribir_huellas(&self, m: &BTreeMap<String, Huella>, tomada: i64) {
         let mut s = format!("#{tomada}\n");
         for (rel, h) in m {
             s.push_str(&format!(
-                "{rel}\t{}\t{}\t{}\t{}\n",
+                "{rel}\t{}\t{}\t{}\t{}\t{}\n",
                 h.bytes,
                 h.fecha,
                 h.nodo,
-                h.crc.map_or("-".to_string(), |c| c.to_string())
+                h.crc.map_or("-".to_string(), |c| c.to_string()),
+                h.cambio
             ));
         }
         let _ = crate::disco::escribir_atomico(&self.archivo_de_huellas(), s.as_bytes());
@@ -1321,6 +1332,7 @@ impl Diario {
                     fecha: 0,
                     nodo: valor.clone(),
                     crc: None,
+                    cambio: -1,
                     virtual_: true,
                 },
             );
@@ -1336,11 +1348,16 @@ struct Huella {
     fecha: u128,
     nodo: String,
     crc: Option<u32>,
+    /// La fecha de cambio (`pindesk_sistema::archivos::Estado::cambio`), que
+    /// ningun programa pone a mano; -1 si no se sabe (FAT). No va en
+    /// [Huella::texto]: lo que se apunta al escribir no depende de ella.
+    cambio: i64,
     virtual_: bool,
 }
 
 impl Huella {
     fn de(f: &Path, m: &std::fs::Metadata) -> Huella {
+        let estado = pindesk_sistema::archivos::estado_de(f);
         Huella {
             bytes: m.len(),
             fecha: m
@@ -1348,10 +1365,20 @@ impl Huella {
                 .ok()
                 .and_then(|t| t.duration_since(std::time::UNIX_EPOCH).ok())
                 .map_or(0, |d| d.as_nanos()),
-            nodo: pindesk_sistema::archivos::nodo_de(f).unwrap_or_default(),
+            nodo: estado.as_ref().map(|e| e.nodo.clone()).unwrap_or_default(),
             crc: None,
+            cambio: estado.map_or(-1, |e| e.cambio),
             virtual_: false,
         }
+    }
+
+    /// Lo ultimo que se le hizo, segun el disco, en milisegundos.
+    fn ultima_ms(&self) -> i64 {
+        ((self.fecha / 1_000_000) as i64).max(self.cambio / 1_000_000)
+    }
+
+    fn cambio_distinto(&self, otra: &Huella) -> bool {
+        self.cambio >= 0 && otra.cambio >= 0 && self.cambio != otra.cambio
     }
 
     fn texto(&self) -> String {
@@ -1612,6 +1639,52 @@ mod pruebas {
         // Lo que se va, tambien se ve.
         std::fs::remove_file(&a).unwrap();
         assert_eq!(barrido_simple(&d), 1);
+        let _ = std::fs::remove_dir_all(&raiz);
+    }
+
+    fn con_fecha(f: &Path, fecha: std::time::SystemTime) {
+        let f = std::fs::OpenOptions::new().write(true).open(f).unwrap();
+        f.set_modified(fecha).unwrap();
+    }
+
+    /// Escrito encima con el mismo tamano y puesta su fecha de hace dias: el
+    /// CRC de lo reciente no lo miraba, y lo veia o no segun lo que tardara
+    /// el barrido.
+    #[cfg(any(unix, windows))]
+    #[test]
+    fn el_barrido_ve_lo_reescrito_con_su_fecha_de_antes() {
+        let raiz = carpeta("fecha-de-antes");
+        std::fs::create_dir_all(raiz.join("guardados")).unwrap();
+        let a = raiz.join("guardados/a.bin");
+        let hace_dias = std::time::SystemTime::now() - std::time::Duration::from_secs(864_000);
+        std::fs::write(&a, [1u8; 1000]).unwrap();
+        con_fecha(&a, hace_dias);
+        let d = Diario::de(&raiz);
+        assert_eq!(barrido_simple(&d), 0);
+        let tic = || std::thread::sleep(std::time::Duration::from_millis(40));
+        // El de antes de actualizar no llevaba la fecha de cambio ni CRC: no
+        // se da nada por cambiado.
+        let huellas = raiz.join("sincro/diario/huellas.tsv");
+        let t = std::fs::read_to_string(&huellas).unwrap();
+        let de_antes: String = t
+            .lines()
+            .map(|l| match l.split('\t').collect::<Vec<_>>()[..] {
+                [r, b, f, n, _, _] => format!("{r}\t{b}\t{f}\t{n}\t-\n"),
+                _ => "#0\n".to_string(),
+            })
+            .collect();
+        assert_ne!(de_antes, t);
+        std::fs::write(&huellas, de_antes).unwrap();
+        assert_eq!(barrido_simple(&d), 0);
+        tic();
+        std::fs::write(&a, [2u8; 1000]).unwrap();
+        con_fecha(&a, hace_dias);
+        assert_eq!(barrido_simple(&d), 1);
+        assert_eq!(barrido_simple(&d), 0);
+        // Mover solo la fecha de cambio no es cambiarlo.
+        tic();
+        con_fecha(&a, hace_dias);
+        assert_eq!(barrido_simple(&d), 0);
         let _ = std::fs::remove_dir_all(&raiz);
     }
 

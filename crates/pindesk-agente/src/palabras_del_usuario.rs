@@ -243,6 +243,61 @@ pub fn quitar(lista: &[Palabra], texto: &str, ahora: i64) -> Option<Vec<Palabra>
     )
 }
 
+/// **Una palabra escrita en una linea** (la caja de Ajustes › Voz › Palabras
+/// del PC; en el movil son tres campos): `DeepSeek = dipsik, deep sick; el
+/// modelo de IA`. Lo de detras del `=` es como suena, separado por comas, y lo
+/// de detras del `;`, para que sirve; los dos sobran si no hacen falta. Vale
+/// con la puntuacion de chino, japones y arabe. `None` sin palabra.
+pub fn de_linea(linea: &str) -> Option<Orden> {
+    let (izquierda, para_que) = linea.split_once([';', '；', '؛']).unwrap_or((linea, ""));
+    let (palabra, formas) = izquierda.split_once(['=', '＝']).unwrap_or((izquierda, ""));
+    let palabra = limpiar(palabra);
+    if clave_de(&palabra).is_empty() {
+        return None;
+    }
+    Some(Orden {
+        palabra,
+        suena_como: formas
+            .split([',', '，', '、', '،'])
+            .map(limpiar)
+            .filter(|f| !f.is_empty())
+            .collect(),
+        para_que: limpiar(para_que),
+        olvidar: false,
+    })
+}
+
+/// La linea de una palabra, para corregirla ([`de_linea`] al reves).
+pub fn a_linea(p: &Palabra) -> String {
+    let mut s = p.texto.clone();
+    if !p.suena_como.is_empty() {
+        s.push_str(" = ");
+        s.push_str(&p.suena_como.join(", "));
+    }
+    if !p.para_que.is_empty() {
+        s.push_str("; ");
+        s.push_str(&p.para_que);
+    }
+    s
+}
+
+/// **Corrige una palabra**: `antes` queda como dice `o`, sin juntar sus formas
+/// de antes (que es lo que hace [`poner`] al ensenar otra). Si cambio como se
+/// escribe, la vieja queda borrada, con su marca que viaja.
+pub fn corregir(lista: &[Palabra], antes: &str, o: &Orden, ahora: i64) -> Vec<Palabra> {
+    let nueva = clave_de(&limpiar(&o.palabra));
+    if nueva.is_empty() {
+        return lista.to_vec();
+    }
+    let sin = if clave_de(antes) == nueva {
+        lista.to_vec()
+    } else {
+        quitar(lista, antes, ahora).unwrap_or_else(|| lista.to_vec())
+    };
+    let sin: Vec<Palabra> = sin.into_iter().filter(|p| p.clave() != nueva).collect();
+    poner(&sin, &o.palabra, &o.suena_como, &o.para_que, ahora)
+}
+
 /// Las de verdad (sin las borradas), las ultimas primero.
 pub fn vigentes(lista: &[Palabra]) -> Vec<Palabra> {
     let mut v: Vec<Palabra> = lista.iter().filter(|p| !p.borrada).cloned().collect();
@@ -624,5 +679,50 @@ mod pruebas {
             j.contains(r#""suena_como""#) && j.contains(r#""version": 1"#),
             "{j}"
         );
+    }
+
+    #[test]
+    fn una_linea_se_lee_y_se_escribe_igual() {
+        let o = de_linea(" «DeepSeek» = dipsik, deep sick ; el modelo de IA ").unwrap();
+        assert_eq!(o.palabra, "DeepSeek");
+        assert_eq!(o.suena_como, ["dipsik", "deep sick"]);
+        assert_eq!(o.para_que, "el modelo de IA");
+        let l = poner(&[], &o.palabra, &o.suena_como, &o.para_que, 1);
+        assert_eq!(
+            a_linea(&l[0]),
+            "DeepSeek = dipsik, deep sick; el modelo de IA"
+        );
+        assert_eq!(de_linea(&a_linea(&l[0])).unwrap(), o);
+        // Solo la palabra, o sin como suena.
+        assert_eq!(de_linea("Civil 3D").unwrap().palabra, "Civil 3D");
+        assert_eq!(
+            de_linea("Revit; el programa").unwrap().para_que,
+            "el programa"
+        );
+        assert_eq!(de_linea("深度 = 申度，深独").unwrap().suena_como.len(), 2);
+        // Caso negativo: sin palabra no hay nada que ensenar.
+        assert_eq!(de_linea(" = dipsik"), None);
+        assert_eq!(de_linea("  "), None);
+    }
+
+    #[test]
+    fn corregir_cambia_las_formas_y_no_las_junta() {
+        let l = poner(&[], "DeepSik", &["dipsik".into(), "mal".into()], "x", 1);
+        let o = de_linea("DeepSeek = dipsik").unwrap();
+        let l = corregir(&l, "DeepSik", &o, 2);
+        let v = vigentes(&l);
+        assert_eq!(v.len(), 1);
+        assert_eq!(
+            (v[0].texto.as_str(), v[0].para_que.as_str()),
+            ("DeepSeek", "")
+        );
+        assert_eq!(v[0].suena_como, ["dipsik"]);
+        // La vieja viaja borrada, para que los otros aparatos la quiten.
+        assert!(l.iter().any(|p| p.texto == "DeepSik" && p.borrada));
+        // La misma palabra con otras formas: solo las nuevas.
+        let l = corregir(&l, "DeepSeek", &de_linea("DeepSeek = dip sic").unwrap(), 3);
+        assert_eq!(vigentes(&l)[0].suena_como, ["dip sic"]);
+        // Caso negativo: una linea sin palabra no toca nada.
+        assert_eq!(corregir(&l, "DeepSeek", &Orden::default(), 4), l);
     }
 }

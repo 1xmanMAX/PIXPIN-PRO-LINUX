@@ -28,7 +28,7 @@ use pindesk_store::Catalogo;
 use super::conectores::Encima;
 use super::hojas::Pila;
 use super::textos::{con, con_n, t};
-use super::{Accion, Estilo, OpcionDeMenu, mi};
+use super::{Accion, Campo, Estilo, OpcionDeMenu, mi};
 
 use pindesk_proyecto::almacen::CHAT_DE_PLANTILLAS as CHAT;
 
@@ -53,6 +53,8 @@ pub(in super::super) enum AccionDePlantilla {
     Editar(String),
     /// Salir del modo plantilla.
     Terminar,
+    /// Cambiar el nombre de la que se edita; con un id, la abre antes.
+    Renombrar(Option<String>),
     /// Poner un valor relativo (Hoy, Yo…) o quitarlo, en la plantilla que
     /// se edita.
     Relativo(IdProp, Option<ValorPlantilla>),
@@ -257,7 +259,10 @@ impl super::Mesa {
             hoy: ahora.fecha,
             hora: ahora.hora,
             yo: pf::persona_de(&self.yo),
-            pagina: None,
+            pagina: self
+                .coleccion
+                .as_ref()
+                .and_then(|c| c.estado.esta_fila().cloned()),
         }
     }
 
@@ -267,8 +272,9 @@ impl super::Mesa {
         pf::por_defecto(est.base()?, est.vista()).cloned()
     }
 
-    /// Crear una fila con `id` (nada = en blanco) y `extra` (lo que fija la
-    /// vista); devuelve la creada.
+    /// Crear una fila con `id` (nada = en blanco) y `extra` (lo que fija el
+    /// sitio donde se pulso); devuelve la creada. En «Ver todas», tambien lo
+    /// que fija el filtro de la vista enlazada, para que salga en ella.
     pub(super) fn crear_fila_con(
         &mut self,
         id: Option<&str>,
@@ -279,7 +285,9 @@ impl super::Mesa {
         let op = {
             let base = c.estado.base()?;
             let p = pf::de(base, id);
-            pf::crear(base, p, &extra, &cx)
+            let mut valores = c.estado.relleno();
+            valores.extend(extra);
+            pf::crear(base, p, &valores, &cx)
         };
         let f = c.estado.aplicar(op)?.creadas.into_iter().next();
         if f.is_some() {
@@ -451,6 +459,19 @@ impl super::Mesa {
             }
             AccionDePlantilla::Editar(id) => self.editar_plantilla(&id, textos),
             AccionDePlantilla::Terminar => self.terminar_plantilla(textos),
+            AccionDePlantilla::Renombrar(id) => {
+                if let Some(id) = id {
+                    self.editar_plantilla(&id, textos);
+                }
+                let nombre = self.plantilla_que_se_edita().map(|p| p.nombre);
+                let Some(nombre) = nombre else {
+                    return;
+                };
+                let caja = self.caja(&Campo::NombrePlantilla);
+                caja.poner_texto(&nombre);
+                caja.elegir_todo();
+                self.foco_campo = Some(Campo::NombrePlantilla);
+            }
             AccionDePlantilla::Relativo(prop, v) => {
                 let Some(c) = self.coleccion.as_mut() else {
                     return;
@@ -523,6 +544,30 @@ impl super::Mesa {
         self.abrir_fila(&fila, textos);
     }
 
+    fn plantilla_que_se_edita(&self) -> Option<Plantilla> {
+        let c = self.coleccion.as_ref()?;
+        pf::de(c.estado.base()?, c.plantilla.as_deref()).cloned()
+    }
+
+    /// El nombre escrito arriba (Intro o pulsar fuera): vacio o el mismo,
+    /// se queda el que tenia.
+    pub(super) fn guardar_nombre_de_plantilla(&mut self, textos: &Catalogo) {
+        self.foco_campo = None;
+        let nombre = self.texto_de(&Campo::NombrePlantilla).trim().to_string();
+        let Some(p) = self
+            .plantilla_que_se_edita()
+            .filter(|p| !nombre.is_empty() && p.nombre != nombre)
+        else {
+            return;
+        };
+        if let Some(c) = self.coleccion.as_mut()
+            && let Some(op) = c.estado.base().map(|b| pf::renombrar(b, &p, &nombre))
+        {
+            c.estado.aplicar(op);
+            self.despues(textos);
+        }
+    }
+
     /// Fuera del modo plantilla: la coleccion de verdad, otra vez.
     pub(super) fn terminar_plantilla(&mut self, textos: &Catalogo) {
         let Some(base) = self.coleccion.as_ref().map(|c| c.estado.id.clone()) else {
@@ -568,14 +613,41 @@ impl super::Mesa {
         );
         let ancho_boton = 220.0 * e;
         let ancho_texto = (r.ancho - 56.0 * e - ancho_boton).max(40.0 * e);
-        pz.p.texto_linea(
-            &con(tx, "col-pla-editando", &[t(&nombre)]),
-            r.x + 46.0 * e,
-            r.y + 12.0 * e,
-            14.0 * e,
-            ancho_texto,
-            pz.t.texto,
-        );
+        // El nombre se cambia pulsandolo.
+        if self.foco_campo == Some(Campo::NombrePlantilla) {
+            self.campo(
+                pz,
+                RectF {
+                    x: r.x + 40.0 * e,
+                    y: r.y + 5.0 * e,
+                    ancho: ancho_texto.min(360.0 * e),
+                    alto: 30.0 * e,
+                },
+                Campo::NombrePlantilla,
+                &tx.t("col-pla-nueva-nombre"),
+            );
+        } else {
+            let texto = con(tx, "col-pla-editando", &[t(&nombre)]);
+            let w = pz.p.medir_texto(&texto, 14.0 * e).0.min(ancho_texto);
+            let caja = RectF {
+                x: r.x + 40.0 * e,
+                y: r.y + 7.0 * e,
+                ancho: w + 12.0 * e,
+                alto: 26.0 * e,
+            };
+            if pz.sobre(caja) {
+                pz.p.rellenar_redondeado(caja, 6.0 * e, pz.t.fila_sobre);
+            }
+            pz.p.texto_linea(
+                &texto,
+                r.x + 46.0 * e,
+                r.y + 12.0 * e,
+                14.0 * e,
+                ancho_texto,
+                pz.t.texto,
+            );
+            pz.zona(caja, plantilla(AccionDePlantilla::Renombrar(None)));
+        }
         // Los relativos puestos, o la explicacion.
         let relativos: Vec<String> = base
             .vivas()
@@ -688,6 +760,11 @@ impl super::Mesa {
                     texto: tx.t("col-pla-editar"),
                     marcada: false,
                     accion: plantilla(AccionDePlantilla::Editar(p.id.clone())),
+                });
+                menu.push(OpcionDeMenu {
+                    texto: tx.t("col-renombrar"),
+                    marcada: false,
+                    accion: plantilla(AccionDePlantilla::Renombrar(Some(p.id.clone()))),
                 });
                 menu.push(OpcionDeMenu {
                     texto: if es_defecto {

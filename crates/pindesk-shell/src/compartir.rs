@@ -86,6 +86,25 @@ pub fn compartir_avisando(
     abrir_panel(hwnd, rutas, titulo, Some(al_terminar))
 }
 
+/// **El panel Compartir con un enlace** (`http(s)`): como enlace y como
+/// texto, que no todas las aplicaciones aceptan los dos.
+pub fn compartir_enlace(hwnd: HWND, enlace: &str, titulo: &str) -> Result<(), ErrorCompartir> {
+    let uri = windows::Foundation::Uri::CreateUri(&HSTRING::from(enlace))
+        .map_err(ErrorCompartir::Panel)?;
+    let (texto, titulo) = (HSTRING::from(enlace), HSTRING::from(titulo));
+    let manejador =
+        TypedEventHandler::<DataTransferManager, DataRequestedEventArgs>::new(move |_, args| {
+            let Some(args) = args.as_ref() else {
+                return Ok(());
+            };
+            let datos = args.Request()?.Data()?;
+            datos.Properties()?.SetTitle(&titulo)?;
+            datos.SetWebLink(&uri)?;
+            datos.SetText(&texto)
+        });
+    ensenar_panel(hwnd, &manejador)
+}
+
 fn abrir_panel(
     hwnd: HWND,
     rutas: &[PathBuf],
@@ -101,14 +120,6 @@ fn abrir_panel(
     }
     let lista = Libre(IIterable::from(elementos));
     let titulo = HSTRING::from(titulo);
-
-    let interop: IDataTransferManagerInterop =
-        factory::<DataTransferManager, IDataTransferManagerInterop>()
-            .map_err(ErrorCompartir::Panel)?;
-    // SAFETY: `hwnd` es una ventana viva del llamante; el interop solo la usa
-    // para colgar el panel encima.
-    let gestor: DataTransferManager =
-        unsafe { interop.GetForWindow(hwnd) }.map_err(ErrorCompartir::Panel)?;
 
     let manejador =
         TypedEventHandler::<DataTransferManager, DataRequestedEventArgs>::new(move |_, args| {
@@ -143,8 +154,23 @@ fn abrir_panel(
             }
             Ok(())
         });
+    ensenar_panel(hwnd, &manejador)
+}
+
+/// Pone el manejador (y quita el de antes) y abre el panel sobre `hwnd`.
+fn ensenar_panel(
+    hwnd: HWND,
+    manejador: &TypedEventHandler<DataTransferManager, DataRequestedEventArgs>,
+) -> Result<(), ErrorCompartir> {
+    let interop: IDataTransferManagerInterop =
+        factory::<DataTransferManager, IDataTransferManagerInterop>()
+            .map_err(ErrorCompartir::Panel)?;
+    // SAFETY: `hwnd` es una ventana viva del llamante; el interop solo la usa
+    // para colgar el panel encima.
+    let gestor: DataTransferManager =
+        unsafe { interop.GetForWindow(hwnd) }.map_err(ErrorCompartir::Panel)?;
     let ficha = gestor
-        .DataRequested(&manejador)
+        .DataRequested(manejador)
         .map_err(ErrorCompartir::Panel)?;
 
     PUESTO.with(|p| {

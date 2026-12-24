@@ -468,6 +468,7 @@ pub fn vuelta_con_persona<D: Disco + ?Sized, F: Read + Write>(
     for (prep, _) in &archivos {
         s.cerrar(prep, ahora())?;
     }
+    s.repasar_primeras(&mut hecho)?;
     // Las recortadas (`solo_estos`) no cuentan para la verificacion entera.
     if solo_estos.is_none() {
         s.contar_vuelta();

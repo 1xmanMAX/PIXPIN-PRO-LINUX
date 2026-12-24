@@ -7684,3 +7684,235 @@ col-rollup-filas = الصفوف المرتبطة
 col-rollup-mostrar = عرض القيم
 col-rel-fija = تُختار قاعدة البيانات عند إنشاء الخاصية: الصفوف المرتبطة تنتمي إليها. للربط بأخرى، أنشئ خاصية أخرى.
 col-conversion-cambian = القيم التي يتغيّر نصها: { $d1 }. يُحفظ النص الأصلي في «{ $d2 }».
+mesa-b-calculando = جارٍ الحساب…
+mesa-b-paso-imposible = تعذّر ذلك: ما غيّرته هذه الخطوة لم يعد موجودًا. كرّر الأمر لتخطّيها والانتقال إلى السابقة.
+mesa-b-paso-en-parte = تم، باستثناء الصفوف التي لم تعد موجودة.
+mesa-b-pasos-saltados = خطوات تم تخطّيها لأنها لم تعد ممكنة: { $d1 }
+
+
+## El candado del lienzo (Android 0.289)
+lienzo-bloquear-menu = قفل (Ctrl+Shift+L)
+lienzo-desbloquear-menu = إلغاء قفل هذا
+lienzo-desbloquear-todo-menu = إلغاء قفل الكل
+
+## Un SVG en el visor de paginas (Android 0.289)
+svg-no-se-ve = لا يمكن عرض ملف SVG هذا: إنه تالف أو كبير جدًا.
+
+## Ajustes › Voz › Palabras (Android 0.289)
+voz-palabras-titulo = الكلمات
+voz-palabras-desc = علّم الصوت الأسماء والمصطلحات التي يكتبها خطأً
+voz-palabras-vacio = لم تعلّمه أي كلمة بعد. اكتب الكلمة، ثم كيف تُنطق بعد «=»، ولأي شيء تُستخدم بعد «;». يمكنك أيضًا أن تقول للوكيل «تعلّم كلمة DeepSeek».
+voz-palabras-como = بعد «=» كيف تُنطق أو ما يُسمع خطأً، مفصولًا بفواصل؛ وبعد «;» لأي شيء تُستخدم. كلاهما اختياري.
+voz-palabras-marcador = DeepSeek = dipsik, deep sick
+voz-palabras-guardar = حفظ
+voz-palabras-corregir = تصحيح
+voz-palabras-oye = تُسمع: { $formas }
+
+## «Adjuntar» › «Cámara»: una foto con la webcam (Android 0.289)
+adjuntar-camara = الكاميرا
+foto-camara-hacer = التقاط الصورة
+foto-camara-adjuntar = إرفاق
+foto-camara-repetir = إعادة الالتقاط
+foto-camara-otra = كاميرا أخرى
+foto-camara-no-guardada = تعذّر حفظ الصورة
+
+## Guardar un lienzo sin pisar lo que llego mientras estaba abierto
+lienzo-sin-juntar = تغيّر هذا الرسم في مكان آخر ولا يمكن قراءة ذلك التغيير. لم يُمسّ؛ وعملك محفوظ في: { $copia }
+
+## Ponerse al dia con el lienzo abierto
+lienzo-al-dia-menu = تحديث هذه اللوحة
+lienzo-recoger-menu = إدراج ما وصل
+lienzo-recoger-aviso = وصلت تغييرات إلى لوحتك: انقر بالزر الأيمن لإدراجها
+
+navegar-cinta-escribe = اكتب عنوانًا أو كلمات للبحث
+navegar-cinta-direccion = العنوان (Ctrl+L)
+navegar-cinta-copiar = نسخ العنوان
+navegar-cinta-copiada = تم نسخ العنوان
+navegar-cinta-nueva = صفحة جديدة (Ctrl+T)
+navegar-cinta-nueva-nombre = صفحة جديدة
+navegar-cinta-cerrar = إغلاق هذه الصفحة (Ctrl+W)
+navegar-cinta-suena = تُصدر صوتًا
+navegar-cinta-no-segura = غير آمنة
+navegar-cinta-segura = اتصال آمن (https)
+navegar-cinta-http = الاتصال غير مشفّر (http): يمكن للآخرين قراءة ما تكتبه هنا.
+navegar-cinta-certificado = شهادة هذا الموقع غير صالحة: قد لا يكون هو من يدّعي.
+navegar-cinta-no-se-abre = لا تُفتح عناوين «{ $esquema }» هنا: صفحات الويب فقط (http أو https).
+navegar-cinta-completa = { $sitio } في وضع ملء الشاشة. F11 للخروج.
+navegar-accesos = الاختصارات
+navegar-menu = المزيد: مشاركة وطباعة وملفات الارتباط ومسح البيانات
+navegar-cookies-no = لا يستطيع WebView2 هذا حظر ملفات ارتباط الجهات الخارجية: حدّثه.
+navegar-borrar-titulo = هل تريد مسح بيانات التصفح؟
+navegar-borrar-texto = سيتم حذف ملفات الارتباط وما خزّنته المواقع على هذا الجهاز وذاكرة التخزين المؤقت والسجل وما حُفظ من النماذج والمواقع المسموح لها باستخدام الميكروفون. ستُغلق الجلسات المفتوحة: عليك تسجيل الدخول من جديد في كل موقع. وسيُحذف أيضًا ما خزّنته في المتصفح صفحات HTML المفتوحة في العارض. لن تُمس محادثاتك وملفاتك وكلمات المرور المحفوظة والاختصارات. لا يمكن التراجع. ستُحمّل الصفحات المفتوحة من جديد.
+navegar-borrar-mal = تعذّر مسح بيانات التصفح.
+navegar-compartir-mal = تعذّر فتح لوحة المشاركة.
+navegar-formato-dibujado = صورة مع الرسم أو الإطارات
+navegar-guardar-dibujado-mal = تعذّر حفظ الصورة مع الرسم.
+navegar-accesos-editar = تعديل
+navegar-accesos-nombre = الاسم
+navegar-accesos-url = العنوان (https://…)
+navegar-accesos-restablecer = إعادة الضبط
+navegar-accesos-anadir = إضافة
+navegar-accesos-subir = نقل لأعلى
+navegar-accesos-bajar = نقل لأسفل
+navegar-accesos-ocultar = إخفاء من صفحة البداية
+navegar-accesos-mostrar = إظهار في صفحة البداية
+navegar-accesos-quitar = إزالة
+navegar-accesos-listo = تم
+navegar-accesos-vacio = لا توجد اختصارات: أضفها عبر «تعديل».
+navegar-accesos-editor = اختصارات المساعدين
+navegar-accesos-nuevo = إضافة اختصار
+navegar-accesos-mala = اكتب موقعًا (https://…) غير موجود في القائمة
+navegar-compartir-enlace = مشاركة
+navegar-compartir-pdf = مشاركة كملف PDF
+navegar-cookies-terceros = ملفات تعريف الارتباط للجهات الخارجية
+navegar-borrar = مسح بيانات التصفح
+navegar-borrados = تم مسح بيانات التصفح
+navegar-imprimir = طباعة (Ctrl+P)
+
+## Subtitulos en vivo de cualquier programa (Android SubtitulosService)
+comando-subtitulos-en-vivo = ترجمة مباشرة
+subtitulos-vivo-fuente-equipo = صوت الحاسوب
+subtitulos-vivo-fuente-micro = الميكروفون
+subtitulos-vivo-preparando = جارٍ التحضير… لا يستمع بعد.
+subtitulos-vivo-escuchando-equipo = جارٍ الاستماع إلى ما يعمل على الحاسوب…
+subtitulos-vivo-escuchando-microfono = جارٍ الاستماع إلى الميكروفون…
+subtitulos-vivo-escuchando-nube = جارٍ الاستماع إلى الميكروفون عبر السحابة…
+subtitulos-vivo-sin-audio = تعذّر سماع صوت الحاسوب: تأكد من توصيل مكبرات صوت أو سماعات.
+subtitulos-vivo-mover = اسحب للتحريك
+subtitulos-vivo-cambiar-fuente = التبديل بين صوت الحاسوب والميكروفون
+subtitulos-vivo-letra-menos = نص أصغر
+subtitulos-vivo-letra-mas = نص أكبر
+subtitulos-vivo-fondo = عتامة الخلفية
+subtitulos-vivo-ancho = اسحب لتغيير العرض
+subtitulos-vivo-parar = إيقاف وإغلاق
+ajustes2-ayuda-subtitulos-vivo = ما يُقال في أي برنامج مكتوبًا فوق كل شيء. على هذا الحاسوب ودون حفظ الصوت. متاح أيضًا من أيقونة العلبة، ويُضبط الاختصار في قسم الاختصارات.
+ajustes2-subtitulos-vivo-fuente = مصدر الصوت
+ajustes2-ayuda-subtitulos-vivo-fuente = لا يغادر صوت الحاسوب هذا الجهاز أبدًا. ولا يستخدم الميكروفون السحابة إلا إذا اخترت الخادم للاستماع في هذا القسم.
+
+## Ver un video mientras llega de otro aparato (Android ArchivoQueLlega)
+video-llega-se-ve = قيد الوصول ({ $pct }%). يمكنك مشاهدة ما وصل الآن، وإذا بلغت نهايته انتظر الباقي.
+video-llega-al-final = قيد الوصول ({ $pct }%). لا يستطيع Windows تشغيل هذا الفيديو ناقصًا: سيظهر هنا فور اكتمال وصوله.
+video-llega-llegando = قيد الوصول ({ $pct }%)…
+video-llega-parado = توقف عند { $pct }%: لم يصل شيء منذ فترة. سيُستأنف من هنا عند المزامنة التالية.
+video-llega-nada = هذا الفيديو ليس على هذا الحاسوب ولا يصل الآن. زامِن مع الجهاز الذي يحتوي عليه؛ وسيكون من أوائل ما يصل.
+video-llega-entero = وصل كاملًا.
+video-llega-no-se-ve = وصل كاملًا، لكن PinDesk لا يستطيع تشغيله على هذا الحاسوب (غالبًا لنقص برنامج الترميز). افتحه ببرنامج آخر.
+video-llega-abrir = فتح في برنامجه
+
+## Borrar todos mis datos (Android PrivacidadYDatos)
+datos-borrar-boton = حذف كل بياناتي
+datos-borrar-boton-corto = حذف…
+datos-borrar-ayuda = يعيد PinDesk على هذا الحاسوب كأنه مثبت حديثًا. يخبرك أولًا بما سيُحذف وما سيبقى، ويعرض حفظ نسخة.
+datos-borrar-titulo = هل تريد حذف كل بياناتك من هذا الحاسوب؟
+datos-borrar-que = سيُحذف نهائيًا كل ما يحفظه PinDesk على هذا الحاسوب: المحادثات والملاحظات والدبابيس واللوحات والتسجيلات ونصوصها والمهام والجدول ولقطات مجلده والإعدادات والنماذج المنزّلة وجلسة حسابك ومفاتيح الذكاء الاصطناعي.
+datos-borrar-cuanto = { $archivos } من الملفات ({ $megas } م.ب) في:
+datos-borrar-queda = لن يُحذف: ما على أجهزتك الأخرى (لن يعود هذا الحاسوب مرتبطًا ولن يصل إليها أي حذف)، وحسابك وما في السحابة، وما حفظته في مجلدات أخرى، والبرنامج نفسه.
+datos-borrar-enlazadas = مجلداتك التالية مرتبطة من PinDesk: يُزال الرابط ويبقى محتواها.
+datos-borrar-sin-vuelta = لا يمكن التراجع. سيُغلق PinDesk لتنفيذ ذلك. النسخة ملف ZIP يضم بياناتك وما دوّنته على ملفات خارجية. ولا تضم: مفاتيح الذكاء الاصطناعي والموصلات، وجلسة حسابك، والنماذج، والسجلات، والارتباط بالأجهزة الأخرى، وبيانات المتصفح (ومنها ما تحفظه التطبيقات المصغّرة)، والمجلدات المرتبطة، وما يعيد PinDesk إنشاءه بنفسه. وإن تعذّر إكمالها فلن يُحذف شيء.
+datos-borrar-con-copia = حفظ نسخة
+datos-borrar-sin-copia = دون نسخة
+datos-borrar-copia-tipo = نسخة PinDesk
+datos-borrar-copia-dentro = ستُحذف النسخة هناك أيضًا (أو أن المجلد غير موجود). اختر مجلدًا آخر. لم يُحذف شيء.
+datos-borrar-grabando = يجري تسجيل درس أو اجتماع. أنهِه أولًا ثم أعد المحاولة. لم يُحذف شيء.
+datos-borrar-no-empezo = تعذّر البدء: لم يُحذف شيء. أعد المحاولة.
+datos-borrar-portatil = هذه نسخة PinDesk محمولة: بياناتها في مجلدها نفسه، وربما بجوار ملفاتك، فلا تُحذف من هنا. أغلق PinDesk واحذف ما تريد من: { $carpeta } — مفاتيح الذكاء الاصطناعي وجلستك ليست هناك بل في %LOCALAPPDATA%، وهي مشتركة مع PinDesk المثبّت: إن أزلتها فستُزال من الاثنين.
+datos-borrar-enlace = مجلد البيانات هذا رابط إلى مكان آخر، وPinDesk لا يحذف خارج مجلداته. لم يُحذف شيء: { $carpeta }
+datos-borrar-titulo-hecho = حذف بيانات PinDesk
+datos-borrar-hecho = حُذفت بيانات PinDesk من هذا الحاسوب. إذا فتحته مجددًا فسيبدأ كأنه مثبت حديثًا.
+datos-borrar-quedan = حُذف كل شيء تقريبًا، لكن برنامجًا آخر يستخدم ما يلي وما زال على هذا الحاسوب. أغلقه (أو أعد تشغيل Windows) واحذفه يدويًا:
+datos-borrar-sincro = مجلد المزامنة يستخدمه برنامج آخر. ومن دون إزالته أولًا قد يصل الحذف إلى أجهزتك الأخرى، لذلك لم يُحذف شيء. أعد تشغيل Windows وحاول مجددًا.
+datos-borrar-sigue-abierta = لم يُغلق PinDesk: لم يُحذف شيء. أغلقه من أيقونة العلبة وحاول مجددًا.
+datos-borrar-copia-fallo = تعذّر إكمال النسخة، لذلك لم يُحذف شيء. السبب: { $motivo }
+datos-borrar-copia-hecha = تم التحقق من النسخة في { $copia }. لاستعادتها، فك ضغطها في { $carpeta } قبل أن تفتح PinDesk وتربطه من جديد بأجهزتك الأخرى. بعد ذلك ادخل إلى حسابك وأضف مفاتيحك ثم اربطه.
+
+## Comunidad: explorar, publicar y «Mis aportes» (Android ComunidadActivity)
+funciones-comunidad = المجتمع
+funciones-comunidad-detalle = ما يشاركه الناس
+pro-f-comunidad = المجتمع
+comunidad-explorar = استكشاف
+comunidad-mis-aportes = مساهماتي
+comunidad-publicar = نشر…
+comunidad-publicar-ya = نشر
+comunidad-buscar = ابحث عن تطبيقات مصغّرة وأشكال وقوالب… (Enter)
+comunidad-todo = الكل
+comunidad-tipo-miniapp = تطبيقات مصغّرة
+comunidad-tipo-figura = أشكال
+comunidad-tipo-plantilla = قوالب
+comunidad-tipo-lienzo = لوحات
+comunidad-tipo-plano = مخططات
+comunidad-tipo-documento = مستندات
+comunidad-tipo-otro = أخرى
+comunidad-orden-populares = الأكثر رواجًا
+comunidad-orden-nuevas = الجديدة
+comunidad-orden-descargas = الأكثر تنزيلًا
+comunidad-ver-mas = عرض المزيد
+comunidad-entrar = تسجيل الدخول
+comunidad-entra = سجّل الدخول بحساب PinDesk لعرض مساهماتك ونشرها.
+comunidad-reintentar = إعادة المحاولة
+comunidad-vacia = لا شيء هنا بعد.
+comunidad-sin-resultados = لا نتائج لهذا البحث.
+comunidad-sin-aportes = لم تنشر شيئًا بعد.
+comunidad-anonimo = مجهول
+comunidad-de-y-version = من { $autor } · v{ $n }
+comunidad-va-publicada = منشور
+comunidad-va-en-revision = قيد المراجعة
+comunidad-va-rechazada = مرفوض
+comunidad-va-oculta = مخفي
+comunidad-descargar = تنزيل وفتح
+comunidad-me-gusta = أعجبني
+comunidad-te-gusta = أعجبك
+comunidad-denunciar = إبلاغ
+comunidad-denunciar-que-pasa = ما المشكلة؟ (بريد مزعج، مسيء، لا يعمل…)
+comunidad-denunciada = شكرًا، سنراجعه.
+comunidad-version-nueva = إصدار جديد
+comunidad-quitar = إزالة من المعرض
+comunidad-quitar-pregunta = لن يظهر في المجتمع بعد الآن ولا يمكن التراجع. من نزّله سابقًا يحتفظ بنسخته.
+comunidad-quitada = لم يعد في المجتمع.
+comunidad-es-codigo = هذه شيفرة شخص آخر: تُفتح في عارض PinDesk لكنها قد تتصل بالإنترنت. افتحها فقط إن كنت تثق بها.
+comunidad-es-de-otro = صنعه شخص آخر. يذهب الشكل إلى أشكالك، وما عداه إلى الرسائل المحفوظة.
+comunidad-en-figuras = «{ $titulo }» الآن ضمن أشكال اللوحة لديك.
+comunidad-en-guardados = «{ $titulo }» في الرسائل المحفوظة.
+comunidad-que-compartir = ماذا تريد أن تشارك؟
+comunidad-archivo-del-pc = ملف من هذا الحاسوب…
+comunidad-de-tus-chats = من محادثاتك
+comunidad-tus-figuras = أشكال لوحتك
+comunidad-poner-portada = انقر لإضافة غلاف
+comunidad-campo-titulo = العنوان
+comunidad-campo-descripcion = ما هو وكيف يُستخدم
+comunidad-campo-etiquetas = وسوم مفصولة بفواصل
+comunidad-puedo-compartirlo = صنعته أنا أو يحق لي مشاركته، ولا يحتوي بيانات شخصية لأحد
+comunidad-publico-resumen = سيصبح علنيًا: الملف كما هو، وما تكتبه هنا، والغلاف، واسمك الأول. سنعرضه مجددًا قبل الإرسال. تُزال من الصور بيانات الموقع والكاميرا.
+comunidad-publico-titulo-ventana = النشر في المجتمع
+comunidad-publico-cabeza = سيصبح هذا علنيًا. يمكن لأي شخص رؤيته وتنزيله:
+comunidad-publico-archivo = الملف «{ $archivo }» ({ $tamano }) بكل ما بداخله
+comunidad-publico-titulo = العنوان «{ $titulo }»
+comunidad-publico-descripcion = الوصف
+comunidad-publico-etiquetas = الوسوم: { $etiquetas }
+comunidad-publico-portada = الغلاف
+comunidad-publico-autor = اسمك: «{ $autor }» (وليس بريدك)
+comunidad-publico-pie = نراجعه قبل ظهوره. يمكنك إزالته من «مساهماتي»، لكن من نزّله يحتفظ بنسخته. هل تنشره؟
+comunidad-enviada = شكرًا! سيُنشر بعد المراجعة.
+comunidad-publicada = تم النشر!
+comunidad-falta-titulo = ضع له عنوانًا (ثلاثة أحرف أو أكثر).
+comunidad-falta-permiso = ضع علامة على أنه يحق لك مشاركته.
+comunidad-fallo-entra = سجّل الدخول بحساب PinDesk لفعل ذلك.
+comunidad-fallo-red = لا اتصال بالمجتمع. تحقق من الإنترنت وأعد المحاولة.
+comunidad-fallo-bloqueada = هذا الحساب محظور في المجتمع.
+comunidad-fallo-hoy = نشرت كثيرًا اليوم: أكمل غدًا.
+comunidad-fallo-grande = الملف كبير جدًا (3 م.ب كحد أقصى).
+comunidad-fallo-ya-no = لم يعد في المجتمع.
+comunidad-fallo-despacio = محاولات كثيرة متتالية: انتظر قليلًا.
+comunidad-fallo-huella = ما وصل ليس ما نُشر، لذلك لم يُحفظ.
+comunidad-fallo-tipo = لا ينشر PinDesk هذا النوع من الملفات في المجتمع ولا ينزّله.
+comunidad-fallo-leer = تعذّرت قراءة هذا الملف.
+comunidad-fallo-otro = تعذّر على الخادم ذلك. حاول لاحقًا.
+privacidad-comunidad-que = ما تنشره في المجتمع مع اسمك الأول
+privacidad-comunidad-adonde = خادم PinDesk، مرئي للجميع
+privacidad-comunidad-cuando = عند النشر فقط وبعد التأكيد. لا يظهر بريدك. يُزال من «مساهماتي».
+
+## Privacidad y comunidad: lo que se queda y lo que se avisa
+datos-borrar-en-red = تنبيه: هذا المجلد على الشبكة. ستُحذف بيانات PinDesk لكل الأجهزة التي تستخدمه بحسابك، وليس على هذا الجهاز فقط:
+comunidad-sin-visor = هذه الصفحة من المجتمع ولا تُفتح إلا في عارض PinDesk، وهو غير متاح الآن (يحتاج إلى Microsoft Edge WebView2). لم تُفتح.
+comunidad-fallo-metadatos = تعذّرت إزالة البيانات المخفية من تلك الصورة (أين وبماذا التُقطت)، لذا لن تُنشر. احفظها من جديد ببرنامج آخر وحاول مرة أخرى.
+comunidad-publico-sin-portada = هذا الإصدار بلا غلاف: سيُزال الغلاف الحالي.
+comunidad-publico-delata = تنبيه: قد يحمل ملف من هذا النوع اسمك الكامل أو مسارات على جهازك أو تواريخ أو الموقع، ولا يزيلها PinDesk. راجعه أولًا.

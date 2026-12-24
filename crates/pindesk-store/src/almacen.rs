@@ -481,7 +481,7 @@ fn ahora_iso() -> String {
 
 /// Conversion dias-desde-epoch -> fecha civil (Hinnant, dominio ±millones
 /// de años; aqui solo se usa con fechas reales).
-fn civil_desde_dias(z: i64) -> (i64, u32, u32) {
+pub(crate) fn civil_desde_dias(z: i64) -> (i64, u32, u32) {
     let z = z + 719_468;
     let era = z.div_euclid(146_097);
     let doe = z.rem_euclid(146_097);

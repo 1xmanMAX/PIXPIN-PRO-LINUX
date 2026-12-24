@@ -117,6 +117,10 @@ pub enum Comando {
     /// dueno: «llego a un lugar, jalo, arrastro, suelto y se guarda». Nace
     /// con `Ctrl+Alt+B` (de Bandeja).
     BandejaTemporal,
+    /// **Los subtitulos en vivo** (Android `SubtitulosService`): enciende o
+    /// apaga la franja que escribe lo que suena en el PC o lo que oye el
+    /// microfono. Nace sin atajo.
+    SubtitulosEnVivo,
 }
 
 /// La ficha de un comando en el catalogo.
@@ -409,6 +413,15 @@ pub const CATALOGO: &[Descriptor] = &[
         atajo_por_defecto: Some("Ctrl+Alt+B"),
         en_bandeja: false,
     },
+    // Al final tambien. En la bandeja: es donde se ve si escucha y donde
+    // se apaga.
+    Descriptor {
+        comando: Comando::SubtitulosEnVivo,
+        nombre: "subtitulos-en-vivo",
+        clave_titulo: "comando-subtitulos-en-vivo",
+        atajo_por_defecto: None,
+        en_bandeja: true,
+    },
 ];
 
 impl Comando {
@@ -617,6 +630,7 @@ mod pruebas {
         Comando::MenuRapido,
         Comando::BuscarCapturas,
         Comando::BandejaTemporal,
+        Comando::SubtitulosEnVivo,
     ];
 
     #[test]

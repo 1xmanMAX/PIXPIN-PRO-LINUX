@@ -40,6 +40,7 @@ pindesk ayuda
 | `mensajes` | | `abrir` Mensajes guardados |
 | `proyectos` | | `ventana_principal` |
 | `proyecto` | `proyecto <id\|nombre>` | `abrir {tipo:"proyecto"}` |
+| `base` | `base <id> [--vista V]` | `abrir` del chat de esa base (`col<id>`), que se ve en la Mesa, en esa vista. Es el enlace de «Copiar enlace a la vista»: `pindesk://base/<id>?vista=<id>` |
 | `tarea` (`task`, `todo`) | `tarea "<texto>" [--proyecto P] [--lista <id>] [--asignatura <nombre>]` | `anadir_tarea` (sin nada, al Inbox; con `--asignatura`, a la lista de esa asignatura del horario); sin texto, la ventana de tareas |
 | `tareas` | `tareas [--asignatura <nombre>]` | `ventana {cual:"tareas"}`; con `--asignatura`, `abrir_lista` (la ventana en la lista de esa asignatura) |
 | `capturas` (`galeria`) | | `ventana {cual:"galeria"}` |

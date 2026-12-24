@@ -201,8 +201,19 @@ pub fn registros_junta(
     gana_mio: bool,
     cuenta: &mut Cuenta,
 ) -> Option<String> {
+    #[cfg(test)]
+    if POR_PARRAFOS.get() {
+        return None;
+    }
     let base = b.and_then(Json::como_cadena);
     crate::registros::juntar(base, mio, suyo, gana_mio, cuenta)
+}
+
+#[cfg(test)]
+thread_local! {
+    /// En las pruebas: este hilo junta los documentos por parrafos, como un
+    /// aparato de antes de las bases de datos (`comoAparatoSinBases1`).
+    pub(crate) static POR_PARRAFOS: std::cell::Cell<bool> = const { std::cell::Cell::new(false) };
 }
 
 /// El JSON de una tabla (`pindesk_proyecto::tabla::Tabla`) en un texto, o

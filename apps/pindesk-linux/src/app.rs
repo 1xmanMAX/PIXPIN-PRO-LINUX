@@ -569,6 +569,18 @@ impl App {
                 crate::bandeja_temporal::vaciar(&self.raiz);
                 self.refrescar_ui();
             }
+            Orden::AbrirBase(id, vista) => {
+                self.orden(el, Orden::AbrirPinDesk);
+                let chat = format!("col{id}");
+                let codigo = vista.map(|v| format!("vista:{v}"));
+                for v in self.ventanas.values_mut() {
+                    if let Tipo::Ui { pantalla, .. } = &mut v.tipo
+                        && pantalla.abrir_base(&chat, codigo.as_deref())
+                    {
+                        v.win.request_redraw();
+                    }
+                }
+            }
             Orden::AUnaBase(ruta) => {
                 self.orden(el, Orden::AbrirPinDesk);
                 for v in self.ventanas.values_mut() {

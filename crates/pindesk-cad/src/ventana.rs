@@ -1217,6 +1217,8 @@ pub struct NombresDeBotones {
     pub guardar: String,
     /// «Abrir con otra aplicación» lo abierto de paso (6-dic-2026).
     pub abrir_con: String,
+    /// «Clientes › Pepito»: la fila de una base desde la que se abrio.
+    pub base: String,
     /// «En línea / Sin conexión» en un chat de la nube.
     pub nube: String,
     /// El ⋮: «Más opciones» (21-nov-2026).
@@ -1248,6 +1250,7 @@ impl Default for NombresDeBotones {
             cerrar: "Cerrar".into(),
             guardar: "Guardar en un chat".into(),
             abrir_con: "Abrir con…".into(),
+            base: String::new(),
             nube: "En línea / Sin conexión".into(),
             mas: "Más opciones".into(),
             exportar: "Exportar".into(),
@@ -1276,6 +1279,7 @@ impl NombresDeBotones {
             cerrar: "Close".into(),
             guardar: "Save to a chat".into(),
             abrir_con: "Open with…".into(),
+            base: String::new(),
             nube: "Online / Offline".into(),
             mas: "More options".into(),
             exportar: "Export".into(),
@@ -1304,6 +1308,7 @@ impl NombresDeBotones {
             "cerrar" => &self.cerrar,
             "guardar" => &self.guardar,
             "abrir-con" => &self.abrir_con,
+            "base" => &self.base,
             "nube" => &self.nube,
             "mas" => &self.mas,
             "exportar" => &self.exportar,
@@ -2643,6 +2648,9 @@ pub struct Acciones {
     /// **«Abrir con otra aplicación»** lo abierto de paso (la ventana del
     /// visor): con el, la barra lleva su boton, delante de «Guardar».
     pub abrir_con: Option<Box<dyn Fn(isize)>>,
+    /// **De donde viene** (la fila de una base): con el, la barra lleva su
+    /// boton, que saca su menu.
+    pub procedencia: Option<Box<dyn Fn(isize)>>,
     /// «En línea / Sin conexión» (un documento de un chat de la nube): con
     /// el, la barra lleva su boton.
     pub en_linea: Option<EnLinea>,
@@ -2867,6 +2875,7 @@ pub fn ver(
         "exportar",
         acciones.exportar.is_some(),
     );
+    let botones = con_boton(botones, "base", acciones.procedencia.is_some());
     let mut botones = con_nube(
         con_abrir_y_guardar(
             &botones,
@@ -3194,6 +3203,7 @@ pub fn ver(
         let mut exportar = false;
         let mut guardar = false;
         let mut abrir_con = false;
+        let mut de_donde = false;
         let mut cambiar_nube = false;
         let mut ver_letras = false;
         // El menu (el del clic derecho): junto al raton o colgando del ⋮.
@@ -3581,6 +3591,7 @@ pub fn ver(
                     }
                     Some("guardar") => guardar = true,
                     Some("abrir-con") => abrir_con = true,
+                    Some("base") => de_donde = true,
                     Some("nube") => cambiar_nube = true,
                     Some("pantalla") => cambiar_pantalla = true,
                     Some("fijar") => cambiar_encima = true,
@@ -4234,6 +4245,9 @@ pub fn ver(
             f(hwnd.0 as isize);
         }
         if abrir_con && let Some(f) = &acciones.abrir_con {
+            f(hwnd.0 as isize);
+        }
+        if de_donde && let Some(f) = &acciones.procedencia {
             f(hwnd.0 as isize);
         }
         if cambiar_nube && let Some(n) = &acciones.en_linea {

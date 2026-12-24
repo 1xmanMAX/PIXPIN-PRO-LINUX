@@ -742,6 +742,7 @@ fn por_dentro<D: Disco + ?Sized, F: Read + Write>(
             s.cerrar(prep, ahora())?;
         }
     }
+    s.repasar_primeras(hecho)?;
     s.medidas.pasar(None);
     // **Se cuenta la vuelta** para la verificacion entera del diario: las
     // recortadas de tareas no cuentan.

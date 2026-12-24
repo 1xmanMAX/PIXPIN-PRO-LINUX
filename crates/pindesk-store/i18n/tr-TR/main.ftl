@@ -7285,3 +7285,235 @@ col-rollup-filas = İlişkili satırlar
 col-rollup-mostrar = Değerleri göster
 col-rel-fija = Veritabanı özellik oluşturulurken seçilir: ilişkili satırlar ona aittir. Başka biriyle ilişkilendirmek için yeni bir özellik oluşturun.
 col-conversion-cambian = Metni değişen değerler: { $d1 }. Özgün metin “{ $d2 }” içinde saklanır.
+mesa-b-calculando = Hesaplanıyor…
+mesa-b-paso-imposible = Yapılamıyor: bu adımın değiştirdiği şey artık yok. Atlayıp bir öncekine geçmek için yeniden deneyin.
+mesa-b-paso-en-parte = Artık olmayan satırlar dışında yapıldı.
+mesa-b-pasos-saltados = Artık yapılamadığı için atlanan adımlar: { $d1 }
+
+
+## El candado del lienzo (Android 0.289)
+lienzo-bloquear-menu = Kilitle (Ctrl+Shift+L)
+lienzo-desbloquear-menu = Bunun kilidini aç
+lienzo-desbloquear-todo-menu = Tümünün kilidini aç
+
+## Un SVG en el visor de paginas (Android 0.289)
+svg-no-se-ve = Bu SVG görüntülenemiyor: bozuk veya çok büyük.
+
+## Ajustes › Voz › Palabras (Android 0.289)
+voz-palabras-titulo = Kelimeler
+voz-palabras-desc = Sese yanlış yazdığı adları ve terimleri öğret
+voz-palabras-vacio = Henüz hiç kelime öğretmediniz. Kelimeyi, “=” işaretinden sonra nasıl duyulduğunu, “;” işaretinden sonra ne için olduğunu yazın. Ajana “DeepSeek kelimesini öğren” de diyebilirsiniz.
+voz-palabras-como = “=” işaretinden sonra nasıl duyulduğu veya yanlış duyulan, virgülle ayırın; “;” işaretinden sonra ne için olduğu. İkisi de isteğe bağlıdır.
+voz-palabras-marcador = DeepSeek = dipsik, deep sick
+voz-palabras-guardar = Kaydet
+voz-palabras-corregir = Düzelt
+voz-palabras-oye = Duyulan: { $formas }
+
+## «Adjuntar» › «Cámara»: una foto con la webcam (Android 0.289)
+adjuntar-camara = Kamera
+foto-camara-hacer = Fotoğraf çek
+foto-camara-adjuntar = Ekle
+foto-camara-repetir = Yeniden çek
+foto-camara-otra = Diğer kamera
+foto-camara-no-guardada = Fotoğraf kaydedilemedi
+
+## Guardar un lienzo sin pisar lo que llego mientras estaba abierto
+lienzo-sin-juntar = Bu çizim başka bir yerde değişti ve o değişiklik okunamıyor. Ona dokunulmadı; yaptıklarınız burada: { $copia }
+
+## Ponerse al dia con el lienzo abierto
+lienzo-al-dia-menu = Bu tuvali güncelle
+lienzo-recoger-menu = Gelenleri al
+lienzo-recoger-aviso = Tuvalinize değişiklikler geldi: almak için sağ tıklayın
+
+navegar-cinta-escribe = Adres veya arama yazın
+navegar-cinta-direccion = Adres (Ctrl+L)
+navegar-cinta-copiar = Adresi kopyala
+navegar-cinta-copiada = Adres kopyalandı
+navegar-cinta-nueva = Yeni sayfa (Ctrl+T)
+navegar-cinta-nueva-nombre = Yeni sayfa
+navegar-cinta-cerrar = Bu sayfayı kapat (Ctrl+W)
+navegar-cinta-suena = Ses çalıyor
+navegar-cinta-no-segura = Güvenli değil
+navegar-cinta-segura = Güvenli bağlantı (https)
+navegar-cinta-http = Bağlantı şifreli değil (http): Burada yazdıklarınızı başkaları okuyabilir.
+navegar-cinta-certificado = Bu sitenin sertifikası geçerli değil: İddia ettiği site olmayabilir.
+navegar-cinta-no-se-abre = «{ $esquema }» adresleri burada açılmaz: yalnızca web sayfaları (http veya https).
+navegar-cinta-completa = { $sitio } tam ekranda. Çıkmak için F11.
+navegar-accesos = Kısayollar
+navegar-menu = Diğer: paylaş, yazdır, çerezler ve verileri temizle
+navegar-cookies-no = Bu WebView2 üçüncü taraf çerezlerini engelleyemiyor: Güncelleyin.
+navegar-borrar-titulo = Tarama verileri temizlensin mi?
+navegar-borrar-texto = Çerezler, web sitelerinin bu bilgisayarda sakladıkları, önbellek, geçmiş, hatırlanan form bilgileri ve mikrofona izin verilen siteler silinir. Açık oturumlar kapanır: Her siteye yeniden giriş yapmanız gerekir. Görüntüleyicide açılan HTML sayfalarının tarayıcıda sakladıkları da silinir. Sohbetlerinize, dosyalarınıza, kayıtlı parolalara ve kısayollara dokunulmaz. Geri alınamaz. Açık sayfalar yeniden yüklenir.
+navegar-borrar-mal = Tarama verileri temizlenemedi.
+navegar-compartir-mal = Paylaşma paneli açılamadı.
+navegar-formato-dibujado = Çizim veya çerçeveleri içeren görüntü
+navegar-guardar-dibujado-mal = Çizimli görüntü kaydedilemedi.
+navegar-accesos-editar = Düzenle
+navegar-accesos-nombre = Ad
+navegar-accesos-url = Adres (https://…)
+navegar-accesos-restablecer = Sıfırla
+navegar-accesos-anadir = Ekle
+navegar-accesos-subir = Yukarı taşı
+navegar-accesos-bajar = Aşağı taşı
+navegar-accesos-ocultar = Başlangıç sayfasından gizle
+navegar-accesos-mostrar = Başlangıç sayfasında göster
+navegar-accesos-quitar = Kaldır
+navegar-accesos-listo = Tamam
+navegar-accesos-vacio = Kısayol yok: «Düzenle» ile ekleyin.
+navegar-accesos-editor = Asistan kısayolları
+navegar-accesos-nuevo = Kısayol ekle
+navegar-accesos-mala = Listede henüz olmayan bir web sitesi (https://…) yazın
+navegar-compartir-enlace = Paylaş
+navegar-compartir-pdf = PDF olarak paylaş
+navegar-cookies-terceros = Üçüncü taraf çerezleri
+navegar-borrar = Tarama verilerini temizle
+navegar-borrados = Tarama verileri temizlendi
+navegar-imprimir = Yazdır (Ctrl+P)
+
+## Subtitulos en vivo de cualquier programa (Android SubtitulosService)
+comando-subtitulos-en-vivo = Canlı altyazı
+subtitulos-vivo-fuente-equipo = PC sesi
+subtitulos-vivo-fuente-micro = Mikrofon
+subtitulos-vivo-preparando = Hazırlanıyor… Henüz dinlemiyor.
+subtitulos-vivo-escuchando-equipo = PC'de çalan ses dinleniyor…
+subtitulos-vivo-escuchando-microfono = Mikrofon dinleniyor…
+subtitulos-vivo-escuchando-nube = Mikrofon bulut sesiyle dinleniyor…
+subtitulos-vivo-sin-audio = PC sesi alınamadı: hoparlör ya da kulaklık bağlı mı bak.
+subtitulos-vivo-mover = Taşımak için sürükle
+subtitulos-vivo-cambiar-fuente = PC sesi ile mikrofon arasında geç
+subtitulos-vivo-letra-menos = Daha küçük yazı
+subtitulos-vivo-letra-mas = Daha büyük yazı
+subtitulos-vivo-fondo = Arka plan opaklığı
+subtitulos-vivo-ancho = Genişliği değiştirmek için sürükle
+subtitulos-vivo-parar = Durdur ve kapat
+ajustes2-ayuda-subtitulos-vivo = Herhangi bir programda söylenenler, her şeyin üstünde yazılı. Bu PC'de, sesi kaydetmeden. Tepsi simgesinde de var; kısayolu Kısayollar'dan ayarlanır.
+ajustes2-subtitulos-vivo-fuente = Kaynak
+ajustes2-ayuda-subtitulos-vivo-fuente = PC sesi hiçbir zaman dışarı çıkmaz. Mikrofon, yalnızca bu bölümde dinleme için sunucuyu seçtiysen bulutu kullanır.
+
+## Ver un video mientras llega de otro aparato (Android ArchivoQueLlega)
+video-llega-se-ve = Geliyor (%{ $pct }). Gelen kısmı şimdiden izleyebilirsin; sonuna yetişirsen kalanını bekler.
+video-llega-al-final = Geliyor (%{ $pct }). Windows bu videoyu yarım oynatamıyor: tamamı gelince burada görünecek.
+video-llega-llegando = Geliyor (%{ $pct })…
+video-llega-parado = %{ $pct } konumunda durdu: bir süredir bir şey gelmiyor. Bir sonraki eşitlemede buradan sürecek.
+video-llega-nada = Bu video bu PC'de değil ve şu anda gelmiyor. Videonun bulunduğu cihazla eşitle; ilk sıralarda gelecek.
+video-llega-entero = Tamamı geldi.
+video-llega-no-se-ve = Tamamı geldi ama PinDesk bu PC'de oynatamıyor (genelde kodek eksiktir). Başka bir programla aç.
+video-llega-abrir = Programında aç
+
+## Borrar todos mis datos (Android PrivacidadYDatos)
+datos-borrar-boton = Tüm verilerimi sil
+datos-borrar-boton-corto = Sil…
+datos-borrar-ayuda = PinDesk'i bu PC'de yeni kurulmuş gibi yapar. Önce neyin silinip neyin silinmediğini söyler ve bir kopya kaydetmeyi önerir.
+datos-borrar-titulo = Bu PC'deki tüm verilerin silinsin mi?
+datos-borrar-que = KALICI OLARAK SİLİNİR: PinDesk'in bu PC'de tuttuğu her şey — sohbetler, notlar, pinler, tuvaller, kayıtlar ve metinleri, görevler, program, klasöründeki yakalamalar, ayarlar, indirilen modeller, hesap oturumun ve yapay zekâ anahtarların.
+datos-borrar-cuanto = { $archivos } dosya ({ $megas } MB), şuralarda:
+datos-borrar-queda = SİLİNMEZ: diğer cihazlarındakiler (bu PC'nin bağlantısı kalkar ve onlara hiçbir silme ulaşmaz), hesabın ve buluttakiler, başka klasörlere kaydettiklerin ve programın kendisi.
+datos-borrar-enlazadas = Bu klasörlerin PinDesk'ten bağlantılı: bağlantı kaldırılır, içerikleri kalır.
+datos-borrar-sin-vuelta = Geri alınamaz. PinDesk bunun için kapanacak. Kopya, verilerini ve dış dosyalara eklediğin notları içeren bir ZIP'tir. İçinde şunlar YOK: yapay zekâ anahtarları ve bağlayıcılar, hesap oturumun, modeller, günlükler, diğer cihazlarla bağlantı, tarayıcı verileri (mini uygulamaların kaydettikleri dahil), bağlı klasörler ve PinDesk'in kendiliğinden yeniden oluşturdukları. Eksiksiz yapılamazsa hiçbir şey silinmez.
+datos-borrar-con-copia = Kopya kaydet
+datos-borrar-sin-copia = Kopyasız
+datos-borrar-copia-tipo = PinDesk kopyası
+datos-borrar-copia-dentro = Orada kopya da silinirdi (ya da o klasör yok). Başka bir klasör seç. Hiçbir şey silinmedi.
+datos-borrar-grabando = Bir ders ya da toplantı kaydediliyor. Önce onu bitir, sonra yeniden dene. Hiçbir şey silinmedi.
+datos-borrar-no-empezo = Başlatılamadı: hiçbir şey silinmedi. Yeniden dene.
+datos-borrar-portatil = Bu PinDesk taşınabilir: verileri kendi klasöründe, belki senin dosyalarının yanında; buradan silinmez. PinDesk'i kapat ve istediğini şuradan sil: { $carpeta } — Yapay zekâ anahtarların ve oturumun orada değil, %LOCALAPPDATA% içinde ve kurulu PinDesk ile ortak: kaldırırsan ikisinden de gider.
+datos-borrar-enlace = Bu veri klasörü başka bir yere bağlantı ve PinDesk kendi klasörleri dışında silmez. Hiçbir şey silinmedi: { $carpeta }
+datos-borrar-titulo-hecho = PinDesk verilerini silme
+datos-borrar-hecho = PinDesk verilerin bu PC'den silindi. Yeniden açarsan yeni kurulmuş gibi başlar.
+datos-borrar-quedan = Neredeyse her şey silindi, ama başka bir program şunları kullanıyor ve hâlâ bu PC'de. Onu kapat (ya da Windows'u yeniden başlat) ve elle sil:
+datos-borrar-sincro = Başka bir program eşitleme klasörünü kullanıyor. Önce o kaldırılmazsa silme diğer cihazlarına geçebilir; bu yüzden hiçbir şey silinmedi. Windows'u yeniden başlatıp tekrar dene.
+datos-borrar-sigue-abierta = PinDesk kapanmadı: hiçbir şey silinmedi. Tepsi simgesinden kapatıp yeniden dene.
+datos-borrar-copia-fallo = Kopya tamamlanamadı, bu yüzden hiçbir şey silinmedi. Neden: { $motivo }
+datos-borrar-copia-hecha = Kopya doğrulandı: { $copia }. Geri yüklemek için, PinDesk'i açmadan ve diğer cihazlarına yeniden bağlamadan ÖNCE { $carpeta } içine aç. Sonra hesabına gir, anahtarlarını ekle ve bağla.
+
+## Comunidad: explorar, publicar y «Mis aportes» (Android ComunidadActivity)
+funciones-comunidad = Topluluk
+funciones-comunidad-detalle = İnsanların paylaştıkları
+pro-f-comunidad = Topluluk
+comunidad-explorar = Keşfet
+comunidad-mis-aportes = Katkılarım
+comunidad-publicar = Yayınla…
+comunidad-publicar-ya = Yayınla
+comunidad-buscar = Mini uygulama, şekil, şablon ara… (Enter)
+comunidad-todo = Tümü
+comunidad-tipo-miniapp = Mini uygulamalar
+comunidad-tipo-figura = Şekiller
+comunidad-tipo-plantilla = Şablonlar
+comunidad-tipo-lienzo = Tuvaller
+comunidad-tipo-plano = Planlar
+comunidad-tipo-documento = Belgeler
+comunidad-tipo-otro = Diğer
+comunidad-orden-populares = Popüler
+comunidad-orden-nuevas = Yeni
+comunidad-orden-descargas = En çok indirilen
+comunidad-ver-mas = Daha fazla
+comunidad-entrar = Giriş yap
+comunidad-entra = Katkılarını görmek ve yayınlamak için PinDesk hesabınla giriş yap.
+comunidad-reintentar = Yeniden dene
+comunidad-vacia = Burada henüz bir şey yok.
+comunidad-sin-resultados = Bu aramayla eşleşen bir şey yok.
+comunidad-sin-aportes = Henüz bir şey yayınlamadın.
+comunidad-anonimo = Anonim
+comunidad-de-y-version = { $autor } · v{ $n }
+comunidad-va-publicada = Yayında
+comunidad-va-en-revision = İnceleniyor
+comunidad-va-rechazada = Reddedildi
+comunidad-va-oculta = Gizli
+comunidad-descargar = İndir ve aç
+comunidad-me-gusta = Beğen
+comunidad-te-gusta = Beğendin
+comunidad-denunciar = Bildir
+comunidad-denunciar-que-pasa = Sorun ne? (spam, saldırgan, çalışmıyor…)
+comunidad-denunciada = Teşekkürler: inceleyeceğiz.
+comunidad-version-nueva = Yeni sürüm
+comunidad-quitar = Galeriden kaldır
+comunidad-quitar-pregunta = Toplulukta artık görünmez ve geri alınamaz. Daha önce indirenlerde kopyası kalır.
+comunidad-quitada = Artık toplulukta değil.
+comunidad-es-codigo = Bu başka birinin kodu: PinDesk görüntüleyicisinde açılır ama internete bağlanabilir. Yalnızca güveniyorsan aç.
+comunidad-es-de-otro = Bunu başkası yaptı. Şekil, şekillerine; diğerleri kayıtlı mesajlara gider.
+comunidad-en-figuras = “{ $titulo }” artık tuval şekillerinde.
+comunidad-en-guardados = “{ $titulo }” kayıtlı mesajlarda.
+comunidad-que-compartir = Ne paylaşmak istiyorsun?
+comunidad-archivo-del-pc = Bu PC'den bir dosya…
+comunidad-de-tus-chats = Sohbetlerinden
+comunidad-tus-figuras = Tuval şekillerin
+comunidad-poner-portada = Kapak eklemek için tıkla
+comunidad-campo-titulo = Başlık
+comunidad-campo-descripcion = Nedir ve nasıl kullanılır
+comunidad-campo-etiquetas = Etiketler, virgülle ayrılmış
+comunidad-puedo-compartirlo = Bunu ben yaptım ya da paylaşabilirim ve kimsenin kişisel verisi yok
+comunidad-publico-resumen = Herkese açık olur: dosya olduğu gibi, burada yazdıkların, kapak ve ilk adın. Göndermeden önce yeniden gösteririz. Fotoğraflardan konum ve kamera verileri kaldırılır.
+comunidad-publico-titulo-ventana = Toplulukta yayınla
+comunidad-publico-cabeza = Bu HERKESE AÇIK olacak. Herkes görebilir ve indirebilir:
+comunidad-publico-archivo = “{ $archivo }” dosyası ({ $tamano }), içindeki her şeyle
+comunidad-publico-titulo = “{ $titulo }” başlığı
+comunidad-publico-descripcion = Açıklama
+comunidad-publico-etiquetas = Etiketler: { $etiquetas }
+comunidad-publico-portada = Kapak
+comunidad-publico-autor = Adın: “{ $autor }” (e-postan değil)
+comunidad-publico-pie = Görünmeden önce inceliyoruz. “Katkılarım”dan kaldırabilirsin, ama daha önce indirenlerde kopyası kalır. Yayınlansın mı?
+comunidad-enviada = Teşekkürler! İncelendikten sonra yayınlanacak.
+comunidad-publicada = Yayınlandı!
+comunidad-falta-titulo = Bir başlık ver (en az üç harf).
+comunidad-falta-permiso = Paylaşabileceğini işaretle.
+comunidad-fallo-entra = Bunun için PinDesk hesabınla giriş yap.
+comunidad-fallo-red = Topluluğa ulaşılamıyor. İnternetini kontrol edip yeniden dene.
+comunidad-fallo-bloqueada = Bu hesap toplulukta engellendi.
+comunidad-fallo-hoy = Bugün çok yayınladın: yarın devam et.
+comunidad-fallo-grande = Dosya çok büyük (en fazla 3 MB).
+comunidad-fallo-ya-no = Artık toplulukta değil.
+comunidad-fallo-despacio = Art arda çok fazla deneme: biraz bekle.
+comunidad-fallo-huella = Gelen, yayınlananla aynı değil; bu yüzden kaydedilmedi.
+comunidad-fallo-tipo = PinDesk bu tür dosyaları toplulukta yayınlamaz ve indirmez.
+comunidad-fallo-leer = O dosya okunamadı.
+comunidad-fallo-otro = Sunucu bunu yapamadı. Daha sonra dene.
+privacidad-comunidad-que = Toplulukta yayınladıkların, ilk adınla
+privacidad-comunidad-adonde = PinDesk sunucusu, herkese açık
+privacidad-comunidad-cuando = Yalnızca yayınlarken, onayından sonra. E-postan gösterilmez. “Katkılarım”dan kaldırılır.
+
+## Privacidad y comunidad: lo que se queda y lo que se avisa
+datos-borrar-en-red = DİKKAT: bu klasör ağda. PinDesk verileri yalnızca bu bilgisayarda değil, klasörü senin kullanıcınla kullanan tüm bilgisayarlarda silinecek:
+comunidad-sin-visor = Bu sayfa topluluktan ve yalnızca PinDesk görüntüleyicisinde açılır; görüntüleyici şu an kullanılamıyor (Microsoft Edge WebView2 gerekir). Sayfa açılmadı.
+comunidad-fallo-metadatos = O fotoğraftaki gizli veriler (nerede ve neyle çekildiği) kaldırılamadı, bu yüzden yayınlanmıyor. Başka bir programla yeniden kaydedip tekrar dene.
+comunidad-publico-sin-portada = Bu sürümün kapağı yok: şimdiki kaldırılır.
+comunidad-publico-delata = DİKKAT: bu türden bir dosyanın içinde tam adın, bilgisayarındaki yollar, tarihler veya konum bulunabilir ve PinDesk bunları kaldırmaz. Önce kontrol et.

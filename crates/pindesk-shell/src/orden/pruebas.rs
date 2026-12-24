@@ -88,6 +88,10 @@ fn los_verbos_dan_el_pedido_del_protocolo() {
             json!({"pindesk":1,"accion":"abrir","que":{"tipo":"proyecto","proyecto":"pr-7"}}),
         ),
         (
+            vec!["base", "AbCdE12345", "--vista", "v1"],
+            json!({"pindesk":1,"accion":"abrir","que":{"tipo":"proyecto","proyecto":"colAbCdE12345","vista":"v1"}}),
+        ),
+        (
             vec!["pinear-ultima"],
             json!({"pindesk":1,"accion":"pinear_ultima"}),
         ),
@@ -829,4 +833,20 @@ fn caso_negativo_lectura_veloz_no_deja_pasar_nada_raro() {
         json!({"doc":"a","ruta":"\\\\srv\\x.pdf","tipo":"pdf","pagina":"1"}),
     );
     assert!(matches!(seguridad(&p), Seguridad::Prohibida(_)));
+}
+
+/// El enlace que copia una vista de una base abre su chat, que se ve en la
+/// Mesa, sin preguntar; un id con algo raro, no.
+#[test]
+fn el_enlace_de_una_base_la_abre_en_su_vista() {
+    let p = pedidos_del_enlace("pindesk://base/AbCdE12345?vista=v1a2b3");
+    assert_eq!(
+        p,
+        vec![
+            json!({"pindesk":1,"accion":"abrir","que":{"tipo":"proyecto","proyecto":"colAbCdE12345","vista":"v1a2b3"}})
+        ]
+    );
+    assert_eq!(seguridad(&p[0]), Seguridad::Directa);
+    assert!(de_enlace("pindesk://base/").is_err());
+    assert!(de_enlace("pindesk://base/..%2F..?vista=x").is_err());
 }

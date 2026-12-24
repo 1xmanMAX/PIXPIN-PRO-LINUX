@@ -47,8 +47,9 @@ pub(in super::super) enum PedidoAVentana {
         bytes: Vec<u8>,
     },
     /// Abrir un mensaje en su visor (el de tocar su burbuja): la ventana lo
-    /// pide con [`Mesa::para_abrir`].
-    AbrirArchivo(RefArchivo),
+    /// pide con [`Mesa::para_abrir`]. Con la fila desde la que se abre, para
+    /// la barra del visor.
+    AbrirArchivo(RefArchivo, Option<Box<super::de_la_fila::Procedencia>>),
     /// «Abrir con…» de Windows.
     AbrirCon(std::path::PathBuf),
     AbrirEnlace(String),
@@ -197,6 +198,8 @@ pub(super) enum Encima {
     Archivo(super::hoja_archivo::HojaDeArchivo),
     /// «Vincular con otra fila» de la fila abierta.
     Vincular(Vec<super::vincular::BaseConFilas>),
+    /// Elegir las filas de una relacion, con buscador.
+    Filas(Box<super::elegir_filas::ElegirFilas>),
 }
 
 /// Lo que se puede hacer en lo de encima.
@@ -666,6 +669,10 @@ impl Mesa {
     /// como» de la ventana.
     fn exportar(&mut self, f: FormatoDeExportar, textos: &Catalogo) {
         let entera = matches!(self.encima, Some(Encima::Exportar { entera: true }));
+        // La vista, con todas sus filas: no con las de una consulta a medias.
+        if let Some(c) = self.coleccion.as_mut() {
+            c.estado.asentar();
+        }
         let Some(c) = self.coleccion.as_ref() else {
             return;
         };
@@ -683,8 +690,18 @@ impl Mesa {
         } else {
             base.nombre.clone()
         };
+        let desfase = pindesk_sistema::entorno::desfase_local_ms();
+        let Some(vistos) = est.valores(c.formulas.clone(), desfase) else {
+            return;
+        };
+        let textos_de = |t: TextoDeCelda| {
+            let mut t = t.con_valores(&vistos, &a);
+            t.zona = super::zona_id();
+            t
+        };
         if f == FormatoDeExportar::Tabla {
-            let valores = ConvertirEnColeccion::a_tabla(base, &a, filas, &TextoDeCelda::new(','));
+            let valores =
+                ConvertirEnColeccion::a_tabla(base, &a, filas, &textos_de(TextoDeCelda::new(',')));
             let chat = base
                 .dentro_de
                 .as_ref()
@@ -713,10 +730,9 @@ impl Mesa {
             FormatoDeExportar::Csv => {
                 let sep = ExportadorCsv::separador_para(super::separador_decimal());
                 let mut v = Vec::new();
-                if ExportadorCsv::new(sep)
-                    .escribir(base, &a, filas, &mut v)
-                    .is_err()
-                {
+                let mut e = ExportadorCsv::new(sep);
+                e.textos = textos_de(e.textos);
+                if e.escribir(base, &a, filas, &mut v).is_err() {
                     self.avisar(textos.t("col-exp-error"));
                     return;
                 }
@@ -725,14 +741,19 @@ impl Mesa {
             FormatoDeExportar::Xlsx => (
                 "Excel",
                 "xlsx",
-                ExportadorXlsx::default().escribir(base, &a, filas),
+                ExportadorXlsx {
+                    textos: textos_de(TextoDeCelda::new('.')),
+                }
+                .escribir(base, &a, filas),
             ),
             FormatoDeExportar::Markdown => (
                 "Markdown",
                 "md",
-                ExportadorMarkdown::default()
-                    .texto(base, &a, filas)
-                    .into_bytes(),
+                ExportadorMarkdown {
+                    textos: textos_de(TextoDeCelda::new('.')),
+                }
+                .texto(base, &a, filas)
+                .into_bytes(),
             ),
             FormatoDeExportar::Json => {
                 let mut v = Vec::new();
@@ -787,6 +808,7 @@ impl Mesa {
             Encima::Base(h) => h.titulo(pz.tx),
             Encima::Archivo(_) => pz.tx.t("mesa-inbox-p-archivo"),
             Encima::Vincular(_) => pz.tx.t("mesa-b-vincular-con"),
+            Encima::Filas(x) => x.titulo.clone(),
         };
         let b = RectF {
             x: caja.x + 8.0 * e,
@@ -844,6 +866,7 @@ impl Mesa {
                 Encima::Base(h) => self.pintar_hoja_de_base(&mut pila, h),
                 Encima::Archivo(h) => self.pintar_hoja_de_archivo(&mut pila, h, cuerpo.alto),
                 Encima::Vincular(l) => self.pintar_vincular(&mut pila, l),
+                Encima::Filas(x) => self.pintar_elegir_filas(&mut pila, x, cuerpo),
                 Encima::Pegar(celdas) => {
                     let total: usize = celdas.iter().map(Vec::len).sum();
                     pila.nota(&con(pz.tx, "col-pegar-confirmar", &[n(total)]));
@@ -938,6 +961,7 @@ impl Mesa {
             | Encima::Base(_)
             | Encima::Archivo(_)
             | Encima::Vincular(_)
+            | Encima::Filas(_)
             | Encima::Comentarios(_) => {}
         }
     }

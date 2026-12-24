@@ -38,6 +38,7 @@ pub mod dibujos;
 pub mod estilos;
 pub mod filtros;
 pub mod formato;
+pub mod foto_de_rango;
 pub mod hoja;
 pub mod libro;
 pub mod minigraficos;

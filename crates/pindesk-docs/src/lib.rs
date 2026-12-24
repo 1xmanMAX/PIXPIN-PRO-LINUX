@@ -54,6 +54,8 @@ pub mod propuesta;
 /// Lo que un documento referencia (la ortofoto de un plano), buscado.
 pub mod referencias;
 pub mod seleccion_texto;
+/// Un SVG como pagina que solo lo ensena (Android 0.289).
+pub mod svg;
 pub mod tabla;
 pub mod vista;
 pub mod voz_alta;

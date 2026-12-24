@@ -575,7 +575,7 @@ impl Mesa {
     /// ventana en cada vuelta) y lo que acabo en otro hilo. Devuelve si hay
     /// que repintar.
     pub(in super::super) fn recoger(&mut self, textos: &Catalogo) -> bool {
-        let algo = self.recoger_lo_de_fondo(textos);
+        let algo = self.recoger_lo_de_fondo(textos) | self.recoger_consultas(textos);
         let Some(Encima::Ia(ia)) = self.encima.as_mut() else {
             return algo;
         };

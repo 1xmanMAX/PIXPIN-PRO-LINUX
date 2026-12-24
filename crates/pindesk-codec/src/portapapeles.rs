@@ -251,6 +251,7 @@ fn liberar(bloques: &[(u32, HGLOBAL)]) {
     }
 }
 
+#[cfg(windows)]
 thread_local! {
     /// Si lo que se publica en este hilo lleva la marca de PinDesk.
     static MARCADO: std::cell::Cell<bool> = const { std::cell::Cell::new(false) };
@@ -261,6 +262,7 @@ thread_local! {
 /// ([`leer_para_la_bandeja`]) no guarda otra vez lo que ella misma copio.
 pub const MARCA_PINDESK: &str = "PinDesk.DeLaBandeja";
 
+#[cfg(windows)]
 fn formato_de_la_marca() -> u32 {
     use windows::Win32::System::DataExchange::RegisterClipboardFormatW;
     // SAFETY: registra (o encuentra) un formato con un nombre constante.
@@ -269,6 +271,7 @@ fn formato_de_la_marca() -> u32 {
 
 /// **Publica con la marca de PinDesk** todo lo que se copie dentro de `f`
 /// en este hilo (cualquier `copiar_*` de este modulo).
+#[cfg(windows)]
 pub fn marcado<T>(f: impl FnOnce() -> T) -> T {
     let antes = MARCADO.with(|m| m.replace(true));
     let r = f();
@@ -303,6 +306,7 @@ pub enum NoSeGuarda {
 /// mapa de bits (`CF_DIB`, que Windows sintetiza tambien desde `CF_DIBV5`)
 /// o texto (`CF_UNICODETEXT`), en ese orden. Antes que nada, la privacidad:
 /// lo que pide no ser vigilado ni ir al historial no se lee siquiera.
+#[cfg(windows)]
 pub fn leer_para_la_bandeja() -> Result<CopiadoParaLaBandeja, NoSeGuarda> {
     use windows::Win32::System::DataExchange::{
         IsClipboardFormatAvailable, RegisterClipboardFormatW,

@@ -92,6 +92,11 @@ impl Relacionadas {
         self.de.contains_key(id)
     }
 
+    /// Cuantas filas hay entre todas.
+    pub fn cuantas_filas(&self) -> usize {
+        self.de.values().flatten().map(|l| l.filas.tamano()).sum()
+    }
+
     pub fn base(&self, id: &IdBase) -> Option<&Arc<Base>> {
         self.de.get(id)?.as_ref().map(|l| &l.base)
     }
@@ -171,6 +176,11 @@ impl LecturaDeBase {
             },
             otras: Arc::new(otras),
         }
+    }
+
+    /// Las filas de la base y las de las que mira.
+    pub fn cuantas_filas(&self) -> usize {
+        self.filas.tamano() + self.otras.cuantas_filas()
     }
 
     pub fn contexto(&self, ahora: Ahora) -> Contexto {

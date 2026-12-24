@@ -91,14 +91,17 @@ pub mod medidas;
 pub mod mensajes;
 pub mod mezcla;
 pub mod nube;
+pub mod para_el_par;
 pub mod paradero;
 pub mod prioridad;
 pub mod protocolo;
 pub mod puerta_del_marcador;
 pub mod quitar_aparatos;
+pub mod recuperar;
 pub mod registros;
 pub mod reintentos;
 pub mod resumenes;
+pub mod solo_lectura;
 pub mod trozos;
 pub mod turno;
 pub mod urgencias;
@@ -141,6 +144,10 @@ pub const REANUDAR: &str = "reanudar1";
 ///   trozos con un SHA-256 por trozo, se reanudan desde el ultimo trozo
 ///   confirmado, la cola pequena adelanta a la grande y la previa va antes
 ///   que el original (`trozos`, `protocolo::por_trozos`).
+/// - [bases1::CAPACIDAD] (`bases1`, Android 0.289.0): los documentos de las
+///   bases de datos se juntan registro a registro, `propiedades` viaja con
+///   mensajes y proyectos, y las colecciones de solo lectura se respetan
+///   (`bases1`, `para_el_par`). [VERSION] sigue en 4.
 /// - [ademanda::CAPACIDAD] (`ademanda1`, Android 13-dic-2026): el PC dice en
 ///   el saludo que baja todo solo y contesta `ademanda_copias` y
 ///   `ademanda_ofrezco` (`ademanda`).
@@ -152,13 +159,14 @@ pub const REANUDAR: &str = "reanudar1";
 ///   todos los que reciben la lista lo saben.
 /// - [diferencias::CAPACIDAD] (`desde1`, Android 0.288.0): el inventario por
 ///   diferencias desde el cursor (`diferencias`).
-pub const CAPACIDADES: [&str; 9] = [
+pub const CAPACIDADES: [&str; 10] = [
     DIARIO,
     REANUDAR,
     formato_lienzo::CAPACIDAD,
     BORRADOS,
     COMPRIMIDO,
     TROZOS,
+    bases1::CAPACIDAD,
     ademanda::CAPACIDAD,
     puerta_del_marcador::CAPACIDAD,
     diferencias::CAPACIDAD,
@@ -173,13 +181,14 @@ pub const BORRADOS: &str = borrados::CAPACIDAD;
 /// recibe las fotos y clips del movil en sus grabaciones. Va aparte porque
 /// solo lo puede decir quien de verdad las atiende
 /// ([`al_lienzo::Recibe::camara`]).
-pub const CAPACIDADES_CON_CAMARA: [&str; 10] = [
+pub const CAPACIDADES_CON_CAMARA: [&str; 11] = [
     DIARIO,
     REANUDAR,
     formato_lienzo::CAPACIDAD,
     BORRADOS,
     COMPRIMIDO,
     TROZOS,
+    bases1::CAPACIDAD,
     ademanda::CAPACIDAD,
     puerta_del_marcador::CAPACIDAD,
     diferencias::CAPACIDAD,

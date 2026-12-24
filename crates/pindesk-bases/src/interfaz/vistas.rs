@@ -234,6 +234,27 @@ pub fn con_valor(base: &Base) -> Vec<&Propiedad> {
         .collect()
 }
 
+/// La base y la vista de un enlace de [`enlace_de_vista`]; nada si es otro.
+pub fn del_enlace(url: &str) -> Option<(IdBase, Option<IdVista>)> {
+    const INICIO: &str = "pindesk://base/";
+    let url = url.trim();
+    let inicio = url.get(..INICIO.len())?;
+    if !inicio.eq_ignore_ascii_case(INICIO) {
+        return None;
+    }
+    let vale = |s: &str| !s.is_empty() && s.chars().all(|c| c.is_ascii_alphanumeric());
+    let (base, resto) = match url[INICIO.len()..].split_once('?') {
+        Some((b, r)) => (b, r),
+        None => (&url[INICIO.len()..], ""),
+    };
+    let base = Some(base.trim_end_matches('/')).filter(|b| vale(b))?;
+    let vista = resto
+        .split('&')
+        .find_map(|x| x.strip_prefix("vista="))
+        .filter(|v| vale(v));
+    Some((IdBase::new(base), vista.map(IdVista::new)))
+}
+
 /// El enlace interno de una vista (§9.8): abre la coleccion con esa vista.
 pub fn enlace_de_vista(base: &Base, vista: &IdVista) -> String {
     format!(

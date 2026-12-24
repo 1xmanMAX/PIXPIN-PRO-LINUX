@@ -401,6 +401,14 @@ pub trait RepositorioDeBases {
         let _ = origen;
         self.aplicar(op)
     }
+    /// **Las filas de `base` que han cambiado de id** desde la ultima vez que
+    /// se pregunto (una tarea que pasa de su posicion a su marcador): el de
+    /// antes y el de ahora. Quien las tenia elegidas, abiertas o por deshacer
+    /// las sigue por el nuevo.
+    fn tomar_renombradas(&self, base: &IdBase) -> Vec<(IdFila, IdFila)> {
+        let _ = base;
+        Vec::new()
+    }
     /// El historial de una fila (§11.2), del mas viejo al mas nuevo; vacio
     /// si el repositorio no lo lleva.
     fn historial_de_fila(

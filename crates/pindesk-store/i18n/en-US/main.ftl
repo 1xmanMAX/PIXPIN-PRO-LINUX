@@ -7311,3 +7311,235 @@ col-rollup-filas = The related rows
 col-rollup-mostrar = Show the values
 col-rel-fija = The database is chosen when the property is created: its related rows belong to it. To relate to another one, create another property.
 col-conversion-cambian = Values whose text changes: { $d1 }. The original is kept in “{ $d2 }”.
+mesa-b-calculando = Calculating…
+mesa-b-paso-imposible = Not possible: what that step changed is no longer there. Do it again to skip it and go on to the previous one.
+mesa-b-paso-en-parte = Done, except in the rows that are no longer there.
+mesa-b-pasos-saltados = Steps skipped because they were no longer possible: { $d1 }
+
+
+## El candado del lienzo (Android 0.289)
+lienzo-bloquear-menu = Lock (Ctrl+Shift+L)
+lienzo-desbloquear-menu = Unlock this
+lienzo-desbloquear-todo-menu = Unlock all
+
+## Un SVG en el visor de paginas (Android 0.289)
+svg-no-se-ve = This SVG can't be displayed: it's damaged or too large.
+
+## Ajustes › Voz › Palabras (Android 0.289)
+voz-palabras-titulo = Words
+voz-palabras-desc = Teach the voice names and terms it gets wrong
+voz-palabras-vacio = You haven't taught it any yet. Write the word, how it sounds after “=” and what it is for after “;”. You can also tell the agent “learn the word DeepSeek”.
+voz-palabras-como = After “=”, how it sounds or what is misheard, comma separated; after “;”, what it is for. Both are optional.
+voz-palabras-marcador = DeepSeek = dipsik, deep sick
+voz-palabras-guardar = Save
+voz-palabras-corregir = Correct
+voz-palabras-oye = Heard as: { $formas }
+
+## «Adjuntar» › «Cámara»: una foto con la webcam (Android 0.289)
+adjuntar-camara = Camera
+foto-camara-hacer = Take photo
+foto-camara-adjuntar = Attach
+foto-camara-repetir = Retake
+foto-camara-otra = Other camera
+foto-camara-no-guardada = The photo couldn't be saved
+
+## Guardar un lienzo sin pisar lo que llego mientras estaba abierto
+lienzo-sin-juntar = This drawing changed elsewhere and that change can't be read. It was left as is; your work is in: { $copia }
+
+## Ponerse al dia con el lienzo abierto
+lienzo-al-dia-menu = Bring this canvas up to date
+lienzo-recoger-menu = Bring in what has arrived
+lienzo-recoger-aviso = Changes to your canvas have arrived: right-click to bring them in
+
+navegar-cinta-escribe = Type an address or a search
+navegar-cinta-direccion = Address (Ctrl+L)
+navegar-cinta-copiar = Copy the address
+navegar-cinta-copiada = Address copied
+navegar-cinta-nueva = New page (Ctrl+T)
+navegar-cinta-nueva-nombre = New page
+navegar-cinta-cerrar = Close this page (Ctrl+W)
+navegar-cinta-suena = Playing sound
+navegar-cinta-no-segura = Not secure
+navegar-cinta-segura = Secure connection (https)
+navegar-cinta-http = The connection is not encrypted (http): others can read what you type here.
+navegar-cinta-certificado = This site's certificate is not valid: it may not be who it claims to be.
+navegar-cinta-no-se-abre = “{ $esquema }” addresses don't open here: only web pages (http or https).
+navegar-cinta-completa = { $sitio } is in full screen. F11 to exit.
+navegar-accesos = Shortcuts
+navegar-menu = More: share, print, cookies and clear data
+navegar-cookies-no = This WebView2 can't block third-party cookies: update it.
+navegar-borrar-titulo = Clear browsing data?
+navegar-borrar-texto = This deletes cookies, what websites stored on this computer, the cache, the history, remembered form entries and the sites allowed to use the microphone. Open sessions are closed: you will have to sign in to each website again. Anything that HTML pages opened in the viewer stored in the browser goes too. Your chats, files, saved passwords and shortcuts are not touched. This can't be undone. Open pages are loaded again.
+navegar-borrar-mal = Browsing data could not be cleared.
+navegar-compartir-mal = Couldn't open the share panel.
+navegar-formato-dibujado = Image with your drawing or frames
+navegar-guardar-dibujado-mal = The image with your drawing could not be saved.
+navegar-accesos-editar = Edit
+navegar-accesos-nombre = Name
+navegar-accesos-url = Address (https://…)
+navegar-accesos-restablecer = Reset
+navegar-accesos-anadir = Add
+navegar-accesos-subir = Move up
+navegar-accesos-bajar = Move down
+navegar-accesos-ocultar = Hide from the start page
+navegar-accesos-mostrar = Show on the start page
+navegar-accesos-quitar = Remove
+navegar-accesos-listo = Done
+navegar-accesos-vacio = No shortcuts: add them with “Edit”.
+navegar-accesos-editor = Assistant shortcuts
+navegar-accesos-nuevo = Add a shortcut
+navegar-accesos-mala = Enter a website (https://…) that isn't already in the list
+navegar-compartir-enlace = Share
+navegar-compartir-pdf = Share as PDF
+navegar-cookies-terceros = Third-party cookies
+navegar-borrar = Clear browsing data
+navegar-borrados = Browsing data cleared
+navegar-imprimir = Print (Ctrl+P)
+
+## Subtitulos en vivo de cualquier programa (Android SubtitulosService)
+comando-subtitulos-en-vivo = Live captions
+subtitulos-vivo-fuente-equipo = PC sound
+subtitulos-vivo-fuente-micro = Microphone
+subtitulos-vivo-preparando = Getting ready… Not listening yet.
+subtitulos-vivo-escuchando-equipo = Listening to what plays on the PC…
+subtitulos-vivo-escuchando-microfono = Listening to the microphone…
+subtitulos-vivo-escuchando-nube = Listening to the microphone with cloud voice…
+subtitulos-vivo-sin-audio = The PC's sound could not be heard: check that speakers or headphones are connected.
+subtitulos-vivo-mover = Drag to move
+subtitulos-vivo-cambiar-fuente = Switch between PC sound and microphone
+subtitulos-vivo-letra-menos = Smaller text
+subtitulos-vivo-letra-mas = Larger text
+subtitulos-vivo-fondo = Background opacity
+subtitulos-vivo-ancho = Drag to change the width
+subtitulos-vivo-parar = Stop and close
+ajustes2-ayuda-subtitulos-vivo = What is said in any program, written on top of everything. On this PC, without saving the audio. Also in the tray icon; set a shortcut in Shortcuts.
+ajustes2-subtitulos-vivo-fuente = Listen to
+ajustes2-ayuda-subtitulos-vivo-fuente = The PC's sound never leaves it. The microphone uses the cloud only if you chose the server for listening in this section.
+
+## Ver un video mientras llega de otro aparato (Android ArchivoQueLlega)
+video-llega-se-ve = Arriving ({ $pct }%). You can already watch what has arrived; if you catch up, it waits for the rest.
+video-llega-al-final = Arriving ({ $pct }%). Windows can't play this video half-received: it will play here as soon as it is complete.
+video-llega-llegando = Arriving ({ $pct }%)…
+video-llega-parado = Stopped at { $pct }%: nothing has arrived for a while. It will continue from here at the next sync.
+video-llega-nada = This video isn't on this PC and isn't arriving right now. Sync with the device that has it; it will go among the first.
+video-llega-entero = It has fully arrived.
+video-llega-no-se-ve = It arrived complete, but PinDesk can't play it on this PC (usually a missing codec). Open it with another program.
+video-llega-abrir = Open in its program
+
+## Borrar todos mis datos (Android PrivacidadYDatos)
+datos-borrar-boton = Delete all my data
+datos-borrar-boton-corto = Delete…
+datos-borrar-ayuda = Leaves PinDesk as if just installed on this PC. First it tells you what is deleted and what isn't, and offers to save a copy.
+datos-borrar-titulo = Delete all your data on this PC?
+datos-borrar-que = DELETED for good: everything PinDesk keeps on this PC — chats, notes, pins, canvases, recordings and their text, tasks, schedule, the captures in its folder, settings, downloaded models, your account session and your AI keys.
+datos-borrar-cuanto = { $archivos } files ({ $megas } MB) in:
+datos-borrar-queda = NOT deleted: what is on your other devices (this PC stops being linked and no deletion reaches them), your account and anything in the cloud, what you saved in other folders, or the program itself.
+datos-borrar-enlazadas = These folders of yours are linked from PinDesk: the link is removed and their contents stay.
+datos-borrar-sin-vuelta = This cannot be undone. PinDesk will close to do it. The copy is a ZIP with your data and what you annotated on outside files. It does NOT include: AI keys and connectors, your account session, models, logs, the link to other devices, browser data (including what mini apps save), linked folders, or what PinDesk creates again by itself. If it can't be made complete, nothing is deleted.
+datos-borrar-con-copia = Save a copy
+datos-borrar-sin-copia = No copy
+datos-borrar-copia-tipo = PinDesk copy
+datos-borrar-copia-dentro = The copy would be deleted there too (or that folder doesn't exist). Choose another folder. Nothing was deleted.
+datos-borrar-grabando = A class or meeting is being recorded. Finish it first and try again. Nothing was deleted.
+datos-borrar-no-empezo = It could not start: nothing was deleted. Try again.
+datos-borrar-portatil = This PinDesk is portable: its data is in its own folder, perhaps next to things of yours, so it isn't deleted from here. Close PinDesk and delete what you want from: { $carpeta } — Your AI keys and your session are not there but in %LOCALAPPDATA%, shared with the installed PinDesk: if you remove them, both lose them.
+datos-borrar-enlace = This data folder is a link to somewhere else, and PinDesk doesn't delete outside its own folders. Nothing was deleted: { $carpeta }
+datos-borrar-titulo-hecho = Delete PinDesk data
+datos-borrar-hecho = Your PinDesk data has been deleted from this PC. If you open it again, it will start as if just installed.
+datos-borrar-quedan = Almost everything was deleted, but another program is holding this and it is still on this PC. Close it (or restart Windows) and delete it by hand:
+datos-borrar-sincro = Another program is holding the sync folder. Without removing it first, the deletion could reach your other devices, so nothing was deleted. Restart Windows and try again.
+datos-borrar-sigue-abierta = PinDesk did not close: nothing was deleted. Close it from the tray icon and try again.
+datos-borrar-copia-fallo = The copy could not be completed, so nothing was deleted. Reason: { $motivo }
+datos-borrar-copia-hecha = The copy has been verified at { $copia }. To restore it, unzip it into { $carpeta } BEFORE opening PinDesk and linking it again to your other devices. Then sign in, enter your keys and link it.
+
+## Comunidad: explorar, publicar y «Mis aportes» (Android ComunidadActivity)
+funciones-comunidad = Community
+funciones-comunidad-detalle = What people share
+pro-f-comunidad = The community
+comunidad-explorar = Explore
+comunidad-mis-aportes = My contributions
+comunidad-publicar = Publish…
+comunidad-publicar-ya = Publish
+comunidad-buscar = Search mini-apps, shapes, templates… (Enter)
+comunidad-todo = All
+comunidad-tipo-miniapp = Mini-apps
+comunidad-tipo-figura = Shapes
+comunidad-tipo-plantilla = Templates
+comunidad-tipo-lienzo = Canvases
+comunidad-tipo-plano = Drawings
+comunidad-tipo-documento = Documents
+comunidad-tipo-otro = Other
+comunidad-orden-populares = Popular
+comunidad-orden-nuevas = New
+comunidad-orden-descargas = Most downloaded
+comunidad-ver-mas = Show more
+comunidad-entrar = Sign in
+comunidad-entra = Sign in with your PinDesk account to see and publish your contributions.
+comunidad-reintentar = Try again
+comunidad-vacia = Nothing here yet.
+comunidad-sin-resultados = Nothing matches that search.
+comunidad-sin-aportes = You haven't published anything yet.
+comunidad-anonimo = Anonymous
+comunidad-de-y-version = by { $autor } · v{ $n }
+comunidad-va-publicada = Published
+comunidad-va-en-revision = Under review
+comunidad-va-rechazada = Rejected
+comunidad-va-oculta = Hidden
+comunidad-descargar = Download and open
+comunidad-me-gusta = Like
+comunidad-te-gusta = You like it
+comunidad-denunciar = Report
+comunidad-denunciar-que-pasa = What's wrong? (spam, offensive, doesn't work…)
+comunidad-denunciada = Thanks: we'll review it.
+comunidad-version-nueva = New version
+comunidad-quitar = Remove from the gallery
+comunidad-quitar-pregunta = It stops showing in the community and can't be undone. Anyone who already downloaded it keeps their copy.
+comunidad-quitada = It's no longer in the community.
+comunidad-es-codigo = This is someone else's code: it opens in PinDesk's viewer but can connect to the internet. Open it only if you trust it.
+comunidad-es-de-otro = Someone else made this. A shape goes to your shapes; anything else, to “Saved messages”.
+comunidad-en-figuras = “{ $titulo }” is now in your canvas shapes.
+comunidad-en-guardados = “{ $titulo }” is in “Saved messages”.
+comunidad-que-compartir = What do you want to share?
+comunidad-archivo-del-pc = A file from this PC…
+comunidad-de-tus-chats = From your chats
+comunidad-tus-figuras = Your canvas shapes
+comunidad-poner-portada = Click to add a cover
+comunidad-campo-titulo = Title
+comunidad-campo-descripcion = What it is and how to use it
+comunidad-campo-etiquetas = Tags, separated by commas
+comunidad-puedo-compartirlo = I made it or may share it, and it contains no one's personal data
+comunidad-publico-resumen = Made public: the file as it is, what you write here, the cover and your first name. We'll show it again before sending. Location and camera data are removed from photos.
+comunidad-publico-titulo-ventana = Publish to the community
+comunidad-publico-cabeza = This becomes PUBLIC. Anyone will be able to see and download it:
+comunidad-publico-archivo = The file “{ $archivo }” ({ $tamano }), with everything inside it
+comunidad-publico-titulo = The title “{ $titulo }”
+comunidad-publico-descripcion = The description
+comunidad-publico-etiquetas = The tags: { $etiquetas }
+comunidad-publico-portada = The cover
+comunidad-publico-autor = Your name: “{ $autor }” (not your email)
+comunidad-publico-pie = We review it before it shows. You can remove it in “My contributions”, but anyone who already downloaded it keeps their copy. Publish it?
+comunidad-enviada = Thank you! It will be published once reviewed.
+comunidad-publicada = Published!
+comunidad-falta-titulo = Give it a title (three letters or more).
+comunidad-falta-permiso = Tick that you may share it.
+comunidad-fallo-entra = Sign in with your PinDesk account to do this.
+comunidad-fallo-red = Can't reach the community. Check your internet and try again.
+comunidad-fallo-bloqueada = This account is blocked in the community.
+comunidad-fallo-hoy = You've published a lot today: continue tomorrow.
+comunidad-fallo-grande = The file is too large (3 MB at most).
+comunidad-fallo-ya-no = It's no longer in the community.
+comunidad-fallo-despacio = Too many attempts in a row: wait a little.
+comunidad-fallo-huella = What arrived isn't what was published, so it wasn't saved.
+comunidad-fallo-tipo = PinDesk doesn't publish or download this kind of file from the community.
+comunidad-fallo-leer = That file couldn't be read.
+comunidad-fallo-otro = The server couldn't do it. Try later.
+privacidad-comunidad-que = What you publish in the community, with your first name
+privacidad-comunidad-adonde = PinDesk's server, visible to everyone
+privacidad-comunidad-cuando = Only when you publish, after confirming. Your email isn't shown. Remove it in “My contributions”.
+
+## Privacidad y comunidad: lo que se queda y lo que se avisa
+datos-borrar-en-red = CAREFUL: this folder is on the network. PinDesk's data will be deleted for every PC that uses it with your user, not just this one:
+comunidad-sin-visor = This page is from the community and only opens in PinDesk's viewer, which can't be used right now (it needs Microsoft Edge WebView2). It was not opened.
+comunidad-fallo-metadatos = The hidden data (where and with what it was taken) couldn't be removed from that photo, so it isn't published. Save it again with another program and try again.
+comunidad-publico-sin-portada = This version has no cover: the current one is removed.
+comunidad-publico-delata = CAREFUL: a file of this type can carry your full name, paths on your PC, dates or a location inside, and PinDesk doesn't remove them. Check it first.

@@ -8,12 +8,12 @@ use std::rc::Rc;
 use std::sync::Arc;
 use std::time::Instant;
 
-use pindesk_bases::consultas::MotorDeConsultasColumnar;
+use pindesk_bases::consultas::{MotorDeConsultas, MotorDeConsultasColumnar};
 use pindesk_bases::decimal::Decimal;
 use pindesk_bases::fecha::{Dia, Hora};
 use pindesk_bases::formateador::Formateador;
 use pindesk_bases::formulas::{Ahora, Contexto, MotorDeFormulas};
-use pindesk_bases::interfaz::{EstadoDeBase, RepoCompartido};
+use pindesk_bases::interfaz::{EstadoDeBase, PasoPerdido, RepoCompartido};
 use pindesk_bases::modelo::*;
 use pindesk_bases::repositorio::{Muestras, RepositorioDeBasesFalso};
 use pindesk_bases::servicios::{Dato, Operacion};
@@ -529,4 +529,246 @@ fn g_dos_rollups_que_solo_cambian_en_el_filtro_no_se_confunden() {
     let f = e.filas().fila(&IdFila::new("a0")).unwrap();
     let junto = v.calculado(f, e.base().unwrap().propiedad(&p("f")).unwrap());
     assert_eq!(Dato::Num(Decimal::de_entero(31)), junto);
+}
+
+fn borrar(repo: &RepoCompartido, l: &[&str]) {
+    let filas = l.iter().map(|f| IdFila::new(*f)).collect();
+    let base = IdBase::new("b");
+    repo.borrow_mut()
+        .aplicar(&Operacion::BorrarFilas { base, filas })
+        .unwrap();
+}
+
+/// Un paso que ya no se puede dar no tapa los de antes: se dice, y pedirlo
+/// otra vez sigue por el anterior.
+#[test]
+fn lo_que_no_se_puede_deshacer_no_tapa_los_pasos_de_antes() {
+    let texto = prop("txt", "Dato", TipoProp::Texto, ConfigProp::texto());
+    let filas = vec![
+        fila("b", "f1", 1, vec![("txt", Valor::texto("uno"))]),
+        fila("b", "f2", 2, vec![("txt", Valor::texto("a"))]),
+    ];
+    let (mut e, _, repo) = abrir(vec![(base("b", vec![texto]), filas)]);
+    let (f1, f2) = (IdFila::new("f1"), IdFila::new("f2"));
+    assert!(e.poner_valor(&f1, &p("txt"), Some(Valor::texto("dos"))));
+    for x in ["b", "c"] {
+        assert!(e.poner_valor(&f2, &p("txt"), Some(Valor::texto(x))));
+    }
+    borrar(&repo, &["f2"]);
+    e.recargar();
+    assert!(!e.deshacer());
+    assert_eq!(Some(PasoPerdido::Avisado), e.tomar_perdido());
+    assert!(e.deshacer(), "salta los dos de la fila borrada");
+    assert_eq!(Some(PasoPerdido::Saltados(2)), e.tomar_perdido());
+    assert_eq!(Some("uno".into()), texto_de(&e, "f1", "txt"));
+    assert!(!e.puede_deshacer() && e.puede_rehacer());
+    assert!(e.rehacer() && e.tomar_perdido().is_none() && e.error().is_none());
+    assert_eq!(Some("dos".into()), texto_de(&e, "f1", "txt"));
+}
+
+/// De un paso de muchas filas, solo se pierde lo de las que ya no estan.
+#[test]
+fn deshacer_un_lote_con_una_fila_borrada_deshace_el_resto() {
+    let texto = prop("txt", "Dato", TipoProp::Texto, ConfigProp::texto());
+    let filas = (1..=3)
+        .map(|i| fila("b", &format!("f{i}"), i, vec![("txt", Valor::texto("a"))]))
+        .collect();
+    let (mut e, _, repo) = abrir(vec![(base("b", vec![texto]), filas)]);
+    e.elegir_todas();
+    assert!(e.poner_en_lote(&p("txt"), Some(Valor::texto("b"))));
+    borrar(&repo, &["f2"]);
+    e.recargar();
+    assert!(e.deshacer());
+    assert_eq!(Some(PasoPerdido::EnParte), e.tomar_perdido());
+    for f in ["f1", "f3"] {
+        assert_eq!(Some("a".into()), texto_de(&e, f, "txt"));
+    }
+    assert!(e.rehacer());
+    assert_eq!(Some("b".into()), texto_de(&e, "f3", "txt"));
+}
+
+/// Con miles de filas la consulta va en otro hilo: lo que hay puesto y su
+/// resultado son siempre de lo ultimo que se pidio.
+#[test]
+fn la_consulta_en_otro_hilo_no_trae_un_resultado_viejo() {
+    struct Lento(MotorDeConsultasColumnar);
+    impl MotorDeConsultas for Lento {
+        fn ejecutar(
+            &self,
+            c: &pindesk_bases::consultas::Consulta,
+            datos: &pindesk_bases::repositorio::InstantaneaFilas,
+            ctx: &Contexto,
+        ) -> pindesk_bases::consultas::ResultadoConsulta {
+            // Lo que se pide antes tarda mas: llegaria despues.
+            let ms = if c.busqueda.as_deref() == Some("dato 7") {
+                400
+            } else {
+                120
+            };
+            std::thread::sleep(std::time::Duration::from_millis(ms));
+            self.0.ejecutar(c, datos, ctx)
+        }
+    }
+    let texto = prop("txt", "Dato", TipoProp::Texto, ConfigProp::texto());
+    let filas = (0..EstadoDeBase::FILAS_EN_OTRO_HILO as i64)
+        .map(|i| {
+            let v = vec![("txt", Valor::texto(&format!("dato {i}")))];
+            fila("b", &format!("f{i}"), i, v)
+        })
+        .collect();
+    let mut r = RepositorioDeBasesFalso::new(Default::default(), "PC", Box::new(|| 1), 1);
+    r.sembrar(base("b", vec![texto]), filas);
+    let repo: RepoCompartido = Rc::new(RefCell::new(r));
+    let mut e = EstadoDeBase::new(IdBase::new("b"), repo, Box::new(ahora))
+        .con_motor(Box::new(Lento(MotorDeConsultasColumnar::default())))
+        .con_hilos();
+    e.recargar();
+    assert!(e.calculando() && e.resultado().filas().is_empty());
+    e.asentar();
+    assert!(!e.calculando());
+    assert_eq!(e.resultado().coinciden, 2_000);
+    // Un cambio en una fila: mientras, se ve el orden de antes.
+    let f = IdFila::new("f0");
+    assert!(e.poner_valor(&f, &p("txt"), Some(Valor::texto("otro"))));
+    assert!(e.calculando());
+    assert_eq!(e.resultado().coinciden, 2_000);
+    // Otra pregunta: nada de lo de antes, y la primera no llega nunca.
+    e.buscar(Some("dato 7"));
+    assert!(e.calculando() && e.resultado().filas().is_empty());
+    e.buscar(Some("otro"));
+    let hasta = Instant::now() + std::time::Duration::from_secs(20);
+    while !e.recoger() {
+        assert!(Instant::now() < hasta, "no llega");
+        std::thread::sleep(std::time::Duration::from_millis(5));
+    }
+    assert_eq!(e.resultado().filas(), std::slice::from_ref(&f));
+    std::thread::sleep(std::time::Duration::from_millis(500));
+    assert!(!e.recoger());
+    assert_eq!(e.resultado().filas(), [f]);
+    // Lo que usa todas las filas espera a que esten.
+    e.buscar(None);
+    e.elegir_todas();
+    assert_eq!(e.seleccion().len(), 2_000);
+    // Y el recuento del filtro, aparte.
+    assert_eq!(e.contar_fuera(None).unwrap().hasta_el_final(), Some(2_000));
+}
+
+/// Al exportar, lo que se ve: el rollup y la formula con su numero, el boton
+/// con su texto, el lugar con sus coordenadas y la relacion con los titulos.
+#[test]
+fn se_exporta_lo_que_se_ve_de_lo_calculado() {
+    use pindesk_bases::conectores::exportadores::*;
+    let boton = ConfigProp::Boton {
+        texto: "Cerrar obra".into(),
+        acciones: Vec::new(),
+        confirmar: false,
+    };
+    let suma = ConfigProp::Resumen {
+        relacion: p("rel"),
+        propiedad: Some(p("imp")),
+        funcion: FuncionResumen::Suma,
+        filtro: None,
+    };
+    let doble = ConfigProp::Formula {
+        fuente: "prop(\"Total\") * 2".into(),
+    };
+    let obras = base(
+        "a",
+        vec![
+            prop("rel", "Gastos", TipoProp::Relacion, relacion("b")),
+            prop("t", "Total", TipoProp::Resumen, suma),
+            prop("d", "Doble", TipoProp::Formula, doble),
+            prop("btn", "Hacer", TipoProp::Boton, boton),
+            prop("lug", "Sitio", TipoProp::Lugar, ConfigProp::Ninguna),
+        ],
+    );
+    let gastos = base(
+        "b",
+        vec![prop(
+            "imp",
+            "Importe",
+            TipoProp::Numero,
+            ConfigProp::numero(FormatoNumero::Decimal),
+        )],
+    );
+    let nave = "Nave (40.100000, -3.200000)";
+    let rel = ["g1", "g2"].map(IdFila::new).into();
+    let importe = |s: &str| Valor::Numero(Decimal::leer(s).unwrap());
+    let (e, motor, _) = abrir(vec![
+        (
+            obras,
+            vec![fila(
+                "a",
+                "o1",
+                1,
+                vec![
+                    ("tit", Valor::texto("Obra")),
+                    ("rel", Valor::Relacion(rel)),
+                    ("lug", Valor::texto(nave)),
+                ],
+            )],
+        ),
+        (
+            gastos,
+            vec![
+                fila(
+                    "b",
+                    "g1",
+                    1,
+                    vec![("tit", Valor::texto("Pan")), ("imp", importe("1.5"))],
+                ),
+                fila(
+                    "b",
+                    "g2",
+                    2,
+                    vec![("tit", Valor::texto("Vino")), ("imp", importe("2"))],
+                ),
+            ],
+        ),
+    ]);
+    let (b, filas) = (e.base().unwrap(), e.filas());
+    let a = Alcance::entera(b, filas);
+    let v = e.valores(motor, 0).unwrap();
+    let mut csv = ExportadorCsv::new(';');
+    csv.textos = csv.textos.con_valores(&v, &a);
+    let mut salida = Vec::new();
+    csv.escribir(b, &a, filas, &mut salida).unwrap();
+    let texto = String::from_utf8(salida).unwrap();
+    assert_eq!(
+        texto.lines().nth(1).unwrap(),
+        format!("Cerrar obra;7;{nave};Pan, Vino;3,5;Obra")
+    );
+    // En Excel, un numero que se puede sumar.
+    let x = ExportadorXlsx {
+        textos: TextoDeCelda::new('.').con_valores(&v, &a),
+    };
+    let h = x.hoja("Obras", b, &a, filas);
+    use pindesk_bases::conectores::libro_de_coleccion::Celda;
+    assert_eq!(
+        h.filas[0][4],
+        Celda::Numero(Decimal::leer("3.5").unwrap(), None)
+    );
+    assert_eq!(h.filas[0][0], Celda::Texto("Cerrar obra".into()));
+}
+
+/// El enlace que se copia de una vista se vuelve a leer; otro cualquiera, no.
+#[test]
+fn el_enlace_de_una_vista_va_y_vuelve() {
+    use pindesk_bases::interfaz::vistas::{del_enlace, enlace_de_vista};
+    let b = base("AbCdE12345", Vec::new());
+    let v = b.vistas[0].id.clone();
+    assert_eq!(
+        del_enlace(&enlace_de_vista(&b, &v)),
+        Some((b.id.clone(), Some(v)))
+    );
+    assert_eq!(del_enlace("PINDESK://base/AbCdE12345/"), Some((b.id, None)));
+    for malo in [
+        "https://a.es",
+        "pindesk://base/",
+        "pindesk://base/a%2Fb",
+        "pindesk",
+        "ñ",
+    ] {
+        assert_eq!(del_enlace(malo), None, "{malo}");
+    }
 }

@@ -226,6 +226,16 @@ impl MotorDeConsultasColumnar {
 }
 
 impl MotorDeConsultas for MotorDeConsultasColumnar {
+    fn ejecutar_si_sigue(
+        &self,
+        c: &Consulta,
+        datos: &InstantaneaFilas,
+        ctx: &Contexto,
+        corte: &Cancelacion,
+    ) -> Option<ResultadoConsulta> {
+        self.ejecutar_cancelable(c, datos, ctx, &|| !corte.cancelada())
+    }
+
     fn ejecutar(
         &self,
         c: &Consulta,

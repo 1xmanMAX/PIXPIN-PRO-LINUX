@@ -3449,7 +3449,7 @@ fn los_encargos_salen_con_su_estado_en_orden() {
     );
     // El motor, en la primera fila.
     assert!(
-        v[0].subtitulo.contains("modelo de este PC"),
+        v[0].subtitulo.contains("contesta la nube"),
         "{}",
         v[0].subtitulo
     );
@@ -3623,7 +3623,8 @@ fn escribir_asignaturas(r: &Path) {
 fn una_asignatura_se_busca_por_su_nombre_y_se_le_apuntan_tareas() {
     let r = raiz("asignaturas");
     escribir_asignaturas(&r);
-    let v = buscar_en(&r, "calc", 1000);
+    // («calc» a secas es la calculadora, desde el 8-nov-2026.)
+    let v = buscar_en(&r, "calcul", 1000);
     assert_eq!(v[0].titulo, "Cálculo", "{v:#?}");
     assert!(
         v[0].subtitulo.starts_with("Asignatura"),

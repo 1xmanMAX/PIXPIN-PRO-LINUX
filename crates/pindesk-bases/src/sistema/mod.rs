@@ -25,7 +25,9 @@ pub mod repositorio;
 
 pub use clasificador::TipoDelInbox;
 pub use datos::*;
-pub use lo_propio::{AlmacenDeLoPropio, LoPropio, LoPropioEnDisco, LoPropioEnMemoria};
+pub use lo_propio::{
+    AlmacenDeLoPropio, LoPropio, LoPropioEnDisco, LoPropioEnMemoria, SinFilaEstable,
+};
 pub use proveedor::{PropsDelSistema, ProveedorDeBaseDelSistema, id_opcion};
 pub use repositorio::{
     EscritorDelSistema, FuenteDelSistema, RepositorioConSistema, RepositorioDelSistema,

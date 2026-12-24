@@ -900,3 +900,55 @@ fn el_grupo_de_max_lleva_el_chat_compartido_a_su_tableta_y_ana_la_acepta() {
     assert!(textos(&g.ana, "p1").contains("desde la tableta"));
     assert!(textos(&g.ana, "p2").is_empty());
 }
+
+/// **Las bases de datos entre personas** (`bases1`): la misma fila tocada en
+/// los dos se junta celda a celda, las `propiedades` viajan y, en una de solo
+/// lectura, lo de quien no puede editar no entra.
+#[test]
+fn las_bases_de_datos_se_juntan_tambien_entre_personas() {
+    let g = montar("bases");
+    montar_max(&g);
+    let fila = |celdas: &str| {
+        format!("{{\"base\":\"B\",\"doc\":\"fila\",\"formato\":1,\"k\":\"cab\"}}{celdas}")
+    };
+    let celda = |id: &str| format!("\n{{\"id\":\"{id}\",\"k\":\"x\",\"v\":\"{id}\"}}");
+    let base = |solo: &str| {
+        format!(
+            "{{\"doc\":\"basedatos\",\"formato\":1,\"k\":\"cab\",\"nombre\":\"N\",\"propietario\":\"ap:id-max\"{solo}}}"
+        )
+    };
+    let retocar = |d: &DiscoAndroid, id: &str, clave: &str, v: Json| {
+        let mut l = d.leer_mensajes();
+        for m in l.iter_mut().filter(|m| kotlin::cadena(m, "id") == Some(id)) {
+            kotlin::poner(m, clave, v.clone());
+        }
+        d.escribir_mensajes(&l).unwrap();
+    };
+    let tiene = |d: &DiscoAndroid, t: &str| textos(d, "p1").contains(t);
+    nota(&g.max, &g.reloj, "base", &base(""), Some("p1"));
+    nota(&g.max, &g.reloj, "f1", &fila(""), Some("p1"));
+    let props = Json::analizar(r#"{"B":{"p":1}}"#).unwrap();
+    retocar(&g.max, "m1", "propiedades", props.clone());
+    ana_entra(&g);
+    let m1 = |d: &DiscoAndroid| {
+        let l = d.leer_mensajes();
+        let m = l.iter().find(|m| kotlin::cadena(m, "id") == Some("m1"));
+        m.and_then(crate::bases1::propiedades).cloned()
+    };
+    assert_eq!(m1(&g.ana), Some(props));
+
+    retocar(&g.max, "f1", "texto", Json::cadena(fila(&celda("a"))));
+    retocar(&g.ana, "f1", "texto", Json::cadena(fila(&celda("b"))));
+    vuelta(&g.ana, &g.max, &g.reloj).unwrap();
+    let las_dos = fila(&(celda("a") + &celda("b")));
+    assert!(tiene(&g.max, &las_dos) && tiene(&g.ana, &las_dos));
+
+    let solo = Json::cadena(base(",\"soloLectura\":true"));
+    retocar(&g.max, "base", "texto", solo);
+    vuelta(&g.max, &g.ana, &g.reloj).unwrap();
+    let de_ana = fila(&celda("c"));
+    retocar(&g.ana, "f1", "texto", Json::cadena(de_ana.clone()));
+    vuelta(&g.max, &g.ana, &g.reloj).unwrap();
+    vuelta(&g.ana, &g.max, &g.reloj).unwrap();
+    assert!(tiene(&g.max, &las_dos) && !tiene(&g.max, &de_ana));
+}

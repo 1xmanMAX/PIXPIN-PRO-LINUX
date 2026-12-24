@@ -1,0 +1,77 @@
+# Las pruebas de la app que fallan con wine y no son un fallo del programa
+# (`pruebas_app_wine.py`). `prueba | causa`. Antes de anadir una: ver el
+# mensaje y el codigo que demuestran que es wine. En Windows pasan o no: aqui
+# NO se sabe, y lo que haya detras de estas causas se queda sin comprobar.
+#
+# GPU: no hay Direct3D 11 («SinDispositivo»). Con una pantalla de mentira
+# (Xvfb y llvmpipe) lo hay, pero wine 9 se cae en
+# CreateDirect3D11DeviceFromDXGIDevice, que no tiene hecho.
+# PDF: no hay Windows.Data.Pdf (0x80040111, clase no registrada), con lo que
+# se abre y se pinta cualquier PDF (`pindesk_pdf::Documento::abrir`).
+
+asistente::ojos::pruebas::el_turno_dibuja_mira_corrige_y_se_deshace_de_una_vez | GPU: no hay imagen que revisar y el turno acaba sin la correccion
+asistente::ojos::pruebas::las_imagenes_de_la_zona_van_con_sus_pixeles | GPU
+asistente::ojos::pruebas::pinta_el_lienzo_a_un_png_pequeno_con_rejilla_y_etiquetas_rapido | GPU
+asistente::ojos::pruebas::una_zona_pequena_se_amplia_y_solo_copia_lo_suyo | GPU
+caja_dibujo::pruebas::el_clic_a_traves_sale_en_la_barra_del_anotador_vivo_y_solo_alli | GPU
+caja_dibujo::pruebas::imprimir_y_compartir_estan_en_su_grupo_y_el_globo_sale_al_pasar_el_raton | GPU
+caja_dibujo::pruebas::la_barra_agrupada_se_pinta_clara_u_oscura_y_con_un_grupo_desplegado | GPU
+compartir::exportable::pruebas::el_menu_comun_usa_el_formato_propio_y_genera_cada_uno | GPU
+compartir::pruebas::arrastrar_una_foto_anotada_lleva_la_foto_fusionada_con_su_dibujo | GPU: el PNG con lo dibujado se hace en la GPU
+compartir::pruebas::cada_mensaje_solo_ofrece_sus_formatos_y_su_original | GPU
+compartir::pruebas::el_lienzo_del_editor_sale_en_todos_los_formatos_y_con_sus_marcos | GPU
+compartir::pruebas::un_documento_anotado_sale_como_en_el_lector_partido_en_paginas | GPU: `anadir_texto_leido` mide el texto con el motor de la GPU
+compartir::pruebas::un_proyecto_entero_sale_en_todos_los_formatos_y_como_pindesk | GPU
+compartir::pruebas::una_foto_anotada_en_el_movil_se_comparte_con_el_dibujo_de_su_lienzo | GPU: el PNG con lo dibujado se hace en la GPU
+compartir::ventana::pruebas::la_hoja_se_pinta_entera_y_dice_cuanto_pesa | GPU
+lecciones::exportar::pruebas::una_leccion_ofrece_pdf_html_pindesk_imagen_y_su_leccion | GPU
+notas_md::paginas_vivas::pruebas::el_vigia_pinta_la_pagina_viva_y_la_repinta_solo_cuando_cambia_la_hoja | GPU: la pagina viva es un PNG hecho en la GPU
+notas_md::paginas_vivas::pruebas::una_hoja_borrada_deja_la_ultima_copia_y_avisa_una_vez | GPU: la pagina viva es un PNG hecho en la GPU
+plano_cad::anotar::pruebas_foto::al_cambiar_de_zoom_se_tesela_poco_a_poco_y_acaba_nitido | GPU
+plano_cad::anotar::pruebas_foto::la_foto_de_lo_anotado_no_deja_trazos_viejos_al_anadir_borrar_y_deshacer | GPU
+plano_cad::anotar::pruebas_foto::lo_releido_del_disco_no_deja_la_foto_vieja_pintada | GPU
+plano_cad::anotar::pruebas_foto::otro_plano_no_hereda_lo_pintado_del_anterior | GPU
+plano_cad::exportar::pruebas::la_imagen_sale_con_el_plano_pintado | GPU
+ventana_chat::icono_de_tipo::pruebas::un_icono_se_pinta_a_png_con_su_hoja_y_no_se_repinta | GPU
+ventana_editor::exportar::imprimir::pruebas::la_vista_previa_ensena_cada_hoja_tal_como_saldra_en_el_papel | GPU
+ventana_editor::exportar::pruebas::el_mismo_lienzo_sale_en_png_svg_pdf_y_web | GPU
+ventana_editor::exportar::pruebas::el_papel_del_lienzo_sale_al_exportar_salvo_con_fondo_transparente | GPU
+ventana_editor::lupas::pruebas::el_panel_de_una_lupa_y_de_un_mosaico_ofrece_sus_mandos_y_los_aplica | GPU
+ventana_editor::lupas::pruebas::exportada_a_png_la_lupa_sale_con_lo_que_mira_y_no_vacia | GPU
+ventana_editor::lupas::pruebas::la_lupa_ensena_en_grande_lo_que_mira_y_la_muestra_se_deja_en_png | GPU
+ventana_editor::lupas::pruebas::la_lupa_ensena_lo_mismo_a_zoom_uno_que_a_zoom_dos | GPU
+ventana_editor::lupas::pruebas::mover_la_lupa_copia_lo_de_dentro_y_solo_se_rehace_si_cambia_lo_que_se_ve | GPU
+ventana_editor::tapar::pruebas::pixelar_y_desenfocar_tapan_el_texto_y_la_muestra_se_deja_en_png | GPU
+
+aligerar::pruebas::con_el_ajuste_apagado_al_entrar_no_se_comprime | PDF
+aligerar::pruebas::con_poca_memoria_en_modo_cuidadoso_el_pdf_no_empieza_hasta_que_se_recupera | PDF
+aligerar::pruebas::fuera_del_modo_cuidadoso_la_poca_memoria_no_para_nada | PDF
+aligerar::pruebas::sin_el_compresor_al_lado_se_aligera_igual_con_el_plan_b | PDF: el plan B cuenta las paginas con Documento::abrir
+aligerar::pruebas::soltar_un_pdf_grande_no_para_la_ventana | PDF
+aligerar::pruebas::un_pdf_abierto_en_el_lector_mientras_se_aligera_se_cambia_igual | PDF
+aligerar::pruebas::un_pdf_pesado_que_entra_se_aligera_en_su_sitio_y_sus_gemelos_con_el | PDF
+aligerar::pruebas::unir_mientras_se_aligera_deja_el_proyecto_con_la_version_ligera | PDF: el aligerado se comprueba abriendolo con Windows
+aligerar::pruebas::unir_mientras_se_aligera_pega_detras_las_paginas_ligeras | PDF
+asistente::anotar_inteligente::pruebas::en_un_pdf_las_notas_se_anclan_al_texto_y_se_quitan_con_un_solo_deshacer | PDF
+asistente::anotar_inteligente::pruebas::un_documento_vacio_no_se_le_pregunta_al_modelo | PDF
+asistente::hoja_a_lienzo::banco_diagramas::el_parrafo_y_su_formula_son_un_bloque_y_el_titulo_no | PDF: la lamina se pinta pasando por un PDF
+asistente::hoja_a_lienzo::pruebas::la_comprobacion_mide_cada_zona | PDF: lo puesto se pinta pasando por un PDF para compararlo
+asistente::pruebas::un_pdf_con_capa_de_texto_se_lee_sin_ocr | PDF
+automatizaciones::pruebas::calca_esto_con_una_lamina_por_la_cola_va_como_hoja | PDF: la lamina se pinta pasando por un PDF
+compartir::documento_web::pruebas::sin_texto_buscable_las_hojas_van_como_imagen_con_su_texto_invisible_encima | PDF
+compartir::documento_web::pruebas::un_pdf_de_verdad_sale_con_sus_hojas_nitidas_y_lo_anotado | PDF
+compartir::documento_web::pruebas::un_pdf_escaneado_sale_con_sus_hojas_como_imagen_y_sin_el_guion_del_plano | PDF
+compartir::pdf::pruebas::las_paginas_del_pdf_salen_tal_cual_y_en_el_orden_de_la_hoja | PDF: la pagina con algo encima lleva debajo la del PDF pintada
+compartir::pruebas::un_pdf_anotado_sale_con_su_tinta_y_solo_las_paginas_elegidas | PDF: no hay paginas que preparar
+fondo_lienzo::pruebas::una_pagina_de_pdf_abre_sin_esperar_y_se_afina_en_su_hilo_al_acercarse | PDF: la pagina no llega nunca
+fusionar_paginas::pruebas::fusionar_deja_un_lienzo_con_un_marco_por_pagina_y_una_hoja_mas | PDF
+marco_de_la_tinta::pruebas::una_hoja_de_pdf_sin_marco_recibe_el_suyo_y_cae_donde_caia | PDF
+pdf_del_proyecto::pruebas::el_fondo_del_lienzo_no_trae_lo_que_el_movil_cocio_en_el_pdf | PDF
+pdf_del_proyecto::pruebas::un_documento_roto_se_rehace_desde_su_copia_limpia_y_la_segunda_vez_se_pinta_la_copia | PDF
+pdf_en_chat::pruebas::como_imagenes_respeta_el_tope_y_deja_fotos_clavadas | PDF
+pdf_en_chat::pruebas::las_fotos_de_un_pdf_cuyo_mensaje_no_esta_en_el_chat_si_se_ensenan | PDF
+pdf_en_chat::pruebas::soltar_un_pdf_de_cien_paginas_no_bloquea_la_ventana | PDF: la vista previa no llega nunca
+pdf_en_chat::pruebas::un_pdf_cifrado_cae_a_paginas_pintadas_pegadas_al_documento | PDF
+plano_cad::exportar::pruebas::el_pdf_es_valido_se_abre_y_lleva_lo_anotado | PDF
+ventana_chat::pruebas_hoja_pagina::abrir_una_pagina_de_un_pdf_de_cien_no_para_el_hilo_de_la_ventana | PDF: sin la pagina se queda el alto de un A4
+ventana_chat::pruebas_hoja_pagina::lo_dibujado_en_el_movil_cae_en_la_misma_esquina_de_la_pagina_en_el_pc | PDF: sin la pagina se queda el alto de un A4

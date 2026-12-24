@@ -727,6 +727,111 @@ fn un_lienzo_cambiado_en_los_dos_se_junta_y_uno_grande_viaja_en_parche() {
     assert!(de_gz(&movil).contains("777"));
 }
 
+/// **El lienzo abierto en el PC mientras llega lo del movil**: al cerrarlo se
+/// guarda lo de los dos, y la vuelta siguiente no borra nada de nadie. Antes
+/// el editor escribia lo suyo encima; como la base ya tenia lo del movil, la
+/// vuelta siguiente lo daba por borrado y se lo quitaba tambien alli.
+#[test]
+fn lo_que_trae_la_vuelta_con_el_lienzo_abierto_sobrevive_al_cerrarlo_y_a_la_siguiente() {
+    use pindesk_motor2d::excalidraw::{a_escena, con_escena, escribir, leer};
+    use pindesk_motor2d::leidos::sello_de;
+    use pindesk_proyecto::lienzo_al_guardar::{Antes, Guardado, guardar};
+    let p = montar("lienzo-abierto");
+    proyecto_del_movil(&p);
+    p.desde_pc(&["pr-1"]);
+    let en_pc = almacen::carpeta(&p.raiz(), "pr-1").join("lienzos/d1.excalidraw");
+    let movil = p.movil.raiz().join("pins/draw/d1.excalidraw.gz");
+    let fig = |id: &str| {
+        json!({"id": id, "type": "rectangle", "x": 3, "y": 0, "width": 9, "height": 9,
+               "version": 1, "versionNonce": 1, "updated": 1})
+    };
+    let poner = |ids: &[&str]| {
+        let mut v: serde_json::Value = serde_json::from_str(&de_gz(&movil)).unwrap();
+        v["elements"] = ids.iter().map(|i| fig(i)).collect();
+        gz(&movil, &v.to_string());
+        adelantar(&movil);
+    };
+    poner(&["A", "B", "C"]);
+    p.desde_movil(&["pr-1"]);
+
+    // Se abre en el PC.
+    let sello = sello_de(&en_pc);
+    let lienzo = leer(&std::fs::read_to_string(&en_pc).unwrap()).unwrap();
+    let mut escena = a_escena(&lienzo);
+    // El movil quita B, dibuja D, y la vuelta lo trae.
+    poner(&["A", "C", "D"]);
+    p.desde_movil(&["pr-1"]);
+    assert!(std::fs::read_to_string(&en_pc).unwrap().contains("\"D\""));
+    // En el PC se borra A, se dibuja una elipse y se cierra.
+    escena.borrar(1);
+    escena.anadir(pindesk_motor2d::Elemento {
+        figura: pindesk_motor2d::Figura::Elipse,
+        ancho: 5.0,
+        alto: 5.0,
+        ..Default::default()
+    });
+    let g = guardar(
+        Some(&p.raiz()),
+        &en_pc,
+        &Antes {
+            sello,
+            texto: &|| Some(escribir(&lienzo)),
+        },
+        &escribir(&con_escena(&lienzo, &escena)),
+    )
+    .unwrap();
+    assert_eq!(g, Guardado::Junto);
+    adelantar(&en_pc);
+
+    let a_la_vista = |t: &str| -> Vec<String> {
+        let v: serde_json::Value = serde_json::from_str(t).unwrap();
+        v["elements"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .filter(|e| e["isDeleted"] != true)
+            .map(|e| {
+                format!(
+                    "{}:{}",
+                    e["id"].as_str().unwrap(),
+                    e["type"].as_str().unwrap()
+                )
+            })
+            .collect()
+    };
+    for vuelta in 0..2 {
+        p.desde_pc(&["pr-1"]);
+        for t in [std::fs::read_to_string(&en_pc).unwrap(), de_gz(&movil)] {
+            let q = a_la_vista(&t);
+            assert_eq!(q.len(), 3, "vuelta {vuelta}: {q:?}");
+            assert!(q.contains(&"C:rectangle".into()) && q.contains(&"D:rectangle".into()));
+            assert!(q.iter().any(|e| e.ends_with(":ellipse")), "{q:?}");
+        }
+    }
+    p.quieto("pr-1");
+
+    // La copia de lo que no se pudo juntar se queda en este PC.
+    let bueno = std::fs::read(&en_pc).unwrap();
+    std::fs::write(&en_pc, "{ roto").unwrap();
+    let antes = Antes {
+        sello,
+        texto: &|| None,
+    };
+    let g = guardar(Some(&p.raiz()), &en_pc, &antes, "{}").unwrap();
+    let Guardado::Aparte(copia) = g else {
+        panic!("{g:?}")
+    };
+    assert!(copia.is_file());
+    std::fs::write(&en_pc, bueno).unwrap();
+    let disco = pindesk_proyecto::vista::DiscoPc::nuevo(&p.raiz());
+    let viaja = pindesk_sincro::disco::Disco::alcance(&disco, "pr-1").unwrap();
+    assert!(viaja.iter().any(|(r, _)| r.contains("d1")), "{viaja:?}");
+    assert!(
+        !viaja.iter().any(|(r, _)| r.contains("juntar")),
+        "{viaja:?}"
+    );
+}
+
 #[test]
 fn un_proyecto_del_movil_sale_identico_tras_recibirlo_guardarlo_y_mandarlo() {
     let p = montar("identico");
@@ -3761,4 +3866,112 @@ fn con_el_pc_tambien_se_va_por_diferencias_dirija_quien_dirija() {
         assert!(textos.contains(t), "{t}");
     }
     p.quieto(GENERAL);
+}
+
+/// **Las bases de datos con el almacen del PC de verdad** (`bases1`). El PC
+/// viene de la 0.25.31, sin ella; se actualiza con cosas cambiadas en los
+/// dos; y la misma fila, tocada en los dos, se junta celda a celda.
+#[test]
+fn las_bases_de_datos_se_juntan_con_el_movil_y_la_primera_vez_no_pierde_nada() {
+    use pindesk_sincro::bases1;
+    const COL: &str = "colBASE000001";
+    let fila = |celdas: &[&str]| {
+        let mut t = r#"{"base":"BASE000001","doc":"fila","formato":1,"k":"cab"}"#.to_string();
+        for c in celdas {
+            t += &format!("\n{{\"id\":\"{c}\",\"k\":\"x\",\"v\":\"{c}\"}}");
+        }
+        t
+    };
+    let props = Json::analizar(r#"{"BASE000001":{"num":2.50}}"#).unwrap();
+    for dirige_pc in [true, false] {
+        let p = montar(&format!("bases{dirige_pc}"));
+        let vuelta = |con: bool| {
+            let sin: Vec<&str> = pindesk_sincro::CAPACIDADES
+                .into_iter()
+                .filter(|c| con || *c != bases1::CAPACIDAD)
+                .collect();
+            let todas = pindesk_sincro::CAPACIDADES;
+            let mut hecho = Hecho::default();
+            macro_rules! va {
+                ($de:expr, $a:expr, $d:expr, $r:expr) => {
+                    pindesk_sincro::disco_android::prueba::conectado_con(
+                        $de,
+                        $a,
+                        false,
+                        None,
+                        &p.reloj,
+                        $d,
+                        $r,
+                        |s| {
+                            let ahora = || p.reloj.ahora();
+                            pindesk_sincro::vuelta::una(
+                                s,
+                                None,
+                                &mut hecho,
+                                "",
+                                &ahora,
+                                &mut |_| {},
+                            )
+                            .unwrap();
+                        },
+                    )
+                    .unwrap()
+                };
+            }
+            if dirige_pc {
+                va!(&p.pc, &p.movil, &sin, &todas)
+            } else {
+                va!(&p.movil, &p.pc, &todas, &sin)
+            }
+            hecho
+        };
+        let uno = |d: &dyn Disco, id: &str| -> Option<Json> {
+            let l = d.mensajes(COL).unwrap();
+            l.into_iter().find(|m| kotlin::cadena(m, "id") == Some(id))
+        };
+        let texto = |d: &dyn Disco, id: &str| {
+            uno(d, id).and_then(|m| kotlin::cadena(&m, "texto").map(str::to_string))
+        };
+        // Como quien lo cambia en ese aparato.
+        let pone = |d: &dyn Disco, id: &str, clave: &str, v: Json| {
+            let mut m = uno(d, id).unwrap();
+            kotlin::poner(&mut m, clave, v);
+            d.aplicar_mensajes(COL, &[m.a_texto()], &[], p.reloj.tic())
+                .unwrap();
+        };
+        p.movil
+            .guardar_proyecto(
+                &kotlin::normalizar_proyecto(&Json::de_valor(
+                    &json!({"id": COL, "nombre": "Planos", "tocado": 1}),
+                ))
+                .unwrap(),
+            )
+            .unwrap();
+        let base = r#"{"doc":"basedatos","formato":1,"k":"cab","nombre":"Planos"}"#;
+        p.nota_movil("base", base, Some(COL));
+        p.nota_movil("f1", &fila(&["a", "b"]), Some(COL));
+        p.nota_movil("f2", &fila(&["a"]), Some(COL));
+        p.nota_movil("n1", "uno", Some(COL));
+        vuelta(false);
+        pone(&p.pc, "n1", "propiedades", props.clone());
+        vuelta(false);
+        vuelta(false);
+
+        pone(&p.pc, "f1", "texto", Json::cadena(fila(&["a", "b", "pc"])));
+        pone(&p.movil, "f1", "texto", Json::cadena(fila(&["b", "movil"])));
+        let uid = kotlin::unico(&uno(&p.movil, "f2").unwrap());
+        p.movil
+            .aplicar_mensajes(COL, &[], &[uid], p.reloj.tic())
+            .unwrap();
+        vuelta(true);
+        for d in [&p.pc as &dyn Disco, &p.movil] {
+            assert_eq!(texto(d, "f1"), Some(fila(&["b", "movil", "pc"])));
+            assert_eq!(texto(d, "f2"), None);
+            let n = uno(d, "n1").unwrap();
+            assert_eq!(bases1::propiedades(&n), Some(&props), "{dirige_pc}");
+            assert_eq!(d.mensajes(COL).unwrap().len(), 3);
+        }
+        let h = vuelta(true);
+        assert_eq!((h.traidos, h.enviados, h.fusionados), (0, 0, 0));
+    }
 }

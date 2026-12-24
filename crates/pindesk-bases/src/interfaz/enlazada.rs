@@ -100,6 +100,24 @@ pub fn consultar(
     motor: &dyn MotorDeConsultas,
     ctx: &Contexto,
 ) -> EstadoEnlazado {
+    match preparar(repo, b) {
+        Some(p) => p.consultar(motor, ctx),
+        None => EstadoEnlazado::NoDisponible,
+    }
+}
+
+/// Lo leido del repositorio para consultar un bloque: con ello la consulta
+/// se puede hacer en otro hilo.
+pub struct Preparada {
+    esquema: Base,
+    vista: Vista,
+    filas: InstantaneaFilas,
+    filtro_extra: Option<Filtro>,
+    alto: i32,
+}
+
+/// Nada si la base ya no esta.
+pub fn preparar(repo: &dyn RepositorioDeBases, b: &Bloque) -> Option<Preparada> {
     let ClaseBloque::VistaEnlazada {
         base,
         vista,
@@ -108,31 +126,45 @@ pub fn consultar(
         alto: a,
     } = &b.clase
     else {
-        return EstadoEnlazado::NoDisponible;
+        return None;
     };
-    let Some(esquema) = repo.base(base) else {
-        return EstadoEnlazado::NoDisponible;
-    };
-    let Some(v) = vista_de(&esquema, vista.as_ref(), propia.as_deref()) else {
-        return EstadoEnlazado::NoDisponible;
-    };
-    let filas = repo.filas(base);
-    let c = Consulta {
-        base: esquema.clone(),
-        vista: v.clone(),
-        filtro_extra: filtro_extra.clone(),
-        busqueda: None,
-    };
-    let resultado = motor.ejecutar(&c, &filas, ctx);
-    let compacto = compactar(&esquema, &v, &resultado, &filas, ctx.ahora.fecha, alto(*a));
-    EstadoEnlazado::Listo(Box::new(Enlazada {
-        filtro: combinar(v.filtro.as_ref(), filtro_extra.as_ref()),
-        base: esquema,
+    let esquema = repo.base(base)?;
+    let v = vista_de(&esquema, vista.as_ref(), propia.as_deref())?;
+    Some(Preparada {
+        filas: repo.filas(base),
         vista: v,
-        resultado,
-        filas,
-        compacto,
-    }))
+        filtro_extra: filtro_extra.clone(),
+        alto: *a,
+        esquema,
+    })
+}
+
+impl Preparada {
+    pub fn consultar(self, motor: &dyn MotorDeConsultas, ctx: &Contexto) -> EstadoEnlazado {
+        let Preparada {
+            esquema,
+            vista: v,
+            filas,
+            filtro_extra,
+            alto: a,
+        } = self;
+        let c = Consulta {
+            base: esquema.clone(),
+            vista: v.clone(),
+            filtro_extra: filtro_extra.clone(),
+            busqueda: None,
+        };
+        let resultado = motor.ejecutar(&c, &filas, ctx);
+        let compacto = compactar(&esquema, &v, &resultado, &filas, ctx.ahora.fecha, alto(a));
+        EstadoEnlazado::Listo(Box::new(Enlazada {
+            filtro: combinar(v.filtro.as_ref(), filtro_extra.as_ref()),
+            base: esquema,
+            vista: v,
+            resultado,
+            filas,
+            compacto,
+        }))
+    }
 }
 
 fn fecha_de(f: Option<&Fila>, p: Option<&IdProp>) -> Option<(Dia, Dia)> {
@@ -613,6 +645,16 @@ impl RepositorioDeBases for RepositorioDeVistaPrestada {
         let mut v = self.real.borrow_mut().tomar_cambios();
         v.append(&mut self.cambios);
         v
+    }
+    fn tomar_renombradas(&self, base: &IdBase) -> Vec<(IdFila, IdFila)> {
+        self.real.borrow().tomar_renombradas(base)
+    }
+    fn historial_de_fila(
+        &self,
+        base: &IdBase,
+        fila: &IdFila,
+    ) -> Vec<crate::historial::EntradaDeHistorial> {
+        self.real.borrow().historial_de_fila(base, fila)
     }
     fn crear_base(
         &mut self,

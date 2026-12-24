@@ -9,6 +9,7 @@ pub mod ajustes;
 pub mod almacen;
 pub mod bandeja;
 pub mod barra_inferior;
+pub mod borrar_datos;
 pub mod cache_previas;
 pub mod comandos;
 pub mod estado;

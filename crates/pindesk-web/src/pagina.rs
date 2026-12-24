@@ -401,6 +401,27 @@ impl Pagina {
         self.estado.borrow_mut().sucesos.drain(..).collect()
     }
 
+    /// Lo que paso, sin esperar: para quien ya atiende los mensajes del hilo
+    /// en su propio bucle.
+    pub fn tomar_sucesos(&self) -> Vec<Suceso> {
+        self.estado.borrow_mut().sucesos.drain(..).collect()
+    }
+
+    /// **Borra los datos de navegacion** del perfil de WebView2, que es el
+    /// mismo de todos los visores y del navegador: cookies y lo que las
+    /// paginas guardan, cache, historial, lista de descargas y formularios.
+    /// Las contrasenas guardadas y los ajustes, no. Solo tras confirmarlo la
+    /// persona.
+    pub fn borrar_datos(&self, al_volver: Box<dyn FnOnce(bool) + 'static>) {
+        crate::navegador::borrar_datos_de(&self.vista, al_volver);
+    }
+
+    /// Sin el zoom de Ctrl+rueda ni el pellizco: una pagina que hace de
+    /// barra (la cinta del navegador) mide siempre lo mismo.
+    pub fn sin_zoom(&self) {
+        crate::sin_zoom_del_navegador(&self.vista);
+    }
+
     /// La pagina pide mover la ventana (raton abajo en su cabecera):
     /// Windows la arrastra, con el ajuste a los bordes de la pantalla.
     pub fn arrastrar(&self) {

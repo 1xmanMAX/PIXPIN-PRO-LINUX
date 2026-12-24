@@ -183,3 +183,53 @@ fn la_vista_prestada_no_toca_la_coleccion() {
     .unwrap();
     assert_eq!(real.borrow().filas(&id).ids().len(), n + 1);
 }
+
+/// «+ Nueva» en «Ver todas»: la base mirada desde una fila rellena lo que
+/// fija su filtro, tambien `EstaFila`; abierta de por si, nada.
+#[test]
+fn ver_todas_rellena_y_filtra_por_la_fila_desde_la_que_se_mira() {
+    use pindesk_bases::interfaz::EstadoDeBase;
+    use std::cell::RefCell;
+    use std::rc::Rc;
+    let mut repo = RepositorioDeBasesFalso::new(Default::default(), "PC", Box::new(|| 1), 1);
+    let id = IdBase::new("tareas");
+    let mut b = Muestras::registro_de_planos(Some(id.clone()));
+    let rel = IdProp::new("obra");
+    b.propiedades.push(Propiedad::nueva(
+        rel.clone(),
+        "Obra",
+        TipoProp::Relacion,
+        ConfigProp::relacion(IdBase::new("obras"), true, true, None),
+        Orden::new("zz"),
+    ));
+    b.vistas.truncate(1);
+    b.vistas[0].filtro = Some(cond(
+        rel.clone(),
+        Operador::Contiene,
+        Some(Operando::EstaFila),
+    ));
+    b.vistas[0].agrupar = None;
+    repo.sembrar(b, Vec::new());
+    let repo = Rc::new(RefCell::new(repo));
+    let abrir = |desde: Option<&str>| {
+        let ahora = || Ahora::leer("2026-12-23T09:00:00+01:00[Europe/Madrid]").unwrap();
+        let mut e = EstadoDeBase::new(id.clone(), repo.clone(), Box::new(ahora))
+            .con_esta_fila(desde.map(IdFila::new));
+        e.recargar();
+        e
+    };
+    assert!(abrir(None).relleno().is_empty());
+    let mut e = abrir(Some("obra-7"));
+    let v = e.relleno();
+    assert_eq!(
+        v.get(&rel),
+        Some(&Valor::Relacion([IdFila::new("obra-7")].into()))
+    );
+    let nueva = e.crear_fila(v).unwrap();
+    assert_eq!(
+        e.resultado().filas(),
+        [nueva],
+        "sale en la vista que la crea"
+    );
+    assert!(abrir(Some("obra-8")).resultado().filas().is_empty());
+}

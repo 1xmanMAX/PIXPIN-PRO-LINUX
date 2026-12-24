@@ -1241,8 +1241,13 @@ pub trait Disco {
                 let Some(m) = por_clave.get(clave) else {
                     continue;
                 };
-                let t = kotlin::texto_de_base(m);
-                if canonico::sha256_hex(t.as_bytes()) == resumen {
+                // Con un par que no ve las `propiedades`, lo acordado es el
+                // mensaje sin ellas ([`crate::para_el_par`]).
+                let sin = crate::para_el_par::texto_de_base_sin(m);
+                if let Some(t) = std::iter::once(kotlin::texto_de_base(m))
+                    .chain(sin)
+                    .find(|t| canonico::sha256_hex(t.as_bytes()) == resumen)
+                {
                     poner(resumen, t);
                 }
             }
@@ -1531,6 +1536,7 @@ pub trait Disco {
             let _ = std::fs::remove_file(elegidos.join(format!("{l}.{ext}")));
         }
         let _ = std::fs::remove_dir_all(self.sincro().join("base").join(&l));
+        crate::para_el_par::olvidar(self, otro);
         self.diario().olvidar_cursores_de(otro);
         let archivo = self.sincro().join("direcciones.txt");
         if let Ok(t) = std::fs::read_to_string(&archivo) {
@@ -2216,7 +2222,7 @@ struct Parcial {
     cuando: i64,
 }
 
-fn ahora_ms() -> i64 {
+pub(crate) fn ahora_ms() -> i64 {
     std::time::SystemTime::now()
         .duration_since(std::time::UNIX_EPOCH)
         .map(|d| d.as_millis() as i64)

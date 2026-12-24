@@ -146,11 +146,12 @@ Los ids son los de Android (`servidor/pindesk/src/catalogo-inicial.mjs`, `cuenta
 | `flow` | PinDesk en Flow Launcher (`p …`, el plugin `pindesk-lanzador`) | Lo que pide el plugin (`"origen": "flow"` en cada pedido, `puerta_de_flow::frenar`: oculta, un globo; Pro sin Pro, la hoja); lo que enseña al buscar (`<raiz>/cache/flow-puerta.json`, que escribe la app y lee `pindesk-lanzador/src/puerta.rs`: un solo resultado que lo dice) | Pegar una imagen en Flow con Ctrl+V (`pegar_en_flow`) |
 | `asistente.documentos` | Excel, Word, PowerPoint y PDF de verdad del asistente, hechos en el servidor (`crear_documento`, 12-nov-2026) | Solo se ofrece la herramienta con sesión y la función abierta (`asistente::al_servidor::filtrar`); el servidor lo comprueba otra vez | — |
 | `memoria.clases` | La memoria de las clases grabadas: resumen con minutos, apuntes en PDF y `preguntar_a_la_clase` (12-nov-2026) | El botón «Memoria de la clase» de «Estudiar la clase» y la herramienta, solo con sesión y la función abierta | — |
+| `comunidad` | La galería de la comunidad: explorar, publicar y «Mis aportes» | `comunidad.rs::abrir` (el mosaico de Funciones; solo con servidor) | — |
 | **`planos.cad`** *(solo Windows)* | Abrir y editar planos CAD | `plano_cad.rs::lanzar` | — |
 | **`plantillas.ia`** *(solo Windows)* | La IA de PinDesk Plantillas (sin IA, Plantillas es de todos) | `apps/pindesk-plantillas/src/app.rs::lanzar_ia` (oculta: como sin clave) | — |
 | **`grupos.ventanas`** *(solo Windows)* | Los grupos de ventanas | Bandeja | — |
 | `cuenta` | Ajustes → Cuenta | (siempre se ve en Windows) | — |
-| `riel.marcador`, `riel.lapiz`, `riel.marco`, `marcas.texto`, `escaner`, `musica`, `anki`, `planos.medir`, `widgets`, `comunidad` | Sin puerta en Windows todavía | — | — |
+| `riel.marcador`, `riel.lapiz`, `riel.marco`, `marcas.texto`, `escaner`, `musica`, `anki`, `planos.medir`, `widgets` | Sin puerta en Windows todavía | — | — |
 
 Sin id (siempre están): Ajustes, Salir, Buscar, silenciar los atajos y el editor.
 

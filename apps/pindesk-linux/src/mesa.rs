@@ -46,6 +46,7 @@ mod comentarios;
 mod conectores;
 mod cronograma;
 mod desde_chat;
+mod elegir_filas;
 mod en_fondo;
 mod enlazadas;
 mod fila;
@@ -61,7 +62,11 @@ mod lugar;
 mod pintores;
 mod plantillas;
 mod portada;
+mod procedencia;
+#[cfg(test)]
+mod pruebas_de_huecos;
 mod relaciones;
+mod seguir;
 mod semana;
 mod tabla;
 mod tablero;
@@ -85,7 +90,7 @@ use std::time::Instant;
 use pindesk_bases::consultas::MotorDeConsultasColumnar;
 use pindesk_bases::fecha::{Dia, Hora};
 use pindesk_bases::formulas::Ahora;
-use pindesk_bases::interfaz::{Accion as Hecha, EstadoDeBase, RepoCompartido};
+use pindesk_bases::interfaz::{Accion as Hecha, EstadoDeBase, PasoPerdido, RepoCompartido};
 use pindesk_bases::modelo::*;
 use pindesk_bases::repositorio::RepositorioDeBasesFalso;
 use pindesk_bases::servicios::{CambioEsquema, Operacion, ResumenBase};
@@ -154,6 +159,7 @@ use conectores::{AccionEncima, Encima};
 pub(super) use desde_chat::{DesdeMensaje, se_convierte};
 pub(super) use hojas::{AccionDeHoja, Desplegable, Hoja};
 use pintores::{Arrastre, PedidoDeVista, RegistroDePintores};
+pub(super) use procedencia::es_de_la_mesa;
 use textos::{con, n, t};
 
 const VK_RETROCESO: u32 = 0x08;
@@ -189,6 +195,8 @@ pub(super) enum Campo {
     BuscarInbox,
     /// El nombre de una base nueva y la fila que se busca al anadir algo.
     NombreBase,
+    /// El nombre de la plantilla que se edita.
+    NombrePlantilla,
     DescripcionBase,
     BuscarFila,
     NombreVista,
@@ -252,6 +260,8 @@ pub(super) enum Accion {
     Archivo(hoja_archivo::AccionDeArchivo),
     /// Las filas con que vincular la abierta, y la elegida.
     Vincular(Option<(IdBase, IdFila)>),
+    /// Una fila de la lista de «elegir filas relacionadas».
+    ElegirFila(IdFila),
     Volver,
     ElegirVista(IdVista),
     AbrirBusqueda,
@@ -397,6 +407,9 @@ pub(super) struct Coleccion {
     /// Editando el filtro extra de ese bloque enlazado del documento de
     /// `vuelta`: al volver, lo de la vista prestada se guarda en el bloque.
     pub filtro_de: Option<(IdBloque, enlazadas::Prestado)>,
+    /// La fila recien creada que falta por nombrar: su sitio en la tabla lo
+    /// dice la consulta que esta en marcha.
+    por_nombrar: Option<IdFila>,
 }
 
 /// **Mesa**: si se ve, quien tiene el teclado, lo abierto y donde quedo
@@ -458,6 +471,8 @@ pub(super) struct Mesa {
     contadores: RefCell<comentarios::Contadores>,
     /// Las consultas de las vistas enlazadas a la vista (PT8).
     enlazadas: RefCell<enlazadas::CacheDeEnlazadas>,
+    /// Cuantas filas cumplen el filtro que se esta montando.
+    recuento: RefCell<seguir::Recuento>,
     /// Lo que se esta haciendo en otro hilo (copiar, sacar huellas).
     trabajos: Vec<en_fondo::EnFondo>,
     /// Las bases que se estan borrando para siempre: ya no se ensenan.
@@ -508,11 +523,16 @@ impl Mesa {
         let sistema = pindesk_bases::sistema::RepositorioDelSistema::new(
             Box::new(pindesk_proyecto::colecciones::FuenteDelAlmacen::new(raiz)),
             // Lo propio (esquema y valores que el usuario anade) vive en el
-            // almacen y viaja (`LoPropioQueViaja`); lo del archivo local de
-            // antes se migra una vez.
+            // almacen y viaja (`LoPropioQueViaja`); lo de los archivos
+            // locales de antes se migra una vez.
             Box::new(pindesk_almacen::lo_propio_que_viaja::LoPropioQueViaja::new(
                 pindesk_almacen::lo_propio_que_viaja::SitioEnElAlmacen::new(raiz),
-                Some(raiz.join("colecciones").join("sistema")),
+                [
+                    raiz.join("colecciones").join("sistema"),
+                    // Donde lo guardaba Android: por si la carpeta de datos
+                    // viene de una copia del movil.
+                    pindesk_almacen::lo_propio_que_viaja::carpeta_de_antes(raiz),
+                ],
             )),
             Some(Box::new(
                 pindesk_proyecto::colecciones::EscritorDelAlmacen::new(raiz),
@@ -583,6 +603,7 @@ impl Mesa {
             adjuntos: RefCell::new(HashMap::new()),
             contadores: RefCell::new(comentarios::Contadores::default()),
             enlazadas: RefCell::new(enlazadas::CacheDeEnlazadas::default()),
+            recuento: RefCell::default(),
             trabajos: Vec::new(),
             borrando: Default::default(),
         }
@@ -689,9 +710,11 @@ impl Mesa {
             return false;
         }
         self.enlazadas.borrow_mut().olvidar();
+        self.olvidar_recuento();
         if let Some(c) = self.coleccion.as_mut() {
             c.estado.escuchar(&cambios);
         }
+        self.seguir_las_filas();
         true
     }
 
@@ -703,6 +726,7 @@ impl Mesa {
             if let Some(c) = self.coleccion.as_mut() {
                 c.estado.recargar();
             }
+            self.seguir_las_filas();
         }
         self.adjuntos.borrow_mut().clear();
         self.recalcular_inbox();
@@ -722,6 +746,9 @@ impl Mesa {
         // Mientras la IA piensa, se mira cada poco si llego la respuesta.
         if matches!(&self.encima, Some(Encima::Ia(ia)) if ia.pensando()) {
             return Some(100);
+        }
+        if self.calculando() {
+            return Some(30);
         }
         if !self.trabajos.is_empty() {
             return Some(en_fondo::CADA_MS);
@@ -748,6 +775,17 @@ impl Mesa {
     /// **Un evento de la ventana.** Con Mesa puesta, todo lo que cae en su
     /// zona es suyo; el teclado, si lo tiene.
     pub(super) fn evento(
+        &mut self,
+        ev: Entrada,
+        fichas: &[pindesk_proyecto::almacen::Ficha],
+        textos: &Catalogo,
+    ) -> Respuesta {
+        let r = self.atender(ev, fichas, textos);
+        self.volver_del_filtro(textos);
+        r
+    }
+
+    fn atender(
         &mut self,
         ev: Entrada,
         fichas: &[pindesk_proyecto::almacen::Ficha],
@@ -914,6 +952,9 @@ impl Mesa {
             if self.foco_campo == Some(Campo::Bloque) {
                 self.guardar_bloque(false, textos);
             }
+            if self.foco_campo == Some(Campo::NombrePlantilla) {
+                self.guardar_nombre_de_plantilla(textos);
+            }
             self.foco_campo = None;
             if let Some(c) = self.coleccion.as_mut() {
                 c.editando = None;
@@ -1001,7 +1042,7 @@ impl Mesa {
         }
         match (vk, ctrl) {
             (VK_ESCAPE, _) => {
-                self.escape();
+                self.escape(textos);
                 Respuesta::Hecho
             }
             (VK_IZQUIERDA | VK_DERECHA, _) if matches!(self.encima, Some(Encima::Archivo(_))) => {
@@ -1088,7 +1129,7 @@ impl Mesa {
     }
 
     /// Escape: cierra lo de mas arriba.
-    fn escape(&mut self) {
+    fn escape(&mut self, textos: &Catalogo) {
         if self.encima.take().is_some() {
             self.foco_campo = None;
             return;
@@ -1118,7 +1159,41 @@ impl Mesa {
         } else if c.estado.seleccionando() {
             c.estado.cancelar_seleccion();
         } else {
+            self.volver(textos);
+        }
+    }
+
+    /// Atras: de la fila a su base, de «Ver todas» a la pagina desde la que
+    /// se abrio, y de una base al inicio.
+    fn volver(&mut self, textos: &Catalogo) {
+        if self
+            .coleccion
+            .as_ref()
+            .is_some_and(|c| c.documento.is_some())
+        {
+            self.cerrar_fila(textos);
+        } else if let Some((base, fila)) = self.coleccion.as_mut().and_then(|c| c.vuelta.take()) {
+            let filtro = self.coleccion.as_mut().and_then(|c| c.filtro_de.take());
+            self.abrir_coleccion(&base, textos);
+            self.abrir_fila(&fila, textos);
+            if let Some((bloque, prestado)) = filtro {
+                self.guardar_filtro_enlazado(&fila, &bloque, &prestado, textos);
+            }
+        } else {
             self.coleccion = None;
+        }
+    }
+
+    /// Cerrado el constructor del filtro de una vista enlazada (aplicado o
+    /// no), se vuelve a su pagina: a eso se habia ido.
+    fn volver_del_filtro(&mut self, textos: &Catalogo) {
+        let cerrado = self
+            .coleccion
+            .as_ref()
+            .is_some_and(|c| c.filtro_de.is_some() && !matches!(c.hoja, Some(Hoja::Filtros(_))));
+        if cerrado {
+            self.cerrar_hoja();
+            self.volver(textos);
         }
     }
 
@@ -1153,10 +1228,26 @@ impl Mesa {
         {
             c.estado.escuchar(&cambios);
         }
+        self.seguir_las_filas();
         let Some(c) = self.coleccion.as_mut() else {
             return;
         };
-        if let Some(e) = c.estado.error().cloned() {
+        if let Some(p) = c.estado.tomar_perdido() {
+            // Un deshacer que no se podia dar tal cual: que ha pasado y como
+            // seguir, en vez del error a secas.
+            c.estado.olvidar_error();
+            let texto = match p {
+                PasoPerdido::Avisado => textos.t("mesa-b-paso-imposible"),
+                PasoPerdido::EnParte => textos.t("mesa-b-paso-en-parte"),
+                PasoPerdido::Saltados(k) => con(textos, "mesa-b-pasos-saltados", &[n(k)]),
+            };
+            self.aviso = Some(Aviso {
+                texto,
+                deshacer: false,
+                inversa: None,
+                desde: Instant::now(),
+            });
+        } else if let Some(e) = c.estado.error().cloned() {
             c.estado.olvidar_error();
             self.aviso = Some(Aviso {
                 texto: textos.t(textos::error(&e)),
@@ -1206,6 +1297,7 @@ impl Mesa {
                 AccionEncima::AUnaBase(a_una_base::AccionDeAnadir::Crear),
                 textos,
             ),
+            Campo::NombrePlantilla => self.guardar_nombre_de_plantilla(textos),
             Campo::NombreVista => self.hacer_hoja(AccionDeHoja::GuardarNombreVista, textos),
             Campo::NombreVistaNueva => self.hacer_hoja(AccionDeHoja::CrearVista, textos),
             Campo::OpcionNueva => self.hacer_hoja(AccionDeHoja::AnadirOpcion, textos),
@@ -1313,6 +1405,7 @@ impl Mesa {
             Accion::Base(a) => self.hacer_base(*a, textos),
             Accion::Archivo(a) => self.hacer_archivo(a, textos),
             Accion::Vincular(None) => self.abrir_vincular(),
+            Accion::ElegirFila(f) => self.elegir_fila(&f, textos),
             Accion::Vincular(Some((b, f))) => self.vincular_con(&b, &f, textos),
             Accion::DeshacerAviso => self.deshacer_aviso(textos),
             Accion::AbrirColeccion(id) => self.abrir_coleccion(&id, textos),
@@ -1334,7 +1427,8 @@ impl Mesa {
                     *vista,
                 );
                 let repo: RepoCompartido = std::rc::Rc::new(std::cell::RefCell::new(prestado));
-                self.abrir_coleccion_con(&id, repo, textos);
+                let desde = vuelta.as_ref().map(|v| v.1.clone());
+                self.abrir_coleccion_desde(&id, repo, desde, textos);
                 if let Some(c) = self.coleccion.as_mut() {
                     c.vuelta = vuelta;
                     c.prestada = true;
@@ -1351,26 +1445,7 @@ impl Mesa {
                 self.pantalla = Pantalla::Inicio;
                 self.scroll = 0.0;
             }
-            Accion::Volver => {
-                if self
-                    .coleccion
-                    .as_ref()
-                    .is_some_and(|c| c.documento.is_some())
-                {
-                    self.cerrar_fila(textos);
-                } else if let Some((base, fila)) =
-                    self.coleccion.as_mut().and_then(|c| c.vuelta.take())
-                {
-                    let filtro = self.coleccion.as_mut().and_then(|c| c.filtro_de.take());
-                    self.abrir_coleccion(&base, textos);
-                    self.abrir_fila(&fila, textos);
-                    if let Some((bloque, prestado)) = filtro {
-                        self.guardar_filtro_enlazado(&fila, &bloque, &prestado, textos);
-                    }
-                } else {
-                    self.coleccion = None;
-                }
-            }
+            Accion::Volver => self.volver(textos),
             Accion::ElegirVista(v) => {
                 if let Some(c) = self.coleccion.as_mut() {
                     c.estado.elegir_vista(&v);
@@ -1608,6 +1683,18 @@ impl Mesa {
     /// Igual, sobre otro repositorio (el del modo plantilla, el de una
     /// vista prestada).
     fn abrir_coleccion_con(&mut self, id: &IdBase, repo: RepoCompartido, textos: &Catalogo) {
+        self.abrir_coleccion_desde(id, repo, None, textos);
+    }
+
+    /// Igual, mirada desde la pagina de la fila `desde` (la `EstaFila` de
+    /// sus filtros).
+    fn abrir_coleccion_desde(
+        &mut self,
+        id: &IdBase,
+        repo: RepoCompartido,
+        desde: Option<IdFila>,
+        textos: &Catalogo,
+    ) {
         let formateador = pindesk_store::textos_formato::formateador_para(textos.idioma());
         // El mismo motor para las celdas y para los filtros y el orden.
         let formulas = std::sync::Arc::new(pindesk_bases::formulas::MotorDeFormulas::new(
@@ -1621,7 +1708,9 @@ impl Mesa {
         let mut estado = EstadoDeBase::new(id.clone(), repo, Box::new(ahora_local))
             .con_yo(self.yo.clone())
             .con_formateador(formateador)
-            .con_motor(Box::new(motor));
+            .con_motor(Box::new(motor))
+            .con_esta_fila(desde)
+            .con_hilos();
         estado.recargar();
         self.desfase.set(0.0);
         self.inbox.para = None;
@@ -1648,6 +1737,7 @@ impl Mesa {
             vuelta: None,
             prestada: false,
             filtro_de: None,
+            por_nombrar: None,
             formulas,
         });
         self.menu = None;
@@ -2152,6 +2242,12 @@ impl Mesa {
                 | TipoVista::Calendario
                 | TipoVista::Cronograma
         );
+        if est.calculando() && res.total == 0 && !siempre {
+            let t = pz.tx.t("mesa-b-calculando");
+            pz.p.texto_ajustado(&t, x, y + 16.0 * e, 14.0 * e, ancho, pz.t.apagado);
+            self.tope.set(0.0);
+            return;
+        }
         if res.filas().is_empty() && !siempre {
             let texto = if res.total == 0 {
                 pz.tx.t("col-vacia")
@@ -2165,6 +2261,13 @@ impl Mesa {
             return;
         }
         self.pintar_vista(pz, cuerpo, c);
+        if est.calculando() && res.filas().is_empty() {
+            let t = pz.tx.t("mesa-b-calculando");
+            let w = pz.p.medir_texto(&t, 14.0 * e).0;
+            let x = cuerpo.x + (cuerpo.ancho - w) / 2.0;
+            let y = cuerpo.y + cuerpo.alto / 2.0;
+            pz.p.texto_linea(&t, x, y, 14.0 * e, ancho, pz.t.apagado);
+        }
     }
 
     fn pintar_barra_de_la_vista(&self, pz: &Pz, r: RectF, c: &Coleccion, vista: &Vista) {
@@ -2919,6 +3022,10 @@ mod pruebas {
         // Una fila nueva y deshacer: entra en la pila de la coleccion.
         m.hacer(Accion::NuevaFila, Punto { x: 0, y: 0 }, None, &[], &textos);
         assert_eq!(m.coleccion.as_ref().unwrap().estado.filas().tamano(), 1);
+        // En la tabla queda escribiendose su nombre: Escape lo deja.
+        assert_eq!(m.foco_campo, Some(Campo::Celda));
+        m.tecla(VK_ESCAPE, false, false, &textos);
+        m.tecla(VK_ESCAPE, false, false, &textos);
         assert_eq!(
             m.tecla(VK_Z, false, true, &textos),
             Respuesta::Hecho,

@@ -2,13 +2,16 @@
 //! actual (sus filas ya filtradas y ordenadas, sus columnas visibles) o la
 //! coleccion entera, a CSV, Markdown, JSON (la copia completa) o XLSX.
 
+use std::collections::HashMap;
 use std::io::{self, Write};
 
 use crate::decimal::Decimal;
 use crate::fecha::Instante;
 use crate::formulas::Zona;
+use crate::interfaz::valores::ValoresDeFila;
 use crate::modelo::*;
 use crate::repositorio::InstantaneaFilas;
+use crate::servicios::Dato;
 
 use super::formato_json;
 use super::libro_de_coleccion::{self, Celda, Hoja};
@@ -70,6 +73,8 @@ pub struct TextoDeCelda {
     /// Nombre de un archivo citado por su mensaje; `None` = `msg:<uid>`.
     pub nombre_de_mensaje: NombreDeMensaje,
     pub calculado: Calculado,
+    /// Lo que se ve de las que no guardan nada suyo ([`Self::con_valores`]).
+    vistos: HashMap<IdFila, HashMap<IdProp, Dato>>,
 }
 
 impl TextoDeCelda {
@@ -80,10 +85,80 @@ impl TextoDeCelda {
             titulo_de: Box::new(|_, _| None),
             nombre_de_mensaje: Box::new(|_| None),
             calculado: Box::new(|_, _| None),
+            vistos: HashMap::new(),
         }
     }
 
+    /// **Con lo que se ve en la pantalla** de lo que la celda no guarda: el
+    /// resultado de las formulas y los rollups, el texto de los botones y los
+    /// titulos de las filas relacionadas. (Android exporta vacias las tres
+    /// primeras.) Un lugar ya sale como se guarda, con sus coordenadas
+    /// detras del nombre: sin ellas se perderian.
+    pub fn con_valores(mut self, v: &ValoresDeFila, a: &Alcance) -> TextoDeCelda {
+        let ps: Vec<&Propiedad> = props(v.base, &a.columnas)
+            .into_iter()
+            .filter(|p| {
+                matches!(
+                    p.tipo,
+                    TipoProp::Formula | TipoProp::Resumen | TipoProp::Boton | TipoProp::Relacion
+                )
+            })
+            .collect();
+        if ps.is_empty() {
+            return self;
+        }
+        for f in a.filas.iter().filter_map(|id| v.filas.fila(id)) {
+            let vistos = ps.iter().map(|p| {
+                let d = match p.tipo {
+                    TipoProp::Boton => Dato::Txt(crate::botones::texto_del_boton(p).to_string()),
+                    TipoProp::Relacion => Dato::Txt(v.texto(f, p)),
+                    _ => match v.calculado(f, p) {
+                        // Como se ve: cuantas son, o el aviso de que falla.
+                        d @ (Dato::Filas(_) | Dato::Error(_)) => {
+                            Dato::Txt(v.formateador.dato(&d, None, &v.hoy))
+                        }
+                        d => d,
+                    },
+                };
+                (p.id.clone(), d)
+            });
+            self.vistos.insert(f.id.clone(), vistos.collect());
+        }
+        self
+    }
+
+    fn visto(&self, f: &Fila, p: &Propiedad) -> Option<&Dato> {
+        self.vistos.get(&f.id)?.get(&p.id)
+    }
+
+    fn dato(&self, d: &Dato) -> String {
+        match d {
+            Dato::Num(n) => self.numero(n),
+            Dato::Txt(t) => t.clone(),
+            Dato::Logico(b) => b.to_string(),
+            Dato::Fecha { inicio, fin } => self.fechas(inicio, fin.as_ref()),
+            Dato::Lista(l) => l
+                .iter()
+                .map(|x| self.dato(x))
+                .collect::<Vec<_>>()
+                .join(", "),
+            Dato::Filas(_) | Dato::Vacio | Dato::Error(_) => String::new(),
+        }
+    }
+
+    fn fechas(&self, inicio: &Instante, fin: Option<&Instante>) -> String {
+        let mut s = self.fecha(inicio);
+        if let Some(f) = fin {
+            s.push('/');
+            s.push_str(&self.fecha(f));
+        }
+        s
+    }
+
     pub fn de(&self, f: &Fila, p: &Propiedad) -> String {
+        if let Some(d) = self.visto(f, p) {
+            return self.dato(d);
+        }
         if p.tipo.es_calculado() {
             return match p.tipo {
                 TipoProp::Creado => self.instante(f.meta.creado),
@@ -121,14 +196,7 @@ impl TextoDeCelda {
                     .collect::<Vec<_>>()
                     .join(", ")
             }
-            Valor::Fecha { inicio, fin } => {
-                let mut s = self.fecha(inicio);
-                if let Some(f) = fin {
-                    s.push('/');
-                    s.push_str(&self.fecha(f));
-                }
-                s
-            }
+            Valor::Fecha { inicio, fin } => self.fechas(inicio, fin.as_ref()),
             Valor::Personas(v) => v
                 .iter()
                 .map(|x| x.nombre.as_str())
@@ -431,19 +499,29 @@ impl ExportadorXlsx {
     }
 
     fn celda(&self, f: &Fila, p: &Propiedad) -> Celda {
+        let fecha = |i: &Instante| {
+            Celda::Fecha(
+                libro_de_coleccion::serie(&i.fecha, i.hora.as_ref()),
+                if i.hora.is_none() {
+                    "yyyy-mm-dd".into()
+                } else {
+                    "yyyy-mm-dd hh:mm".into()
+                },
+            )
+        };
+        // El resultado de una formula, con su tipo: que Excel lo sume.
+        match self.textos.visto(f, p) {
+            Some(Dato::Num(n)) => return Celda::Numero(*n, None),
+            Some(Dato::Logico(b)) => return Celda::Logico(*b),
+            Some(Dato::Fecha { inicio, fin: None }) => return fecha(inicio),
+            _ => {}
+        }
         let v = f.valores.get(&p.id);
         match (p.tipo, v) {
             (TipoProp::Numero, Some(Valor::Numero(n))) => {
                 Celda::Numero(*n, formato_numero(&p.config))
             }
-            (TipoProp::Fecha, Some(Valor::Fecha { inicio, fin: None })) => Celda::Fecha(
-                libro_de_coleccion::serie(&inicio.fecha, inicio.hora.as_ref()),
-                if inicio.hora.is_none() {
-                    "yyyy-mm-dd".into()
-                } else {
-                    "yyyy-mm-dd hh:mm".into()
-                },
-            ),
+            (TipoProp::Fecha, Some(Valor::Fecha { inicio, fin: None })) => fecha(inicio),
             (TipoProp::Casilla, _) => Celda::Logico(matches!(v, Some(Valor::Casilla(true)))),
             _ => {
                 let t = self.textos.de(f, p);

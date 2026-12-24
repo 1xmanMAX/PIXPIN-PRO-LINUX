@@ -17,12 +17,15 @@
 //! 15,6 ms de Windows salta cada dos periodos (~31 ms), y un video de
 //! 60 fps se quedaba en la mitad de sus fotogramas.
 
+mod corriente;
+
 use std::path::Path;
 use std::sync::Arc;
 use std::sync::Once;
 use std::sync::atomic::{AtomicBool, AtomicU32, Ordering};
 use std::time::{Duration, Instant};
 
+use pindesk_ui::video_que_llega::ArchivoQueCrece;
 use windows::Win32::Foundation::{RECT, S_OK};
 use windows::Win32::Graphics::Direct3D11::{
     D3D11_BIND_RENDER_TARGET, D3D11_BIND_SHADER_RESOURCE, D3D11_TEXTURE2D_DESC,
@@ -30,15 +33,15 @@ use windows::Win32::Graphics::Direct3D11::{
 };
 use windows::Win32::Graphics::Dxgi::Common::{DXGI_FORMAT_B8G8R8A8_UNORM, DXGI_SAMPLE_DESC};
 use windows::Win32::Media::MediaFoundation::{
-    CLSID_MFMediaEngineClassFactory, IMFActivate, IMFAttributes, IMFDXGIDeviceManager,
-    IMFMediaEngine, IMFMediaEngineClassFactory, IMFMediaEngineEx, IMFMediaEngineNotify,
-    IMFMediaEngineNotify_Impl, MF_MEDIA_ENGINE_CALLBACK, MF_MEDIA_ENGINE_DXGI_MANAGER,
-    MF_MEDIA_ENGINE_EVENT, MF_MEDIA_ENGINE_EVENT_ERROR, MF_MEDIA_ENGINE_EVENT_LOADEDMETADATA,
-    MF_MEDIA_ENGINE_SEEK_MODE_APPROXIMATE, MF_MEDIA_ENGINE_SEEK_MODE_NORMAL,
-    MF_MEDIA_ENGINE_VIDEO_OUTPUT_FORMAT, MF_MT_FRAME_SIZE, MF_MT_SUBTYPE,
-    MF_SOURCE_READER_FIRST_VIDEO_STREAM, MF_VERSION, MFCreateAttributes, MFCreateDXGIDeviceManager,
-    MFCreateSourceReaderFromURL, MFMediaType_Video, MFSTARTUP_LITE, MFStartup,
-    MFT_CATEGORY_VIDEO_DECODER, MFT_ENUM_FLAG_ALL, MFT_REGISTER_TYPE_INFO, MFTEnumEx,
+    CLSID_MFMediaEngineClassFactory, IMFActivate, IMFAttributes, IMFByteStream,
+    IMFDXGIDeviceManager, IMFMediaEngine, IMFMediaEngineClassFactory, IMFMediaEngineEx,
+    IMFMediaEngineNotify, IMFMediaEngineNotify_Impl, MF_MEDIA_ENGINE_CALLBACK,
+    MF_MEDIA_ENGINE_DXGI_MANAGER, MF_MEDIA_ENGINE_EVENT, MF_MEDIA_ENGINE_EVENT_ERROR,
+    MF_MEDIA_ENGINE_EVENT_LOADEDMETADATA, MF_MEDIA_ENGINE_SEEK_MODE_APPROXIMATE,
+    MF_MEDIA_ENGINE_SEEK_MODE_NORMAL, MF_MEDIA_ENGINE_VIDEO_OUTPUT_FORMAT, MF_MT_FRAME_SIZE,
+    MF_MT_SUBTYPE, MF_SOURCE_READER_FIRST_VIDEO_STREAM, MF_VERSION, MFCreateAttributes,
+    MFCreateDXGIDeviceManager, MFCreateSourceReaderFromURL, MFMediaType_Video, MFSTARTUP_LITE,
+    MFStartup, MFT_CATEGORY_VIDEO_DECODER, MFT_ENUM_FLAG_ALL, MFT_REGISTER_TYPE_INFO, MFTEnumEx,
     MFVideoFormat_MPEG2,
 };
 use windows::Win32::System::Com::{
@@ -419,6 +422,15 @@ pub struct Reproductor {
     /// pausa» (la reproduccion automatica aun no ha empezado), y dormir el
     /// ritmo entonces dejaba el video congelado para siempre.
     pausado_a_mano: std::cell::Cell<bool>,
+    /// El archivo que aun llega ([`Reproductor::que_llega`]): al soltar el
+    /// reproductor se deja de esperar por el.
+    llega: Option<Arc<ArchivoQueCrece>>,
+}
+
+/// De donde sale el video.
+enum Origen<'a> {
+    Ruta(&'a Path),
+    Corriente(&'a IMFByteStream, &'a BSTR),
 }
 
 impl Reproductor {
@@ -439,9 +451,33 @@ impl Reproductor {
         Ok(r)
     }
 
+    /// **Para ver lo que aun esta llegando** (Android `FuenteQueLlega`): como
+    /// [`Reproductor::para_ver`], leyendo de un archivo que crece. `nombre`
+    /// dice que es (`clip.mp4`): Media Foundation elige por la extension.
+    pub fn que_llega(
+        d3d: &ID3D11Device,
+        archivo: Arc<ArchivoQueCrece>,
+        nombre: &str,
+    ) -> Result<Reproductor, ErrorPin> {
+        let bytes = corriente::de(Arc::clone(&archivo)).map_err(|e| ErrorPin::Video(e.into()))?;
+        let mut r =
+            Reproductor::abrir_de(d3d, Origen::Corriente(&bytes, &BSTR::from(nombre)), false)?;
+        r.pausado_a_mano.set(true);
+        r.llega = Some(archivo);
+        Ok(r)
+    }
+
     /// `de_pin`: en bucle, silenciado y arrancando solo (el pin); sin el,
     /// una vez, con sonido y quieto (verlo entero).
     fn abrir(d3d: &ID3D11Device, ruta: &Path, de_pin: bool) -> Result<Reproductor, ErrorPin> {
+        Reproductor::abrir_de(d3d, Origen::Ruta(ruta), de_pin)
+    }
+
+    fn abrir_de(
+        d3d: &ID3D11Device,
+        origen: Origen<'_>,
+        de_pin: bool,
+    ) -> Result<Reproductor, ErrorPin> {
         arrancar_mf();
 
         // SAFETY: COM se inicializa (o se reutiliza) en el hilo del pin y
@@ -489,8 +525,16 @@ impl Reproductor {
             motor.SetAutoPlay(de_pin).map_err(ErrorPin::Video)?;
             motor.SetLoop(de_pin).map_err(ErrorPin::Video)?;
             motor.SetMuted(de_pin).map_err(ErrorPin::Video)?;
-            let url = BSTR::from(ruta.to_string_lossy().as_ref());
-            motor.SetSource(&url).map_err(ErrorPin::Video)?;
+            match origen {
+                Origen::Ruta(ruta) => {
+                    let url = BSTR::from(ruta.to_string_lossy().as_ref());
+                    motor.SetSource(&url).map_err(ErrorPin::Video)?;
+                }
+                Origen::Corriente(bytes, nombre) => motor
+                    .cast::<IMFMediaEngineEx>()
+                    .and_then(|ex| ex.SetSourceFromByteStream(bytes, nombre))
+                    .map_err(ErrorPin::Video)?,
+            }
 
             Ok(Reproductor {
                 motor,
@@ -509,6 +553,7 @@ impl Reproductor {
                 primer_fotograma: false,
                 fotogramas: 0,
                 pausado_a_mano: std::cell::Cell::new(false),
+                llega: None,
             })
         }
     }
@@ -752,6 +797,10 @@ impl Drop for Reproductor {
     fn drop(&mut self) {
         // El hilo del ritmo primero: no debe avisar a una ventana sin motor.
         self.ritmo = None;
+        // Una lectura que espera lo que falta no deja colgado el cierre.
+        if let Some(a) = &self.llega {
+            a.parar();
+        }
         // SAFETY: Shutdown es el cierre ordenado del motor; sin el, los
         // hilos de decodificacion seguirian vivos con la ventana muerta.
         unsafe {

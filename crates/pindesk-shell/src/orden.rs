@@ -227,6 +227,14 @@ pub const VERBOS: &[Verbo] = &[
         armar: armar_proyecto,
     },
     Verbo {
+        nombres: &["base"],
+        uso: "base <id> [--vista V]",
+        ayuda: "Abre esa base de datos en la Mesa (el enlace que copia «Copiar enlace a la vista»).",
+        opciones: &["id", "vista"],
+        por_enlace: true,
+        armar: armar_base,
+    },
+    Verbo {
         nombres: &["tarea", "task", "todo"],
         uso: "tarea \"<texto>\" [--proyecto P] [--lista <id>] [--asignatura <nombre>]",
         ayuda: "Apunta una tarea (sin proyecto ni lista, en el Inbox; con --asignatura, en la lista de esa asignatura del horario); sin texto, abre las tareas.",
@@ -1510,6 +1518,22 @@ pub fn pedido_al_asistente(texto: &str, ficheros: &[PathBuf], proyecto: Option<S
         campos["imagenes"] = Value::Array(imagenes);
     }
     pedido("asistente", campos)
+}
+
+/// `pindesk://base/<id>?vista=<id>` (`enlace_de_vista`): el chat de esa base,
+/// que se ve en la Mesa.
+fn armar_base(e: &Entrada) -> Result<Orden, Fallo> {
+    let vale = |s: &String| !s.is_empty() && s.chars().all(|c| c.is_ascii_alphanumeric());
+    let id = e
+        .campo("id")
+        .or_else(|| e.sueltos.first().map(|s| s.trim().to_string()))
+        .filter(vale)
+        .ok_or_else(|| Fallo::no_se_entiende("base: falta el id"))?;
+    let vista = e.campo("vista").filter(vale);
+    pedidos(vec![pedido(
+        "abrir",
+        json!({ "que": { "tipo": "proyecto", "proyecto": format!("col{id}"), "vista": vista } }),
+    )])
 }
 
 fn armar_abrir(e: &Entrada) -> Result<Orden, Fallo> {

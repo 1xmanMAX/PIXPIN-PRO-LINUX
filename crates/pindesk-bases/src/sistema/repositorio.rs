@@ -25,7 +25,7 @@ use crate::repositorio::{InstantaneaFilas, RepositorioDeBases};
 use crate::servicios::*;
 
 use super::datos::*;
-use super::lo_propio::{AlmacenDeLoPropio, LoPropio};
+use super::lo_propio::{AlmacenDeLoPropio, LoPropio, SinFilaEstable};
 use super::proveedor::{PropsDelSistema, ProveedorDeBaseDelSistema};
 
 /// De donde salen los datos: una foto de lo que hay ahora.
@@ -61,6 +61,13 @@ struct Interior {
     estados: HashMap<BaseDelSistema, Estado>,
     version: i64,
     cambios: Vec<CambioEnBase>,
+    /// Las tareas que recibieron su marcador en esta sesion: el id por
+    /// posicion con que las conoce quien las tenia abiertas → el de ahora.
+    /// Vale mientras no haya otra fila con el id de antes.
+    alias: HashMap<IdFila, IdFila>,
+    /// Los mismos, hasta que los recoge la pantalla
+    /// ([`RepositorioDeBases::tomar_renombradas`]).
+    renombradas: Vec<(BaseDelSistema, IdFila, IdFila)>,
 }
 
 pub struct RepositorioDelSistema {
@@ -114,14 +121,44 @@ impl RepositorioDelSistema {
 
     /// Vuelve a leer la fuente y apunta lo que cambio.
     pub fn refrescar(&self) {
+        if self.interior.borrow().foto.is_none() {
+            self.almacen.borrow().preparar();
+        }
         let nueva = self.fuente.foto();
         let mut i = self.interior.borrow_mut();
         let i = &mut *i;
+        // Lo propio que viaja pudo llegar de fuera: se vuelve a leer.
+        let mut leido = {
+            let a = self.almacen.borrow();
+            let por_leer: Vec<BaseDelSistema> = self
+                .activas
+                .iter()
+                .copied()
+                .filter(|b| a.cambia_por_fuera() || !i.estados.contains_key(b))
+                .collect();
+            let l = a.leer_varias(&por_leer);
+            por_leer
+                .into_iter()
+                .map(|b| (b, l.get(&b).cloned()))
+                .collect::<HashMap<_, _>>()
+        };
+        if let Some(antes) = &i.foto {
+            for (de, a) in marcadas(&antes.tareas, &nueva.tareas) {
+                apuntar_renombrada(
+                    &mut i.alias,
+                    &mut i.renombradas,
+                    BaseDelSistema::Tareas,
+                    de,
+                    a,
+                );
+            }
+        }
         for &b in &self.activas {
             let antes = i.estados.remove(&b);
-            let propio = match &antes {
-                Some(e) => e.propio.clone(),
-                None => self.almacen.borrow().leer(b),
+            let propio = match (leido.remove(&b), &antes) {
+                (Some(l), _) => l,
+                (None, Some(e)) => e.propio.clone(),
+                (None, None) => None,
             };
             let fija = self.proveedor.esquema(b, &nueva);
             let calc: HashMap<IdFila, Fila> = self
@@ -131,7 +168,18 @@ impl RepositorioDelSistema {
                 .map(|f| (f.id.clone(), f))
                 .collect();
             let base = combinar(&fija, propio.as_ref());
-            let Some(antes) = antes else {
+            // Sin nada de antes, o con otro esquema propio: todo de nuevo.
+            let otro_esquema = antes.as_ref().is_some_and(|e| {
+                e.propio.as_ref().map(|p| &p.esquema) != propio.as_ref().map(|p| &p.esquema)
+            });
+            if otro_esquema {
+                i.cambios.push(CambioEnBase {
+                    base: b.id(),
+                    filas: BTreeSet::new(),
+                    esquema: true,
+                });
+            }
+            let Some(antes) = antes.filter(|_| !otro_esquema) else {
                 i.version += 1;
                 let filas = calc
                     .values()
@@ -150,9 +198,17 @@ impl RepositorioDelSistema {
                 );
                 continue;
             };
+            let valores =
+                |p: Option<&LoPropio>, id: &IdFila| p.and_then(|p| p.valores.get(id)).cloned();
+            let otros_valores =
+                antes.propio.as_ref().map(|p| &p.valores) != propio.as_ref().map(|p| &p.valores);
             let cambiadas: Vec<Fila> = calc
                 .iter()
-                .filter(|(id, f)| antes.calculadas.get(*id) != Some(*f))
+                .filter(|(id, f)| {
+                    antes.calculadas.get(*id) != Some(*f)
+                        || (otros_valores
+                            && valores(antes.propio.as_ref(), id) != valores(propio.as_ref(), id))
+                })
                 .map(|(_, f)| con_propio(f, propio.as_ref(), &base))
                 .collect();
             let quitadas: BTreeSet<IdFila> = antes
@@ -163,7 +219,8 @@ impl RepositorioDelSistema {
                 .collect();
             let esquema = antes.fija != fija;
             if cambiadas.is_empty() && quitadas.is_empty() && !esquema {
-                i.estados.insert(b, antes);
+                // Lo leido de fuera, aunque sea de filas que no se ven.
+                i.estados.insert(b, Estado { propio, ..antes });
                 continue;
             }
             let filas = if cambiadas.is_empty() && quitadas.is_empty() {
@@ -212,7 +269,112 @@ impl RepositorioDelSistema {
         }
     }
 
+    /// `op` con el id de ahora de una tarea que recibio su marcador, si quien
+    /// la pide aun la conoce por el de antes.
+    fn con_alias(&self, b: BaseDelSistema, op: &Operacion) -> Option<Operacion> {
+        let Operacion::PonerValor {
+            base,
+            fila,
+            prop,
+            v,
+        } = op
+        else {
+            return None;
+        };
+        let mut i = self.interior.borrow_mut();
+        let nueva = i.alias.get(fila)?.clone();
+        if i.estados
+            .get(&b)
+            .is_some_and(|e| e.calculadas.contains_key(fila))
+        {
+            // Otra tarea ocupa ahora esa posicion: es la que se pide.
+            i.alias.remove(fila);
+            return None;
+        }
+        Some(Operacion::PonerValor {
+            base: base.clone(),
+            fila: nueva,
+            prop: prop.clone(),
+            v: v.clone(),
+        })
+    }
+
+    /// **Un valor propio en una tarea sin marcador**: antes, su id estable
+    /// (recibe el suyo y cambia de id). Nada si no hacia falta.
+    fn con_su_marcador(
+        &mut self,
+        b: BaseDelSistema,
+        op: &Operacion,
+    ) -> Resultado<Option<Operacion>> {
+        let Operacion::PonerValor {
+            base,
+            fila,
+            prop,
+            v,
+        } = op
+        else {
+            return Ok(None);
+        };
+        if PropsDelSistema::es_del_sistema(prop) || !fila.as_str().starts_with("tarea:") {
+            return Ok(None);
+        }
+        let texto = {
+            let i = self.interior.borrow();
+            if i.estados
+                .get(&b)
+                .is_none_or(|e| e.base.propiedad(prop).is_none())
+            {
+                return fallo(CodigoDeError::PropiedadNoExiste, Some(prop));
+            }
+            i.foto.as_ref().and_then(|f| {
+                f.tareas
+                    .iter()
+                    .find(|t| t.fila() == fila.as_str())
+                    .map(|t| t.texto.clone())
+            })
+        };
+        let estable = self
+            .almacen
+            .borrow_mut()
+            .fila_estable(b, fila, texto.as_deref());
+        let estable = estable.map_err(|e| ErrorDeBase {
+            fila: Some(fila.clone()),
+            prop: Some(prop.clone()),
+            ..ErrorDeBase::de(match e {
+                SinFilaEstable::NoSePuede => CodigoDeError::SinPermiso,
+                SinFilaEstable::NoEsta => CodigoDeError::FilaNoExiste,
+            })
+        })?;
+        if &estable == fila {
+            return Ok(None);
+        }
+        self.refrescar();
+        {
+            let i = &mut *self.interior.borrow_mut();
+            apuntar_renombrada(
+                &mut i.alias,
+                &mut i.renombradas,
+                b,
+                fila.clone(),
+                estable.clone(),
+            );
+        }
+        Ok(Some(Operacion::PonerValor {
+            base: base.clone(),
+            fila: estable,
+            prop: prop.clone(),
+            v: v.clone(),
+        }))
+    }
+
     fn una(&mut self, b: BaseDelSistema, op: &Operacion) -> Resultado<Aplicado> {
+        let con_alias = self.con_alias(b, op);
+        let op = con_alias.as_ref().unwrap_or(op);
+        let marcada = self.con_su_marcador(b, op)?;
+        self.una_ya(b, marcada.as_ref().unwrap_or(op))
+    }
+
+    fn una_ya(&mut self, b: BaseDelSistema, op: &Operacion) -> Resultado<Aplicado> {
         // Lo calculado escribible: por la escritura de siempre.
         if let Operacion::PonerValor {
             base,
@@ -303,20 +465,49 @@ impl RepositorioDelSistema {
             fuente: Some(b.id().as_str().into()),
             ..a.estado.base.clone()
         };
-        let mut valores = BTreeMap::new();
+        // Los de las filas que no estan a la vista (un mensaje que aun no se
+        // ve aqui) se quedan como estaban: que no se vean no es borrarlos.
+        let de_antes = e.propio.as_ref().map(|p| &p.valores);
+        let mut valores = de_antes.cloned().unwrap_or_default();
         for f in a.estado.filas.values() {
-            let v: BTreeMap<IdProp, Valor> = f
-                .valores
-                .iter()
-                .filter(|(k, _)| ids_propios.contains(*k))
+            // Los de una propiedad borrada no estan en la fila, pero se
+            // guardan por si se restaura.
+            let borrada = |k: &IdProp| {
+                a.estado
+                    .base
+                    .propiedad(k)
+                    .is_some_and(|p| p.borrada.is_some())
+            };
+            let mut v: BTreeMap<IdProp, Valor> = de_antes
+                .and_then(|x| x.get(&f.id))
+                .into_iter()
+                .flatten()
+                .filter(|(k, _)| borrada(k))
                 .map(|(k, v)| (k.clone(), v.clone()))
                 .collect();
-            if !v.is_empty() {
+            v.extend(
+                f.valores
+                    .iter()
+                    .filter(|(k, _)| ids_propios.contains(*k))
+                    .map(|(k, v)| (k.clone(), v.clone())),
+            );
+            if v.is_empty() {
+                valores.remove(&f.id);
+            } else {
                 valores.insert(f.id.clone(), v);
             }
         }
-        let propio = LoPropio { esquema, valores };
-        self.almacen.borrow_mut().guardar(b, &propio);
+        let pedido = LoPropio { esquema, valores };
+        let propio = {
+            let mut almacen = self.almacen.borrow_mut();
+            almacen.guardar(b, &pedido);
+            // Si viaja, lo que quedo de verdad, con lo que hubiera llegado.
+            if almacen.cambia_por_fuera() {
+                almacen.leer(b).unwrap_or(pedido)
+            } else {
+                pedido
+            }
+        };
         let base = combinar(&e.fija, Some(&propio));
         let filas = if a.esquema {
             i.version += 1;
@@ -359,6 +550,46 @@ impl RepositorioDelSistema {
             esquema: a.esquema,
         });
         Ok(a.aplicado)
+    }
+}
+
+/// Las tareas que han recibido su marcador entre dos fotos: la que estaba sin
+/// el en una posicion y ahora, en la misma y con el mismo texto, lo lleva.
+fn marcadas(antes: &[TareaDelSistema], ahora: &[TareaDelSistema]) -> Vec<(IdFila, IdFila)> {
+    let sin: HashMap<(&str, usize), &TareaDelSistema> = antes
+        .iter()
+        .filter(|t| t.marca.is_none())
+        .map(|t| ((t.lista.as_str(), t.indice), t))
+        .collect();
+    if sin.is_empty() {
+        return Vec::new();
+    }
+    let ya: std::collections::HashSet<String> = antes
+        .iter()
+        .filter(|t| t.marca.is_some())
+        .map(TareaDelSistema::fila)
+        .collect();
+    ahora
+        .iter()
+        .filter(|t| t.marca.is_some() && !ya.contains(&t.fila()))
+        .filter_map(|t| {
+            let a = sin.get(&(t.lista.as_str(), t.indice))?;
+            (a.texto.trim() == t.texto.trim())
+                .then(|| (IdFila::new(a.fila()), IdFila::new(t.fila())))
+        })
+        .collect()
+}
+
+fn apuntar_renombrada(
+    alias: &mut HashMap<IdFila, IdFila>,
+    renombradas: &mut Vec<(BaseDelSistema, IdFila, IdFila)>,
+    b: BaseDelSistema,
+    de: IdFila,
+    a: IdFila,
+) {
+    if alias.get(&de) != Some(&a) {
+        renombradas.push((b, de.clone(), a.clone()));
+        alias.insert(de, a);
     }
 }
 
@@ -574,6 +805,19 @@ impl RepositorioDeBases for RepositorioDelSistema {
         std::mem::take(&mut self.interior.borrow_mut().cambios)
     }
 
+    fn tomar_renombradas(&self, base: &IdBase) -> Vec<(IdFila, IdFila)> {
+        let Some(b) = BaseDelSistema::de(base) else {
+            return Vec::new();
+        };
+        let mut i = self.interior.borrow_mut();
+        let (suyas, otras) = std::mem::take(&mut i.renombradas)
+            .into_iter()
+            .partition(|x| x.0 == b);
+        i.renombradas = otras;
+        let suyas: Vec<(BaseDelSistema, IdFila, IdFila)> = suyas;
+        suyas.into_iter().map(|(_, de, a)| (de, a)).collect()
+    }
+
     /// Las colecciones del sistema no se crean: quien llama debe usar el
     /// repositorio propio (lo hace [`RepositorioConSistema`]). Devuelve un id
     /// que no existe.
@@ -655,6 +899,13 @@ impl<R: RepositorioDeBases> RepositorioDeBases for RepositorioConSistema<R> {
             self.sistema.aplicar(op)
         } else {
             self.propio.aplicar_como(op, origen)
+        }
+    }
+    fn tomar_renombradas(&self, base: &IdBase) -> Vec<(IdFila, IdFila)> {
+        if base.es_del_sistema() {
+            self.sistema.tomar_renombradas(base)
+        } else {
+            self.propio.tomar_renombradas(base)
         }
     }
     fn historial_de_fila(

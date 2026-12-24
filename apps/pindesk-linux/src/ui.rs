@@ -136,6 +136,11 @@ pub trait Pantalla {
         Respuesta::Nada
     }
     /// Archivos que llegan de fuera para una base de la Mesa.
+    /// Abrir el chat `chat` de una base en la Mesa, en `codigo` (una vista
+    /// `vista:<id>` o una fila). `false`: esta pantalla no tiene Mesa.
+    fn abrir_base(&mut self, _chat: &str, _codigo: Option<&str>) -> bool {
+        false
+    }
     fn a_una_base(&mut self, _rutas: Vec<PathBuf>) -> bool {
         false
     }

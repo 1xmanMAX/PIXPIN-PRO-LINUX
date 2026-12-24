@@ -76,6 +76,21 @@ impl Default for Marco {
     }
 }
 
+/// **Los mosaicos de Linux**: los de Windows menos la Comunidad, que
+/// necesita la cuenta de PinDesk (`pindesk-cuenta` aun no compila aqui).
+pub(crate) const MOSAICOS: [Funcion; 10] = [
+    Funcion::Grabar,
+    Funcion::Lienzo,
+    Funcion::CuadernoDelLienzo,
+    Funcion::Tareas,
+    Funcion::Timeline,
+    Funcion::Horario,
+    Funcion::Galeria,
+    Funcion::Figuras,
+    Funcion::Cuadernos,
+    Funcion::Color,
+];
+
 /// El icono de cada funcion (`ventana_chat/funciones.rs::icono`).
 pub(crate) fn icono(f: Funcion) -> &'static Icono {
     match f {
@@ -88,6 +103,7 @@ pub(crate) fn icono(f: Funcion) -> &'static Icono {
         Funcion::Figuras => &mi::LAYERS,
         Funcion::Cuadernos => &mi::MENU_BOOK,
         Funcion::CuadernoDelLienzo => &mi::EDIT_NOTE,
+        Funcion::Comunidad => &mi::PUBLIC,
         Funcion::Color => &mi::PALETTE,
     }
 }
@@ -105,6 +121,7 @@ pub(crate) fn acento(f: Funcion) -> Color {
         Funcion::Figuras => 0x3E63DD,
         Funcion::Cuadernos => 0x7A5900,
         Funcion::CuadernoDelLienzo => 0xAB4ABA,
+        Funcion::Comunidad => 0xE54666,
         Funcion::Color => 0xD6409F,
     })
 }
@@ -127,6 +144,7 @@ pub(crate) fn textos(f: Funcion) -> (&'static str, &'static str) {
             "Cuaderno de hojas",
             "Un lienzo en hojas A4 de cuaderno, una debajo de otra",
         ),
+        Funcion::Comunidad => ("Comunidad", "Lo que comparte la gente, y lo tuyo"),
         Funcion::Color => ("Color del tema", "Elige el color de toda la aplicación"),
     }
 }
@@ -326,7 +344,7 @@ impl Principal {
             ancho: (lista - 1.0) as u32,
             alto: (alto - super::barra::RESERVA).max(0.0) as u32,
         };
-        let g = fu::rejilla(zona, Funcion::TODAS.len(), 100);
+        let g = fu::rejilla(zona, MOSAICOS.len(), 100);
         self.marco.columnas = g.columnas;
         p.con_recorte(rf(zona), |p| {
             if g.titulo.alto > 0 {
@@ -341,7 +359,7 @@ impl Principal {
                     c.texto,
                 );
             }
-            for (i, (f, r)) in Funcion::TODAS.iter().zip(&g.mosaicos).enumerate() {
+            for (i, (f, r)) in MOSAICOS.iter().zip(&g.mosaicos).enumerate() {
                 let elegido = self.marco.elegida == Some(i);
                 let sobre = self.encima == Some(Z::Funcion(i));
                 pintar_mosaico(p, *f, rf(*r), &g, elegido, sobre, &c);
@@ -373,7 +391,7 @@ impl Principal {
             self.marco.elegida,
             paso,
             self.marco.columnas,
-            Funcion::TODAS.len(),
+            MOSAICOS.len(),
         );
         Some(Respuesta::Repintar)
     }
@@ -381,7 +399,7 @@ impl Principal {
 
 /// Lo que hace pulsar el mosaico `i`.
 pub(super) fn abrir(i: usize) -> Respuesta {
-    match Funcion::TODAS.get(i) {
+    match MOSAICOS.get(i) {
         Some(&f) => Respuesta::Hacer(Orden::Funcion(f)),
         None => Respuesta::Nada,
     }

@@ -22,6 +22,7 @@
 /// Los avisos del servidor (Android 0.278).
 pub mod avisos;
 pub mod borrar_cuenta;
+pub mod comunidad;
 pub mod correo;
 pub mod disponible;
 pub mod documentos;
@@ -31,6 +32,7 @@ pub mod funciones;
 pub mod guardado;
 /// Un intento de entrar con Google a la vez (Android 0.254).
 pub mod intento_de_google;
+pub mod metadatos;
 pub mod version;
 
 #[cfg(test)]

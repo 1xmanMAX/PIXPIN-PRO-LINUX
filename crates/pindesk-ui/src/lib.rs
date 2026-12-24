@@ -80,6 +80,8 @@ pub mod fecha_y_hora;
 pub mod fondo_del_chat;
 /// La foto del chat: los fondos, los emojis y el recorte de una imagen.
 pub mod foto_del_chat;
+/// La franja de los subtitulos en vivo de cualquier programa.
+pub mod franja_de_subtitulos;
 pub mod funciones;
 /// La pantalla de Funciones del chat: la rejilla de mosaicos.
 /// El fundido de claro a oscuro: los colores pasan de un juego al otro en 300 ms.
@@ -194,6 +196,8 @@ pub mod tarjeta_kanban;
 pub mod tema_de_semilla;
 /// La tinta del lector ya pintada en una imagen, para moverla sin re-trazar.
 pub mod tinta_en_imagen;
+/// Un video que aun llega de otro aparato: que se puede ver ya y leer lo que crece.
+pub mod video_que_llega;
 /// Que la captura nunca deje la app parada: el presupuesto para congelar y el
 /// vigia del overlay.
 pub mod vigia_captura;

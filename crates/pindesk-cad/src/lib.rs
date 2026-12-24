@@ -35,6 +35,10 @@ pub mod croquis;
 pub mod diagnostico;
 /// Las ortofotos ECW, con el lector propio (Android 0.237).
 pub mod ecw;
+/// Lo que dice un plano (capas, bloques, textos, cotas, areas), para
+/// preguntarle desde el asistente (PXINFO, como Android).
+/// Una foto de un modelo 3D en la CPU, para el asistente.
+pub mod foto3d;
 #[cfg(windows)]
 pub mod gpu;
 #[cfg(windows)]
@@ -45,8 +49,6 @@ pub mod gpu_orto;
 pub mod iconos;
 /// El plano sigue un poco al soltarlo (como Android).
 pub mod inercia;
-/// Lo que dice un plano (capas, bloques, textos, cotas, areas), para
-/// preguntarle desde el asistente (PXINFO, como Android).
 pub mod info;
 pub mod leer;
 pub mod letras;

@@ -22,10 +22,16 @@
 
 #![forbid(unsafe_code)]
 
+/// Los accesos de la página de inicio.
+pub mod accesos;
 pub mod acciones;
 /// El bloqueador de anuncios y el login de Google (Android 0.282).
 pub mod anuncios;
+/// Las teclas del navegador.
+pub mod atajos;
 pub mod consultas;
+/// La barra de dirección.
+pub mod direccion;
 pub mod encargo;
 /// El sitio de escritorio: que la web no se presente como un movil (Android 61be6565).
 pub mod escritorio;
@@ -36,6 +42,8 @@ pub mod instantanea;
 pub mod jev;
 pub mod navegante;
 pub mod noche;
+/// Las páginas abiertas y cuáles se duermen.
+pub mod paginas;
 pub mod pdfs;
 pub mod permisos;
 pub mod seguridad;

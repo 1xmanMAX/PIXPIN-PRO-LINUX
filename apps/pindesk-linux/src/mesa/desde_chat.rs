@@ -66,10 +66,18 @@ pub(in super::super) fn se_convierte(m: &Mensaje) -> bool {
         )
 }
 
-/// Si el mensaje se enlaza a una fila (un archivo, o una nota que es un
-/// enlace); un texto cualquiera sigue haciendose fila con su texto.
+/// Lo que no es un archivo suelto pero tampoco es solo texto: una hoja, un
+/// dibujo, unos gastos… Se abre por su mensaje.
+pub(super) fn sin_fichero(m: &Mensaje) -> bool {
+    matches!(m.clase, Some(Clase::Dibujo | Clase::Pagina)) || m.clase == Some(Clase::MiniApp)
+}
+
+/// Si el mensaje se enlaza a una fila (un archivo, una hoja o un dibujo, o
+/// una nota que es un enlace); un texto cualquiera sigue haciendose fila con
+/// su texto.
 fn se_enlaza(m: &Mensaje) -> bool {
     referencia_de_archivo::enlazable(m)
+        || sin_fichero(m)
         || (matches!(m.clase, None | Some(Clase::Nota))
             && !m.texto.trim().contains(char::is_whitespace)
             && primer_enlace(&m.texto).is_some())
@@ -433,6 +441,16 @@ mod pruebas {
         assert!(se_enlaza(&nota("https://azulejos.es/gris")));
         assert!(!se_enlaza(&nota("mira https://azulejos.es/gris")));
         assert!(!se_enlaza(&nota("Llamar a Pepito")));
+        // Una hoja o un dibujo sin fichero suyo: se enlazan, no se quedan en
+        // su texto.
+        for clase in [Clase::Dibujo, Clase::Pagina, Clase::MiniApp] {
+            assert!(se_enlaza(&Mensaje {
+                clase: Some(clase),
+                texto: "Planta baja".into(),
+                referencia: Some("d1".into()),
+                ..Default::default()
+            }));
+        }
         assert!(se_enlaza(&Mensaje {
             clase: Some(Clase::Archivo),
             nombre: "a.pdf".into(),

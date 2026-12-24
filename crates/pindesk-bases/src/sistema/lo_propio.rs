@@ -22,9 +22,45 @@ pub struct LoPropio {
     pub valores: BTreeMap<IdFila, BTreeMap<IdProp, Valor>>,
 }
 
+/// Por que una fila no puede recibir un valor propio.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum SinFilaEstable {
+    /// Algun aparato que recibe la lista pintaria el marcador.
+    NoSePuede,
+    /// La tarea ya no esta donde se vio (o no se pudo escribir en su lista).
+    NoEsta,
+}
+
 pub trait AlmacenDeLoPropio {
+    /// Lo que haya que hacer antes de leer la fuente por primera vez (migrar
+    /// lo de antes puede marcar tareas).
+    fn preparar(&self) {}
     fn leer(&self, b: BaseDelSistema) -> Option<LoPropio>;
     fn guardar(&mut self, b: BaseDelSistema, l: &LoPropio);
+    /// Lo de varias a la vez (el que lo lee todo cada vez, de una pasada).
+    fn leer_varias(&self, l: &[BaseDelSistema]) -> HashMap<BaseDelSistema, LoPropio> {
+        l.iter()
+            .filter_map(|b| Some((*b, self.leer(*b)?)))
+            .collect()
+    }
+    /// Si lo guardado puede cambiar sin pasar por aqui (la sincronizacion):
+    /// entonces se vuelve a leer al refrescar y tras guardar.
+    fn cambia_por_fuera(&self) -> bool {
+        false
+    }
+    /// **El id con que se guardan los valores de `fila`**: el mismo o, en una
+    /// tarea nombrada por su posicion, el del marcador que recibe ahora.
+    /// `texto`: el de la tarea que se ve; si en su sitio ya hay otra, no se
+    /// marca.
+    fn fila_estable(
+        &mut self,
+        b: BaseDelSistema,
+        fila: &IdFila,
+        texto: Option<&str>,
+    ) -> Result<IdFila, SinFilaEstable> {
+        let _ = (b, texto);
+        Ok(fila.clone())
+    }
 }
 
 #[derive(Default)]

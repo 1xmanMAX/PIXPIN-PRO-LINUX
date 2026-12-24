@@ -7182,3 +7182,235 @@ col-rollup-filas = 关联的行
 col-rollup-mostrar = 显示值
 col-rel-fija = 数据库在创建属性时选定：已关联的行属于该数据库。要关联其他数据库，请另建一个属性。
 col-conversion-cambian = 文本会改变的值：{ $d1 }。原文保存在“{ $d2 }”中。
+mesa-b-calculando = 正在计算…
+mesa-b-paso-imposible = 无法执行：该步骤更改的内容已不存在。再次操作可跳过它并继续上一步。
+mesa-b-paso-en-parte = 已完成，已不存在的行除外。
+mesa-b-pasos-saltados = 因无法再执行而跳过的步骤：{ $d1 }
+
+
+## El candado del lienzo (Android 0.289)
+lienzo-bloquear-menu = 锁定 (Ctrl+Shift+L)
+lienzo-desbloquear-menu = 解锁此项
+lienzo-desbloquear-todo-menu = 全部解锁
+
+## Un SVG en el visor de paginas (Android 0.289)
+svg-no-se-ve = 无法显示此 SVG：文件已损坏或过大。
+
+## Ajustes › Voz › Palabras (Android 0.289)
+voz-palabras-titulo = 词语
+voz-palabras-desc = 教语音认识它常写错的名称和术语
+voz-palabras-vacio = 你还没有教过任何词语。先写词语，“=”后写读音，“;”后写用途。也可以对智能体说“学会 DeepSeek 这个词”。
+voz-palabras-como = “=”后写读音或常被听错的说法，用逗号分隔；“;”后写用途。两者都可省略。
+voz-palabras-marcador = DeepSeek = dipsik, deep sick
+voz-palabras-guardar = 保存
+voz-palabras-corregir = 更正
+voz-palabras-oye = 听成：{ $formas }
+
+## «Adjuntar» › «Cámara»: una foto con la webcam (Android 0.289)
+adjuntar-camara = 相机
+foto-camara-hacer = 拍照
+foto-camara-adjuntar = 附加
+foto-camara-repetir = 重拍
+foto-camara-otra = 其他相机
+foto-camara-no-guardada = 无法保存照片
+
+## Guardar un lienzo sin pisar lo que llego mientras estaba abierto
+lienzo-sin-juntar = 此绘图在别处被更改，但无法读取该更改。原文件未改动；你的内容保存在：{ $copia }
+
+## Ponerse al dia con el lienzo abierto
+lienzo-al-dia-menu = 让此画布保持最新
+lienzo-recoger-menu = 载入已到达的更改
+lienzo-recoger-aviso = 你的画布有新更改：右键单击即可载入
+
+navegar-cinta-escribe = 输入网址或搜索内容
+navegar-cinta-direccion = 网址 (Ctrl+L)
+navegar-cinta-copiar = 复制网址
+navegar-cinta-copiada = 已复制网址
+navegar-cinta-nueva = 新页面 (Ctrl+T)
+navegar-cinta-nueva-nombre = 新页面
+navegar-cinta-cerrar = 关闭此页面 (Ctrl+W)
+navegar-cinta-suena = 正在播放声音
+navegar-cinta-no-segura = 不安全
+navegar-cinta-segura = 安全连接 (https)
+navegar-cinta-http = 连接未加密 (http):他人可能读取你在此输入的内容。
+navegar-cinta-certificado = 此网站的证书无效:它可能并非其声称的网站。
+navegar-cinta-no-se-abre = 此处无法打开“{ $esquema }”地址:仅支持网页 (http 或 https)。
+navegar-cinta-completa = { $sitio } 正在全屏显示。按 F11 退出。
+navegar-accesos = 快捷方式
+navegar-menu = 更多:分享、打印、Cookie 和清除数据
+navegar-cookies-no = 此 WebView2 无法阻止第三方 Cookie:请更新。
+navegar-borrar-titulo = 清除浏览数据?
+navegar-borrar-texto = 将删除 Cookie、网站保存在此电脑上的数据、缓存、历史记录、记住的表单内容以及允许使用麦克风的网站。已打开的会话将关闭:你需要重新登录每个网站。在查看器中打开的 HTML 页面保存在浏览器里的内容也会删除。你的聊天、文件、已保存的密码和快捷方式不受影响。此操作无法撤销。 已打开的页面会重新加载。
+navegar-borrar-mal = 无法清除浏览数据。
+navegar-compartir-mal = 无法打开分享面板。
+navegar-formato-dibujado = 含绘制内容或画框的图片
+navegar-guardar-dibujado-mal = 无法保存含绘制内容的图片。
+navegar-accesos-editar = 编辑
+navegar-accesos-nombre = 名称
+navegar-accesos-url = 网址 (https://…)
+navegar-accesos-restablecer = 恢复默认
+navegar-accesos-anadir = 添加
+navegar-accesos-subir = 上移
+navegar-accesos-bajar = 下移
+navegar-accesos-ocultar = 从起始页隐藏
+navegar-accesos-mostrar = 在起始页显示
+navegar-accesos-quitar = 移除
+navegar-accesos-listo = 完成
+navegar-accesos-vacio = 没有快捷方式:用“编辑”添加。
+navegar-accesos-editor = 助手快捷方式
+navegar-accesos-nuevo = 添加快捷方式
+navegar-accesos-mala = 请输入列表中还没有的网站 (https://…)
+navegar-compartir-enlace = 分享
+navegar-compartir-pdf = 以 PDF 分享
+navegar-cookies-terceros = 第三方 Cookie
+navegar-borrar = 清除浏览数据
+navegar-borrados = 浏览数据已清除
+navegar-imprimir = 打印 (Ctrl+P)
+
+## Subtitulos en vivo de cualquier programa (Android SubtitulosService)
+comando-subtitulos-en-vivo = 实时字幕
+subtitulos-vivo-fuente-equipo = 电脑声音
+subtitulos-vivo-fuente-micro = 麦克风
+subtitulos-vivo-preparando = 正在准备… 尚未开始听。
+subtitulos-vivo-escuchando-equipo = 正在听电脑播放的声音…
+subtitulos-vivo-escuchando-microfono = 正在听麦克风…
+subtitulos-vivo-escuchando-nube = 正在用云端语音听麦克风…
+subtitulos-vivo-sin-audio = 无法获取电脑声音：请检查是否连接了扬声器或耳机。
+subtitulos-vivo-mover = 拖动以移动
+subtitulos-vivo-cambiar-fuente = 在电脑声音和麦克风之间切换
+subtitulos-vivo-letra-menos = 缩小文字
+subtitulos-vivo-letra-mas = 放大文字
+subtitulos-vivo-fondo = 背景不透明度
+subtitulos-vivo-ancho = 拖动以更改宽度
+subtitulos-vivo-parar = 停止并关闭
+ajustes2-ayuda-subtitulos-vivo = 把任何程序里说的话显示在最上层。在本机处理，不保存音频。托盘图标里也能开关；快捷键在“快捷键”里设置。
+ajustes2-subtitulos-vivo-fuente = 声音来源
+ajustes2-ayuda-subtitulos-vivo-fuente = 电脑声音绝不会离开本机。只有在本栏目中选择了用服务器来听，麦克风才会使用云端。
+
+## Ver un video mientras llega de otro aparato (Android ArchivoQueLlega)
+video-llega-se-ve = 正在接收（{ $pct }%）。已到的部分现在就能看；看到末尾会等待其余部分。
+video-llega-al-final = 正在接收（{ $pct }%）。Windows 无法播放未收完的这个视频：全部到达后会在这里播放。
+video-llega-llegando = 正在接收（{ $pct }%）…
+video-llega-parado = 停在 { $pct }%：有一阵没有收到内容了。下次同步时会从这里继续。
+video-llega-nada = 此视频不在这台电脑上，目前也没有在接收。请与保存它的设备同步；它会优先传输。
+video-llega-entero = 已全部到达。
+video-llega-no-se-ve = 已全部到达，但 PinDesk 无法在这台电脑上播放（通常缺少编解码器）。请用其他程序打开。
+video-llega-abrir = 用关联程序打开
+
+## Borrar todos mis datos (Android PrivacidadYDatos)
+datos-borrar-boton = 删除我的所有数据
+datos-borrar-boton-corto = 删除…
+datos-borrar-ayuda = 让这台电脑上的 PinDesk 恢复到刚安装的状态。会先告诉你删除什么、保留什么，并可先保存一份副本。
+datos-borrar-titulo = 要删除你在这台电脑上的所有数据吗？
+datos-borrar-que = 将永久删除 PinDesk 保存在这台电脑上的一切：聊天、笔记、图钉、画布、录音及其文字、任务、课程表、其文件夹中的截图、设置、已下载的模型、账号登录状态和你的 AI 密钥。
+datos-borrar-cuanto = 共 { $archivos } 个文件（{ $megas } MB），位于：
+datos-borrar-queda = 不会删除：你其他设备上的内容（这台电脑将不再关联，删除不会传到它们）、你的账号和云端内容、你保存在其他文件夹里的内容，以及程序本身。
+datos-borrar-enlazadas = 以下是你自己的、由 PinDesk 链接的文件夹：只移除链接，内容保留。
+datos-borrar-sin-vuelta = 此操作无法撤销。PinDesk 将关闭以执行。副本是一个 ZIP，包含你的数据和你在外部文件上的批注。不包含：AI 密钥和连接器、账户会话、模型、日志、与其他设备的关联、浏览器数据（包括小程序保存的内容）、链接的文件夹，以及 PinDesk 会自动重新生成的内容。若无法完整生成，则不会删除任何内容。
+datos-borrar-con-copia = 保存副本
+datos-borrar-sin-copia = 不保存副本
+datos-borrar-copia-tipo = PinDesk 副本
+datos-borrar-copia-dentro = 放在那里副本也会被删除（或该文件夹不存在）。请选择其他文件夹。未删除任何内容。
+datos-borrar-grabando = 正在录制课程或会议。请先结束再试。未删除任何内容。
+datos-borrar-no-empezo = 无法开始：未删除任何内容。请重试。
+datos-borrar-portatil = 这是便携版 PinDesk：数据就在它自己的文件夹里，旁边可能有你的文件，因此不会从这里删除。请关闭 PinDesk，并从此处删除你想删的内容：{ $carpeta } — 你的 AI 密钥和会话不在那里，而在 %LOCALAPPDATA% 中，并与已安装的 PinDesk 共用：移除后两者都会失去。
+datos-borrar-enlace = 此数据文件夹是指向别处的链接，PinDesk 不会删除自己文件夹以外的内容。未删除任何内容：{ $carpeta }
+datos-borrar-titulo-hecho = 删除 PinDesk 数据
+datos-borrar-hecho = 已从这台电脑删除你的 PinDesk 数据。再次打开时会像刚安装一样。
+datos-borrar-quedan = 几乎已全部删除，但以下内容被其他程序占用，仍在这台电脑上。请关闭该程序（或重启 Windows）后手动删除：
+datos-borrar-sincro = 同步文件夹被其他程序占用。若不先移除它，删除可能会传到你的其他设备，因此未删除任何内容。请重启 Windows 后重试。
+datos-borrar-sigue-abierta = PinDesk 未能关闭：未删除任何内容。请从托盘图标关闭后重试。
+datos-borrar-copia-fallo = 副本未能完整生成，因此未删除任何内容。原因：{ $motivo }
+datos-borrar-copia-hecha = 副本已验证，位于 { $copia }。要恢复，请在打开 PinDesk 并重新关联其他设备之前，先解压到 { $carpeta }。然后登录账户、填写密钥，再进行关联。
+
+## Comunidad: explorar, publicar y «Mis aportes» (Android ComunidadActivity)
+funciones-comunidad = 社区
+funciones-comunidad-detalle = 大家分享的内容
+pro-f-comunidad = 社区
+comunidad-explorar = 探索
+comunidad-mis-aportes = 我的贡献
+comunidad-publicar = 发布…
+comunidad-publicar-ya = 发布
+comunidad-buscar = 搜索小程序、图形、模板…（回车）
+comunidad-todo = 全部
+comunidad-tipo-miniapp = 小程序
+comunidad-tipo-figura = 图形
+comunidad-tipo-plantilla = 模板
+comunidad-tipo-lienzo = 画布
+comunidad-tipo-plano = 图纸
+comunidad-tipo-documento = 文档
+comunidad-tipo-otro = 其他
+comunidad-orden-populares = 热门
+comunidad-orden-nuevas = 最新
+comunidad-orden-descargas = 下载最多
+comunidad-ver-mas = 查看更多
+comunidad-entrar = 登录
+comunidad-entra = 请登录 PinDesk 账号以查看和发布你的贡献。
+comunidad-reintentar = 重试
+comunidad-vacia = 这里还没有内容。
+comunidad-sin-resultados = 没有匹配的结果。
+comunidad-sin-aportes = 你还没有发布任何内容。
+comunidad-anonimo = 匿名
+comunidad-de-y-version = 作者：{ $autor } · v{ $n }
+comunidad-va-publicada = 已发布
+comunidad-va-en-revision = 审核中
+comunidad-va-rechazada = 已拒绝
+comunidad-va-oculta = 已隐藏
+comunidad-descargar = 下载并打开
+comunidad-me-gusta = 点赞
+comunidad-te-gusta = 已点赞
+comunidad-denunciar = 举报
+comunidad-denunciar-que-pasa = 有什么问题？（垃圾信息、冒犯、无法使用…）
+comunidad-denunciada = 谢谢，我们会审核。
+comunidad-version-nueva = 新版本
+comunidad-quitar = 从图库移除
+comunidad-quitar-pregunta = 将不再显示在社区中，且无法撤销。已下载的人会保留其副本。
+comunidad-quitada = 已从社区移除。
+comunidad-es-codigo = 这是他人的代码：会在 PinDesk 查看器中打开，但可以联网。仅在信任时打开。
+comunidad-es-de-otro = 这是他人制作的。图形会进入你的图形，其他内容进入已保存的消息。
+comunidad-en-figuras = “{ $titulo }”已加入你的画布图形。
+comunidad-en-guardados = “{ $titulo }”已存入已保存的消息。
+comunidad-que-compartir = 你想分享什么？
+comunidad-archivo-del-pc = 这台电脑上的文件…
+comunidad-de-tus-chats = 来自你的聊天
+comunidad-tus-figuras = 你的画布图形
+comunidad-poner-portada = 点击添加封面
+comunidad-campo-titulo = 标题
+comunidad-campo-descripcion = 这是什么、怎么用
+comunidad-campo-etiquetas = 标签，用逗号分隔
+comunidad-puedo-compartirlo = 由我制作或我有权分享，且不含任何人的个人数据
+comunidad-publico-resumen = 将公开：文件原样、你在此填写的内容、封面和你的名字（首个词）。发送前会再次显示。照片中的位置和相机信息会被移除。
+comunidad-publico-titulo-ventana = 发布到社区
+comunidad-publico-cabeza = 以下内容将公开，任何人都能查看和下载：
+comunidad-publico-archivo = 文件“{ $archivo }”（{ $tamano }）及其全部内容
+comunidad-publico-titulo = 标题“{ $titulo }”
+comunidad-publico-descripcion = 描述
+comunidad-publico-etiquetas = 标签：{ $etiquetas }
+comunidad-publico-portada = 封面
+comunidad-publico-autor = 你的名字：“{ $autor }”（不含邮箱）
+comunidad-publico-pie = 显示前我们会审核。你可以在“我的贡献”中移除，但已下载的人会保留副本。要发布吗？
+comunidad-enviada = 谢谢！审核后将会发布。
+comunidad-publicada = 已发布！
+comunidad-falta-titulo = 请填写标题（至少三个字符）。
+comunidad-falta-permiso = 请勾选你有权分享。
+comunidad-fallo-entra = 请先登录 PinDesk 账号。
+comunidad-fallo-red = 无法连接社区。请检查网络后重试。
+comunidad-fallo-bloqueada = 此账号在社区中已被封禁。
+comunidad-fallo-hoy = 今天已发布很多，明天再继续吧。
+comunidad-fallo-grande = 文件过大（最多 3 MB）。
+comunidad-fallo-ya-no = 已不在社区中。
+comunidad-fallo-despacio = 尝试次数过多，请稍候。
+comunidad-fallo-huella = 收到的内容与发布的不符，未保存。
+comunidad-fallo-tipo = PinDesk 不支持在社区发布或下载此类文件。
+comunidad-fallo-leer = 无法读取该文件。
+comunidad-fallo-otro = 服务器无法完成，请稍后再试。
+privacidad-comunidad-que = 你在社区发布的内容及你的名字
+privacidad-comunidad-adonde = PinDesk 服务器，所有人可见
+privacidad-comunidad-cuando = 仅在发布并确认后。不显示你的邮箱。可在“我的贡献”中移除。
+
+## Privacidad y comunidad: lo que se queda y lo que se avisa
+datos-borrar-en-red = 注意：此文件夹在网络上。将删除所有以你的用户使用它的电脑上的 PinDesk 数据，而不只是这台：
+comunidad-sin-visor = 此页面来自社区，只能在 PinDesk 的查看器中打开，但查看器目前不可用（需要 Microsoft Edge WebView2）。未打开。
+comunidad-fallo-metadatos = 无法从该照片中移除隐藏信息（拍摄地点和设备），因此不会发布。请用其他程序重新保存后再试。
+comunidad-publico-sin-portada = 此版本没有封面：当前封面将被移除。
+comunidad-publico-delata = 注意：这类文件内可能包含你的全名、电脑上的路径、日期或位置，PinDesk 不会移除它们。请先检查。

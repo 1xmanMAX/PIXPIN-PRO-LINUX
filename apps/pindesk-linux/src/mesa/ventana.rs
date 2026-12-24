@@ -471,3 +471,68 @@ pub(super) mod nube {
 pub(super) fn sin_red() -> bool {
     false
 }
+
+/// **De donde viene lo que se abre desde una fila** (`crate::procedencia`
+/// de Windows): en Linux los visores son los del escritorio y no llevan
+/// barra, asi que solo se guarda para quien la quiera recoger.
+pub(crate) mod de_la_fila {
+    use std::path::{Path, PathBuf};
+    use std::sync::Mutex;
+    use std::time::{Duration, Instant};
+
+    use pindesk_bases::modelo::{IdBase, IdFila, IdProp, RefArchivo};
+
+    const ESPERA: Duration = Duration::from_secs(60);
+
+    #[derive(Debug, Clone, PartialEq, Eq)]
+    pub(crate) struct Procedencia {
+        pub raiz: PathBuf,
+        pub base: IdBase,
+        pub nombre_base: String,
+        pub fila: IdFila,
+        pub nombre_fila: String,
+        pub prop: Option<IdProp>,
+        pub archivo: RefArchivo,
+        /// El chat y el mensaje, si hay un chat que ensenar.
+        pub en_el_chat: Option<(String, String)>,
+        pub se_puede_quitar: bool,
+    }
+
+    impl Procedencia {
+        /// «Clientes › Pepito».
+        #[allow(dead_code)]
+        pub fn rotulo(&self) -> String {
+            format!("{} › {}", self.nombre_base, self.nombre_fila)
+        }
+    }
+
+    struct Esperada {
+        rutas: Vec<PathBuf>,
+        desde: Instant,
+        de: Procedencia,
+    }
+
+    static ESPERADAS: Mutex<Vec<Esperada>> = Mutex::new(Vec::new());
+
+    /// **Se va a abrir un archivo desde una fila.**
+    #[allow(dead_code)]
+    pub(crate) fn esperar(rutas: &[PathBuf], de: Procedencia) {
+        if let Ok(mut l) = ESPERADAS.lock() {
+            l.retain(|e| e.desde.elapsed() < ESPERA && !e.rutas.iter().any(|r| rutas.contains(r)));
+            l.push(Esperada {
+                rutas: rutas.to_vec(),
+                desde: Instant::now(),
+                de,
+            });
+        }
+    }
+
+    /// Lo dicho de `ruta`, una sola vez.
+    #[allow(dead_code)]
+    pub(crate) fn tomar(ruta: &Path) -> Option<Procedencia> {
+        let mut l = ESPERADAS.lock().ok()?;
+        l.retain(|e| e.desde.elapsed() < ESPERA);
+        let i = l.iter().position(|e| e.rutas.iter().any(|r| r == ruta))?;
+        Some(l.remove(i).de)
+    }
+}

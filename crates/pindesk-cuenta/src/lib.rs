@@ -28,6 +28,8 @@
 pub mod actualizacion;
 /// Los avisos del servidor (`/v1/avisos`, Android 0.278).
 pub mod avisos;
+/// La galeria de la comunidad: explorar, publicar y «Mis aportes».
+pub mod comunidad;
 mod config;
 /// Las figuras de serie del servidor (`/v1/figuras`, Android v0.207.0).
 pub mod figuras;
@@ -46,6 +48,8 @@ pub use config::{
 pub use pindesk_licencia::correo;
 /// Los ids de las funciones (los de Android y los de Windows).
 pub use pindesk_licencia::funciones as ids;
+/// Lo que se quita de una foto antes de publicarla.
+pub use pindesk_licencia::metadatos;
 pub use pindesk_licencia::{Cuenta, Cupo, Edicion, Estado, Licencia, Plan};
 use pindesk_licencia::{Disponible, Guardado, Respuesta, guardado};
 pub use pindesk_licencia::{borrar_cuenta as borrar, fallo_de_google};

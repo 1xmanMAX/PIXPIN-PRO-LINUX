@@ -59,6 +59,13 @@ pub const EXTENSIONES: &[&str] = &[
     ".avif",
     ".jxl",
     ".jxr",
+    // Un SVG sale para elegirlo, pero no se pide ser su predeterminada (no
+    // esta en `pindesk_docs::formatos`): es del navegador o del programa de
+    // dibujo.
+    ".svg",
+    // Y un OBJ (`pindesk_bim::obj`): `.obj` es tambien el objeto de un
+    // compilador, asi que tampoco se pide ser su predeterminada.
+    ".obj",
     // Los audios, que suenan en el reproductor flotante
     // (`asociaciones::AUDIOS`).
     ".mp3",
@@ -338,7 +345,7 @@ mod pruebas {
         for bueno in [
             ".png", ".mp4", ".pixpin", ".pdf", ".docx", ".epub", ".heic", ".mp3", ".m4a", ".xer",
             ".bc3", ".mpp", ".mpt", ".mpx", ".ifc", ".rvt", ".rfa", ".e2k", ".s2k", ".std", ".$sf",
-            ".fdb", ".rtd", ".c3e", ".db1",
+            ".fdb", ".rtd", ".c3e", ".db1", ".svg", ".obj",
         ] {
             assert!(EXTENSIONES.contains(&bueno), "falta {bueno}");
         }

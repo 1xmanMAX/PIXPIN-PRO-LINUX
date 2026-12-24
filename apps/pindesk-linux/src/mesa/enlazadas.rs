@@ -10,10 +10,13 @@ use std::time::Instant;
 
 use pindesk_bases::consultas::MotorDeConsultasColumnar;
 use pindesk_bases::formateador::Formateador;
+use pindesk_bases::interfaz::EstadoDeBase;
 use pindesk_bases::interfaz::enlazada::{self as enl, Compacto, Enlazada, EstadoEnlazado};
+use pindesk_bases::interfaz::fuera::{Fuera, Llego};
 use pindesk_bases::interfaz::relacionadas::LecturaDeBase;
 use pindesk_bases::modelo::*;
-use pindesk_bases::servicios::{CambioBloque, Operacion};
+use pindesk_bases::plantillas::fila as pf;
+use pindesk_bases::servicios::CambioBloque;
 use pindesk_render::RectF;
 use pindesk_store::Catalogo;
 
@@ -30,6 +33,10 @@ const ALTO_FILA: f32 = 26.0;
 #[derive(Default)]
 pub(super) struct CacheDeEnlazadas {
     de: HashMap<IdBloque, (Instant, EstadoEnlazado)>,
+    /// Lo ultimo que se vio de cada uno, mientras se vuelve a consultar.
+    antes: HashMap<IdBloque, EstadoEnlazado>,
+    /// Las que se estan consultando en otro hilo.
+    pendientes: HashMap<IdBloque, Fuera<EstadoEnlazado>>,
     /// Lo leido de cada base: con lo que no cambia siguen valiendo los
     /// resultados ya calculados.
     leidas: HashMap<IdBase, LecturaDeBase>,
@@ -39,7 +46,39 @@ impl CacheDeEnlazadas {
     /// Lo cambiado se vuelve a consultar en el fotograma siguiente (lo leido
     /// se queda: al releer se compara).
     pub fn olvidar(&mut self) {
-        self.de.clear();
+        // Lo que estaba en marcha era de antes del cambio: no llega.
+        self.pendientes.clear();
+        for (b, (_, e)) in self.de.drain() {
+            self.antes.insert(b, e);
+        }
+    }
+
+    pub fn calculando(&self) -> bool {
+        !self.pendientes.is_empty()
+    }
+
+    /// Lo que ya llego. Devuelve si hubo algo.
+    pub fn recoger(&mut self) -> bool {
+        let mut hechas = Vec::new();
+        self.pendientes.retain(|b, f| match f.mirar() {
+            Llego::Aun => true,
+            Llego::Listo(e) => {
+                hechas.push((b.clone(), Some(e)));
+                false
+            }
+            Llego::Nada => {
+                hechas.push((b.clone(), None));
+                false
+            }
+        });
+        let algo = !hechas.is_empty();
+        for (b, e) in hechas {
+            // Si se cayo, lo de antes: se vuelve a probar en unos segundos.
+            if let Some(e) = e.or_else(|| self.antes.get(&b).cloned()) {
+                self.de.insert(b, (Instant::now(), e));
+            }
+        }
+        algo
     }
 }
 
@@ -63,12 +102,20 @@ impl super::Mesa {
         pindesk_store::textos_formato::formateador_para(self.idioma)
     }
 
-    /// La consulta de `b` (de la cache si es reciente).
-    fn enlazada(&self, b: &Bloque) -> EstadoEnlazado {
-        if let Some((cuando, e)) = self.enlazadas.borrow().de.get(&b.id)
-            && cuando.elapsed().as_secs() < 3
+    /// La consulta de `b` (de la cache si es reciente). Nada mientras la
+    /// primera se hace en otro hilo.
+    fn enlazada(&self, b: &Bloque) -> Option<EstadoEnlazado> {
         {
-            return e.clone();
+            let c = self.enlazadas.borrow();
+            if let Some((cuando, e)) = c.de.get(&b.id)
+                && cuando.elapsed().as_secs() < 3
+            {
+                return Some(e.clone());
+            }
+            if c.pendientes.contains_key(&b.id) {
+                let visto = c.de.get(&b.id).map(|x| &x.1).or(c.antes.get(&b.id));
+                return visto.cloned();
+            }
         }
         let esta_fila = self
             .coleccion
@@ -76,16 +123,16 @@ impl super::Mesa {
             .and_then(|c| c.documento.as_ref())
             .map(|d| d.fila.clone());
         // Sus formulas y rollups, con las bases que miran.
-        let mut ctx = match &b.clase {
+        let (mut ctx, cuantas) = match &b.clase {
             ClaseBloque::VistaEnlazada { base, .. } => {
                 let mut cache = self.enlazadas.borrow_mut();
                 let antes = cache.leidas.get(base);
                 let l = LecturaDeBase::leer(&*self.repo.borrow(), base, antes);
-                let ctx = l.contexto(super::ahora_local());
+                let r = (l.contexto(super::ahora_local()), l.cuantas_filas());
                 cache.leidas.insert(base.clone(), l);
-                ctx
+                r
             }
-            _ => return EstadoEnlazado::NoDisponible,
+            _ => return Some(EstadoEnlazado::NoDisponible),
         };
         ctx.yo = self.yo.clone();
         ctx.esta_fila = esta_fila;
@@ -93,12 +140,29 @@ impl super::Mesa {
         if let Some(c) = &self.coleccion {
             motor = motor.con_formulas(c.formulas.clone());
         }
-        let e = enl::consultar(&*self.repo.borrow(), b, &motor, &ctx);
-        self.enlazadas
-            .borrow_mut()
-            .de
-            .insert(b.id.clone(), (Instant::now(), e.clone()));
-        e
+        let Some(p) = enl::preparar(&*self.repo.borrow(), b) else {
+            return Some(EstadoEnlazado::NoDisponible);
+        };
+        let mut cache = self.enlazadas.borrow_mut();
+        let e = if cuantas < EstadoDeBase::FILAS_EN_OTRO_HILO {
+            p.consultar(&motor, &ctx)
+        } else {
+            let f = Fuera::lanzar(move |_| Some(p.consultar(&motor, &ctx)));
+            // Casi siempre llega enseguida, y no parpadea.
+            let pronto = std::time::Duration::from_millis(25);
+            match f.as_ref().map(|f| f.esperar(pronto)) {
+                Some(Llego::Listo(e)) => e,
+                _ => {
+                    if let Some(f) = f {
+                        cache.pendientes.insert(b.id.clone(), f);
+                    }
+                    let visto = cache.de.get(&b.id).map(|x| &x.1);
+                    return visto.or(cache.antes.get(&b.id)).cloned();
+                }
+            }
+        };
+        cache.de.insert(b.id.clone(), (Instant::now(), e.clone()));
+        Some(e)
     }
 
     /// Pinta el bloque; devuelve su alto.
@@ -115,12 +179,15 @@ impl super::Mesa {
         let tx = pz.tx;
         let caja = |alto: f32| RectF { x, y, ancho, alto };
         let l = match self.enlazada(b) {
-            EstadoEnlazado::Listo(l) => l,
-            EstadoEnlazado::NoDisponible => {
+            Some(EstadoEnlazado::Listo(l)) => l,
+            otro => {
                 let r = caja(40.0 * e);
                 pz.p.trazar_redondeado(r, 8.0 * e, 1.0, pz.t.separador);
                 pz.p.texto_linea(
-                    &tx.t("col-enl-no-disponible"),
+                    &tx.t(match otro {
+                        None => "mesa-b-calculando",
+                        _ => "col-enl-no-disponible",
+                    }),
                     x + 12.0 * e,
                     y + 12.0 * e,
                     13.0 * e,
@@ -519,33 +586,33 @@ impl super::Mesa {
                 let Some(b) = bloque(&id) else {
                     return Vec::new();
                 };
-                if let EstadoEnlazado::Listo(l) = self.enlazada(&b) {
+                if let Some(EstadoEnlazado::Listo(l)) = self.enlazada(&b) {
                     let esta_fila = self
                         .coleccion
                         .as_ref()
                         .and_then(|c| c.documento.as_ref())
                         .map(|d| d.fila.clone());
-                    let yo = self.yo.iter().next().map(|id| RefPersona {
-                        id: id.clone(),
-                        nombre: String::new(),
-                    });
+                    // Lo que fija el filtro y la plantilla de la vista, como
+                    // en Android; se deshace desde el aviso.
+                    let ahora = super::ahora_local();
+                    let cx = pf::ContextoDePlantilla {
+                        hoy: ahora.fecha,
+                        hora: ahora.hora,
+                        yo: pf::persona_de(&self.yo),
+                        pagina: esta_fila,
+                    };
                     let valores = enl::valores_del_filtro(
                         &l.base,
                         l.filtro.as_ref(),
-                        esta_fila.as_ref(),
-                        yo.as_ref(),
-                        super::ahora_local().fecha,
+                        cx.pagina.as_ref(),
+                        cx.yo.as_ref(),
+                        cx.hoy,
                     );
-                    let r = self.repo.borrow_mut().aplicar(&Operacion::crear_fila(
-                        l.base.id.clone(),
-                        valores,
-                        Vec::new(),
-                    ));
-                    self.atender_cambios();
+                    let p = pf::por_defecto(&l.base, Some(&l.vista));
+                    let op = pf::crear(&l.base, p, &valores, &cx);
+                    let texto = con(textos, "col-enl-nueva-fila", &[t(&l.base.nombre)]);
+                    self.aplicar_en(&l.base.id, op, texto, textos);
                     self.enlazadas.borrow_mut().olvidar();
-                    if r.is_ok() {
-                        self.avisar(con(textos, "col-enl-nueva-fila", &[t(&l.base.nombre)]));
-                    }
                 }
                 Vec::new()
             }

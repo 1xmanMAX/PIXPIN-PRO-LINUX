@@ -12,6 +12,7 @@
 //! Alinear cinco elementos es un `Ctrl+Z`, no cinco. Cada funcion publica
 //! abre y cierra su paso.
 
+use crate::elemento::Elemento;
 use crate::escena::Escena;
 use crate::seleccion::Seleccion;
 
@@ -574,6 +575,14 @@ mod pruebas {
     }
 }
 
+/// **Si `e` es la hoja de un cuaderno** (`esHojaFija` del movil): un marco con
+/// papel, en un lienzo de solo hojas. Va bloqueada porque es la pagina, no
+/// una figura, y ningun desbloqueo la suelta. En un lienzo normal, un marco
+/// bloqueado es un marco mas.
+pub fn es_hoja_fija(e: &Elemento, cuaderno: bool) -> bool {
+    cuaderno && e.extras.papel.is_some() && crate::marco::es_marco(e)
+}
+
 /// Bloquea o desbloquea lo elegido (`locked` de Excalidraw). Devuelve si
 /// cambio algo.
 ///
@@ -581,40 +590,67 @@ mod pruebas {
 /// que es lo que pide quien pulsa la tecla mirando algo suelto. Al bloquear
 /// se suelta la seleccion, porque lo bloqueado ya no se puede elegir y unos
 /// tiradores sobre algo que no se mueve serian una mentira.
-pub fn bloquear(escena: &mut Escena, sel: &mut Seleccion) -> bool {
+///
+/// `cuaderno`: si el lienzo es de solo hojas ([`es_hoja_fija`]).
+pub fn bloquear(escena: &mut Escena, sel: &mut Seleccion, cuaderno: bool) -> bool {
     // Sin nada elegido, desbloquea TODO. Es la unica salida posible: lo
     // bloqueado no se puede elegir, asi que sin esto quedaria bloqueado para
     // siempre y la tecla seria una trampa.
     if sel.cuantos() == 0 {
-        return desbloquear_todo(escena);
+        return desbloquear_todo(escena, cuaderno);
     }
     let ids: Vec<u64> = sel.ids().to_vec();
     let hay_suelto = ids
         .iter()
         .filter_map(|id| escena.buscar(*id))
         .any(|e| !e.bloqueado);
-    escena.abrir_paso();
-    for id in &ids {
-        escena.apuntar_edicion(*id);
-        if let Some(e) = escena.buscar_mut(*id) {
-            e.bloqueado = hay_suelto;
-            e.tocar();
-        }
-    }
-    escena.cerrar_paso();
+    let cambio = poner_bloqueo(escena, &ids, hay_suelto, cuaderno);
     if hay_suelto {
         sel.limpiar();
     }
+    cambio
+}
+
+/// **Suelta lo bloqueado que hay bajo el raton**, con su grupo entero, y lo
+/// deja elegido: es lo que se quiere mover. `false` si `id` no estaba
+/// bloqueado o es la hoja del cuaderno.
+pub fn desbloquear_uno(escena: &mut Escena, sel: &mut Seleccion, id: u64, cuaderno: bool) -> bool {
+    if !escena.buscar(id).is_some_and(|e| e.bloqueado) {
+        return false;
+    }
+    let ids = hermanos_de(escena, id);
+    if !poner_bloqueo(escena, &ids, false, cuaderno) {
+        return false;
+    }
+    sel.poner_todos(ids);
     true
 }
 
-/// Suelta todo lo bloqueado de la escena. Devuelve si habia algo.
-fn desbloquear_todo(escena: &mut Escena) -> bool {
-    let ids: Vec<u64> = escena
-        .elementos
+/// Suelta todo lo bloqueado de la escena, menos las hojas del cuaderno.
+/// Devuelve si habia algo.
+pub fn desbloquear_todo(escena: &mut Escena, cuaderno: bool) -> bool {
+    let ids: Vec<u64> = escena.elementos.iter().map(|e| e.id).collect();
+    poner_bloqueo(escena, &ids, false, cuaderno)
+}
+
+/// Si hay algo que [`desbloquear_todo`] soltaria.
+pub fn hay_bloqueados(escena: &Escena, cuaderno: bool) -> bool {
+    escena
+        .visibles()
+        .any(|e| e.bloqueado && !es_hoja_fija(e, cuaderno))
+}
+
+/// Deja `ids` bloqueados o sueltos, en un solo paso de deshacer. Solo toca
+/// los que cambian, y nunca una hoja del cuaderno. Sin cambios no abre paso.
+fn poner_bloqueo(escena: &mut Escena, ids: &[u64], bloqueado: bool, cuaderno: bool) -> bool {
+    let ids: Vec<u64> = ids
         .iter()
-        .filter(|e| e.bloqueado && !e.borrado)
-        .map(|e| e.id)
+        .copied()
+        .filter(|id| {
+            escena.buscar(*id).is_some_and(|e| {
+                !e.borrado && e.bloqueado != bloqueado && !es_hoja_fija(e, cuaderno)
+            })
+        })
         .collect();
     if ids.is_empty() {
         return false;
@@ -623,7 +659,7 @@ fn desbloquear_todo(escena: &mut Escena) -> bool {
     for id in ids {
         escena.apuntar_edicion(id);
         if let Some(e) = escena.buscar_mut(id) {
-            e.bloqueado = false;
+            e.bloqueado = bloqueado;
             e.tocar();
         }
     }
@@ -651,7 +687,7 @@ mod pruebas_bloqueo {
         let (mut escena, ids) = escena_con_dos();
         let mut sel = Seleccion::nueva();
         sel.poner_todos(vec![ids[0]]);
-        assert!(bloquear(&mut escena, &mut sel));
+        assert!(bloquear(&mut escena, &mut sel, false));
         assert_eq!(sel.cuantos(), 0, "bloquear suelta lo que tenia elegido");
 
         let dentro = Punto2::nuevo(110.0, 10.0);
@@ -671,12 +707,71 @@ mod pruebas_bloqueo {
         let (mut escena, ids) = escena_con_dos();
         let mut sel = Seleccion::nueva();
         sel.poner_todos(ids.clone());
-        assert!(bloquear(&mut escena, &mut sel));
+        assert!(bloquear(&mut escena, &mut sel, false));
 
         // Caso negativo: sin nada bloqueado no hay nada que hacer.
         let mut vacia = Seleccion::nueva();
-        assert!(bloquear(&mut escena, &mut vacia), "los suelta");
+        assert!(bloquear(&mut escena, &mut vacia, false), "los suelta");
         assert!(escena.elementos.iter().all(|e| !e.bloqueado));
-        assert!(!bloquear(&mut escena, &mut vacia), "y ya no hay mas");
+        assert!(!bloquear(&mut escena, &mut vacia, false), "y ya no hay mas");
+    }
+
+    #[test]
+    fn el_clic_derecho_suelta_solo_lo_que_hay_debajo_y_se_deshace() {
+        let (mut escena, ids) = escena_con_dos();
+        let mut sel = Seleccion::nueva();
+        sel.poner_todos(ids.clone());
+        bloquear(&mut escena, &mut sel, false);
+        let borde = Punto2::nuevo(100.0, 25.0);
+        assert_eq!(impacto::elemento_en(&escena.elementos, borde), None);
+        assert_eq!(
+            impacto::bloqueado_en(&escena.elementos, borde),
+            Some(ids[1])
+        );
+        assert!(desbloquear_uno(&mut escena, &mut sel, ids[1], false));
+        assert_eq!(sel.ids(), [ids[1]], "queda elegido");
+        assert!(!escena.buscar(ids[1]).unwrap().bloqueado);
+        assert!(
+            escena.buscar(ids[0]).unwrap().bloqueado,
+            "el otro sigue fijo"
+        );
+        assert!(escena.deshacer());
+        assert!(escena.buscar(ids[1]).unwrap().bloqueado);
+        // Caso negativo: donde no hay nada bloqueado no se coge nada.
+        let lejos = Punto2::nuevo(900.0, 900.0);
+        assert_eq!(impacto::bloqueado_en(&escena.elementos, lejos), None);
+    }
+
+    #[test]
+    fn las_hojas_del_cuaderno_no_se_sueltan() {
+        let papel = crate::cuaderno::papel_de_la_hoja(None, crate::escena::FONDO_DE_FABRICA);
+        let mut escena = crate::excalidraw::a_escena(&crate::cuaderno::cuaderno_nuevo_con(&papel));
+        let hoja = escena.elementos[0].id;
+        assert!(escena.elementos[0].bloqueado && escena.elementos[0].extras.papel.is_some());
+        let foto = escena.anadir(rect(10.0, 10.0, 50.0, 50.0));
+        escena.buscar_mut(foto).unwrap().bloqueado = true;
+
+        assert!(hay_bloqueados(&escena, true));
+        assert!(desbloquear_todo(&mut escena, true));
+        assert!(!escena.buscar(foto).unwrap().bloqueado);
+        assert!(escena.buscar(hoja).unwrap().bloqueado, "la hoja, fija");
+        assert!(!hay_bloqueados(&escena, true));
+        assert!(!desbloquear_todo(&mut escena, true), "y no deja paso vacio");
+        let mut sel = Seleccion::nueva();
+        assert!(!desbloquear_uno(&mut escena, &mut sel, hoja, true));
+        // En un lienzo normal, ese marco es un marco mas.
+        assert!(desbloquear_uno(&mut escena, &mut sel, hoja, false));
+    }
+
+    #[test]
+    fn soltar_uno_de_un_grupo_suelta_el_grupo() {
+        let (mut escena, ids) = escena_con_dos();
+        let mut sel = Seleccion::nueva();
+        sel.poner_todos(ids.clone());
+        agrupar(&mut escena, &sel);
+        bloquear(&mut escena, &mut sel, false);
+        assert!(desbloquear_uno(&mut escena, &mut sel, ids[0], false));
+        assert!(escena.elementos.iter().all(|e| !e.bloqueado));
+        assert_eq!(sel.cuantos(), 2);
     }
 }

@@ -1,0 +1,296 @@
+{
+ "pedido": {
+  "tipo": "figura",
+  "titulo": "Árbol de «prueba»",
+  "descripcion": "Para planos",
+  "etiquetas": [
+   "árboles",
+   "plano"
+  ],
+  "nombre": "arbol.svg",
+  "contenido": "PHN2ZyB4bWxucz0naHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmcnLz4=",
+  "vista": "iVBORw0KGgoAAA=="
+ },
+ "publicar": {
+  "codigo": 200,
+  "cuerpo": {
+   "ok": true,
+   "item": {
+    "id": "haTc5O5Xqar7",
+    "tipo": "figura",
+    "titulo": "Árbol de «prueba»",
+    "descripcion": "Para planos",
+    "etiquetas": [
+     "árboles",
+     "plano"
+    ],
+    "archivo": {
+     "nombre": "arbol.svg",
+     "bytes": 41,
+     "sha256": "a87cba1d08bc5397e7f459b9339b2427c42d824e223839840731f0a2cdd42f69"
+    },
+    "vista": true,
+    "autor": "Ana",
+    "creada": 1790000000000,
+    "actualizada": 1790000000000,
+    "version": 1,
+    "gustos": 0,
+    "descargas": 0,
+    "meGusta": false,
+    "mia": true,
+    "estado": "pendiente",
+    "motivo": null
+   }
+  }
+ },
+ "antes_de_revisar": {
+  "codigo": 200,
+  "cuerpo": {
+   "total": 0,
+   "items": []
+  }
+ },
+ "mias": {
+  "codigo": 200,
+  "cuerpo": {
+   "items": [
+    {
+     "id": "haTc5O5Xqar7",
+     "tipo": "figura",
+     "titulo": "Árbol de «prueba»",
+     "descripcion": "Para planos",
+     "etiquetas": [
+      "árboles",
+      "plano"
+     ],
+     "archivo": {
+      "nombre": "arbol.svg",
+      "bytes": 41,
+      "sha256": "a87cba1d08bc5397e7f459b9339b2427c42d824e223839840731f0a2cdd42f69"
+     },
+     "vista": true,
+     "autor": "Ana",
+     "creada": 1790000000000,
+     "actualizada": 1790000000000,
+     "version": 1,
+     "gustos": 0,
+     "descargas": 0,
+     "meGusta": false,
+     "mia": true,
+     "estado": "pendiente",
+     "motivo": null
+    }
+   ]
+  }
+ },
+ "lista": {
+  "codigo": 200,
+  "cuerpo": {
+   "total": 1,
+   "items": [
+    {
+     "id": "haTc5O5Xqar7",
+     "tipo": "figura",
+     "titulo": "Árbol de «prueba»",
+     "descripcion": "Para planos",
+     "etiquetas": [
+      "árboles",
+      "plano"
+     ],
+     "archivo": {
+      "nombre": "arbol.svg",
+      "bytes": 41,
+      "sha256": "a87cba1d08bc5397e7f459b9339b2427c42d824e223839840731f0a2cdd42f69"
+     },
+     "vista": true,
+     "autor": "Ana",
+     "creada": 1790000000000,
+     "actualizada": 1790000000000,
+     "version": 1,
+     "gustos": 0,
+     "descargas": 0,
+     "meGusta": false
+    }
+   ]
+  }
+ },
+ "callada": {
+  "codigo": 200,
+  "cuerpo": {
+   "ok": true,
+   "item": {
+    "id": "haTc5O5Xqar7",
+    "tipo": "figura",
+    "titulo": "Árbol de «prueba»",
+    "descripcion": "Para planos",
+    "etiquetas": [
+     "árboles",
+     "plano"
+    ],
+    "archivo": {
+     "nombre": "arbol.svg",
+     "bytes": 41,
+     "sha256": "a87cba1d08bc5397e7f459b9339b2427c42d824e223839840731f0a2cdd42f69"
+    },
+    "vista": true,
+    "autor": "Ana",
+    "creada": 1790000000000,
+    "actualizada": 1790000000003,
+    "version": 2,
+    "gustos": 0,
+    "descargas": 0,
+    "meGusta": false,
+    "mia": true,
+    "estado": "pendiente",
+    "motivo": null
+   }
+  }
+ },
+ "quitada": {
+  "codigo": 200,
+  "cuerpo": {
+   "ok": true,
+   "item": {
+    "id": "haTc5O5Xqar7",
+    "tipo": "figura",
+    "titulo": "Árbol de «prueba»",
+    "descripcion": "Para planos",
+    "etiquetas": [
+     "árboles",
+     "plano"
+    ],
+    "archivo": {
+     "nombre": "arbol.svg",
+     "bytes": 41,
+     "sha256": "a87cba1d08bc5397e7f459b9339b2427c42d824e223839840731f0a2cdd42f69"
+    },
+    "vista": false,
+    "autor": "Ana",
+    "creada": 1790000000000,
+    "actualizada": 1790000000004,
+    "version": 3,
+    "gustos": 0,
+    "descargas": 0,
+    "meGusta": false,
+    "mia": true,
+    "estado": "pendiente",
+    "motivo": null
+   }
+  }
+ },
+ "gusta": {
+  "codigo": 200,
+  "cuerpo": {
+   "id": "haTc5O5Xqar7",
+   "tipo": "figura",
+   "titulo": "Árbol de «prueba»",
+   "descripcion": "Para planos",
+   "etiquetas": [
+    "árboles",
+    "plano"
+   ],
+   "archivo": {
+    "nombre": "arbol.svg",
+    "bytes": 41,
+    "sha256": "a87cba1d08bc5397e7f459b9339b2427c42d824e223839840731f0a2cdd42f69"
+   },
+   "vista": true,
+   "autor": "Ana",
+   "creada": 1790000000000,
+   "actualizada": 1790000000005,
+   "version": 4,
+   "gustos": 1,
+   "descargas": 0,
+   "meGusta": true
+  }
+ },
+ "denunciar": {
+  "codigo": 200,
+  "cuerpo": {
+   "ok": true
+  }
+ },
+ "no_es_tuya": {
+  "codigo": 403,
+  "cuerpo": {
+   "error": "no_es_tuya"
+  }
+ },
+ "mias_rechazada": {
+  "codigo": 200,
+  "cuerpo": {
+   "items": [
+    {
+     "id": "haTc5O5Xqar7",
+     "tipo": "figura",
+     "titulo": "Árbol de «prueba»",
+     "descripcion": "Para planos",
+     "etiquetas": [
+      "árboles",
+      "plano"
+     ],
+     "archivo": {
+      "nombre": "arbol.svg",
+      "bytes": 41,
+      "sha256": "a87cba1d08bc5397e7f459b9339b2427c42d824e223839840731f0a2cdd42f69"
+     },
+     "vista": true,
+     "autor": "Ana",
+     "creada": 1790000000000,
+     "actualizada": 1790000000005,
+     "version": 4,
+     "gustos": 1,
+     "descargas": 0,
+     "meGusta": false,
+     "mia": true,
+     "estado": "rechazada",
+     "motivo": "No es tuyo"
+    }
+   ]
+  }
+ },
+ "sin_sesion": {
+  "codigo": 401,
+  "cuerpo": {
+   "error": "sin_sesion"
+  }
+ },
+ "bloqueada": {
+  "codigo": 403,
+  "cuerpo": {
+   "error": "cuenta_bloqueada"
+  }
+ },
+ "falta_titulo": {
+  "codigo": 400,
+  "cuerpo": {
+   "error": "falta_titulo"
+  }
+ },
+ "grande": {
+  "codigo": 413,
+  "cuerpo": {
+   "error": "archivo_demasiado_grande",
+   "maximo": 1000
+  }
+ },
+ "no_existe": {
+  "codigo": 404,
+  "cuerpo": {
+   "error": "no_existe"
+  }
+ },
+ "demasiadas_hoy": {
+  "codigo": 429,
+  "cuerpo": {
+   "error": "demasiadas_hoy",
+   "maximo": 4
+  }
+ },
+ "borrar": {
+  "codigo": 200,
+  "cuerpo": {
+   "ok": true
+  }
+ }
+}

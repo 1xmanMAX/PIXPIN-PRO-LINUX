@@ -392,7 +392,7 @@ impl Principal {
                 self.mesa_dialogo = Some(rx);
                 Respuesta::Repintar
             }
-            P::AbrirArchivo(r) => {
+            P::AbrirArchivo(r, _) => {
                 let fichero = self
                     .mesa
                     .para_abrir(&r)
@@ -536,6 +536,15 @@ impl Principal {
     }
 
     fn abrir(&mut self, id: &str) {
+        // **El de una base se ve en la Mesa** (como en Windows y Android),
+        // se llegue por donde se llegue.
+        if mesa::es_de_la_mesa(id) {
+            if self.marco.parte != Parte::Mesa {
+                self.cambiar_a(Parte::Mesa);
+            }
+            self.mesa.abrir_pedida(id, None, &self.textos);
+            return;
+        }
         self.elegido = Some(id.to_string());
         self.mensajes = chat::mensajes(&self.raiz, id);
         self.desde_abajo = 0.0;
@@ -2052,6 +2061,17 @@ impl Pantalla for Principal {
             }
             None => Respuesta::Nada,
         }
+    }
+
+    fn abrir_base(&mut self, chat: &str, codigo: Option<&str>) -> bool {
+        if !mesa::es_de_la_mesa(chat) {
+            return false;
+        }
+        if self.marco.parte != Parte::Mesa {
+            self.cambiar_a(Parte::Mesa);
+        }
+        self.mesa.abrir_pedida(chat, codigo, &self.textos);
+        true
     }
 
     fn a_una_base(&mut self, rutas: Vec<PathBuf>) -> bool {

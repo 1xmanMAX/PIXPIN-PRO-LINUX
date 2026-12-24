@@ -559,3 +559,121 @@ fn bajar_un_objeto_a_disco_comprueba_su_resumen_a_trozos() {
     assert_eq!(f.a_trozos(), 1);
     assert!(n.subir_objeto_desde(&sha, &fichero).is_err(), "no es ese");
 }
+
+// -------------------------------------------------------- bases de datos
+
+/// La base de datos «p1» en la nube, con una fila de dos celdas y una nota
+/// con `propiedades`, ya en los dos.
+fn con_base_de_datos(etiqueta: &str, f: &NubeFalsa, extra: &str) -> Banco {
+    let banco = montar(etiqueta);
+    let base = format!("{{\"doc\":\"basedatos\",\"formato\":1,\"k\":\"cab\"{extra}}}");
+    mensaje(&banco.a, "base", &base, "MINIAPP", None);
+    mensaje(&banco.a, "f1", &fila(&["a", "b"]), "MINIAPP", None);
+    poner_props(&banco.a, Some(r#"{"B":{"p":1}}"#));
+    va(&banco.a, f);
+    va(&banco.b, f);
+    assert_eq!(texto(&banco.b, "f1"), fila(&["a", "b"]));
+    banco
+}
+
+fn va(d: &DiscoAndroid, f: &NubeFalsa) {
+    vuelta_de_chat(d, &nube(f), "p1", &op(true, 10, &NadaRetenido, true)).unwrap();
+}
+
+fn fila(celdas: &[&str]) -> String {
+    let mut t = r#"{"base":"B","doc":"fila","formato":1,"k":"cab"}"#.to_string();
+    for c in celdas {
+        t += &format!("\n{{\"id\":\"{}\",\"k\":\"x\",\"v\":\"{c}\"}}", &c[..1]);
+    }
+    t
+}
+
+fn texto(d: &DiscoAndroid, id: &str) -> String {
+    let l = d.leer_mensajes();
+    let m = l.iter().find(|m| kotlin::cadena(m, "id") == Some(id));
+    kotlin::cadena(m.unwrap(), "texto").unwrap().to_string()
+}
+
+fn poner_props(d: &DiscoAndroid, t: Option<&str>) {
+    let mut l = d.leer_mensajes();
+    for m in &mut l {
+        if kotlin::cadena(m, "id") == Some("n1")
+            && let Json::Objeto(o) = m
+        {
+            o.quitar("propiedades");
+            if let Some(t) = t {
+                o.poner("propiedades", Json::analizar(t).unwrap());
+            }
+        }
+    }
+    d.escribir_mensajes(&l).unwrap();
+}
+
+fn props(d: &DiscoAndroid) -> Option<String> {
+    let l = d.leer_mensajes();
+    let m = l.iter().find(|m| kotlin::cadena(m, "id") == Some("n1"))?;
+    crate::bases1::propiedades(m).map(Json::a_texto)
+}
+
+/// Una fila tocada en los dos se junta desde lo que habia en la nube: lo que
+/// uno quito no vuelve (`porLaNubeUnBloqueBorradoNoVuelve`).
+#[test]
+fn por_la_nube_una_celda_quitada_no_vuelve() {
+    let f = NubeFalsa::nueva(true);
+    let b = con_base_de_datos("celda", &f, "");
+    mensaje(&b.a, "f1", &fila(&["a"]), "MINIAPP", None);
+    mensaje(&b.b, "f1", &fila(&["a2", "b", "c"]), "MINIAPP", None);
+    va(&b.a, &f);
+    va(&b.b, &f);
+    va(&b.a, &f);
+    for d in [&b.a, &b.b] {
+        assert_eq!(texto(d, "f1"), fila(&["a2", "c"]));
+    }
+    // Y al reves, con lo que bajo como base.
+    mensaje(&b.b, "f1", &fila(&["a2"]), "MINIAPP", None);
+    mensaje(&b.a, "f1", &fila(&["a2", "c", "d"]), "MINIAPP", None);
+    va(&b.b, &f);
+    va(&b.a, &f);
+    va(&b.b, &f);
+    for d in [&b.a, &b.b] {
+        assert_eq!(texto(d, "f1"), fila(&["a2", "d"]));
+    }
+}
+
+/// `porLaNubeLasPropiedadesNoSeBorranPorAusencia`.
+#[test]
+fn por_la_nube_las_propiedades_no_se_borran_porque_falten() {
+    let f = NubeFalsa::nueva(true);
+    let b = con_base_de_datos("propiedades", &f, "");
+    let antes = props(&b.a);
+    assert!(antes.is_some() && props(&b.b) == antes);
+    // Un Android de antes reescribe el mensaje sin ellas.
+    poner_props(&b.b, None);
+    va(&b.b, &f);
+    va(&b.a, &f);
+    assert_eq!(props(&b.a), antes);
+    va(&b.b, &f);
+    assert_eq!(props(&b.b), antes);
+    // Y ya no sube ni baja nada.
+    f.cuenta();
+    for d in [&b.a, &b.b] {
+        let i = vuelta_de_chat(d, &nube(&f), "p1", &op(true, 12, &NadaRetenido, true)).unwrap();
+        assert!(!i.subido);
+    }
+}
+
+/// `porLaNubeElPropietarioNoAplicaLoDeUnLector`.
+#[test]
+fn por_la_nube_el_propietario_no_aplica_lo_de_un_lector() {
+    let f = NubeFalsa::nueva(true);
+    let solo = r#","propietario":"ap:id-a","soloLectura":true"#;
+    let b = con_base_de_datos("lector", &f, solo);
+    let suya = texto(&b.a, "f1");
+    mensaje(&b.b, "f1", &fila(&["z"]), "MINIAPP", None);
+    va(&b.b, &f);
+    va(&b.a, &f);
+    assert_eq!(texto(&b.a, "f1"), suya);
+    // La nube vuelve a tener lo del propietario.
+    va(&b.b, &f);
+    assert_eq!(texto(&b.b, "f1"), suya);
+}

@@ -494,6 +494,14 @@ apps/pindesk/src/asistente/externa.rs	no hay ninguna herramienta «{}»
 apps/pindesk/src/asistente/externa.rs	«args» tiene que ser un objeto JSON
 apps/pindesk/src/asistente/externa.rs	«hoja_a_lienzo» solo se puede pedir desde el chat del asistente
 apps/pindesk/src/asistente/foto.rs	no se pudo abrir la foto: {e}
+apps/pindesk/src/asistente/foto_de_hoja.rs	 (de {} no cabe mas leyendose: pide otro trozo para ver el resto)
+apps/pindesk/src/asistente/foto_de_hoja.rs	Va adjunta la imagen del rango {que} de «{nombre}»{recorte}. Sus valores:\n{}
+apps/pindesk/src/asistente/foto_de_hoja.rs	el Excel no se deja leer: {e}
+apps/pindesk/src/asistente/foto_de_hoja.rs	ese rango esta oculto en la hoja: no hay nada que ver
+apps/pindesk/src/asistente/foto_de_hoja.rs	no se pudo pintar la hoja: {e}
+apps/pindesk/src/asistente/foto_de_hoja.rs	sin GPU: {e}
+apps/pindesk/src/asistente/foto_de_hoja.rs	sin motor de dibujo: {e}
+apps/pindesk/src/asistente/foto_de_hoja.rs	«{r}» no es un rango (como «A1:F20»)
 apps/pindesk/src/asistente/hoja_a_lienzo.rs	 ({} zona(s) que el modelo no leyo van como imagen)
 apps/pindesk/src/asistente/hoja_a_lienzo.rs	; {diagramas} figura(s) con rectas, circunferencias, arcos y puntos exactos
 apps/pindesk/src/asistente/hoja_a_lienzo.rs	; {} consulta(s) a la nube con {} trabajadores ({} a la vez)
@@ -666,23 +674,29 @@ apps/pindesk/src/asistente/ojos.rs	no se pudo arrancar el pintor de la vista
 apps/pindesk/src/asistente/ojos.rs	no se pudo preparar el pintor: {e:?}
 apps/pindesk/src/asistente/palabras_de_voz.rs	sin chat del asistente
 apps/pindesk/src/asistente/pensado.rs	T{} pensado
+apps/pindesk/src/asistente/planos.rs	, recortado a la zona
 apps/pindesk/src/asistente/planos.rs	En el chat hay: {}.
 apps/pindesk/src/asistente/planos.rs	Pidele al usuario que adjunte el plano o lo abra en el visor.
+apps/pindesk/src/asistente/planos.rs	Va adjunta la imagen del modelo «{nombre}» {como}{recorte}. Para sus datos (categorias, niveles, elementos), preguntar_al_plano.
 apps/pindesk/src/asistente/planos.rs	Va adjunta {que} de «{nombre}».
+apps/pindesk/src/asistente/planos.rs	desde arriba
 apps/pindesk/src/asistente/planos.rs	el plano esta vacio
 apps/pindesk/src/asistente/planos.rs	el visor no comparte ninguna zona de este plano: da tu una «zona» o «centrar_en»
+apps/pindesk/src/asistente/planos.rs	en perspectiva
 apps/pindesk/src/asistente/planos.rs	la hoja {pagina} de {}, de ({:.2}, {:.2}) a ({:.2}, {:.2}) en fracciones de la hoja
+apps/pindesk/src/asistente/planos.rs	la zona cae fuera del modelo, que va de ({:.2}, {:.2}) a ({:.2}, {:.2})
 apps/pindesk/src/asistente/planos.rs	la «zona» no tiene ancho o alto
-apps/pindesk/src/asistente/planos.rs	mirar un modelo 3D aun no se puede en Windows: preguntale con preguntar_al_plano (categorias, niveles, elementos) o pide al usuario que lo abra en el visor 3D
-apps/pindesk/src/asistente/planos.rs	mirar un rango de una hoja de calculo aun no se puede en Windows: abre la hoja con su visor o lee sus datos
 apps/pindesk/src/asistente/planos.rs	no encuentro «{a}» en el chat ni en el visor. {}
+apps/pindesk/src/asistente/planos.rs	no hay ningun libro de Excel en este chat: pidele al usuario que lo adjunte
 apps/pindesk/src/asistente/planos.rs	no hay ningun plano ni modelo abierto ni en este chat. {}
 apps/pindesk/src/asistente/planos.rs	no hay ningun texto «{t}» en «{nombre}»: buscalo antes con preguntar_al_plano (que = textos)
 apps/pindesk/src/asistente/planos.rs	no se pudo abrir el PDF: {e}
 apps/pindesk/src/asistente/planos.rs	no se pudo hacer la imagen: {e}
 apps/pindesk/src/asistente/planos.rs	no se pudo pintar la hoja {pagina}: {e}
+apps/pindesk/src/asistente/planos.rs	un Excel no se pregunta asi: usa leer_excel para sus datos o mirar_zona con «rango» para verlo
 apps/pindesk/src/asistente/planos.rs	un PDF no se pregunta asi: usa ocr para leerlo o mirar_zona para verlo
-apps/pindesk/src/asistente/planos.rs	«{n}» no es un plano DWG/DXF, un modelo IFC/Revit ni un PDF
+apps/pindesk/src/asistente/planos.rs	«{nombre}» no tiene nada que ver en 3D
+apps/pindesk/src/asistente/planos.rs	«{n}» no es un plano DWG/DXF, un modelo IFC/Revit, un PDF ni un libro de Excel
 apps/pindesk/src/asistente/probar_agente.rs	no se pudo lanzar la prueba
 apps/pindesk/src/asistente/propuestas.rs	PinDesk no acepto la version nueva
 apps/pindesk/src/asistente/propuestas.rs	[archivo 01] «{nombre}»

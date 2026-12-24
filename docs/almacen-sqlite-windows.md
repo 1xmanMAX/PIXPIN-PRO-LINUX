@@ -162,9 +162,7 @@ colección no salen en la lista de chats (`Indice::visibles`, el
   política «Todos» del PC nada de eso hace falta para no perder archivos
   (M4 de la revisión: el PC es la copia que protege de la única copia), así
   que queda apagado a propósito. `variante1` ya está (abajo).
-- **Anunciar `bases1`**: las reglas están portadas pero no enganchadas en
-  `protocolo.rs`/`de_verdad.rs` ni en `CAPACIDADES` (Windows sigue siendo un
-  par sin `bases1`, que Android trata con seguridad). `VERSION` sigue en 4.
+- **Anunciar `bases1`**: hecho el 23-dic-2026, ver «`bases1` anunciada».
 - **Propiedades del sistema que viajan** (Android `20dee05c`, `b382d3cf`,
   `35c1f494`, «a medias» allí): Windows aún no tiene colecciones del sistema
   (PT9). Portado lo de la capa de datos que hace falta ya: el chat reservado
@@ -411,8 +409,8 @@ nunca la pide: con «Todos» no deja nada a demanda.
 
 ## Datos y sincronización de Android 0.288.0 (22-dic-2026)
 
-`VERSION` sigue en 4 y `bases1` sigue sin anunciarse. No cambia el formato de
-ningún archivo del usuario.
+`VERSION` sigue en 4. `bases1` se anuncia desde el 23-dic-2026 (abajo). No
+cambia el formato de ningún archivo del usuario.
 
 ### Archivos enlazados (Mesa v3)
 
@@ -509,3 +507,122 @@ Leer un chat entero por primera vez cuesta algo más (el índice y el resumen).
   demanda.
 - La papelera dentro de la base de Android: aquí la papelera son archivos
   aparte y la sombra borra directamente.
+
+## `bases1` anunciada (23-dic-2026)
+
+El PC dice `bases1` en el saludo, como Android 0.289.0. `VERSION` sigue en 4.
+Las reglas puras están en `bases1.rs`; lo que se recupera al actualizar, en
+`recuperar.rs`; los archivos de solo lectura, en `solo_lectura.rs`; y el
+enganche, en `para_el_par.rs`
+(`ParaElPar`: un chat como lo ve el otro aparato), que usan quien dirige y
+quien responde, con aparatos del grupo y con personas.
+
+### Con quién se habla
+
+| El otro | `propiedades` | Que falten al llegar | Filas |
+|---|---|---|---|
+| Dice `bases1` | viajan | es que se quitaron | registro a registro |
+| PC 0.25.28 a 0.25.31 (dice `marcas1`, no `bases1`) | no se le mandan; las suyas se suman | no las borra | registro a registro, como hasta ahora |
+| Android sin `bases1` | no se le mandan | no las borra | por párrafos si dirige él; lo que pierda se rescata |
+
+Es la regla de Android. Al principio este PC sí se las mandaba a los PC sin
+actualizar, que las conservan, pero la prueba de tres aparatos encontró que así
+se perdían: un Android 0.289.0 toma las que trae un PC sin `bases1` por todas las
+que hay, y borra las que aún no habían viajado. Efecto a la vista: un PC sin
+actualizar deja de enseñar las `propiedades` de los mensajes que se sincronicen
+con uno al día, y las recupera al actualizarse. Y quitar una en el PC sin
+actualizar no la quita en los demás.
+
+### La primera vez
+
+Dos aparatos con cosas acordadas de antes: esa base sirve igual para las filas
+(el resumen no cambia), así que no hay duplicados ni vuelve lo borrado. Para
+las `propiedades` no: pudo darse por acordado algo que el otro nunca guardó.
+`sincro/bases1/<aparato>.json` (no viaja) apunta en qué chats se cerró ya una
+vuelta con `bases1` en los dos. Hasta entonces, que falten no las borra, y ni
+el cursor ni las diferencias valen: cada chat se mira entero una vez. Si uno
+vuelve a la versión de antes, se desapunta.
+
+**Lo que un Android le quitó al PC antes de actualizarse** (`recuperar.rs`). El
+PC de antes guardaba los mensajes que Android le mandaba sin `propiedades`. Al
+actualizarse, el primer aparato con el que se veía tomaba esa falta por un
+borrado, y se perdían en todos. Ahora:
+
+- La primera vez que esta versión mira un chat, antes de decirle nada a nadie,
+  devuelve a los mensajes y al proyecto las que tengan en lo último acordado
+  con **cualquiera** de los demás. Quedan escritas en el PC, así que el orden da
+  igual.
+- **Una sola vez por chat** (`sincro/recuperado.json`, no viaja): lo que se
+  quite después no vuelve, aunque otro aparato aún lo traiga.
+- Lo recuperado puede ser viejo. En la primera vuelta con cada aparato, lo que
+  él no tenía acordado y no se puso aquí no se le enseña: si tiene otro valor,
+  gana el suyo; si no tiene ninguno, le llega en otra pasada al final de esa
+  misma vuelta (si dirige este PC) o en la siguiente.
+
+### Lo demás
+
+- **Lo que se guarda distinto de como llegó** (un rescate, unas `propiedades`
+  conservadas, los permisos, lo tocado a mitad) deja lo que llegó como objeto
+  de la base. Sin él, la vuelta siguiente juntaría sin base.
+- **Colecciones de solo lectura**: lo de quien no puede editar no entra, no se
+  manda, no cambia el proyecto y no borra la colección (la recupera). Nadie se
+  da permisos a sí mismo. Tampoco cambia sus **archivos** (adjuntos y lo
+  dibujado encima), ni dirigiendo ni respondiendo, por trozos, enteros o por
+  parches: se contesta «saltado», que no para su vuelta. Un lector sí puede
+  darle a otro lector lo que le falta, y devolverle al dueño un adjunto que
+  perdió. Los chats corrientes y los compartidos no tienen lectores: igual que
+  antes. Android 0.289.0 no mira los archivos.
+- **Archivo reescrito con el mismo tamaño y su fecha de antes**: el barrido del
+  diario solo lo veía si pasaba a menos de 3 s de escribirse. Ahora `huellas.tsv`
+  lleva también la fecha de cambio del disco (`ChangeTime` en NTFS, `ctime` en
+  Unix). Si solo se movió esa, se compara el CRC. Las huellas de antes no la
+  llevan y se dan por buenas: actualizar no obliga a mirar nada. En FAT y exFAT
+  no hay fecha de cambio y queda como antes.
+- **Nube**: no negocia `bases1`; que falten las `propiedades` no las borra. Los
+  documentos se juntan desde lo último que se supo de la nube
+  (`sincro/nube/bases/<chat>.json.gz`): antes, sin base, lo quitado volvía.
+
+### Distinto de Android
+
+- **Salir de una colección ajena** (`salirDeColeccion`) no está: si un lector
+  la borra en el PC, vuelve en la vuelta siguiente. El PC sí le pide `volver` al
+  móvil que salió y ahora tiene permiso.
+- El **historial por fila** no apunta lo que llega por sincronización.
+- El rescate no se hace con los PC de antes: ya juntan por registros.
+- Lo que trae un PC de antes se **suma** a las `propiedades` de aquí; Android las
+  cambia por las suyas.
+
+### Límites conocidos
+
+- Una celda quitada en un aparato puede volver si otro la tenía y esos dos
+  nunca la habían acordado entre sí, o si una vuelta cortada o una copia
+  restaurada dejan a los dos sin base común. Es la regla de siempre: sin base,
+  se junta todo. En Android es igual.
+- Un Android sin `bases1` al que se le toca una fila justo mientras recibe otra
+  versión puede perder lo que llegaba. Es cosa de ese aparato.
+- Mientras quede un PC sin actualizar junto a un Android, el PC puede darle al
+  móvil un valor viejo como si fuera un cambio. Se acaba al actualizarlo.
+- Dos aparatos que se ven con valores distintos de lo mismo y nunca lo acordaron
+  entre sí (el cambio le llegó a uno por un tercero): queda uno de los dos
+  valores, el mismo en todos, y puede ser el viejo. Es la regla de siempre para un
+  choque sin base; no se pierde la propiedad.
+- Si el usuario quitó todas las `propiedades` de un mensaje en el PC de antes y
+  lo actualiza sin haber sincronizado, vuelven. Entre perder y repetir, se
+  repite.
+- Un aparato que vuelve a una versión que no conoce las `propiedades`, reescribe
+  sus mensajes y se actualiza otra vez **sin sincronizar entre medias** las
+  borra en los demás.
+
+### Pruebas
+
+`diario_de_verdad/bases.rs` (los casos de `ColeccionesEnLaSincroTest`, el PC de
+antes y la primera vez, dirigiendo cada uno), `bases1::pruebas` (200 escenarios
+de `ParesAntiguosTest`), `nube/pruebas.rs`, `compartidos_de_verdad.rs`, el
+almacén de verdad del PC en `sincronizar_con_el_movil.rs`, y
+`tres_aparatos/actualizar.rs` (actualizar un PC con móviles 0.289.0 delante, en
+todos los órdenes; cada aparato hace lo de su versión, también el PC 0.25.31), y
+`diario_de_verdad/tres_aparatos.rs`: `filas_a_la_vez` (la misma fila en columnas
+distintas, celdas y filas quitadas, uno o dos aparatos sin `bases1` que se
+actualizan a mitad) y las dos de antes, ahora con versiones mezcladas. Las
+largas llevan `#[ignore]`; `PINDESK_PRIMERA` y `PINDESK_SEMILLAS` las reparten
+en varios procesos.

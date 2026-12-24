@@ -1,7 +1,7 @@
 //! **Las reglas de la capacidad `bases1`** (especificacion de Colecciones
 //! §5.2–§5.4, decision 9). Porte de `bases/sincro/ReglasBases1.kt` de
 //! PinDesk Android (rama de integracion, 231537ab). Puras: la
-//! sincronizacion las llama en sus puntos de siempre.
+//! sincronizacion las llama por [`crate::para_el_par`].
 //!
 //! - **`propiedades` sin `bases1`**: a un par que no la anuncia no se le
 //!   mandan (ni en los mensajes ni en el proyecto) y su ausencia en lo que
@@ -30,6 +30,10 @@ use crate::registros;
 /// La capacidad del saludo.
 pub const CAPACIDAD: &str = "bases1";
 
+/// Lo que contesta a `volver` quien habia salido de una coleccion y vuelve a
+/// entrar (`Sesion.VUELVE` de Android).
+pub const VUELVE: &str = "dentro";
+
 const CLAVE: &str = "\"propiedades\"";
 
 /// El JSON portatil de un mensaje (o de un proyecto) listo para un par:
@@ -52,7 +56,8 @@ pub fn proyecto_para_par(portatil: Option<&str>, con_bases1: bool) -> Option<Str
     portatil.map(|p| para_par(p, con_bases1))
 }
 
-fn propiedades(o: &Json) -> Option<&Json> {
+/// Las `propiedades` de un mensaje o de un proyecto, si tiene.
+pub fn propiedades(o: &Json) -> Option<&Json> {
     o.como_objeto()?
         .obtener("propiedades")
         .filter(|v| !matches!(v, Json::Nulo))
@@ -74,6 +79,36 @@ pub fn al_recibir(llega: Json, aqui: Option<&Json>, con_bases1: bool) -> Json {
         }
         otro => otro,
     }
+}
+
+/// `llega` con las `propiedades` de aqui que no traiga (coleccion a coleccion
+/// y propiedad a propiedad; lo que trae, gana). Sin ninguna, tal cual.
+pub fn sumar_propiedades(llega: Json, aqui: Option<&Json>) -> Json {
+    let (Some(Json::Objeto(mias)), Some(Json::Objeto(suyas))) =
+        (aqui.and_then(propiedades), propiedades(&llega))
+    else {
+        return llega;
+    };
+    let mut todas = suyas.clone();
+    for (base, mia) in mias.iter() {
+        let junta = match (todas.obtener(base), mia) {
+            (None, _) => mia.clone(),
+            (Some(Json::Objeto(s)), Json::Objeto(m)) => {
+                let mut s = s.clone();
+                for (k, v) in m.iter() {
+                    if !s.contiene(k) {
+                        s.poner(k, v.clone());
+                    }
+                }
+                Json::Objeto(s)
+            }
+            _ => continue,
+        };
+        todas.poner(base, junta);
+    }
+    let mut llega = llega;
+    kotlin::poner(&mut llega, "propiedades", Json::Objeto(todas));
+    llega
 }
 
 /// Un documento rescatado: el texto nuevo y los registros `(k, id)` que
@@ -300,5 +335,65 @@ mod pruebas {
         assert_eq!(r.registros, vec![("x".to_string(), "b".to_string())]);
         assert!(r.texto.contains("\"v\":3"));
         assert!(rescatar(Some(&acordado), &aqui, &aqui).is_none());
+    }
+
+    /// `ParesAntiguosTest`: el par antiguo dirige y junta por parrafos; lo que
+    /// queda tras el rescate es lo que habria dado juntar por registros.
+    #[test]
+    fn pares_antiguos_sin_perdida_tras_el_rescate() {
+        let mut n = 7u64;
+        let mut azar = move |tope: u64| {
+            n = n
+                .wrapping_mul(6364136223846793005)
+                .wrapping_add(1442695040888963407);
+            (n >> 33) % tope
+        };
+        let doc = |m: &std::collections::BTreeMap<String, String>| {
+            let cab = r#"{"base":"B","doc":"fila","formato":1,"k":"cab"}"#;
+            let regs = m
+                .iter()
+                .map(|(id, v)| format!("\n{{\"id\":\"{id}\",\"k\":\"x\",\"v\":\"{v}\"}}"));
+            regs.fold(cab.to_string(), |t, r| t + &r)
+        };
+        let mut con_perdida = 0;
+        for escenario in 0..200 {
+            let base: std::collections::BTreeMap<String, String> = (0..6 + azar(14))
+                .map(|i| (format!("p{i:05}"), format!("valor {i}")))
+                .collect();
+            let (mut nuevo, mut antiguo) = (base.clone(), base.clone());
+            // Cada registro lo toca como mucho un lado.
+            for (i, id) in base.keys().enumerate() {
+                let lado = if i % 2 == 0 { &mut nuevo } else { &mut antiguo };
+                match azar(4) {
+                    0 => {
+                        lado.insert(id.clone(), format!("cambiado {}", azar(1000)));
+                    }
+                    1 => {
+                        lado.remove(id);
+                    }
+                    _ => {}
+                }
+            }
+            // Altas en los dos, que caen en el mismo hueco.
+            for j in 0..1 + azar(4) {
+                let hueco = azar(20);
+                nuevo.insert(format!("p{hueco:05}n{j}"), format!("alta nueva {j}"));
+                antiguo.insert(format!("p{hueco:05}a{j}"), format!("alta antigua {j}"));
+            }
+            let mut esperado = std::collections::BTreeMap::new();
+            for id in nuevo.keys().chain(antiguo.keys()) {
+                let (b, x, y) = (base.get(id), nuevo.get(id), antiguo.get(id));
+                if let Some(v) = if x == b { y } else { x } {
+                    esperado.insert(id.clone(), v.clone());
+                }
+            }
+            let (b, x, y) = (doc(&base), doc(&nuevo), doc(&antiguo));
+            let del_antiguo = crate::fusion::parrafos(&b, &y, &x, true, &mut Cuenta::default());
+            con_perdida += u32::from(del_antiguo != doc(&esperado));
+            let r = rescatar(Some(&b), &x, &del_antiguo).map_or(del_antiguo, |r| r.texto);
+            assert_eq!(r, doc(&esperado), "escenario {escenario}");
+        }
+        // La prueba prueba algo: sin el rescate se perdia.
+        assert!(con_perdida > 20, "{con_perdida}");
     }
 }

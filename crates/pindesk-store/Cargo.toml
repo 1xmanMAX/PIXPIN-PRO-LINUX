@@ -21,6 +21,9 @@ toml = "1.1.4"
 toml_edit = { version = "0.23", features = ["serde"] }
 tracing = "0.1.44"
 unic-langid = "0.9.6"
+# La copia de antes de «Borrar todos mis datos» (`borrar_datos`): el mismo
+# `zip` de las demas, solo con deflate.
+zip = { version = "2.2", default-features = false, features = ["deflate"] }
 
 [dev-dependencies]
 # Las variables de cada texto, para comprobar los catalogos traducidos.

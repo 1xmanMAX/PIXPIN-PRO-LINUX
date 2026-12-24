@@ -4,9 +4,8 @@
 //! su visor de PinDesk, «Abrir con…», «Ver en el chat» y «Quitar de Pepito»
 //! (que nunca lo borra).
 //!
-//! En Android la procedencia es una barra encima de cada visor; en el
-//! escritorio los visores son ventanas propias que no se tocan, y la
-//! procedencia se ve aqui, en la Mesa, sin perder de vista la fila.
+//! Abierto en su visor, la barra de este lleva la misma procedencia
+//! (`crate::procedencia`).
 
 use pindesk_bases::modelo::*;
 use pindesk_bases::sistema::TipoDelInbox;
@@ -73,7 +72,7 @@ impl Mesa {
         let l = self.archivos_de_la_celda(f, p);
         let Some(i) = l.iter().position(|x| x.mismo_archivo(r)) else {
             // En una formula o un resumen: sin mas que su visor.
-            self.abrir_referencia(r);
+            self.abrir_referencia(r, Some((f, p)));
             return;
         };
         self.menu = None;
@@ -107,18 +106,15 @@ impl Mesa {
                     self.encima_scroll = 0.0;
                 }
             }
-            AccionDeArchivo::Abrir => self.abrir_referencia(&r),
+            AccionDeArchivo::Abrir => self.abrir_referencia(&r, Some((&h.fila, &h.prop))),
             AccionDeArchivo::AbrirCon => match self.fichero_de(&r) {
                 Some(ruta) => self.pedido = Some(PedidoAVentana::AbrirCon(ruta)),
                 None => self.avisar(textos.t("mesa-b-archivo-no-esta")),
             },
             AccionDeArchivo::VerEnElChat => {
-                if let Some((chat, m)) = r.uid().and_then(|u| self.mensaje_de(u)) {
+                if let Some((chat, uid)) = self.sitio_en_el_chat(&r) {
                     self.encima = None;
-                    self.pedido = Some(PedidoAVentana::VerEnElChat {
-                        chat,
-                        uid: m.uid.clone().unwrap_or(m.id),
-                    });
+                    self.pedido = Some(PedidoAVentana::VerEnElChat { chat, uid });
                 }
             }
             AccionDeArchivo::Quitar => {
@@ -301,7 +297,7 @@ impl Mesa {
                 Estilo::Normal,
             ));
         }
-        if self.se_ve_en_el_chat(r) {
+        if self.sitio_en_el_chat(r).is_some() {
             l.push((
                 tx.t("mesa-b-ver-en-chat"),
                 hacer(AccionDeArchivo::VerEnElChat),

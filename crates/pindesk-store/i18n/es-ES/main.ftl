@@ -7357,3 +7357,235 @@ col-rollup-filas = Las filas relacionadas
 col-rollup-mostrar = Mostrar los valores
 col-rel-fija = La base se elige al crear la propiedad: sus filas ya relacionadas son de ella. Para relacionar con otra, crea otra propiedad.
 col-conversion-cambian = Valores cuyo texto cambia: { $d1 }. El original se guarda en «{ $d2 }».
+mesa-b-calculando = Calculando…
+mesa-b-paso-imposible = No se puede: lo que tocaba ese paso ya no está. Repítelo para saltarlo y seguir con el anterior.
+mesa-b-paso-en-parte = Hecho, menos en las filas que ya no están.
+mesa-b-pasos-saltados = Pasos saltados porque ya no se podían dar: { $d1 }
+
+
+## El candado del lienzo (Android 0.289)
+lienzo-bloquear-menu = Bloquear (Ctrl+Mayús+L)
+lienzo-desbloquear-menu = Desbloquear esto
+lienzo-desbloquear-todo-menu = Desbloquear todo
+
+## Un SVG en el visor de paginas (Android 0.289)
+svg-no-se-ve = Este SVG no se puede mostrar: está dañado o es demasiado grande.
+
+## Ajustes › Voz › Palabras (Android 0.289)
+voz-palabras-titulo = Palabras
+voz-palabras-desc = Enséñale a la voz nombres y términos que escribe mal
+voz-palabras-vacio = Aún no le has enseñado ninguna. Escribe la palabra, cómo suena tras «=» y para qué sirve tras «;». También puedes decirle al agente «apréndete la palabra DeepSeek».
+voz-palabras-como = Tras «=», cómo suena o lo que se oye mal, separado por comas; tras «;», para qué sirve. Las dos cosas son opcionales.
+voz-palabras-marcador = DeepSeek = dipsik, deep sick
+voz-palabras-guardar = Guardar
+voz-palabras-corregir = Corregir
+voz-palabras-oye = Se oye: { $formas }
+
+## «Adjuntar» › «Cámara»: una foto con la webcam (Android 0.289)
+adjuntar-camara = Cámara
+foto-camara-hacer = Hacer la foto
+foto-camara-adjuntar = Adjuntar
+foto-camara-repetir = Repetir
+foto-camara-otra = Otra cámara
+foto-camara-no-guardada = No se pudo guardar la foto
+
+## Guardar un lienzo sin pisar lo que llego mientras estaba abierto
+lienzo-sin-juntar = Este dibujo cambió fuera y ese cambio no se puede leer. No se ha tocado; lo que hiciste está en: { $copia }
+
+## Ponerse al dia con el lienzo abierto
+lienzo-al-dia-menu = Ponerme al día con este lienzo
+lienzo-recoger-menu = Recoger lo que ha llegado
+lienzo-recoger-aviso = Han llegado cambios de tu lienzo: clic derecho para recogerlos
+
+navegar-cinta-escribe = Escribe una dirección o una búsqueda
+navegar-cinta-direccion = Dirección (Ctrl+L)
+navegar-cinta-copiar = Copiar la dirección
+navegar-cinta-copiada = Dirección copiada
+navegar-cinta-nueva = Página nueva (Ctrl+T)
+navegar-cinta-nueva-nombre = Página nueva
+navegar-cinta-cerrar = Cerrar esta página (Ctrl+W)
+navegar-cinta-suena = Está sonando
+navegar-cinta-no-segura = No segura
+navegar-cinta-segura = Conexión segura (https)
+navegar-cinta-http = La conexión no va cifrada (http): otros pueden leer lo que escribas aquí.
+navegar-cinta-certificado = El certificado de este sitio no vale: puede no ser quien dice ser.
+navegar-cinta-no-se-abre = Las direcciones «{ $esquema }» no se abren aquí: solo páginas web (http o https).
+navegar-cinta-completa = { $sitio } está a pantalla completa. F11 para salir.
+navegar-accesos = Accesos
+navegar-menu = Más: compartir, imprimir, cookies y borrar datos
+navegar-cookies-no = Este WebView2 no deja cortar las cookies de terceros: actualízalo.
+navegar-borrar-titulo = ¿Borrar los datos de navegación?
+navegar-borrar-texto = Se borran las cookies, lo que las webs guardaron en este equipo, la caché, el historial, lo recordado de los formularios y los sitios con el micrófono permitido. Se cierran las sesiones abiertas: tendrás que volver a entrar en cada web. También se va lo que guardaran en el navegador las páginas HTML abiertas en el visor. No se tocan tus chats, tus archivos, las contraseñas guardadas ni los accesos. No se puede deshacer. Las páginas abiertas se cargan de nuevo.
+navegar-borrar-mal = No se pudieron borrar los datos de navegación.
+navegar-compartir-mal = No se pudo abrir el panel de compartir.
+navegar-formato-dibujado = Imagen con lo dibujado o los marcos
+navegar-guardar-dibujado-mal = No se pudo guardar la imagen con lo dibujado.
+navegar-accesos-editar = Editar
+navegar-accesos-nombre = Nombre
+navegar-accesos-url = Dirección (https://…)
+navegar-accesos-restablecer = Restablecer
+navegar-accesos-anadir = Añadir
+navegar-accesos-subir = Subir
+navegar-accesos-bajar = Bajar
+navegar-accesos-ocultar = Ocultar del inicio
+navegar-accesos-mostrar = Mostrar en el inicio
+navegar-accesos-quitar = Quitar
+navegar-accesos-listo = Listo
+navegar-accesos-vacio = No hay accesos: añádelos con «Editar».
+navegar-accesos-editor = Accesos a asistentes
+navegar-accesos-nuevo = Añadir un acceso
+navegar-accesos-mala = Escribe una web (https://…) que no esté ya en la lista
+navegar-compartir-enlace = Compartir
+navegar-compartir-pdf = Compartir como PDF
+navegar-cookies-terceros = Cookies de terceros
+navegar-borrar = Borrar datos de navegación
+navegar-borrados = Datos de navegación borrados
+navegar-imprimir = Imprimir (Ctrl+P)
+
+## Subtitulos en vivo de cualquier programa (Android SubtitulosService)
+comando-subtitulos-en-vivo = Subtítulos en vivo
+subtitulos-vivo-fuente-equipo = Sonido del PC
+subtitulos-vivo-fuente-micro = Micrófono
+subtitulos-vivo-preparando = Preparando… Aún no escucha.
+subtitulos-vivo-escuchando-equipo = Escuchando lo que suena en el PC…
+subtitulos-vivo-escuchando-microfono = Escuchando el micrófono…
+subtitulos-vivo-escuchando-nube = Escuchando el micrófono con la voz en la nube…
+subtitulos-vivo-sin-audio = No se pudo oír el sonido del PC: comprueba que haya altavoces o cascos.
+subtitulos-vivo-mover = Arrastra para mover
+subtitulos-vivo-cambiar-fuente = Cambiar entre el sonido del PC y el micrófono
+subtitulos-vivo-letra-menos = Letra más pequeña
+subtitulos-vivo-letra-mas = Letra más grande
+subtitulos-vivo-fondo = Opacidad del fondo
+subtitulos-vivo-ancho = Arrastra para cambiar el ancho
+subtitulos-vivo-parar = Parar y cerrar
+ajustes2-ayuda-subtitulos-vivo = Lo que se dice en cualquier programa, escrito encima de todo. En este PC y sin guardar el audio. También en el icono de la bandeja; el atajo se pone en Atajos.
+ajustes2-subtitulos-vivo-fuente = De dónde oye
+ajustes2-ayuda-subtitulos-vivo-fuente = El sonido del PC no sale nunca de aquí. El micrófono solo usa la nube si en esta sección elegiste el servidor para oír.
+
+## Ver un video mientras llega de otro aparato (Android ArchivoQueLlega)
+video-llega-se-ve = Llegando ({ $pct } %). Ya puedes ver lo que ha llegado; si lo alcanzas, espera al resto.
+video-llega-al-final = Llegando ({ $pct } %). Windows no puede ver este vídeo a medias: se verá aquí en cuanto llegue entero.
+video-llega-llegando = Llegando ({ $pct } %)…
+video-llega-parado = Parado en el { $pct } %: hace un rato que no llega nada. Seguirá por aquí al volver a sincronizar.
+video-llega-nada = Este vídeo no está en este PC y ahora no está llegando. Sincroniza con el aparato que lo tiene; irá de los primeros.
+video-llega-entero = Ya llegó entero.
+video-llega-no-se-ve = Llegó entero, pero PinDesk no puede reproducirlo en este PC (suele faltar el códec). Ábrelo con otro programa.
+video-llega-abrir = Abrir con su programa
+
+## Borrar todos mis datos (Android PrivacidadYDatos)
+datos-borrar-boton = Borrar todos mis datos
+datos-borrar-boton-corto = Borrar…
+datos-borrar-ayuda = Deja PinDesk como recién instalada en este PC. Antes te dice qué se borra y qué no, y te ofrece guardar una copia.
+datos-borrar-titulo = ¿Borrar todos tus datos de este PC?
+datos-borrar-que = SE BORRA para siempre todo lo que PinDesk guarda en este PC: chats, notas, pines, lienzos, grabaciones y su texto, tareas, horario, las capturas de su carpeta, ajustes, modelos descargados, la sesión de tu cuenta y tus claves de IA.
+datos-borrar-cuanto = Son { $archivos } archivos ({ $megas } MB) en:
+datos-borrar-queda = NO se borra: lo de tus otros aparatos (este PC deja de estar vinculado y no les llega ningún borrado), tu cuenta y lo que esté en la nube, lo que guardaste en otras carpetas ni el programa.
+datos-borrar-enlazadas = Estas carpetas tuyas están enlazadas desde PinDesk: se quita el enlace y su contenido se queda.
+datos-borrar-sin-vuelta = No se puede deshacer. PinDesk se cerrará para hacerlo. La copia es un ZIP con tus datos y lo que anotaste sobre archivos de fuera. NO lleva: las claves de IA y los conectores, la sesión de tu cuenta, los modelos, los registros, la vinculación con otros aparatos, los datos del navegador (también lo que guardan las miniapps), las carpetas enlazadas ni lo que PinDesk vuelve a crear sola. Si no se puede hacer entera, no se borra nada.
+datos-borrar-con-copia = Guardar copia
+datos-borrar-sin-copia = Sin copia
+datos-borrar-copia-tipo = Copia de PinDesk
+datos-borrar-copia-dentro = Ahí se borraría también la copia (o esa carpeta no existe). Elige otra carpeta. No se ha borrado nada.
+datos-borrar-grabando = Se está grabando una clase o reunión. Termínala primero y vuelve a intentarlo. No se ha borrado nada.
+datos-borrar-no-empezo = No se pudo empezar: no se ha borrado nada. Vuelve a intentarlo.
+datos-borrar-portatil = Esta PinDesk es portátil: sus datos están en su misma carpeta, quizá con cosas tuyas al lado, y no se borran desde aquí. Cierra PinDesk y borra lo que quieras de: { $carpeta } — Tus claves de IA y tu sesión no están ahí, sino en %LOCALAPPDATA%, y las comparte con la PinDesk instalada: si las quitas, se quitan en las dos.
+datos-borrar-enlace = Esta carpeta de datos es un enlace a otro sitio, y PinDesk no borra fuera de las suyas. No se ha borrado nada: { $carpeta }
+datos-borrar-titulo-hecho = Borrar los datos de PinDesk
+datos-borrar-hecho = Tus datos de PinDesk se han borrado de este PC. Si la vuelves a abrir, empezará como recién instalada.
+datos-borrar-quedan = Se ha borrado casi todo, pero otro programa tiene cogido esto y sigue en este PC. Ciérralo (o reinicia Windows) y bórralo a mano:
+datos-borrar-sincro = Otro programa tiene cogida la carpeta de la sincronización. Sin quitarla primero, el borrado podría pasar a tus otros aparatos, así que no se ha borrado nada. Reinicia Windows y vuelve a intentarlo.
+datos-borrar-sigue-abierta = PinDesk no llegó a cerrarse: no se ha borrado nada. Ciérrala desde el icono de la bandeja y vuelve a intentarlo.
+datos-borrar-copia-fallo = No se pudo hacer la copia entera, así que no se ha borrado nada. Motivo: { $motivo }
+datos-borrar-copia-hecha = La copia está comprobada en { $copia }. Para recuperarla, ANTES de abrir PinDesk y de volver a vincularla con tus otros aparatos, descomprímela en { $carpeta }. Después entra en tu cuenta, pon tus claves y vincúlala.
+
+## Comunidad: explorar, publicar y «Mis aportes» (Android ComunidadActivity)
+funciones-comunidad = Comunidad
+funciones-comunidad-detalle = Lo que comparte la gente
+pro-f-comunidad = La comunidad
+comunidad-explorar = Explorar
+comunidad-mis-aportes = Mis aportes
+comunidad-publicar = Publicar…
+comunidad-publicar-ya = Publicar
+comunidad-buscar = Buscar miniapps, figuras, plantillas… (Intro)
+comunidad-todo = Todo
+comunidad-tipo-miniapp = Miniapps
+comunidad-tipo-figura = Figuras
+comunidad-tipo-plantilla = Plantillas
+comunidad-tipo-lienzo = Lienzos
+comunidad-tipo-plano = Planos
+comunidad-tipo-documento = Documentos
+comunidad-tipo-otro = Otros
+comunidad-orden-populares = Populares
+comunidad-orden-nuevas = Nuevas
+comunidad-orden-descargas = Más descargadas
+comunidad-ver-mas = Ver más
+comunidad-entrar = Entrar
+comunidad-entra = Entra con tu cuenta de PinDesk para ver y publicar tus aportes.
+comunidad-reintentar = Reintentar
+comunidad-vacia = Nada por aquí todavía.
+comunidad-sin-resultados = No hay nada con esa búsqueda.
+comunidad-sin-aportes = Aún no has publicado nada.
+comunidad-anonimo = Anónimo
+comunidad-de-y-version = de { $autor } · v{ $n }
+comunidad-va-publicada = Publicado
+comunidad-va-en-revision = En revisión
+comunidad-va-rechazada = Rechazado
+comunidad-va-oculta = Oculto
+comunidad-descargar = Descargar y abrir
+comunidad-me-gusta = Me gusta
+comunidad-te-gusta = Te gusta
+comunidad-denunciar = Denunciar
+comunidad-denunciar-que-pasa = ¿Qué pasa? (spam, ofensivo, no funciona…)
+comunidad-denunciada = Gracias: lo revisaremos.
+comunidad-version-nueva = Versión nueva
+comunidad-quitar = Quitar de la galería
+comunidad-quitar-pregunta = Deja de verse en la comunidad y no se puede deshacer. Quien ya lo descargó conserva su copia.
+comunidad-quitada = Ya no está en la comunidad.
+comunidad-es-codigo = Es código de otra persona: se abre en el visor de PinDesk, pero puede conectarse a internet. Ábrelo solo si te fías.
+comunidad-es-de-otro = Lo hizo otra persona. Una figura va a tus figuras; lo demás, a «Mensajes guardados».
+comunidad-en-figuras = «{ $titulo }» ya está en tus figuras del lienzo.
+comunidad-en-guardados = «{ $titulo }» está en «Mensajes guardados».
+comunidad-que-compartir = ¿Qué quieres compartir?
+comunidad-archivo-del-pc = Un archivo de este PC…
+comunidad-de-tus-chats = De tus chats
+comunidad-tus-figuras = Tus figuras del lienzo
+comunidad-poner-portada = Pulsa para poner una portada
+comunidad-campo-titulo = Título
+comunidad-campo-descripcion = Qué es y cómo se usa
+comunidad-campo-etiquetas = Etiquetas, separadas por comas
+comunidad-puedo-compartirlo = Lo hice yo o puedo compartirlo, y no lleva datos personales de nadie
+comunidad-publico-resumen = Se hace público: el archivo tal cual, lo que escribas aquí, la portada y tu nombre de pila. Antes de enviarlo te lo repetimos. De las fotos se quitan la ubicación y los datos de la cámara.
+comunidad-publico-titulo-ventana = Publicar en la comunidad
+comunidad-publico-cabeza = Esto se hace PÚBLICO. Cualquiera podrá verlo y descargarlo:
+comunidad-publico-archivo = El archivo «{ $archivo }» ({ $tamano }), con todo lo que lleve dentro
+comunidad-publico-titulo = El título «{ $titulo }»
+comunidad-publico-descripcion = La descripción
+comunidad-publico-etiquetas = Las etiquetas: { $etiquetas }
+comunidad-publico-portada = La portada
+comunidad-publico-autor = Tu nombre: «{ $autor }» (no tu correo)
+comunidad-publico-pie = Lo revisamos antes de que se vea. Puedes quitarlo en «Mis aportes», pero quien ya lo haya descargado conserva su copia. ¿Publicarlo?
+comunidad-enviada = ¡Gracias! Se publicará cuando se revise.
+comunidad-publicada = ¡Publicado!
+comunidad-falta-titulo = Ponle un título (tres letras o más).
+comunidad-falta-permiso = Marca que puedes compartirlo.
+comunidad-fallo-entra = Entra con tu cuenta de PinDesk para hacer esto.
+comunidad-fallo-red = Sin conexión con la comunidad. Comprueba internet y vuelve a intentarlo.
+comunidad-fallo-bloqueada = Esta cuenta está bloqueada en la comunidad.
+comunidad-fallo-hoy = Ya publicaste muchas hoy: sigue mañana.
+comunidad-fallo-grande = El archivo es demasiado grande (3 MB como mucho).
+comunidad-fallo-ya-no = Ya no está en la comunidad.
+comunidad-fallo-despacio = Demasiados intentos seguidos: espera un poco.
+comunidad-fallo-huella = Lo que llegó no es lo publicado, así que no se ha guardado.
+comunidad-fallo-tipo = PinDesk no publica ni descarga este tipo de archivo de la comunidad.
+comunidad-fallo-leer = Ese archivo no se pudo leer.
+comunidad-fallo-otro = El servidor no pudo hacerlo. Prueba más tarde.
+privacidad-comunidad-que = Lo que publicas en la comunidad, con tu nombre de pila
+privacidad-comunidad-adonde = El servidor de PinDesk, a la vista de todos
+privacidad-comunidad-cuando = Solo al publicarlo, tras confirmarlo. Tu correo no se enseña. Se quita en «Mis aportes».
+
+## Privacidad y comunidad: lo que se queda y lo que se avisa
+datos-borrar-en-red = OJO: esta carpeta está en la red. Se borrará lo de PinDesk para todos los PC que la usan con tu usuario, no solo en este:
+comunidad-sin-visor = Esta página es de la comunidad y solo se abre en el visor de PinDesk, que ahora no se puede usar (necesita Microsoft Edge WebView2). No se ha abierto.
+comunidad-fallo-metadatos = No se pudieron quitar de esa foto los datos ocultos (dónde y con qué se hizo), así que no se publica. Guárdala otra vez con otro programa y vuelve a intentarlo.
+comunidad-publico-sin-portada = Esta versión va sin portada: la que tiene ahora se quita.
+comunidad-publico-delata = OJO: un archivo de este tipo puede llevar dentro tu nombre completo, rutas de tu PC, fechas o la ubicación, y PinDesk no se los quita. Revísalo antes.

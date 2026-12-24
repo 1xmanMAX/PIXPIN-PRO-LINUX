@@ -228,6 +228,10 @@ pub enum AccionPanel {
     Borrar,
     Agrupar,
     Desagrupar,
+    /// **El candado**: lo elegido se ve pero no se toca (`locked`). Al
+    /// echarlo se suelta la seleccion; se quita con el clic derecho o
+    /// `Ctrl+Mayus+L`.
+    Bloquear,
     /// **Guardar lo elegido en Figuras** (22-oct): pide el nombre y lo pone
     /// en la biblioteca del menu de figuras. Lo atiende el editor, que es
     /// quien puede abrir el cajetin del nombre.
@@ -2088,6 +2092,7 @@ impl PanelLateral {
             if m.desagrupar {
                 opciones.push((AccionPanel::Desagrupar, false));
             }
+            opciones.push((AccionPanel::Bloquear, false));
             opciones.push((AccionPanel::GuardarFigura, false));
             c.fila(&opciones);
             c.separar();

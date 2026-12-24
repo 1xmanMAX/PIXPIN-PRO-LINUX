@@ -111,10 +111,21 @@ impl ResultadoConsulta {
     }
 }
 
-/// El motor de consultas (la interfaz solo ve esto).
-pub trait MotorDeConsultas {
+/// El motor de consultas (la interfaz solo ve esto). Vale en cualquier hilo.
+pub trait MotorDeConsultas: Send + Sync {
     fn ejecutar(&self, c: &Consulta, datos: &InstantaneaFilas, ctx: &Contexto)
     -> ResultadoConsulta;
+    /// Igual, dejandolo si se corta: entonces no da nada.
+    fn ejecutar_si_sigue(
+        &self,
+        c: &Consulta,
+        datos: &InstantaneaFilas,
+        ctx: &Contexto,
+        corte: &Cancelacion,
+    ) -> Option<ResultadoConsulta> {
+        let r = self.ejecutar(c, datos, ctx);
+        (!corte.cancelada()).then_some(r)
+    }
 }
 
 /// Lo que vale una formula en una fila (el motor no compila: lo pide).

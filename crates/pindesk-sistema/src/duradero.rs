@@ -183,7 +183,27 @@ fn renombrar_del_sistema(origen: &Path, destino: &Path) -> io::Result<()> {
     // El destino abierto por otro (un lector con permiso de borrar): el
     // `rename` de Rust prueba antes la semantica POSIX de NTFS, que si lo
     // sustituye. Sin escritura directa, pero los datos ya estaban bajados.
+    //
+    // **Si aun asi no se deja, se insiste un momento** (24-dic-2026): donde no
+    // hay esa semantica (un USB en exFAT, una carpeta de red, wine) o con
+    // quien lo abre sin ese permiso (un antivirus, una copia de seguridad),
+    // bastaba con que otro lo estuviera leyendo en ese instante para perder
+    // lo escrito, y muchos de los que guardan no miran el error. Un octavo de
+    // segundo en total: el que lee ya ha acabado.
+    for _ in 0..40 {
+        match std::fs::rename(origen, destino) {
+            Err(e) if ocupado(&e) => std::thread::sleep(Duration::from_millis(3)),
+            r => return r,
+        }
+    }
     std::fs::rename(origen, destino)
+}
+
+/// Si el fallo es de los que se pasan solos: «acceso denegado» (5, lo que
+/// dice al sustituir un fichero abierto) o «lo usa otro proceso» (32).
+#[cfg(windows)]
+fn ocupado(e: &io::Error) -> bool {
+    matches!(e.raw_os_error(), Some(5 | 32))
 }
 
 #[cfg(not(windows))]
@@ -388,6 +408,32 @@ mod pruebas {
             std::env::temp_dir().join(format!("pindesk-duradero-{nombre}-{}", std::process::id()));
         let _ = std::fs::remove_dir_all(&d);
         d
+    }
+
+    /// Guardar mientras otro lee el mismo fichero una y otra vez (la ventana
+    /// del chat y el asistente): ni un guardado se pierde. En Unix sale solo.
+    #[test]
+    fn guardar_mientras_otro_lo_lee_no_pierde_nada() {
+        let d = std::env::temp_dir().join(format!("pindesk-duradero-leido-{}", std::process::id()));
+        std::fs::create_dir_all(&d).unwrap();
+        let f = d.join("guardados.jsonl");
+        escribir(&f, b"0").unwrap();
+        let acabar = AtomicBool::new(false);
+        std::thread::scope(|s| {
+            s.spawn(|| {
+                while !acabar.load(Ordering::Relaxed) {
+                    let _ = std::fs::read(&f);
+                    std::thread::sleep(Duration::from_millis(5));
+                }
+            });
+            let mal: Vec<_> = (1..=200)
+                .filter_map(|n: u32| escribir(&f, n.to_string().as_bytes()).err())
+                .collect();
+            acabar.store(true, Ordering::Relaxed);
+            assert!(mal.is_empty(), "{} de 200: {:?}", mal.len(), mal[0]);
+        });
+        assert_eq!(std::fs::read(&f).unwrap(), b"200");
+        let _ = std::fs::remove_dir_all(&d);
     }
 
     #[test]

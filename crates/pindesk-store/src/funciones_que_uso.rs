@@ -372,6 +372,7 @@ pub fn de_mosaico(nombre: &str) -> Option<Funcion> {
         "horario" => Funcion::Horario,
         "galeria" => Funcion::Capturas,
         "abrir" => Funcion::Archivos,
+        "comunidad" => Funcion::Comunidad,
         _ => return None,
     })
 }
@@ -565,6 +566,16 @@ mod pruebas {
         for i in Inicio::TODOS {
             assert_eq!(Inicio::de_id(i.id()), Some(i));
         }
+    }
+
+    #[test]
+    fn el_interruptor_de_la_comunidad_oculta_su_mosaico() {
+        let e = Eleccion::default();
+        assert!(mosaico_visible("comunidad", &e));
+        assert!(!mosaico_visible(
+            "comunidad",
+            &e.con(Funcion::Comunidad, false)
+        ));
     }
 
     // Las de `AlAbrirElChatTest` de Android.

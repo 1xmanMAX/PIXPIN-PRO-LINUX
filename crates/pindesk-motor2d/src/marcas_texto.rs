@@ -307,10 +307,19 @@ pub fn toca(e: &Elemento, cajas: &[Rect]) -> bool {
 
 /// Las marcas a la vista de `escena` que caen sobre `cajas`: las que quita
 /// el circulo tachado, y las que cambia marcar encima con otra.
+///
+/// **La marca entera** aunque solo se toque uno de sus renglones, como
+/// `gruposQueTocan` de Android: si no, quitar lo tachado de tres filas desde
+/// la de en medio dejaba las otras dos rayas.
 pub fn las_que_tocan(escena: &crate::Escena, cajas: &[[f32; 4]]) -> Vec<u64> {
-    escena
+    let grupos: Vec<&String> = escena
         .visibles()
         .filter(|e| es_marca(e) && toca_en(e, cajas))
+        .flat_map(|e| e.grupos.iter().filter(|g| g.starts_with(GRUPO)))
+        .collect();
+    escena
+        .visibles()
+        .filter(|e| e.grupos.iter().any(|g| grupos.contains(&g)))
         .map(|e| e.id)
         .collect()
 }
@@ -651,6 +660,9 @@ mod pruebas {
         );
         let tocan = las_que_tocan(&escena, &[[50.0, 25.0, 60.0, 65.0]]);
         assert_eq!(tocan, ids, "lo dibujado a mano no cuenta");
+        // Tocando un renglon solo, la marca entera; la otra marca, no.
+        let uno = las_que_tocan(&escena, &[[50.0, 12.0, 60.0, 34.0]]);
+        assert_eq!(uno, ids, "los dos renglones de la misma marca");
         // Un clic en el segundo renglon elige la marca entera, los dos.
         let g = grupo_en(&escena, 60.0, 62.0, 3.0).unwrap();
         assert_eq!(g, ids);

@@ -474,6 +474,7 @@ impl Mesa {
                 let raiz = vista.and_then(|v| v.filtro).unwrap_or_else(arbol::vacio);
                 c.hoja = Some(Hoja::Filtros(Box::new(BorradorFiltro { raiz })));
                 c.hoja_scroll = 0.0;
+                self.olvidar_recuento();
                 self.sincronizar_campos_de_filtro();
                 return;
             }
@@ -759,7 +760,7 @@ impl Mesa {
                 return;
             }
             A::Boton(a) => {
-                self.hacer_en_boton(a);
+                self.hacer_en_boton(a, textos);
                 return;
             }
             A::Relacion(a) => {
@@ -1400,7 +1401,6 @@ pub(super) fn pintar(m: &Mesa, pz: &Pz, caja: RectF, c: &Coleccion, h: &Hoja) ->
 
 fn pintar_pie(m: &Mesa, pz: &Pz, pie: RectF, c: &Coleccion, h: &Hoja) {
     let e = pz.e;
-    let _ = m;
     let alto = 36.0 * e;
     let y = pie.y + (pie.alto - alto) / 2.0;
     let mut x = pie.x + pie.ancho - 12.0 * e;
@@ -1435,8 +1435,10 @@ fn pintar_pie(m: &Mesa, pz: &Pz, pie: RectF, c: &Coleccion, h: &Hoja) {
             );
             // El recuento en directo (§4.4 de D2): las de la vista con este filtro.
             let total = c.estado.filas().tamano();
-            let cuantas = c.estado.contar(Some(&b.raiz), None);
-            let texto = con(pz.tx, "col-recuento", &[n(cuantas), n(total)]);
+            let texto = match m.contar(&b.raiz) {
+                Some(cuantas) => con(pz.tx, "col-recuento", &[n(cuantas), n(total)]),
+                None => pz.tx.t("mesa-b-calculando"),
+            };
             pz.texto_centrado(
                 &texto,
                 pie.x + 16.0 * e,

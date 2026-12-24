@@ -979,11 +979,7 @@ pub fn empaquetar(raiz: &Path, id: &str, cuando: i64) -> std::io::Result<Vec<u8>
     proyecto.aparato = ficha.aparato.clone().or(proyecto.aparato);
     proyecto.tocado = proyecto.tocado.max(ficha.tocado);
     proyecto.sellar(ficha.aparato.as_deref());
-    let manifiesto = crate::Manifiesto {
-        escrito: cuando,
-        proyecto: ficha.nombre.clone(),
-        ..Default::default()
-    };
+    let manifiesto = crate::Manifiesto::nuevo(&ficha.nombre, cuando);
     let mut paquete = crate::Paquete::nuevo(manifiesto, proyecto);
     let mut pendientes = vec![dir.clone()];
     while let Some(d) = pendientes.pop() {

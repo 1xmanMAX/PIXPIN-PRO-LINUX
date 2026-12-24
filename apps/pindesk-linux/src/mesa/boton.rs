@@ -33,6 +33,8 @@ pub(in super::super) enum AccionDeEditor {
     Valor(Ruta, Eleccion),
     /// Una fila de la base relacionada: se suma o se quita.
     Fila(Ruta, IdFila),
+    /// La lista de esas filas, con su buscador.
+    BuscarFilas(Ruta),
     Enlace(usize, IdProp),
 }
 
@@ -43,9 +45,6 @@ pub(in super::super) struct OtrasBases {
     pub nombres: Vec<(IdBase, String)>,
     esquemas: BTreeMap<IdBase, Base>,
 }
-
-/// Cuantas filas se ofrecen en un menu.
-const FILAS_EN_EL_MENU: usize = 500;
 
 fn hacer(a: AccionDeEditor) -> AccionDeHoja {
     AccionDeHoja::Boton(a)
@@ -284,7 +283,7 @@ impl Mesa {
         }
     }
 
-    pub(super) fn hacer_en_boton(&mut self, a: AccionDeEditor) {
+    pub(super) fn hacer_en_boton(&mut self, a: AccionDeEditor, textos: &Catalogo) {
         use AccionDeEditor as A;
         let Some(c) = self.coleccion.as_mut() else {
             return;
@@ -351,6 +350,13 @@ impl Mesa {
                 if e == Eleccion::Escribir {
                     escribir = Some(Campo::ValorBoton(r));
                 }
+            }
+            A::BuscarFilas(r) => {
+                let p = propiedad_en(c, b, &b.otras, &r).map(|x| x.0.clone());
+                if let Some(p) = p {
+                    self.abrir_elegir_filas(&p, super::elegir_filas::ParaQue::Boton(r), textos);
+                }
+                return;
             }
             A::Fila(r, f) => {
                 let Some((id, v)) = ed::valor(&nuevas, &r) else {
@@ -504,15 +510,10 @@ impl Mesa {
                 let mut salida = Vec::new();
                 for e in ed::elecciones(p, r.prop.is_none(), &esta.id) {
                     if e == Eleccion::Filas {
-                        let elegidas = match v {
-                            Some(ValorPlantilla::Fijo(Valor::Relacion(l))) => l.clone(),
-                            _ => Default::default(),
-                        };
-                        let filas = filas_para_elegir(c, p, &elegidas, None, textos);
-                        salida.extend(filas.unwrap_or_default().into_iter().map(
-                            |(id, titulo, puesta)| {
-                                op(titulo, puesta, AccionDeEditor::Fila(r.clone(), id))
-                            },
+                        salida.push(op(
+                            format!("{}…", textos.t("mesa-buscar-fila")),
+                            ed::puesta(&e, v),
+                            AccionDeEditor::BuscarFilas(r.clone()),
                         ));
                         continue;
                     }
@@ -537,42 +538,15 @@ pub(super) fn nombre_o_sin(tx: &Catalogo, nombre: &str) -> String {
     }
 }
 
-/// Las filas de la base a la que apunta `p`: su id, su titulo y si esta
-/// elegida. Las elegidas, delante: que se puedan quitar aunque haya muchas.
-/// Nada si la base ya no esta.
-pub(super) fn filas_para_elegir(
-    c: &Coleccion,
-    p: &Propiedad,
-    elegidas: &std::collections::BTreeSet<IdFila>,
-    sin: Option<&IdFila>,
-    textos: &Catalogo,
-) -> Option<Vec<(IdFila, String, bool)>> {
-    let ConfigProp::Relacion { destino, .. } = &p.config else {
-        return None;
+/// Las filas puestas en ese valor de una accion.
+pub(super) fn filas_de_la_ruta(c: &Coleccion, r: &Ruta) -> std::collections::BTreeSet<IdFila> {
+    let Some(Hoja::Propiedad(b)) = &c.hoja else {
+        return Default::default();
     };
-    let repo;
-    let (b, filas) = if *destino == c.estado.id {
-        (c.estado.base()?.clone(), c.estado.filas().clone())
-    } else {
-        repo = c.estado.repo().borrow();
-        (repo.base(destino)?, repo.filas(destino))
-    };
-    let mut l: Vec<&Fila> = filas.filas().filter(|f| Some(&f.id) != sin).collect();
-    l.sort_by_key(|f| !elegidas.contains(&f.id));
-    let l = l
-        .into_iter()
-        .take(FILAS_EN_EL_MENU.max(elegidas.len()))
-        .map(|f| {
-            let titulo = pindesk_bases::interfaz::enlaces::titulo_de_fila(&b, f);
-            let titulo = if titulo.trim().is_empty() {
-                textos.t("col-fmt-sin-titulo")
-            } else {
-                titulo
-            };
-            (f.id.clone(), titulo, elegidas.contains(&f.id))
-        })
-        .collect();
-    Some(l)
+    match ed::valor(acciones(b), r).and_then(|x| x.1) {
+        Some(ValorPlantilla::Fijo(Valor::Relacion(l))) => l.clone(),
+        _ => Default::default(),
+    }
 }
 
 fn texto_de_eleccion(tx: &Catalogo, e: &Eleccion) -> String {

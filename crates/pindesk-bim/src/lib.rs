@@ -21,6 +21,7 @@ pub mod dibujo_vista;
 pub mod estructural;
 pub mod ifc;
 pub mod niveles;
+pub mod obj;
 pub mod revit;
 pub mod suplentes;
 pub mod tablas;
@@ -31,14 +32,14 @@ use std::path::Path;
 pub use ifc::de_ifc;
 use pindesk_cad::modelo3d::Modelo3d;
 
-/// Las extensiones que se abren aqui siempre (BIM): IFC y Revit (proyectos y
-/// familias) y, desde Android 0.240, los modelos de calculo de estructuras
+/// Las extensiones que se abren aqui siempre (BIM): IFC, Revit (proyectos y
+/// familias), OBJ ([`obj`]) y, desde Android 0.240, los modelos de calculo de estructuras
 /// por su nombre ([`estructural::por_su_nombre`]: SAP2000, ETABS, SAFE,
 /// CSiBridge, STAAD.Pro y los binarios de CSI, Robot, CYPECAD y Tekla).
 pub fn se_abre(extension: &str) -> bool {
     matches!(
         extension.to_ascii_lowercase().as_str(),
-        "ifc" | "rvt" | "rfa"
+        "ifc" | "rvt" | "rfa" | "obj"
     ) || estructural::por_su_nombre(&format!("x.{extension}"))
 }
 
@@ -100,6 +101,9 @@ pub fn convertir_fichero_con_datos(ruta: &Path) -> Result<(Modelo3d, Option<AlLa
             if matches!(ext.as_str(), "dwg" | "dxf") {
                 return pindesk_cad::convertir3d::convertir3d_fichero(&ruta).map(|m| (m, None));
             }
+            if ext == "obj" {
+                return obj::convertir(&ruta).map(|m| (m, None));
+            }
             if ext == "xml" {
                 let t = std::fs::read(&ruta).map_err(|e| e.to_string())?;
                 return civil::de_landxml(&String::from_utf8_lossy(&t)).map(|m| (m, None));
@@ -134,7 +138,7 @@ mod pruebas {
 
     #[test]
     fn se_abren_los_ifc_los_proyectos_y_las_familias_de_revit() {
-        for e in ["ifc", "IFC", "rvt", "RVT", "rfa", "Rfa"] {
+        for e in ["ifc", "IFC", "rvt", "RVT", "rfa", "Rfa", "obj", "OBJ"] {
             assert!(se_abre(e), "{e}");
         }
         // Y los modelos de calculo por su nombre (Android 0.240).

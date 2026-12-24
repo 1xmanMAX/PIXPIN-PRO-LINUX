@@ -40,6 +40,9 @@ pub enum Funcion {
     /// Los cuadernos de todos los chats (21-nov-2026, como Android): su
     /// lista, y cada uno se abre en su ventana.
     Cuadernos,
+    /// **La galeria de la comunidad** (Android `ComunidadActivity`): lo que
+    /// comparte la gente, y publicar lo propio.
+    Comunidad,
     // 11-dic-2026: «Abrir un archivo» (`abrir`) ya no esta: el usuario, «eso
     // ya es obvio». Un archivo se sigue abriendo soltandolo en el chat, con
     // «Abrir con» del Explorador o adjuntandolo con el «+» del chat.
@@ -51,7 +54,7 @@ pub enum Funcion {
 
 impl Funcion {
     /// Todas, en su orden.
-    pub const TODAS: [Funcion; 10] = [
+    pub const TODAS: [Funcion; 11] = [
         Funcion::Grabar,
         Funcion::Lienzo,
         Funcion::CuadernoDelLienzo,
@@ -60,6 +63,7 @@ impl Funcion {
         Funcion::Horario,
         Funcion::Galeria,
         Funcion::Figuras,
+        Funcion::Comunidad,
         Funcion::Cuadernos,
         Funcion::Color,
     ];
@@ -76,6 +80,7 @@ impl Funcion {
             Funcion::Figuras => "figuras",
             Funcion::Cuadernos => "cuadernos",
             Funcion::CuadernoDelLienzo => "cuaderno-lienzo",
+            Funcion::Comunidad => "comunidad",
             Funcion::Color => "color",
         }
     }
@@ -92,6 +97,7 @@ impl Funcion {
             Funcion::Figuras => "funciones-figuras",
             Funcion::Cuadernos => "funciones-cuadernos",
             Funcion::CuadernoDelLienzo => "funciones-cuaderno-lienzo",
+            Funcion::Comunidad => "funciones-comunidad",
             Funcion::Color => "funciones-color",
         }
     }
@@ -108,6 +114,7 @@ impl Funcion {
             Funcion::Figuras => "funciones-figuras-detalle",
             Funcion::Cuadernos => "funciones-cuadernos-detalle",
             Funcion::CuadernoDelLienzo => "funciones-cuaderno-lienzo-detalle",
+            Funcion::Comunidad => "funciones-comunidad-detalle",
             Funcion::Color => "funciones-color-detalle",
         }
     }

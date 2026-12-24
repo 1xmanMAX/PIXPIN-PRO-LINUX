@@ -93,8 +93,8 @@
 //! - PT2 esta portado fuera de este crate: el repositorio persistente es
 //!   `pindesk_almacen::colecciones::RepositorioDeBasesAlmacen`, y
 //!   `registrosJunta` y las reglas de `bases1`, `pindesk_sincro::registros`
-//!   y `pindesk_sincro::bases1`. Falta anunciar `bases1` y el historial de
-//!   filas.
+//!   y `pindesk_sincro::bases1` (anunciada, `docs/almacen-sqlite-windows.md`).
+//!   Falta que el historial de filas apunte lo que llega.
 //! - PT6–PT10: los pintores de cada vista (tabla, tablero…), la ficha,
 //!   importar… PT5 (armazon: [`interfaz`]) esta portado; la pantalla vive en
 //!   `apps/pindesk`. PT11: lo propio de Windows.

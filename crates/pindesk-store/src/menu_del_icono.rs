@@ -26,6 +26,7 @@
 //! - los **grupos ocultos**, si los hay (la unica vuelta de esos pines). Son
 //!   otra cosa que los grupos de trabajo: los grupos de color de los pines,
 //!   escondidos de un golpe desde su menu; se quedan aparte;
+//! - **Subtitulos en vivo** (con la marca mientras escuchan);
 //! - **Silenciar los atajos** (con la marca puesta mientras lo estan) y
 //!   **Ajustes**;
 //! - **Salir**, aparte.
@@ -132,6 +133,8 @@ pub struct Estado {
     pub con_grupos: bool,
     /// Se esta grabando una clase o reunion: sus mandos, arriba.
     pub grabando: bool,
+    /// Los subtitulos en vivo estan encendidos (y se oye algo).
+    pub subtitulos: bool,
 }
 
 /// Lo que ya NO sale en el menu del clic derecho, y donde esta: para la
@@ -240,6 +243,11 @@ pub fn entradas(estado: Estado, ve: impl Fn(Destino) -> bool) -> Vec<Entrada> {
     if estado.con_grupos_ocultos {
         v.push(Entrada::GruposOcultos);
     }
+    // El interruptor de los subtitulos en vivo: la marca dice que escuchan.
+    v.push(marcada(
+        D::Comando(Comando::SubtitulosEnVivo),
+        estado.subtitulos,
+    ));
     v.push(marcada(
         D::Comando(Comando::SilenciarAtajos),
         estado.atajos_silenciados,
@@ -341,7 +349,8 @@ mod pruebas {
         );
         // Antes eran unas 35; ahora cabe de un vistazo (los nombres de los
         // grupos no cuentan: son la lista del usuario, en su submenu).
-        assert!(cuantas_acciones(&v) <= 13, "{}", cuantas_acciones(&v));
+        // Una mas desde los subtitulos en vivo: su interruptor va aqui.
+        assert!(cuantas_acciones(&v) <= 14, "{}", cuantas_acciones(&v));
         let d = destinos(&v);
         for esperado in [
             Destino::Comando(Comando::CapturarRegion),
@@ -485,6 +494,17 @@ mod pruebas {
         let no = entradas(Estado::default(), todo);
         assert!(destinos(&no).contains(&Destino::Comando(Comando::AlternarPasoDeClics)));
         assert!(!no.contains(&marcada(Destino::Comando(Comando::SilenciarAtajos), true)));
+    }
+
+    #[test]
+    fn los_subtitulos_en_vivo_llevan_la_marca_solo_encendidos() {
+        let d = Destino::Comando(Comando::SubtitulosEnVivo);
+        assert!(entradas(Estado::default(), todo).contains(&marcada(d, false)));
+        let con = Estado {
+            subtitulos: true,
+            ..Default::default()
+        };
+        assert!(entradas(con, todo).contains(&marcada(d, true)));
     }
 
     #[test]

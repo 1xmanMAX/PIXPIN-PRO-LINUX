@@ -7287,3 +7287,235 @@ col-rollup-filas = संबंधित पंक्तियाँ
 col-rollup-mostrar = मान दिखाएँ
 col-rel-fija = डेटाबेस प्रॉपर्टी बनाते समय चुना जाता है: जुड़ी हुई पंक्तियाँ उसी की हैं। किसी और से जोड़ने के लिए दूसरी प्रॉपर्टी बनाएँ।
 col-conversion-cambian = जिन मानों का पाठ बदलता है: { $d1 }। मूल पाठ “{ $d2 }” में रखा जाता है।
+mesa-b-calculando = गणना हो रही है…
+mesa-b-paso-imposible = संभव नहीं: इस चरण ने जो बदला था वह अब मौजूद नहीं है। इसे छोड़कर पिछले चरण पर जाने के लिए दोबारा करें।
+mesa-b-paso-en-parte = हो गया, उन पंक्तियों को छोड़कर जो अब मौजूद नहीं हैं।
+mesa-b-pasos-saltados = छोड़े गए चरण क्योंकि वे अब संभव नहीं थे: { $d1 }
+
+
+## El candado del lienzo (Android 0.289)
+lienzo-bloquear-menu = लॉक करें (Ctrl+Shift+L)
+lienzo-desbloquear-menu = इसे अनलॉक करें
+lienzo-desbloquear-todo-menu = सभी अनलॉक करें
+
+## Un SVG en el visor de paginas (Android 0.289)
+svg-no-se-ve = यह SVG नहीं दिखाया जा सकता: यह खराब है या बहुत बड़ा है।
+
+## Ajustes › Voz › Palabras (Android 0.289)
+voz-palabras-titulo = शब्द
+voz-palabras-desc = आवाज़ को वे नाम और शब्द सिखाएँ जो वह ग़लत लिखती है
+voz-palabras-vacio = आपने अभी तक कोई शब्द नहीं सिखाया। शब्द लिखें, “=” के बाद वह कैसे सुनाई देता है और “;” के बाद वह किस काम का है। आप एजेंट से “DeepSeek शब्द सीखो” भी कह सकते हैं।
+voz-palabras-como = “=” के बाद वह कैसे सुनाई देता है या क्या ग़लत सुना जाता है, अल्पविराम से अलग; “;” के बाद वह किस काम का है। दोनों वैकल्पिक हैं।
+voz-palabras-marcador = DeepSeek = dipsik, deep sick
+voz-palabras-guardar = सहेजें
+voz-palabras-corregir = सुधारें
+voz-palabras-oye = सुनाई देता है: { $formas }
+
+## «Adjuntar» › «Cámara»: una foto con la webcam (Android 0.289)
+adjuntar-camara = कैमरा
+foto-camara-hacer = फ़ोटो लें
+foto-camara-adjuntar = अटैच करें
+foto-camara-repetir = फिर से लें
+foto-camara-otra = दूसरा कैमरा
+foto-camara-no-guardada = फ़ोटो सहेजी नहीं जा सकी
+
+## Guardar un lienzo sin pisar lo que llego mientras estaba abierto
+lienzo-sin-juntar = यह ड्रॉइंग कहीं और बदली गई और वह बदलाव पढ़ा नहीं जा सकता। उसे छुआ नहीं गया; आपका काम यहाँ है: { $copia }
+
+## Ponerse al dia con el lienzo abierto
+lienzo-al-dia-menu = इस कैनवास को अद्यतन करें
+lienzo-recoger-menu = जो आया है उसे लाएँ
+lienzo-recoger-aviso = आपके कैनवास में बदलाव आए हैं: लाने के लिए राइट-क्लिक करें
+
+navegar-cinta-escribe = पता या खोज लिखें
+navegar-cinta-direccion = पता (Ctrl+L)
+navegar-cinta-copiar = पता कॉपी करें
+navegar-cinta-copiada = पता कॉपी हो गया
+navegar-cinta-nueva = नया पेज (Ctrl+T)
+navegar-cinta-nueva-nombre = नया पेज
+navegar-cinta-cerrar = यह पेज बंद करें (Ctrl+W)
+navegar-cinta-suena = आवाज़ चल रही है
+navegar-cinta-no-segura = असुरक्षित
+navegar-cinta-segura = सुरक्षित कनेक्शन (https)
+navegar-cinta-http = कनेक्शन एन्क्रिप्टेड नहीं है (http): यहाँ आप जो लिखेंगे उसे दूसरे पढ़ सकते हैं।
+navegar-cinta-certificado = इस साइट का प्रमाणपत्र मान्य नहीं है: हो सकता है यह वह न हो जो होने का दावा करती है।
+navegar-cinta-no-se-abre = «{ $esquema }» वाले पते यहाँ नहीं खुलते: केवल वेब पेज (http या https)।
+navegar-cinta-completa = { $sitio } फ़ुल स्क्रीन में है। बाहर निकलने के लिए F11।
+navegar-accesos = शॉर्टकट
+navegar-menu = और: शेयर, प्रिंट, कुकीज़ और डेटा मिटाना
+navegar-cookies-no = यह WebView2 तृतीय-पक्ष कुकीज़ नहीं रोक सकता: इसे अपडेट करें।
+navegar-borrar-titulo = ब्राउज़िंग डेटा मिटाएँ?
+navegar-borrar-texto = कुकीज़, वेबसाइटों ने इस कंप्यूटर पर जो सहेजा, कैश, इतिहास, याद रखी गई फ़ॉर्म जानकारी और माइक्रोफ़ोन की अनुमति वाली साइटें मिटाई जाएँगी। खुले सत्र बंद हो जाएँगे: आपको हर वेबसाइट में फिर से साइन इन करना होगा। व्यूअर में खोले गए HTML पेजों ने ब्राउज़र में जो सहेजा, वह भी मिटेगा। आपकी चैट, फ़ाइलें, सहेजे गए पासवर्ड और शॉर्टकट नहीं छुए जाएँगे। इसे वापस नहीं किया जा सकता। खुले पेज फिर से लोड होंगे।
+navegar-borrar-mal = ब्राउज़िंग डेटा मिटाया नहीं जा सका।
+navegar-compartir-mal = शेयर पैनल नहीं खुल सका।
+navegar-formato-dibujado = आपके चित्र या फ़्रेम वाली छवि
+navegar-guardar-dibujado-mal = चित्र वाली छवि सहेजी नहीं जा सकी।
+navegar-accesos-editar = संपादित करें
+navegar-accesos-nombre = नाम
+navegar-accesos-url = पता (https://…)
+navegar-accesos-restablecer = रीसेट करें
+navegar-accesos-anadir = जोड़ें
+navegar-accesos-subir = ऊपर ले जाएँ
+navegar-accesos-bajar = नीचे ले जाएँ
+navegar-accesos-ocultar = शुरुआती पेज से छिपाएँ
+navegar-accesos-mostrar = शुरुआती पेज पर दिखाएँ
+navegar-accesos-quitar = हटाएँ
+navegar-accesos-listo = हो गया
+navegar-accesos-vacio = कोई शॉर्टकट नहीं: «संपादित करें» से जोड़ें।
+navegar-accesos-editor = सहायकों के शॉर्टकट
+navegar-accesos-nuevo = शॉर्टकट जोड़ें
+navegar-accesos-mala = ऐसी वेबसाइट (https://…) लिखें जो सूची में पहले से न हो
+navegar-compartir-enlace = शेयर करें
+navegar-compartir-pdf = PDF के रूप में साझा करें
+navegar-cookies-terceros = तृतीय-पक्ष कुकीज़
+navegar-borrar = ब्राउज़िंग डेटा मिटाएँ
+navegar-borrados = ब्राउज़िंग डेटा मिटा दिया गया
+navegar-imprimir = प्रिंट करें (Ctrl+P)
+
+## Subtitulos en vivo de cualquier programa (Android SubtitulosService)
+comando-subtitulos-en-vivo = लाइव कैप्शन
+subtitulos-vivo-fuente-equipo = PC की आवाज़
+subtitulos-vivo-fuente-micro = माइक्रोफ़ोन
+subtitulos-vivo-preparando = तैयारी हो रही है… अभी सुन नहीं रहा।
+subtitulos-vivo-escuchando-equipo = PC पर जो बज रहा है उसे सुन रहा है…
+subtitulos-vivo-escuchando-microfono = माइक्रोफ़ोन सुन रहा है…
+subtitulos-vivo-escuchando-nube = क्लाउड आवाज़ से माइक्रोफ़ोन सुन रहा है…
+subtitulos-vivo-sin-audio = PC की आवाज़ सुनी नहीं जा सकी: देखें कि स्पीकर या हेडफ़ोन जुड़े हैं।
+subtitulos-vivo-mover = हटाने के लिए खींचें
+subtitulos-vivo-cambiar-fuente = PC की आवाज़ और माइक्रोफ़ोन के बीच बदलें
+subtitulos-vivo-letra-menos = छोटे अक्षर
+subtitulos-vivo-letra-mas = बड़े अक्षर
+subtitulos-vivo-fondo = पृष्ठभूमि की अपारदर्शिता
+subtitulos-vivo-ancho = चौड़ाई बदलने के लिए खींचें
+subtitulos-vivo-parar = रोकें और बंद करें
+ajustes2-ayuda-subtitulos-vivo = किसी भी प्रोग्राम में जो बोला जाए, सबसे ऊपर लिखा हुआ। इसी PC पर, ऑडियो सहेजे बिना। ट्रे आइकन में भी है; शॉर्टकट शॉर्टकट अनुभाग में चुनें।
+ajustes2-subtitulos-vivo-fuente = कहाँ से सुने
+ajustes2-ayuda-subtitulos-vivo-fuente = PC की आवाज़ यहाँ से कभी बाहर नहीं जाती। माइक्रोफ़ोन क्लाउड तभी इस्तेमाल करता है जब इस अनुभाग में सुनने के लिए सर्वर चुना हो।
+
+## Ver un video mientras llega de otro aparato (Android ArchivoQueLlega)
+video-llega-se-ve = आ रहा है ({ $pct }%)। जो आ चुका है उसे अभी देख सकते हैं; वहाँ तक पहुँचने पर बाकी का इंतज़ार होगा।
+video-llega-al-final = आ रहा है ({ $pct }%)। Windows इस वीडियो को अधूरा नहीं चला सकता: पूरा आते ही यहीं दिखेगा।
+video-llega-llegando = आ रहा है ({ $pct }%)…
+video-llega-parado = { $pct }% पर रुका: कुछ देर से कुछ नहीं आया। अगली बार सिंक होने पर यहीं से आगे बढ़ेगा।
+video-llega-nada = यह वीडियो इस PC पर नहीं है और अभी आ भी नहीं रहा। जिस डिवाइस में है उससे सिंक करें; यह सबसे पहले आने वालों में होगा।
+video-llega-entero = पूरा आ गया।
+video-llega-no-se-ve = पूरा आ गया, पर PinDesk इसे इस PC पर नहीं चला सकता (अक्सर कोडेक नहीं होता)। इसे किसी और प्रोग्राम से खोलें।
+video-llega-abrir = उसके प्रोग्राम में खोलें
+
+## Borrar todos mis datos (Android PrivacidadYDatos)
+datos-borrar-boton = मेरा सारा डेटा हटाएँ
+datos-borrar-boton-corto = हटाएँ…
+datos-borrar-ayuda = इस PC पर PinDesk को नए इंस्टॉल जैसा कर देता है। पहले बताता है कि क्या हटेगा और क्या नहीं, और कॉपी सहेजने का विकल्प देता है।
+datos-borrar-titulo = इस PC से आपका सारा डेटा हटाएँ?
+datos-borrar-que = हमेशा के लिए हटेगा: PinDesk इस PC पर जो कुछ रखता है — चैट, नोट, पिन, कैनवास, रिकॉर्डिंग और उनका टेक्स्ट, कार्य, समय-सारणी, उसके फ़ोल्डर के कैप्चर, सेटिंग्स, डाउनलोड किए मॉडल, आपके खाते का सत्र और आपकी AI कुंजियाँ।
+datos-borrar-cuanto = { $archivos } फ़ाइलें ({ $megas } MB), यहाँ:
+datos-borrar-queda = नहीं हटेगा: आपके दूसरे डिवाइसों का डेटा (यह PC उनसे जुड़ा नहीं रहेगा और उन तक कोई मिटाना नहीं पहुँचेगा), आपका खाता और क्लाउड में जो है, दूसरे फ़ोल्डरों में सहेजी चीज़ें, और खुद प्रोग्राम।
+datos-borrar-enlazadas = आपके ये फ़ोल्डर PinDesk से जुड़े हैं: लिंक हटेगा, उनकी सामग्री रहेगी।
+datos-borrar-sin-vuelta = इसे वापस नहीं किया जा सकता। इसके लिए PinDesk बंद होगा। कॉपी एक ZIP है जिसमें आपका डेटा और बाहर की फ़ाइलों पर आपके नोट हैं। इसमें ये नहीं हैं: AI कुंजियाँ और कनेक्टर, आपके खाते का सत्र, मॉडल, लॉग, दूसरे डिवाइसों का जुड़ाव, ब्राउज़र डेटा (मिनी ऐप का सहेजा हुआ भी), जुड़े फ़ोल्डर और वह जो PinDesk ख़ुद फिर बना लेता है। पूरी न बन पाई तो कुछ नहीं हटेगा।
+datos-borrar-con-copia = कॉपी सहेजें
+datos-borrar-sin-copia = बिना कॉपी
+datos-borrar-copia-tipo = PinDesk की कॉपी
+datos-borrar-copia-dentro = वहाँ कॉपी भी हट जाएगी (या वह फ़ोल्डर नहीं है)। दूसरा फ़ोल्डर चुनें। कुछ नहीं हटाया गया।
+datos-borrar-grabando = कोई कक्षा या मीटिंग रिकॉर्ड हो रही है। पहले उसे पूरा करें, फिर कोशिश करें। कुछ नहीं हटाया गया।
+datos-borrar-no-empezo = शुरू नहीं हो सका: कुछ नहीं हटाया गया। फिर कोशिश करें।
+datos-borrar-portatil = यह PinDesk पोर्टेबल है: इसका डेटा इसी के फ़ोल्डर में है, शायद आपकी चीज़ों के साथ, इसलिए यहाँ से नहीं हटता। PinDesk बंद करें और यहाँ से जो चाहें हटाएँ: { $carpeta } — आपकी AI कुंजियाँ और सत्र वहाँ नहीं, %LOCALAPPDATA% में हैं और इंस्टॉल किए गए PinDesk के साथ साझा हैं: हटाने पर दोनों से हट जाएँगे।
+datos-borrar-enlace = यह डेटा फ़ोल्डर कहीं और का लिंक है, और PinDesk अपने फ़ोल्डरों के बाहर कुछ नहीं हटाता। कुछ नहीं हटाया गया: { $carpeta }
+datos-borrar-titulo-hecho = PinDesk का डेटा हटाना
+datos-borrar-hecho = आपका PinDesk डेटा इस PC से हटा दिया गया। दोबारा खोलने पर यह नए इंस्टॉल की तरह शुरू होगा।
+datos-borrar-quedan = लगभग सब हट गया, पर इसे कोई दूसरा प्रोग्राम इस्तेमाल कर रहा है और यह अब भी इस PC पर है। उसे बंद करें (या Windows रीस्टार्ट करें) और हाथ से हटाएँ:
+datos-borrar-sincro = सिंक का फ़ोल्डर किसी दूसरे प्रोग्राम के पास है। उसे पहले हटाए बिना मिटाना आपके दूसरे डिवाइसों तक पहुँच सकता है, इसलिए कुछ नहीं हटाया गया। Windows रीस्टार्ट करके फिर कोशिश करें।
+datos-borrar-sigue-abierta = PinDesk बंद नहीं हुआ: कुछ नहीं हटाया गया। ट्रे आइकन से उसे बंद करें और फिर कोशिश करें।
+datos-borrar-copia-fallo = पूरी कॉपी नहीं बन सकी, इसलिए कुछ नहीं हटाया गया। कारण: { $motivo }
+datos-borrar-copia-hecha = कॉपी जाँच ली गई है: { $copia }। वापस लाने के लिए, PinDesk खोलने और दूसरे डिवाइसों से फिर जोड़ने से पहले इसे { $carpeta } में अनज़िप करें। फिर अपने खाते में जाएँ, कुंजियाँ डालें और जोड़ें।
+
+## Comunidad: explorar, publicar y «Mis aportes» (Android ComunidadActivity)
+funciones-comunidad = समुदाय
+funciones-comunidad-detalle = लोग जो साझा करते हैं
+pro-f-comunidad = समुदाय
+comunidad-explorar = खोजें
+comunidad-mis-aportes = मेरे योगदान
+comunidad-publicar = प्रकाशित करें…
+comunidad-publicar-ya = प्रकाशित करें
+comunidad-buscar = मिनी ऐप, आकृतियाँ, टेम्पलेट खोजें… (Enter)
+comunidad-todo = सब
+comunidad-tipo-miniapp = मिनी ऐप
+comunidad-tipo-figura = आकृतियाँ
+comunidad-tipo-plantilla = टेम्पलेट
+comunidad-tipo-lienzo = कैनवास
+comunidad-tipo-plano = नक्शे
+comunidad-tipo-documento = दस्तावेज़
+comunidad-tipo-otro = अन्य
+comunidad-orden-populares = लोकप्रिय
+comunidad-orden-nuevas = नई
+comunidad-orden-descargas = सबसे ज़्यादा डाउनलोड
+comunidad-ver-mas = और दिखाएँ
+comunidad-entrar = साइन इन करें
+comunidad-entra = अपने योगदान देखने और प्रकाशित करने के लिए PinDesk खाते से साइन इन करें।
+comunidad-reintentar = फिर कोशिश करें
+comunidad-vacia = यहाँ अभी कुछ नहीं है।
+comunidad-sin-resultados = इस खोज से कुछ नहीं मिला।
+comunidad-sin-aportes = आपने अभी कुछ प्रकाशित नहीं किया है।
+comunidad-anonimo = अनाम
+comunidad-de-y-version = { $autor } द्वारा · v{ $n }
+comunidad-va-publicada = प्रकाशित
+comunidad-va-en-revision = समीक्षा में
+comunidad-va-rechazada = अस्वीकृत
+comunidad-va-oculta = छिपा हुआ
+comunidad-descargar = डाउनलोड करके खोलें
+comunidad-me-gusta = पसंद करें
+comunidad-te-gusta = आपको पसंद है
+comunidad-denunciar = रिपोर्ट करें
+comunidad-denunciar-que-pasa = क्या समस्या है? (स्पैम, आपत्तिजनक, काम नहीं करता…)
+comunidad-denunciada = धन्यवाद: हम इसे देखेंगे।
+comunidad-version-nueva = नया संस्करण
+comunidad-quitar = गैलरी से हटाएँ
+comunidad-quitar-pregunta = यह समुदाय में दिखना बंद हो जाएगा और वापस नहीं किया जा सकता। जिन्होंने डाउनलोड कर लिया, उनके पास कॉपी रहेगी।
+comunidad-quitada = यह अब समुदाय में नहीं है।
+comunidad-es-codigo = यह किसी और का कोड है: PinDesk के व्यूअर में खुलता है, पर इंटरनेट से जुड़ सकता है। भरोसा हो तभी खोलें।
+comunidad-es-de-otro = इसे किसी और ने बनाया है। आकृति आपकी आकृतियों में जाती है; बाकी सब सहेजे गए संदेशों में।
+comunidad-en-figuras = “{ $titulo }” अब आपकी कैनवास आकृतियों में है।
+comunidad-en-guardados = “{ $titulo }” सहेजे गए संदेशों में है।
+comunidad-que-compartir = आप क्या साझा करना चाहते हैं?
+comunidad-archivo-del-pc = इस PC की फ़ाइल…
+comunidad-de-tus-chats = आपके चैट से
+comunidad-tus-figuras = आपकी कैनवास आकृतियाँ
+comunidad-poner-portada = कवर लगाने के लिए क्लिक करें
+comunidad-campo-titulo = शीर्षक
+comunidad-campo-descripcion = यह क्या है और कैसे इस्तेमाल करें
+comunidad-campo-etiquetas = टैग, अल्पविराम से अलग
+comunidad-puedo-compartirlo = इसे मैंने बनाया है या मैं साझा कर सकता हूँ, और इसमें किसी का निजी डेटा नहीं है
+comunidad-publico-resumen = सार्वजनिक होगा: फ़ाइल जैसी है वैसी, जो आप यहाँ लिखें, कवर और आपका पहला नाम। भेजने से पहले फिर दिखाएँगे। फ़ोटो से स्थान और कैमरे का डेटा हटा दिया जाता है।
+comunidad-publico-titulo-ventana = समुदाय में प्रकाशित करें
+comunidad-publico-cabeza = यह सार्वजनिक हो जाएगा। कोई भी इसे देख और डाउनलोड कर सकेगा:
+comunidad-publico-archivo = फ़ाइल “{ $archivo }” ({ $tamano }), उसके अंदर की हर चीज़ सहित
+comunidad-publico-titulo = शीर्षक “{ $titulo }”
+comunidad-publico-descripcion = विवरण
+comunidad-publico-etiquetas = टैग: { $etiquetas }
+comunidad-publico-portada = कवर
+comunidad-publico-autor = आपका नाम: “{ $autor }” (ईमेल नहीं)
+comunidad-publico-pie = दिखने से पहले हम इसकी समीक्षा करते हैं। “मेरे योगदान” से हटा सकते हैं, पर जिन्होंने डाउनलोड कर लिया उनके पास कॉपी रहेगी। प्रकाशित करें?
+comunidad-enviada = धन्यवाद! समीक्षा के बाद प्रकाशित होगा।
+comunidad-publicada = प्रकाशित हो गया!
+comunidad-falta-titulo = इसे शीर्षक दें (तीन अक्षर या अधिक)।
+comunidad-falta-permiso = चिह्नित करें कि आप इसे साझा कर सकते हैं।
+comunidad-fallo-entra = इसके लिए PinDesk खाते से साइन इन करें।
+comunidad-fallo-red = समुदाय से कनेक्शन नहीं है। इंटरनेट जाँचें और फिर कोशिश करें।
+comunidad-fallo-bloqueada = यह खाता समुदाय में ब्लॉक है।
+comunidad-fallo-hoy = आज आपने बहुत प्रकाशित किया: कल जारी रखें।
+comunidad-fallo-grande = फ़ाइल बहुत बड़ी है (अधिकतम 3 MB)।
+comunidad-fallo-ya-no = यह अब समुदाय में नहीं है।
+comunidad-fallo-despacio = लगातार बहुत कोशिशें: थोड़ा रुकें।
+comunidad-fallo-huella = जो आया वह प्रकाशित चीज़ नहीं है, इसलिए सहेजा नहीं गया।
+comunidad-fallo-tipo = PinDesk इस तरह की फ़ाइल समुदाय में न प्रकाशित करता है न डाउनलोड।
+comunidad-fallo-leer = वह फ़ाइल पढ़ी नहीं जा सकी।
+comunidad-fallo-otro = सर्वर यह नहीं कर सका। बाद में कोशिश करें।
+privacidad-comunidad-que = समुदाय में आप जो प्रकाशित करते हैं, आपके पहले नाम के साथ
+privacidad-comunidad-adonde = PinDesk का सर्वर, सबको दिखता है
+privacidad-comunidad-cuando = केवल प्रकाशित करने पर, पुष्टि के बाद। आपका ईमेल नहीं दिखता। “मेरे योगदान” से हटाएँ।
+
+## Privacidad y comunidad: lo que se queda y lo que se avisa
+datos-borrar-en-red = ध्यान दें: यह फ़ोल्डर नेटवर्क पर है। PinDesk का डेटा सिर्फ़ इस PC से नहीं, आपके यूज़र से इसे इस्तेमाल करने वाले सभी PC के लिए हट जाएगा:
+comunidad-sin-visor = यह पेज कम्युनिटी का है और सिर्फ़ PinDesk के व्यूअर में खुलता है, जो अभी इस्तेमाल नहीं हो सकता (Microsoft Edge WebView2 चाहिए)। इसे खोला नहीं गया।
+comunidad-fallo-metadatos = उस फ़ोटो से छिपा डेटा (कहाँ और किससे ली गई) हटाया नहीं जा सका, इसलिए वह प्रकाशित नहीं होगी। उसे किसी और प्रोग्राम से फिर सहेजें और दोबारा कोशिश करें।
+comunidad-publico-sin-portada = इस संस्करण में कवर नहीं है: मौजूदा कवर हट जाएगा।
+comunidad-publico-delata = ध्यान दें: इस तरह की फ़ाइल में आपका पूरा नाम, आपके PC के पथ, तारीख़ें या स्थान हो सकता है, और PinDesk उन्हें नहीं हटाता। पहले जाँच लें।

@@ -20,6 +20,7 @@ use std::cell::RefCell;
 use std::collections::{BTreeMap, BTreeSet, VecDeque};
 use std::rc::Rc;
 use std::sync::Arc;
+use std::time::Duration;
 
 use crate::botones;
 use crate::consultas::{Consulta, MotorDeConsultas, MotorDeConsultasColumnar, ResultadoConsulta};
@@ -27,7 +28,10 @@ use crate::conversion::{self, ContextoDeConversion, ConversionDeColumna};
 use crate::formateador::Formateador;
 use crate::formulas::{Ahora, Contexto, MotorDeFormulas, TipoDato};
 use crate::interfaz::enlaces::titulo_de_fila;
+use crate::interfaz::enlazada::valores_del_filtro;
+use crate::interfaz::fuera::{Fuera, Llego};
 use crate::interfaz::relacionadas::{Relacionadas, conservar, conservar_filas};
+use crate::interfaz::renombrar;
 use crate::interfaz::valores::ValoresDeFila;
 use crate::modelo::*;
 use crate::orden;
@@ -72,10 +76,36 @@ pub enum Pulsado {
     Fallo,
 }
 
+/// Lo que paso con un deshacer (o rehacer) que no se podia dar tal cual.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum PasoPerdido {
+    /// No se puede: lo que tocaba ya no esta. Pedirlo otra vez lo salta.
+    Avisado,
+    /// Se han dejado atras estos, que no se podian dar.
+    Saltados(usize),
+    /// Se hizo menos lo de las filas que ya no estan.
+    EnParte,
+}
+
 pub struct EstadoDeBase {
     pub id: IdBase,
     repo: RepoCompartido,
-    motor: Box<dyn MotorDeConsultas>,
+    motor: Arc<dyn MotorDeConsultas>,
+    /// Si las consultas largas van en otro hilo ([`Self::con_hilos`]).
+    hilos: bool,
+    /// La consulta en marcha; [`Self::recoger`] la trae.
+    pendiente: Option<Fuera<ResultadoConsulta>>,
+    /// La vista y la busqueda de las que es `resultado`.
+    resultado_de: Option<(Vista, Option<String>)>,
+    /// La fila desde cuya pagina se mira la base («Ver todas» de una vista
+    /// enlazada): la `EstaFila` de los filtros y de los valores nuevos.
+    esta_fila: Option<IdFila>,
+    /// Las filas que han cambiado de id, hasta que la pantalla las siga.
+    renombradas: Vec<(IdFila, IdFila)>,
+    perdido: Option<PasoPerdido>,
+    /// Ya se dijo que el de arriba de esa pila (deshacer, o rehacer) no se
+    /// puede dar.
+    avisado: Option<bool>,
     /// «Ahora» de las fechas relativas: en las pruebas, una hora fija.
     ahora: Box<dyn Fn() -> Ahora>,
     /// Quien soy (`ap:<aparato>`…): para «soy yo» y los permisos.
@@ -113,6 +143,11 @@ impl EstadoDeBase {
     pub const ETIQUETA_PROPIEDAD: &'static str = "propiedad";
     pub const ETIQUETA_MOVER: &'static str = "mover";
     pub const DEMASIADAS_OPCIONES: &'static str = "opciones";
+    /// Con tantas filas (con las de las bases que mira), la consulta va en
+    /// otro hilo (`FILAS_EN_SEGUNDO_PLANO` de Android).
+    pub const FILAS_EN_OTRO_HILO: usize = 2_000;
+    /// Lo que se le espera aqui mismo: casi siempre llega, y no parpadea.
+    const ESPERA: Duration = Duration::from_millis(25);
 
     /// Un estado sin cargar (llama a [`EstadoDeBase::recargar`]).
     pub fn new(id: IdBase, repo: RepoCompartido, ahora: Box<dyn Fn() -> Ahora>) -> EstadoDeBase {
@@ -122,7 +157,14 @@ impl EstadoDeBase {
             de_la_edicion: Arc::default(),
             id,
             repo,
-            motor: Box::new(MotorDeConsultasColumnar::default()),
+            motor: Arc::new(MotorDeConsultasColumnar::default()),
+            hilos: false,
+            pendiente: None,
+            resultado_de: None,
+            esta_fila: None,
+            renombradas: Vec::new(),
+            perdido: None,
+            avisado: None,
             ahora,
             yo: BTreeSet::new(),
             formateador: Formateador::default(),
@@ -156,7 +198,19 @@ impl EstadoDeBase {
         self
     }
     pub fn con_motor(mut self, motor: Box<dyn MotorDeConsultas>) -> Self {
-        self.motor = motor;
+        self.motor = motor.into();
+        self
+    }
+    /// **Las consultas largas, en otro hilo**: quien lo pide mira de vez en
+    /// cuando [`Self::recoger`] mientras [`Self::calculando`]. Sin pedirlo,
+    /// todo se hace al momento.
+    pub fn con_hilos(mut self) -> Self {
+        self.hilos = true;
+        self
+    }
+    /// Mirada desde la pagina de `fila`.
+    pub fn con_esta_fila(mut self, fila: Option<IdFila>) -> Self {
+        self.esta_fila = fila;
         self
     }
     pub fn con_formateador(mut self, f: Formateador) -> Self {
@@ -172,8 +226,14 @@ impl EstadoDeBase {
     pub fn filas(&self) -> &InstantaneaFilas {
         &self.filas
     }
+    /// El de la vista puesta. Mientras [`Self::calculando`], el de antes (si
+    /// es de la misma vista y busqueda) o ninguno.
     pub fn resultado(&self) -> &ResultadoConsulta {
         &self.resultado
+    }
+    /// Si falta por llegar el resultado de lo que hay puesto.
+    pub fn calculando(&self) -> bool {
+        self.pendiente.is_some()
     }
     pub fn busqueda(&self) -> Option<&str> {
         self.busqueda.as_deref()
@@ -191,6 +251,15 @@ impl EstadoDeBase {
     }
     pub fn hecho(&self) -> Option<Hecho> {
         self.hecho
+    }
+    /// Lo que hay que decir del ultimo deshacer o rehacer, si no fue tal cual.
+    pub fn tomar_perdido(&mut self) -> Option<PasoPerdido> {
+        self.perdido.take()
+    }
+    /// Las filas que han cambiado de id desde la ultima vez (el de antes y
+    /// el de ahora). La seleccion y lo que se deshace ya van con el nuevo.
+    pub fn tomar_renombradas(&mut self) -> Vec<(IdFila, IdFila)> {
+        std::mem::take(&mut self.renombradas)
     }
     pub fn cargada(&self) -> bool {
         self.cargada
@@ -249,6 +318,7 @@ impl EstadoDeBase {
                 None => Relacionadas::default(),
             });
         }
+        self.seguir_renombradas();
         if let Some(b) = &self.base {
             let vivas = b.vistas_vivas();
             if !vivas.iter().any(|v| Some(&v.id) == self.id_vista.as_ref()) {
@@ -266,7 +336,46 @@ impl EstadoDeBase {
             .relacionadas
             .contexto((self.ahora)(), self.base.as_ref(), &self.filas);
         c.yo = self.yo.clone();
+        c.esta_fila = self.esta_fila.clone();
         c
+    }
+
+    /// Una tarea que pasa a llamarse por su marcador sigue elegida, y lo que
+    /// se hizo con ella se sigue pudiendo deshacer.
+    fn seguir_renombradas(&mut self) {
+        let nuevas = self.repo.borrow().tomar_renombradas(&self.id);
+        for (de, a) in &nuevas {
+            if self.seleccion.remove(de) {
+                self.seleccion.insert(a.clone());
+            }
+            for op in self
+                .pila_deshacer
+                .iter_mut()
+                .chain(self.pila_rehacer.iter_mut())
+            {
+                renombrar::en_operacion(op, &self.id, de, a);
+            }
+        }
+        self.renombradas.extend(nuevas);
+    }
+
+    /// **Lo que fija el filtro de una vista prestada** en una fila nueva
+    /// (`crearConPlantilla` de Android): asi aparece en la vista que la crea.
+    pub fn relleno(&self) -> BTreeMap<IdProp, Valor> {
+        let (Some(b), Some(v), Some(_)) = (self.base(), self.vista(), &self.esta_fila) else {
+            return BTreeMap::new();
+        };
+        valores_del_filtro(
+            b,
+            v.filtro.as_ref(),
+            self.esta_fila.as_ref(),
+            persona_de(&self.yo).as_ref(),
+            (self.ahora)().fecha,
+        )
+    }
+
+    pub fn esta_fila(&self) -> Option<&IdFila> {
+        self.esta_fila.as_ref()
     }
 
     pub fn relacionadas(&self) -> &Relacionadas {
@@ -341,39 +450,133 @@ impl EstadoDeBase {
     }
 
     fn recalcular(&mut self) {
-        self.resultado = match (self.base.as_ref(), self.vista()) {
-            (Some(b), Some(v)) => {
-                let c = Consulta {
-                    base: (**b).clone(),
-                    vista: v.clone(),
-                    filtro_extra: None,
-                    busqueda: self.busqueda.clone().filter(|t| !t.trim().is_empty()),
-                };
-                self.motor.ejecutar(&c, &self.filas, &self.contexto())
-            }
-            _ => ResultadoConsulta::vacio(),
+        // Lo que estuviera en marcha era de antes: se corta y no llega.
+        self.pendiente = None;
+        let (Some(b), Some(v)) = (self.base.as_ref(), self.vista()) else {
+            self.resultado = ResultadoConsulta::vacio();
+            self.resultado_de = None;
+            return;
         };
+        let c = Consulta {
+            base: (**b).clone(),
+            vista: v.clone(),
+            filtro_extra: None,
+            busqueda: self.busqueda.clone().filter(|t| !t.trim().is_empty()),
+        };
+        let ctx = self.contexto();
+        let de = (c.vista.clone(), c.busqueda.clone());
+        let fuera = (self.hilos && self.es_larga()).then(|| {
+            let (motor, filas) = (self.motor.clone(), self.filas.clone());
+            let (c, ctx) = (c.clone(), ctx.clone());
+            Fuera::lanzar(move |corte| motor.ejecutar_si_sigue(&c, &filas, &ctx, corte))
+        });
+        match fuera.flatten().map(|f| (f.esperar(Self::ESPERA), f)) {
+            Some((Llego::Listo(r), _)) => self.resultado = r,
+            Some((Llego::Aun, f)) => {
+                // Mientras, lo de antes solo si se pregunta lo mismo.
+                if !self
+                    .resultado_de
+                    .as_ref()
+                    .is_some_and(|x| misma_pregunta(x, &de))
+                {
+                    self.resultado = ResultadoConsulta::vacio();
+                }
+                self.pendiente = Some(f);
+            }
+            Some((Llego::Nada, _)) | None => {
+                self.resultado = self.motor.ejecutar(&c, &self.filas, &ctx);
+            }
+        }
+        self.resultado_de = Some(de);
+    }
+
+    fn es_larga(&self) -> bool {
+        let calcula = self.base.as_ref().is_some_and(|b| {
+            b.vivas()
+                .iter()
+                .any(|p| matches!(p.tipo, TipoProp::Formula | TipoProp::Resumen))
+        });
+        let otras = if calcula {
+            self.relacionadas.cuantas_filas()
+        } else {
+            0
+        };
+        self.filas.tamano() + otras >= Self::FILAS_EN_OTRO_HILO
+    }
+
+    /// Trae el resultado que se estaba calculando, si ya esta. Devuelve si
+    /// lo trajo.
+    pub fn recoger(&mut self) -> bool {
+        match self.pendiente.as_ref().map(Fuera::mirar) {
+            Some(Llego::Listo(r)) => {
+                self.resultado = r;
+                self.pendiente = None;
+                true
+            }
+            Some(Llego::Nada) => {
+                self.aqui_mismo();
+                true
+            }
+            Some(Llego::Aun) | None => false,
+        }
+    }
+
+    /// Espera el resultado de lo que hay puesto: lo que va a usar todas sus
+    /// filas (elegirlas, exportarlas) no puede trabajar con el de antes.
+    pub fn asentar(&mut self) {
+        let Some(f) = self.pendiente.take() else {
+            return;
+        };
+        match f.hasta_el_final() {
+            Some(r) => self.resultado = r,
+            None => self.aqui_mismo(),
+        }
+    }
+
+    /// La consulta en este hilo (el suyo se cayo).
+    fn aqui_mismo(&mut self) {
+        let hilos = std::mem::replace(&mut self.hilos, false);
+        self.recalcular();
+        self.hilos = hilos;
     }
 
     /// **El recuento en directo del constructor** (§4.4 de D2): cuantas filas
     /// cumplirian `filtro` en la vista puesta (o en `en_vista`).
     pub fn contar(&self, filtro: Option<&Filtro>, en_vista: Option<&Vista>) -> usize {
-        let (Some(b), Some(v)) = (self.base.as_ref(), en_vista.or(self.vista())) else {
-            return 0;
-        };
+        self.para_contar(filtro, en_vista).map_or(0, |c| {
+            self.motor
+                .ejecutar(&c, &self.filas, &self.contexto())
+                .coinciden
+        })
+    }
+
+    /// El mismo recuento en otro hilo, si la base es grande y se pidieron
+    /// ([`Self::con_hilos`]); nada si es mejor hacerlo aqui.
+    pub fn contar_fuera(&self, filtro: Option<&Filtro>) -> Option<Fuera<usize>> {
+        if !self.hilos || !self.es_larga() {
+            return None;
+        }
+        let c = self.para_contar(filtro, None)?;
+        let (motor, filas, ctx) = (self.motor.clone(), self.filas.clone(), self.contexto());
+        Fuera::lanzar(move |corte| {
+            motor
+                .ejecutar_si_sigue(&c, &filas, &ctx, corte)
+                .map(|r| r.coinciden)
+        })
+    }
+
+    fn para_contar(&self, filtro: Option<&Filtro>, en_vista: Option<&Vista>) -> Option<Consulta> {
+        let (b, v) = (self.base.as_ref()?, en_vista.or(self.vista())?);
         let mut v = v.clone();
         v.filtro = filtro.cloned();
         v.agrupar = None;
         v.subagrupar = None;
-        let c = Consulta {
+        Some(Consulta {
             base: (**b).clone(),
             vista: v,
             filtro_extra: None,
             busqueda: None,
-        };
-        self.motor
-            .ejecutar(&c, &self.filas, &self.contexto())
-            .coinciden
+        })
     }
 
     // ─────────────────────────────── Vistas, busqueda y seleccion ───────────────────────────────
@@ -401,6 +604,7 @@ impl EstadoDeBase {
     }
 
     pub fn elegir_todas(&mut self) {
+        self.asentar();
         self.seleccionando = true;
         self.seleccion = self.resultado.filas().into_iter().collect();
     }
@@ -432,6 +636,7 @@ impl EstadoDeBase {
             Ok(a) => {
                 apilar(&mut self.pila_deshacer, a.inversa.clone());
                 self.pila_rehacer.clear();
+                self.avisado = None;
                 self.recargar();
                 Some(a)
             }
@@ -446,43 +651,88 @@ impl EstadoDeBase {
         self.paso(false)
     }
 
-    fn paso(&mut self, deshacer: bool) -> bool {
-        let de = if deshacer {
+    fn pila(&mut self, deshacer: bool) -> &mut VecDeque<Operacion> {
+        if deshacer {
             &mut self.pila_deshacer
         } else {
             &mut self.pila_rehacer
-        };
-        let Some(op) = de.pop_back() else {
-            return false;
-        };
-        self.hecho = None;
+        }
+    }
+
+    /// Da un paso atras o adelante. **Uno que ya no se puede dar** (la fila
+    /// que tocaba se borro) no tapa los de antes: la primera vez se dice y
+    /// se queda, por si la fila vuelve; pedirlo otra vez lo salta, con los
+    /// que esten igual, y sigue por el anterior.
+    fn paso(&mut self, deshacer: bool) -> bool {
+        self.perdido = None;
+        let saltar = self.avisado.take() == Some(deshacer);
+        let mut saltados = 0;
+        loop {
+            let Some(op) = self.pila(deshacer).pop_back() else {
+                if saltados > 0 {
+                    self.perdido = Some(PasoPerdido::Saltados(saltados));
+                    self.error = None;
+                }
+                return false;
+            };
+            self.hecho = None;
+            match self.dar(&op) {
+                Ok((a, entero)) => {
+                    apilar(self.pila(!deshacer), a.inversa);
+                    self.perdido = match (saltados, entero) {
+                        (0, true) => None,
+                        (0, false) => Some(PasoPerdido::EnParte),
+                        (n, _) => Some(PasoPerdido::Saltados(n)),
+                    };
+                    self.error = None;
+                    self.recargar();
+                    return true;
+                }
+                Err(e) if saltar && es_imposible(e.codigo) => saltados += 1,
+                Err(e) => {
+                    // No se ha hecho nada: el paso sigue pendiente.
+                    if es_imposible(e.codigo) {
+                        self.avisado = Some(deshacer);
+                        self.perdido = Some(PasoPerdido::Avisado);
+                    }
+                    self.pila(deshacer).push_back(op);
+                    self.error = Some(e);
+                    return false;
+                }
+            }
+        }
+    }
+
+    /// Aplica un paso de la pila; `false`: solo lo de las filas que siguen
+    /// estando.
+    fn dar(&mut self, op: &Operacion) -> Result<(Aplicado, bool), ErrorDeBase> {
         // En el historial, como deshecho (no como un cambio a mano).
-        let r = self
-            .repo
-            .borrow_mut()
-            .aplicar_como(&op, crate::historial::DESHACER);
-        match r {
-            Err(e) => {
-                // No se ha hecho nada: el paso sigue pendiente.
-                let de = if deshacer {
-                    &mut self.pila_deshacer
-                } else {
-                    &mut self.pila_rehacer
-                };
-                de.push_back(op);
-                self.error = Some(e);
-                false
-            }
-            Ok(a) => {
-                let a_pila = if deshacer {
-                    &mut self.pila_rehacer
-                } else {
-                    &mut self.pila_deshacer
-                };
-                apilar(a_pila, a.inversa);
-                self.recargar();
-                true
-            }
+        let aplicar = |op: &Operacion| {
+            self.repo
+                .borrow_mut()
+                .aplicar_como(op, crate::historial::DESHACER)
+        };
+        let e = match aplicar(op) {
+            Ok(a) => return Ok((a, true)),
+            Err(e) => e,
+        };
+        if !es_imposible(e.codigo) {
+            return Err(e);
+        }
+        let queda = {
+            let repo = self.repo.borrow();
+            let leidas = RefCell::new(BTreeMap::<IdBase, InstantaneaFilas>::new());
+            renombrar::sin_las_que_faltan(op, &|b, f| {
+                let mut l = leidas.borrow_mut();
+                l.entry(b.clone())
+                    .or_insert_with(|| repo.filas(b))
+                    .fila(f)
+                    .is_some()
+            })
+        };
+        match queda.filter(|x| x != op) {
+            Some(resto) => aplicar(&resto).map(|a| (a, false)),
+            None => Err(e),
         }
     }
 
@@ -808,6 +1058,7 @@ impl EstadoDeBase {
     /// Duplica las elegidas (sin el ID automatico, que se asigna solo, ni lo
     /// calculado), en el orden de la vista.
     pub fn duplicar_seleccion(&mut self) -> bool {
+        self.asentar();
         let Some(b) = self.base.as_ref() else {
             return false;
         };
@@ -1353,6 +1604,38 @@ impl EstadoDeBase {
             resto: None,
         }
     }
+}
+
+/// Si las dos preguntan lo mismo a la base: el nombre, el ancho de las
+/// columnas o el orden a mano no cambian que filas salen.
+fn misma_pregunta(a: &(Vista, Option<String>), b: &(Vista, Option<String>)) -> bool {
+    a.1 == b.1
+        && a.0.id == b.0.id
+        && a.0.tipo == b.0.tipo
+        && a.0.filtro == b.0.filtro
+        && a.0.ordenes == b.0.ordenes
+        && a.0.agrupar == b.0.agrupar
+        && a.0.subagrupar == b.0.subagrupar
+        && a.0.opciones == b.0.opciones
+}
+
+/// **Lo que no se arregla reintentando** (`PilaDeDeshacer.IMPOSIBLES` de
+/// Android): lo que se queria tocar ya no esta o ya no es lo que era. Un
+/// fallo del disco, del permiso o del formato si puede arreglarse.
+fn es_imposible(c: CodigoDeError) -> bool {
+    use CodigoDeError as C;
+    matches!(
+        c,
+        C::FilaNoExiste
+            | C::BloqueNoExiste
+            | C::PropiedadNoExiste
+            | C::VistaNoExiste
+            | C::BaseNoExiste
+            | C::PropiedadCalculada
+            | C::ValorNoValido
+            | C::UltimaVista
+            | C::OperacionVacia
+    )
 }
 
 /// Una relacion guardada no cambia de base (como en Android): para eso se
