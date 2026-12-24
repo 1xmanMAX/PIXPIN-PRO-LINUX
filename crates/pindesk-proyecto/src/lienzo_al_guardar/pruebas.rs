@@ -286,3 +286,85 @@ fn lo_que_la_vuelta_pisa_se_junta_al_acabar() {
     assert_eq!(q.len(), 3, "{q:?}");
     assert!(q.contains(&"C".to_string()));
 }
+
+// ---- los croquis 3D
+
+fn texto_croquis(ids: &[&str]) -> String {
+    let t: Vec<String> = ids
+        .iter()
+        .map(|i| format!(r##"{{"id":"{i}","puntos":[],"color":"#1e1e1e","grosor":6.0}}"##))
+        .collect();
+    format!(r#"{{"trazos":[{}],"delFuturo":1.50}}"#, t.join(","))
+}
+
+fn en_croquis(c: &Caso, id: &str) -> PathBuf {
+    let ruta = c.raiz.join(format!("croquis3d/{id}.croquis.gz"));
+    std::fs::create_dir_all(ruta.parent().unwrap()).unwrap();
+    ruta
+}
+
+fn trazos_de(ruta: &Path) -> Vec<String> {
+    let v: Value =
+        serde_json::from_str(&croquis::texto_de(&std::fs::read(ruta).unwrap()).unwrap()).unwrap();
+    assert_eq!(v["delFuturo"], json!(1.5));
+    v["trazos"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|t| t["id"].as_str().unwrap().to_string())
+        .collect()
+}
+
+/// Como el de arriba, con un croquis: la vuelta en marcha no lo pierde.
+#[test]
+fn un_croquis_que_la_vuelta_pisa_se_junta_al_acabar() {
+    let c = caso("vuelta-croquis", vec![]);
+    let ruta = en_croquis(&c, "cr");
+    let llega = |ids: &[&str]| {
+        std::fs::write(&ruta, croquis::a_gz(&texto_croquis(ids)).unwrap()).unwrap();
+    };
+    llega(&["A", "B"]);
+    let sello = sello_de(&ruta);
+    let disco = DiscoPc::nuevo(&c.raiz);
+    assert!(protocolo::ocupar(&disco));
+    let antes = Antes {
+        sello,
+        texto: &|| Some(texto_croquis(&["A", "B"])),
+    };
+    let g = guardar(
+        Some(&c.raiz),
+        &ruta,
+        &antes,
+        &texto_croquis(&["A", "del-pc"]),
+    );
+    assert_eq!(g.unwrap(), Guardado::Tal);
+    assert_eq!(trazos_de(&ruta), ["A", "del-pc"]);
+    llega(&["A", "B", "del-movil"]);
+    protocolo::soltar(&disco);
+    let t = std::time::Instant::now();
+    while trazos_de(&ruta).len() < 3 || trazos_de(&ruta).contains(&"B".into()) {
+        assert!(t.elapsed() < Duration::from_secs(10));
+        repasar();
+    }
+    let mut q = trazos_de(&ruta);
+    q.sort();
+    assert_eq!(q, ["A", "del-movil", "del-pc"]);
+}
+
+#[test]
+fn un_croquis_estropeado_en_el_disco_no_se_toca_y_lo_de_aqui_va_a_una_copia() {
+    let c = caso("croquis-roto", vec![]);
+    let ruta = en_croquis(&c, "cr");
+    std::fs::write(&ruta, b"\x1f\x8bmal").unwrap();
+    let antes = Antes {
+        sello: None,
+        texto: &|| None,
+    };
+    let g = guardar(Some(&c.raiz), &ruta, &antes, &texto_croquis(&["A"])).unwrap();
+    let Guardado::Aparte(copia) = g else {
+        panic!("{g:?}")
+    };
+    assert_eq!(std::fs::read(&ruta).unwrap(), b"\x1f\x8bmal");
+    assert!(copia.to_string_lossy().ends_with(".croquis.gz"));
+    assert_eq!(trazos_de(&copia), ["A"]);
+}

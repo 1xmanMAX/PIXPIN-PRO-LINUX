@@ -1144,11 +1144,12 @@ impl Diario {
     // ------------------------------------------------------------ el barrido
 
     /// La huella de `rel` (relativa a la raiz) ahora: tamano, fecha en
-    /// nanosegundos y nodo; [NO_ESTA] si no existe.
+    /// nanosegundos, nodo y, si el disco la lleva, `@` y la fecha de cambio;
+    /// [NO_ESTA] si no existe.
     pub fn huella(&self, rel: &str) -> String {
         let f = self.raiz.join(rel);
         match std::fs::metadata(&f) {
-            Ok(m) if m.is_file() => Huella::de(&f, &m).texto(),
+            Ok(m) if m.is_file() => Huella::de(&f, &m).apuntada(),
             _ => NO_ESTA.into(),
         }
     }
@@ -1191,21 +1192,25 @@ impl Diario {
             // cuanto hay CRC se mira siempre.
             let dudosa = iguales
                 && (h.cambio < 0 || h.ultima_ms() > tomada_antes.unwrap_or(i64::MAX) - RECIENTE_MS);
+            // Si es como lo dejo quien lo apunto; `Some(false)`, con solo su
+            // fecha de cambio distinta.
+            let suya = huella_apuntada.get(&rel).and_then(|a| h.es_la_apuntada(a));
             let crc_previo = previa.and_then(|p| p.crc).filter(|_| iguales);
             let con_crc = crc_previo.is_some() && (movida || dudosa);
-            let crc = if con_crc || (cabe && (reciente || movida)) {
+            let crc = if con_crc || (cabe && (reciente || movida || suya == Some(false))) {
                 crc_de(&self.raiz.join(&rel))
             } else {
                 crc_previo
             };
             let cambio = !iguales || if con_crc { crc != crc_previo } else { movida };
-            let texto = h.texto();
             guardar.insert(rel.clone(), Huella { crc, ..h });
             if antes.is_none() || !cambio {
                 continue;
             }
-            // Lo apunto quien lo escribio, con esta misma huella: ya esta.
-            if huella_apuntada.get(&rel) == Some(&texto) && !con_crc && !movida {
+            // Lo apunto quien lo escribio, con esta misma huella: ya esta. Si
+            // despues se movio la fecha de cambio, alguien lo reescribio y le
+            // puso la suya.
+            if suya == Some(true) && !con_crc && !movida {
                 continue;
             }
             let accion = if previa.is_none() { ALTA } else { CAMBIO };
@@ -1349,8 +1354,7 @@ struct Huella {
     nodo: String,
     crc: Option<u32>,
     /// La fecha de cambio (`pindesk_sistema::archivos::Estado::cambio`), que
-    /// ningun programa pone a mano; -1 si no se sabe (FAT). No va en
-    /// [Huella::texto]: lo que se apunta al escribir no depende de ella.
+    /// ningun programa pone a mano; -1 si no se sabe (FAT).
     cambio: i64,
     virtual_: bool,
 }
@@ -1370,6 +1374,27 @@ impl Huella {
             cambio: estado.map_or(-1, |e| e.cambio),
             virtual_: false,
         }
+    }
+
+    /// Lo que se apunta al escribir: [Huella::texto] y la fecha de cambio.
+    fn apuntada(&self) -> String {
+        if self.cambio < 0 {
+            return self.texto();
+        }
+        format!("{}@{}", self.texto(), self.cambio)
+    }
+
+    /// Si `apuntada` es la de este archivo: con todo igual, `Some(true)`; si
+    /// solo cambia la fecha de cambio, `Some(false)`. Los apuntes de la
+    /// 0.25.32 y antes no la llevan: valen sin ella.
+    fn es_la_apuntada(&self, apuntada: &str) -> Option<bool> {
+        let texto = self.texto();
+        let resto = apuntada.strip_prefix(&texto)?;
+        if resto.is_empty() || self.virtual_ {
+            return resto.is_empty().then_some(true);
+        }
+        let cambio: i64 = resto.strip_prefix('@')?.parse().ok()?;
+        Some(self.cambio < 0 || self.cambio == cambio)
     }
 
     /// Lo ultimo que se le hizo, segun el disco, en milisegundos.
@@ -1685,6 +1710,31 @@ mod pruebas {
         tic();
         con_fecha(&a, hace_dias);
         assert_eq!(barrido_simple(&d), 0);
+        let _ = std::fs::remove_dir_all(&raiz);
+    }
+
+    /// Llega por la sincronizacion (que lo apunta) y otro programa lo
+    /// reescribe con el mismo tamano y fecha antes del barrido siguiente.
+    #[cfg(any(unix, windows))]
+    #[test]
+    fn lo_reescrito_con_su_fecha_antes_del_primer_barrido_tambien_se_ve() {
+        let raiz = carpeta("recien-llegado");
+        std::fs::create_dir_all(raiz.join("guardados")).unwrap();
+        let hace_dias = std::time::SystemTime::now() - std::time::Duration::from_secs(864_000);
+        let d = Diario::de(&raiz);
+        for (nombre, otra_vez) in [("a.bin", false), ("b.bin", true)] {
+            assert_eq!(barrido_simple(&d), 0);
+            let f = raiz.join("guardados").join(nombre);
+            std::fs::write(&f, [1u8; 1000]).unwrap();
+            con_fecha(&f, hace_dias);
+            d.archivo(&format!("guardados/{nombre}"));
+            std::thread::sleep(std::time::Duration::from_millis(40));
+            if otra_vez {
+                std::fs::write(&f, [2u8; 1000]).unwrap();
+                con_fecha(&f, hace_dias);
+            }
+            assert_eq!(barrido_simple(&d), usize::from(otra_vez), "{nombre}");
+        }
         let _ = std::fs::remove_dir_all(&raiz);
     }
 

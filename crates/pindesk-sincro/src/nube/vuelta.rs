@@ -1064,10 +1064,11 @@ fn aplicar_archivo<D: Disco + ?Sized>(
     let juntado = |mio: &str, suyo: &str| -> Option<String> {
         let m = Json::analizar(mio).ok()?;
         let s = Json::analizar(suyo).ok()?;
-        fusion::json(
+        crate::croquis::juntar_archivo(
+            rel,
             None,
-            Some(&m),
-            Some(&s),
+            &m,
+            &s,
             &Criterio::default(),
             &mut Cuenta::default(),
         )

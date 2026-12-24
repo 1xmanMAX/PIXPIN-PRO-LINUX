@@ -20,6 +20,8 @@
 //!   inventarios y lo acordado.
 //! - `fusion`: la fusion a tres bandas de lienzos, tablas, croquis y notas,
 //!   y los parches con que viajan solo los cambios.
+//! - `croquis`: el croquis 3D del movil: leerlo y escribirlo sin perder nada,
+//!   y su fusion trazo a trazo.
 //! - `mezcla`: juntar dos versiones de un proyecto, hoja por hoja.
 //! - `grupo`: el codigo del grupo, sus miembros, el codigo fijo de un
 //!   aparato y la sena `47a`.
@@ -55,6 +57,7 @@
 
 pub mod a_mitad;
 pub mod ademanda;
+pub mod al_dia;
 pub mod al_lienzo;
 pub mod anotado;
 pub mod archivados;
@@ -69,6 +72,7 @@ pub mod captura_a_la_clase;
 pub mod codigo;
 pub mod compartidos;
 pub mod copias;
+pub mod croquis;
 pub mod diario;
 pub mod diferencia;
 pub mod diferencias;

@@ -38,15 +38,20 @@
 //!   planos» (lo del modelo que antes solo estaba en el menu del derecho:
 //!   datos, plantas, cortes, alzados, laminas, tablas, todas las laminas en
 //!   un PDF).
+//! - **Editar un croquis 3D** (24-dic-2026, F2 o el lapiz del riel): solo si
+//!   quien abre lo permite ([`Edicion`]). Ver [`edicion`].
 //! - **Acercar sin ir y venir** (21-nov-2026): la rueda del raton, animada y
 //!   con el punto del cursor quieto en toda la animacion; el pellizco del
 //!   panel tactil, en el acto y con menos ganancia (`pindesk_geom::zoom3d`).
 
 mod arbol;
+/// Editar el croquis 3D (la mesa de dibujo, con su raton y su teclado).
+mod edicion;
 /// El visor pintado sin ventana, para las capturas de la Store.
 pub mod muestra;
 mod paseo;
 
+pub use edicion::{ComoQuedo, Edicion, QueTraer, TextosMesa, Traer, Traido};
 pub use paseo::TextosPaseo;
 
 use std::sync::mpsc::Receiver;
@@ -670,6 +675,23 @@ pub(crate) fn vista_3d(
     }
 }
 
+/// La camara de ahora, para la mesa de dibujo.
+fn mirada_de(
+    cam: &Orbita,
+    origen: [f64; 3],
+    w: u32,
+    h: u32,
+    e: f64,
+) -> crate::croquis::mesa::Mirada {
+    crate::croquis::mesa::Mirada {
+        orbita: *cam,
+        origen,
+        ancho: w,
+        alto: h,
+        escala: e,
+    }
+}
+
 struct Encima<'a> {
     /// Lo elegido, ya dicho: «Muro · nombre · 1ER PISO · 3.82 m³ · 21.80 m²».
     elegido: Option<String>,
@@ -845,6 +867,9 @@ pub struct Extras {
     pub encuadre: Option<[f64; 6]>,
     /// Desde donde se mira al abrir y al pulsar F: rumbo y altura.
     pub orientacion: Option<(f64, f64)>,
+    /// Cuantas unidades hacen un metro, si el modelo no lo dice y se sabe (un
+    /// croquis): lo medido se dice en metros.
+    pub por_metro: Option<f64>,
     /// Las vistas congeladas del croquis: en el menu y con las teclas 1 a 9.
     pub vistas: Vec<crate::croquis::Vista3D>,
     /// «Exportar…» en el menu (y Ctrl+E): quien abre la ventana sabe como.
@@ -895,7 +920,15 @@ pub type Foto = (u32, u32, Vec<u8>);
 #[derive(Clone)]
 pub struct AlExportar {
     pub texto: String,
-    pub hacer: std::sync::Arc<dyn Fn(Option<Foto>) + Send + Sync>,
+    pub hacer: std::sync::Arc<dyn Fn(VistaDeAhora) + Send + Sync>,
+}
+
+/// Lo que se ve al pedir exportar: la foto de la ventana (si se pudo leer),
+/// desde donde se mira (como la camara del movil) y si el fondo es claro.
+pub struct VistaDeAhora {
+    pub foto: Option<Foto>,
+    pub camara: crate::croquis::Camara3D,
+    pub claro: bool,
 }
 
 /// **Lo que se ve en la ventana** (su zona de cliente), leido de la
@@ -1027,6 +1060,8 @@ pub struct Barra3d {
     /// «En línea / Sin conexión» (un modelo de un chat de la nube), como en
     /// la barra del plano.
     pub en_linea: Option<crate::ventana::EnLinea>,
+    /// Un croquis 3D que se puede editar.
+    pub edicion: Option<Edicion>,
 }
 
 /// Los textos de los marcadores y los marcos del modelo.
@@ -1245,13 +1280,15 @@ pub fn ver_con_barra(
     barra_app: Barra3d,
     cargando: Receiver<Result<Modelo3d, String>>,
     ui: TextosUi3d,
-    extras: Extras,
+    mut extras: Extras,
 ) -> Result<(), String> {
-    let nombres_de_vistas: Vec<String> = extras.vistas.iter().map(|v| v.nombre.clone()).collect();
+    let mut nombres_de_vistas: Vec<String> =
+        extras.vistas.iter().map(|v| v.nombre.clone()).collect();
     // Encuadrar con la orientacion del croquis, si la trae.
+    let orientacion = extras.orientacion;
     let encuadre = |caja: [f32; 6], w: u32, h: u32| {
         let mut o = Orbita::encuadrar(caja, w, h);
-        if let Some((rumbo, altura)) = extras.orientacion {
+        if let Some((rumbo, altura)) = orientacion {
             o.rumbo = rumbo;
             o.altura = altura.clamp(-ALTURA_MAX, ALTURA_MAX);
             o.dist = o.distancia_para(caja, w, h).max(1e-3);
@@ -1287,6 +1324,7 @@ pub fn ver_con_barra(
         abrir_con: al_abrir_con,
         procedencia,
         en_linea,
+        edicion: editable,
     } = barra_app;
     let botones = con_boton(BOTONES.to_vec(), "exportar", extras.exportar.is_some());
     let botones = con_boton(botones, "base", procedencia.is_some());
@@ -1311,6 +1349,16 @@ pub fn ver_con_barra(
     // primera persona, las piezas, medir y, si el modelo los trae, sus datos
     // y planos (se pone al llegar el modelo).
     botones_riel.extend(["paseo", "piezas", "medir"]);
+    // Un croquis que se puede editar: su lapiz, el primero. Editando, el riel
+    // es el de la mesa de dibujo.
+    let mut edicion = editable.map(|x| edicion::EnMarcha::nueva(x, extras.claro.unwrap_or(false)));
+    if edicion.is_some() {
+        botones_riel.insert(0, "editar");
+    }
+    let riel_de_ver = botones_riel.clone();
+    if let Some(ed) = edicion.as_ref().filter(|ed| ed.activa) {
+        botones_riel = ed.botones();
+    }
     let mut riel_encima: Option<usize> = None;
     // **El riel se va con la barra** (27-oct-2026, como en el plano y los
     // demas visores): si se veia en el ultimo pintado, y el raton dentro.
@@ -1486,6 +1534,10 @@ pub fn ver_con_barra(
                 } else {
                     INFINITE
                 };
+                // La mesa de dibujo: rehacer la malla, guardar, lo que llegue.
+                let espera = edicion
+                    .as_ref()
+                    .map_or(espera, |ed| espera.min(ed.espera()));
                 // Las barras apartadas al mover la vista vuelven a su hora.
                 let espera = al_mover
                     .proxima_ms(reloj_al_mover.elapsed().as_millis() as u64)
@@ -1587,6 +1639,8 @@ pub fn ver_con_barra(
         // El paseo pedido desde su boton, en un modo; y medir.
         let mut paseo_en: Option<pindesk_geom::paseo::Modo> = None;
         let mut cambiar_medir = false;
+        // Empezar o dejar de editar el croquis.
+        let mut cambiar_editar = false;
         // Los marcadores y los marcos: poner uno aqui, ir a uno o quitarlo;
         // anotar; marcar; imprimir; y el estado que hay que poner.
         let mut poner_marcador = false;
@@ -1632,10 +1686,11 @@ pub fn ver_con_barra(
             .as_ref()
             .map_or([0f32; 6], |(m, _)| caja_inicial(caja_inicial(m.caja)));
         // El riel se va con la barra: escondido, sus clics son del modelo.
+        let editando = edicion.as_ref().is_some_and(|ed| ed.activa);
         let riel_ve = riel_a_la_vista(
             barra_visible,
             anotando.is_some(),
-            marcando || midiendo,
+            marcando || midiendo || editando,
             raton_dentro,
             w,
             h,
@@ -1661,7 +1716,9 @@ pub fn ver_con_barra(
             // **El riel de la derecha** (marcador, lapiz y marco), los puntos
             // de los marcadores y los numeros de los marcos: sus clics no son
             // del modelo ni del motor del lienzo.
-            if de == De::Plano && modelo.is_some() && riel_ve {
+            // Un trazo que acaba encima del riel lo acaba la mesa.
+            let trazando = edicion.as_ref().is_some_and(|ed| ed.en_gesto());
+            if de == De::Plano && modelo.is_some() && riel_ve && !trazando {
                 match ev {
                     Ev::Mover(x, y) => {
                         let ahora = riel_en(w, e, botones_riel.len(), x, y).flatten();
@@ -1730,6 +1787,13 @@ pub fn ver_con_barra(
                                         .and_then(|(_, c)| c.get(i).copied())
                                 });
                                 match b.map(|i| botones_riel[i]) {
+                                    Some("editar") => cambiar_editar = true,
+                                    Some(n) if n.starts_with("cr-") => {
+                                        if let Some(ed) = &mut edicion {
+                                            ed.pulsar(n, hwnd, caja.unwrap_or_default());
+                                        }
+                                        sucio = true;
+                                    }
                                     Some("marcador") => poner_marcador = true,
                                     Some("anotar") => cambiar_anotar = true,
                                     Some("marcos") => cambiar_marcos = true,
@@ -1970,6 +2034,45 @@ pub fn ver_con_barra(
                     _ => {}
                 }
             }
+            // **Editando el croquis**, el izquierdo y las teclas son de la
+            // mesa (midiendo o anotando, no; ni sobre el panel de grupos).
+            if de == De::Plano
+                && matches!(ev, Ev::Tecla(0x71))
+                && edicion.is_some()
+                && modelo.is_some()
+            {
+                cambiar_editar = true;
+                continue;
+            }
+            if de == De::Plano
+                && !marcando
+                && !midiendo
+                && anotando.is_none()
+                && tirador.is_none()
+                && !(en_el_panel && !trazando)
+                && let (Some(ed), Some((m, _))) = (edicion.as_mut().filter(|ed| ed.activa), &modelo)
+            {
+                let mirada = mirada_de(&cam, m.origen, w, h, e);
+                if matches!(ev, Ev::Bajar(..) | Ev::Doble(..)) {
+                    pista_hasta = None;
+                    sin_tocar = false;
+                }
+                if let Ev::Menu(id) = ev
+                    && (edicion::M_MESA..edicion::M_MESA_FIN).contains(&id)
+                {
+                    cambiar_editar |= ed.orden(id - edicion::M_MESA, &mirada, hwnd);
+                    sucio = true;
+                    continue;
+                }
+                let r = ed.evento(&ev, &mirada, arrastre.is_some());
+                if matches!(ev, Ev::Mover(..)) {
+                    dentro_plano = true;
+                }
+                if r == edicion::Respuesta::Comido {
+                    sucio = true;
+                    continue;
+                }
+            }
             match (de, ev) {
                 (_, Ev::Cerrar) => break 'bucle,
                 (De::Barra, Ev::Mover(x, _)) => {
@@ -2010,7 +2113,16 @@ pub fn ver_con_barra(
                     Some("planta") => planta = true,
                     Some("exportar") => {
                         if let Some(x) = &extras.exportar {
-                            (x.hacer)(foto_de_la_ventana(hwnd));
+                            // Se exporta lo del disco: que este lo ultimo.
+                            if let Some(ed) = &mut edicion {
+                                ed.guardar_ya();
+                            }
+                            let origen = modelo.as_ref().map_or([0.0; 3], |(m, _)| m.origen);
+                            (x.hacer)(VistaDeAhora {
+                                foto: foto_de_la_ventana(hwnd),
+                                camara: crate::croquis::camara_de(&cam, origen, h, e),
+                                claro,
+                            });
                         }
                     }
                     Some("mas") => {
@@ -2085,7 +2197,7 @@ pub fn ver_con_barra(
                             // y media vuelta por el lado corto de la ventana,
                             // sea del tamano que sea.
                             let k = std::f64::consts::PI / w.min(h).max(1) as f64;
-                            cam = if b == 0 && !mayus {
+                            cam = if (b == 0 || (editando && b == 2)) && !mayus {
                                 c0.girar(-dx * k, dy * k, pivote)
                             } else {
                                 c0.mover(dx, dy, h)
@@ -2169,7 +2281,7 @@ pub fn ver_con_barra(
                             aislado.map(|a| a.0),
                             claro,
                         );
-                        let pivote = if b == 0 {
+                        let pivote = if b == 0 || (editando && b == 2) {
                             gpu.elegir(g, &v, x, y)
                                 .ok()
                                 .flatten()
@@ -2501,7 +2613,104 @@ pub fn ver_con_barra(
                 },
             }
         }
-        // **El menu** del clic derecho o del ⋮ de la barra: el mismo.
+        // ---- La mesa de dibujo: empezar o dejar, y lo que cambio.
+        if cambiar_editar && let Some(ed) = &mut edicion {
+            ed.alternar();
+            botones_riel = if ed.activa {
+                ed.botones()
+            } else {
+                riel_de_ver.clone()
+            };
+            riel_encima = None;
+            if ed.activa {
+                if recorrido.andando() || recorrido.preparando() {
+                    recorrido.salir();
+                }
+                if let Some(id) = anotando.take()
+                    && let Some(a) = anotadores.get_mut(&id)
+                {
+                    a.terminar();
+                }
+                marcando = false;
+                nuevo_marco = None;
+                midiendo = false;
+                medida.clear();
+                elegido = None;
+                aislado = None;
+                pista_hasta = None;
+            } else {
+                ed.guardar_ya();
+            }
+            barra_sucia = true;
+            sucio = true;
+        }
+        sucio |= edicion.as_mut().is_some_and(|ed| ed.repintar());
+        if let Some(ed) = &mut edicion
+            && let Some((viejo, _)) = &modelo
+            && let Some(nuevo) = ed.vuelta(&mirada_de(&cam, viejo.origen, w, h, e))
+        {
+            match gpu.subir_3d(&nuevo) {
+                Ok(g) => {
+                    // El origen es el centro de lo dibujado y se mueve con
+                    // ello: lo que se mira se queda donde estaba.
+                    let d = sub(viejo.origen, nuevo.origen);
+                    cam.objetivo = suma(cam.objetivo, d);
+                    destino.objetivo = suma(destino.objetivo, d);
+                    if let Some((_, _, c, _, p, _)) = &mut arrastre {
+                        c.objetivo = suma(c.objetivo, d);
+                        *p = suma(*p, d);
+                    }
+                    for p in &mut medida {
+                        *p = suma(*p, d);
+                    }
+                    if let Some(k) = &mut seccion {
+                        for (i, x) in k.iter_mut().enumerate() {
+                            *x += d[i % 3] as f32;
+                        }
+                    }
+                    rueda = None;
+                    let c = nuevo.caja;
+                    radio = ((c[3] - c[0]).hypot(c[4] - c[1]).hypot(c[5] - c[2]) as f64 / 2.0)
+                        .max(1e-3);
+                    let croquis = ed.mesa.croquis();
+                    caja_vista = crate::croquis::malla::caja_de_lo_dibujado(croquis, nuevo.origen)
+                        .unwrap_or_else(|| nuevo.caja_util());
+                    // Los grupos y tipos escondidos en el panel, igual.
+                    let mut ar = Arbol::de(&nuevo, &ui);
+                    if let Some(antes) = &arbol_m
+                        && ar.poner_ocultos(&antes.ocultos_en_texto(viejo), &nuevo)
+                    {
+                        refiltrar = true;
+                    }
+                    arbol_m = Some(ar);
+                    elegido = None;
+                    aislado = None;
+                    extras.vistas = ed.vistas().to_vec();
+                    nombres_de_vistas = extras.vistas.iter().map(|v| v.nombre.clone()).collect();
+                    extras.fondo = crate::croquis::malla::fondo_propio(croquis);
+                    version_visibles += 1;
+                    modelo = Some((nuevo, g));
+                    sucio = true;
+                }
+                Err(err) => tracing::warn!(error = %err, "no se pudo subir el croquis"),
+            }
+        }
+        if let Some(ed) = &mut edicion
+            && let Some((m, _)) = &modelo
+            && let Some(c) = ed.encuadre_pedido(m.origen)
+        {
+            destino = encuadre(c, w, h);
+            sin_tocar = false;
+            sucio = true;
+        }
+        // **El menu** del clic derecho o del ⋮ de la barra: el mismo. Editando,
+        // el derecho saca el de la mesa.
+        if abrir_menu == Some(None)
+            && let Some(ed) = edicion.as_ref().filter(|ed| ed.activa)
+        {
+            ed.menu(hwnd);
+            abrir_menu = None;
+        }
         if let Some(donde) = abrir_menu {
             let a = if aislado.is_some() {
                 Some(true)
@@ -2920,7 +3129,7 @@ pub fn ver_con_barra(
             ms_al_mover,
             pindesk_ui::barras_al_mover::Entrada {
                 vista: vista_al_mover,
-                mirando: anotando.is_none() && !marcando && !midiendo,
+                mirando: anotando.is_none() && !marcando && !midiendo && !editando,
                 pulsado: arrastre.is_some(),
                 retener: dentro_barra || panel || riel_encima.is_some() || punto_encima.is_some(),
             },
@@ -3005,10 +3214,11 @@ pub fn ver_con_barra(
         }
         // **El riel se va con la barra** (y vuelve con ella): si cambia, se
         // repinta; escondido, nada suyo tiene el raton encima.
+        let editando = edicion.as_ref().is_some_and(|ed| ed.activa);
         let riel_ve = riel_a_la_vista(
             barra_visible,
             anotando.is_some(),
-            marcando || midiendo,
+            marcando || midiendo || editando,
             raton_dentro,
             w,
             h,
@@ -3213,11 +3423,10 @@ pub fn ver_con_barra(
                     ))
                 }),
                 pivote: arrastre
-                    .filter(|a| a.5 && a.3 == 0)
+                    .filter(|a| a.5 && (a.3 == 0 || (editando && a.3 == 2)))
                     .and_then(|a| en_pantalla(&cam.matriz(w, h, radio), a.4, w, h)),
                 unidad: modelo.as_ref().map_or("", |(m, _)| unidad_de(m.metros)),
-                pista: pista_hasta
-                    .is_some()
+                pista: (pista_hasta.is_some() && !editando)
                     .then_some(ui.pista.as_str())
                     .filter(|_| pista_propia.is_none() && pista_paseo.is_none()),
                 paseo: pista_paseo.as_ref(),
@@ -3229,8 +3438,12 @@ pub fn ver_con_barra(
                         .collect();
                     let texto = match medida[..] {
                         [p, q] => {
-                            let u = unidad_de(m.metros);
-                            let d = sub(q, p);
+                            // En un croquis, en metros aunque su malla no
+                            // tenga unidades.
+                            let (u, k) = extras
+                                .por_metro
+                                .map_or((unidad_de(m.metros), 1.0), |x| (" m", 1.0 / x));
+                            let d = por(sub(q, p), k);
                             ui.riel
                                 .medida
                                 .replace("{distancia}", &format!("{:.3}{u}", punto(d, d).sqrt()))
@@ -3248,6 +3461,19 @@ pub fn ver_con_barra(
                 None
             };
             if let Some((m, p)) = &encima {
+                capas.push((p, vista_pantalla(m, w, h)));
+            }
+            // Lo que se esta dibujando en el croquis.
+            let de_la_mesa = match (&modelo, edicion.as_ref().filter(|ed| ed.activa)) {
+                (Some((m, _)), Some(ed))
+                    if !sin_interfaz && !midiendo && pista_propia.is_none() =>
+                {
+                    let m = ed.pintar(&mut textos, &mirada_de(&cam, m.origen, w, h, e), claro);
+                    gpu.subir(&m).ok().map(|p| (m, p))
+                }
+                _ => None,
+            };
+            if let Some((m, p)) = &de_la_mesa {
                 capas.push((p, vista_pantalla(m, w, h)));
             }
             // Los marcos de esta vista, el que se arrastra y, marcando, sus
@@ -3286,7 +3512,7 @@ pub fn ver_con_barra(
                             "paseo" => recorrido.andando() || recorrido.preparando(),
                             "piezas" => panel,
                             "medir" => midiendo,
-                            _ => false,
+                            b => edicion.as_ref().is_some_and(|ed| ed.activo(b)),
                         })
                         .collect();
                     let m = riel(e, w, &botones_riel, riel_encima, &activos);
@@ -3301,7 +3527,12 @@ pub fn ver_con_barra(
             let globo_m = match (con_riel, riel_encima, riel_cajas(w, e, botones_riel.len())) {
                 (true, Some(i), Some((_, cajas))) => cajas
                     .get(i)
-                    .zip(globo_del_riel(botones_riel[i], &tm.botones, &ui))
+                    .zip(
+                        edicion
+                            .as_ref()
+                            .and_then(|ed| ed.globo(botones_riel[i]))
+                            .or_else(|| globo_del_riel(botones_riel[i], &tm.botones, &ui)),
+                    )
                     .and_then(|(k, t)| {
                         let m = globo_izquierda(&mut textos, *k, &t, e);
                         gpu.subir(&m).ok().map(|p| (m, p))
@@ -3538,6 +3769,10 @@ pub fn ver_con_barra(
         && let Some(n) = ritmo.observacion()
     {
         crate::calidad::apuntar("3d", Ritmo3d::NIVEL_MAXIMO, complejidad, n);
+    }
+    // Lo ultimo del croquis, si no dio tiempo.
+    if let Some(ed) = &mut edicion {
+        ed.guardar_ya();
     }
     // Lo que se anotaba se queda escrito y las capas se guardan.
     for a in anotadores.values_mut() {

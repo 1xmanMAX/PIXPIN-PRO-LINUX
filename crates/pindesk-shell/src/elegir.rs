@@ -47,6 +47,22 @@ pub fn pedir_una_imagen(hwnd_padre: HWND) -> Option<PathBuf> {
     pedir(hwnd_padre, Clase::UnaFoto).into_iter().next()
 }
 
+/// [`pedir_una_imagen`] desde un hilo sin COM (el que va a leerla despues).
+/// `ventana`: el numero de su HWND, que queda bloqueada mientras se elige.
+pub fn pedir_una_imagen_aparte(ventana: isize) -> Option<PathBuf> {
+    let _com = crate::explorador::ComDelHilo::iniciar();
+    pedir_una_imagen(HWND(ventana as *mut _))
+}
+
+/// Pide un modelo BIM, desde un hilo sin COM como
+/// [`pedir_una_imagen_aparte`].
+pub fn pedir_un_modelo_aparte(ventana: isize) -> Option<PathBuf> {
+    let _com = crate::explorador::ComDelHilo::iniciar();
+    pedir(HWND(ventana as *mut _), Clase::Modelo)
+        .into_iter()
+        .next()
+}
+
 /// Pide dibujos SVG (11-nov-2026, «Subir SVG» de las figuras del lienzo,
 /// Android v0.207.0), varios a la vez. Como arriba, el filtro es comodidad.
 pub fn pedir_svg(hwnd_padre: HWND) -> Vec<PathBuf> {
@@ -61,6 +77,7 @@ enum Clase {
     UnaFoto,
     Musica,
     Svg,
+    Modelo,
 }
 
 /// Lista vacia si cancela o si el dialogo falla: no poder abrirlo no puede
@@ -78,7 +95,7 @@ fn pedir(hwnd_padre: HWND, clase: Clase) -> Vec<PathBuf> {
         // Varios a la vez, y solo ficheros que existan: adjuntar algo que no
         // esta no tiene sentido.
         let opciones = dialogo.GetOptions().unwrap_or_default();
-        let opciones = if clase == Clase::UnaFoto {
+        let opciones = if matches!(clase, Clase::UnaFoto | Clase::Modelo) {
             opciones
         } else {
             opciones | FOS_ALLOWMULTISELECT
@@ -94,6 +111,7 @@ fn pedir(hwnd_padre: HWND, clase: Clase) -> Vec<PathBuf> {
                     w!("*.mp3;*.m4a;*.aac;*.flac;*.ogg;*.opus;*.wav"),
                 ),
                 Clase::Svg => (w!("SVG"), w!("*.svg")),
+                Clase::Modelo => (w!("BIM"), w!("*.ifc;*.rvt;*.rfa;*.obj")),
                 _ => (
                     w!("Fotos y videos"),
                     w!("*.png;*.jpg;*.jpeg;*.gif;*.bmp;*.webp;*.avif;*.mp4;*.mov;*.mkv;*.webm"),

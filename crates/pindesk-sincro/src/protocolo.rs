@@ -787,7 +787,7 @@ impl<D: Disco + ?Sized> Respondedor<'_, D> {
             })?;
             enviar(
                 &mut canal,
-                &respuesta_hola(&actual, juntos, ahora, self.mi_puerto, capacidades),
+                &respuesta_hola(d, &actual, juntos, ahora, self.mi_puerto, capacidades),
             )?;
             d.avisar(disco::Cambio::Identidad);
             (self.estado)(&format!(
@@ -834,7 +834,7 @@ impl<D: Disco + ?Sized> Respondedor<'_, D> {
             let juntos = actual.miembros.clone();
             enviar(
                 &mut canal,
-                &respuesta_hola(&actual, juntos, ahora, self.mi_puerto, capacidades),
+                &respuesta_hola(d, &actual, juntos, ahora, self.mi_puerto, capacidades),
             )?;
         }
         (self.al_saludar)(&otro, hola.puerto);
@@ -1790,6 +1790,15 @@ impl<D: Disco + ?Sized> Respondedor<'_, D> {
                             .to_string()
                     })
                     .collect();
+                // Pregunta por lo que no se trae: alli no esta, diga lo que
+                // diga lo acordado.
+                crate::ademanda::cambiar_faltan(d, &otro.id, &c, |l| {
+                    for rel in &p.rutas {
+                        if let Some(a) = infos.iter().find(|a| &a.ruta == rel) {
+                            l.insert(rel.clone(), a.bytes);
+                        }
+                    }
+                })?;
                 enviar(
                     canal,
                     &Respuesta {
@@ -2050,6 +2059,7 @@ impl<D: Disco + ?Sized> Respondedor<'_, D> {
                     },
                 )?;
                 sale.mandar(canal, &mut |_| {})?;
+                con.llevados.insert(rel);
                 Ok(())
             }
             "base" => {
@@ -2062,12 +2072,32 @@ impl<D: Disco + ?Sized> Respondedor<'_, D> {
                 // hasta que el otro diga algo mas (entonces ya guardo el
                 // suyo); si se corta aqui, valen los dos.
                 let nada_pendiente = !par.queda_por_ensenar()?;
+                // Sin haber mirado el chat en esta conexion, es solo un
+                // archivo ([Sesion::apuntar_archivo], «Ponerme al dia» de
+                // Android): no cuenta como una vuelta con `bases1`, o lo
+                // que falte de sus mensajes pasaria por quitado.
+                let entera = con.vistos.contains_key(&c);
+                // Y lo que se llevo en esta conexion ya no le falta.
+                if !entera && !con.llevados.is_empty() {
+                    crate::ademanda::cambiar_faltan(d, &otro.id, &c, |l| {
+                        l.retain(|rel, _| {
+                            !con.llevados.contains(rel) || base.archivos.obtener(rel).is_none()
+                        })
+                    })?;
+                }
+                let mut al_cerrar = |guardar: &dyn Fn() -> io::Result<()>| {
+                    if entera {
+                        par.al_cerrar(guardar)
+                    } else {
+                        guardar()
+                    }
+                };
                 if d.es_otro_orden(&otro.id, &c, &base) {
                     d.guardar_otro_orden(&otro.id, &c, &base)?;
                     con.orden_por_confirmar = Some(c.clone());
-                    par.al_cerrar(|| Ok(()))?;
+                    al_cerrar(&|| Ok(()))?;
                 } else {
-                    par.al_cerrar(|| d.guardar_base(&otro.id, &c, &base))?;
+                    al_cerrar(&|| d.guardar_base(&otro.id, &c, &base))?;
                 }
                 d.apuntar_vez(&otro.id, ahora)?;
                 // **Hasta donde quedo igual** (diario): solo si quien dirige
@@ -2558,6 +2588,8 @@ struct Conexion {
     llegando: HashMap<String, crate::trozos::Parcial>,
     /// Con el otro se habla de adjuntos a demanda (`ademanda1`).
     ademanda: bool,
+    /// Los archivos que pidio en esta conexion.
+    llevados: HashSet<String>,
     /// Y se le sirven versiones de pantalla (`variante1`).
     variantes: bool,
     /// Lo gastado en hacer variantes en esta conexion.
@@ -2566,10 +2598,13 @@ struct Conexion {
 
 /// Lo que baja solo este aparato, para el saludo, si dice `ademanda1`
 /// (el PC: todo, [`crate::ademanda::Politica::del_pc`]).
-fn descarga_de(capacidades: &[&str]) -> Option<crate::ademanda::Politica> {
+fn descarga_de<D: Disco + ?Sized>(
+    d: &D,
+    capacidades: &[&str],
+) -> Option<crate::ademanda::Politica> {
     capacidades
         .contains(&crate::ademanda::CAPACIDAD)
-        .then(crate::ademanda::Politica::del_pc)
+        .then(|| d.descarga())
 }
 
 /// Lo que saben hacer los dos: lo que dijo el otro y digo yo.
@@ -2619,7 +2654,8 @@ fn miembros_o_yo(id: &Identidad) -> Vec<Aparato> {
     }
 }
 
-fn respuesta_hola(
+fn respuesta_hola<D: Disco + ?Sized>(
+    d: &D,
     yo: &Identidad,
     miembros: Vec<Aparato>,
     ahora: i64,
@@ -2634,7 +2670,7 @@ fn respuesta_hola(
             puerto,
             capacidades: capacidades.iter().map(|c| c.to_string()).collect(),
             bajas: yo.bajas.clone(),
-            descarga: descarga_de(capacidades),
+            descarga: descarga_de(d, capacidades),
             ..Default::default()
         }),
         ..Default::default()
@@ -2664,6 +2700,9 @@ pub struct Hecho {
     pub ahorrados: i64,
     /// Lo que se estaba guardando mientras se mandaba.
     pub saltados: Vec<String>,
+    /// Adjuntos pesados que el otro no baja solo: se le ofrecieron
+    /// ([`crate::ademanda`]). No son fallos ni cuentan como movidos.
+    pub ofrecidos: usize,
     /// Capturas de la galeria que pasaron de un aparato a otro.
     pub capturas: usize,
     /// Las quitadas aqui por quitarse a mano en el otro.
@@ -2835,6 +2874,11 @@ pub struct Sesion<'a, D: Disco + ?Sized, F: Read + Write> {
     /// Lo que paso por trozos en la ultima vuelta (`trozos1`), para las
     /// pruebas y el registro: `"<rel> <que>"`.
     bitacora_de_trozos: Vec<String>,
+    /// Lo que el otro baja solo (de su saludo, [`crate::ademanda`]). Nulo con
+    /// uno de antes o con una persona: se le manda todo.
+    politica_del_otro: Option<crate::ademanda::Politica>,
+    /// Lo que quedo a demanda en esta vuelta: `(chat, ruta)`.
+    aplazados: HashSet<(String, String)>,
     /// Los chats que el otro tiene archivados (de su `catalogo`, Android
     /// 0.286): no se le piden. Ver [`crate::archivados`].
     archivados_del_otro: BTreeSet<String>,
@@ -2993,7 +3037,7 @@ impl<'a, D: Disco + ?Sized, F: Read + Write> Sesion<'a, D, F> {
                         capacidades: capacidades.iter().map(|c| c.to_string()).collect(),
                         manual,
                         bajas: id.bajas.clone(),
-                        descarga: descarga_de(capacidades),
+                        descarga: descarga_de(disco, capacidades),
                         ..Default::default()
                     }),
                     ..Default::default()
@@ -3061,11 +3105,16 @@ impl<'a, D: Disco + ?Sized, F: Read + Write> Sesion<'a, D, F> {
             let _ = disco.apuntar_capacidades(&hola.yo.id, &hola.capacidades);
             let capacidades = en_comun(&hola.capacidades, capacidades);
             canal.poner_comprimir(capacidades.contains(crate::COMPRIMIDO));
+            let politica_del_otro = hola
+                .descarga
+                .filter(|_| capacidades.contains(crate::ademanda::CAPACIDAD));
             Ok(Sesion {
                 canal,
                 disco,
                 ahora: Box::new(|| 0),
                 capacidades,
+                politica_del_otro,
+                aplazados: HashSet::new(),
                 otro: hola.yo,
                 desfase,
                 puerto_del_otro: hola.puerto,
@@ -3198,6 +3247,8 @@ impl<'a, D: Disco + ?Sized, F: Read + Write> Sesion<'a, D, F> {
                 bitacora_de_trozos: Vec::new(),
                 archivados_del_otro: BTreeSet::new(),
                 ignorar_archivados_del_otro: false,
+                politica_del_otro: None,
+                aplazados: HashSet::new(),
                 otro: Aparato {
                     id: persona.id.clone(),
                     nombre: persona.nombre.clone(),
@@ -3713,9 +3764,27 @@ impl<'a, D: Disco + ?Sized, F: Read + Write> Sesion<'a, D, F> {
         !toca
     }
 
+    /// Si de lo que al otro le falta hay algo que ahora si baja solo (subio
+    /// su limite), o que lo acordado da por suyo: el chat no esta quieto.
+    fn falta_por_mandar(&self, chat: &str) -> bool {
+        use crate::ademanda;
+        if self.acceso.is_some() {
+            return false;
+        }
+        let Some(l) = ademanda::faltan(self.disco, &self.otro.id).remove(chat) else {
+            return false;
+        };
+        let base = self.disco.base(&self.otro.id, chat);
+        l.iter().any(|(rel, bytes)| {
+            self.politica_del_otro.is_none_or(|p| p.sola(rel, *bytes))
+                || (base.as_ref()).is_some_and(|b| b.archivos.obtener(rel).is_some())
+        })
+    }
+
     /// El cursor de `chat` si aqui sigue exactamente como quedo con el otro.
     fn cursor_quieto(&mut self, chat: &str) -> Option<diario::Cursor> {
-        if !self.usar_diario() {
+        // «Lo mio manda» vuelve a llenar el otro: se mira todo.
+        if !self.usar_diario() || self.mando == Mando::LoMioManda || self.falta_por_mandar(chat) {
             return None;
         }
         let cs = self.diario.cursores.as_ref()?;
@@ -3966,7 +4035,10 @@ impl<'a, D: Disco + ?Sized, F: Read + Write> Sesion<'a, D, F> {
         &mut self,
         chat: &str,
     ) -> Resultado<(Option<Preparado>, Option<Respuesta>)> {
-        if !self.por_diferencias() || !self.usar_diario() || !self.par(chat).valen_las_diferencias()
+        if !self.por_diferencias()
+            || !self.usar_diario()
+            || self.mando == Mando::LoMioManda
+            || !self.par(chat).valen_las_diferencias()
         {
             return Ok((None, None));
         }
@@ -4578,6 +4650,166 @@ impl<'a, D: Disco + ?Sized, F: Read + Write> Sesion<'a, D, F> {
         self.planear_archivos(chat.into(), acordado, mios, suyos)
     }
 
+    /// **Aparta de `prep` lo que el otro no baja solo** y se lo ofrece
+    /// (`destinoDe` y `dejarADemanda` de Android): el adjunto de un mensaje
+    /// que pesa mas de lo que dice su politica y que **no tiene en ninguna
+    /// version**. Ante la duda se manda, como siempre: sin politica, con «lo
+    /// mio manda» o si no se sabe si es un adjunto. Lo de aqui no se toca.
+    pub fn apartar_a_demanda(
+        &mut self,
+        prep: &mut PreparadoArchivos,
+        hecho: &mut Hecho,
+    ) -> Resultado<()> {
+        use crate::ademanda::{self, Ofrecido, Ofrezco};
+        use crate::trozos;
+        let Some(politica) = self.politica_del_otro else {
+            return Ok(());
+        };
+        let pesado = |p: &Paso| {
+            let rel = p.sena();
+            matches!(p, Paso::Mandar(_))
+                && !prep.suyos.contains_key(rel)
+                && ademanda::viaja_entero(rel)
+                && prep
+                    .mios
+                    .get(rel)
+                    .is_some_and(|m| m.bytes >= 0 && !politica.sola(rel, m.bytes))
+        };
+        if self.mando == Mando::LoMioManda || !prep.pasos.iter().any(pesado) {
+            return Ok(());
+        }
+        let d = self.disco;
+        let chat = prep.chat.clone();
+        let ahora = (self.ahora)();
+        let Ok(adjuntos) = ademanda::adjuntos_de(d, &chat) else {
+            return Ok(());
+        };
+        // El usuario pidio «Copiar a otro aparato» lo que solo esta aqui: va.
+        let solo_aqui: HashSet<String> = if ademanda::copia_pedida(d)
+            && ademanda::vale_para_copia(d, &self.otro, Some(&politica), ahora)
+        {
+            ademanda::solo_aqui(d, ahora)
+                .into_iter()
+                .map(|s| s.rel)
+                .collect()
+        } else {
+            HashSet::new()
+        };
+        let (aparte, van): (Vec<Paso>, Vec<Paso>) = prep.pasos.iter().cloned().partition(|p| {
+            pesado(p) && adjuntos.contains(p.sena()) && !solo_aqui.contains(p.sena())
+        });
+        prep.pasos = van;
+        for tanda in aparte.chunks(ademanda::OFRECIDOS_POR_AVISO) {
+            let archivos = tanda
+                .iter()
+                .filter_map(|p| prep.mios.get(p.sena()))
+                .map(|m| {
+                    let previa = ademanda::es_foto(&m.ruta)
+                        .then(|| trozos::previas::sacar(&d.ruta(&chat, &m.ruta), &m.ruta))
+                        .flatten();
+                    let otro = Some(self.otro.id.as_str());
+                    Ofrecido {
+                        ruta: m.ruta.clone(),
+                        resumen: m.resumen.clone(),
+                        bytes: m.bytes,
+                        tocado: m.tocado,
+                        etiqueta: m.etiqueta.clone(),
+                        previa: trozos::previa_a_texto(previa.as_deref()),
+                        copias: Some(ademanda::copias_de(
+                            d, &chat, &m.ruta, &m.resumen, otro, ahora,
+                        )),
+                    }
+                })
+                .collect();
+            enviar(
+                &mut self.canal,
+                &Ofrezco {
+                    t: ademanda::OFREZCO.into(),
+                    chat: chat.clone(),
+                    archivos,
+                },
+            )?;
+            // «No se que es» no es un fallo: el boton del otro lado sale igual
+            // (le falta el archivo de un mensaje suyo).
+            match leer_respuesta_sin_lanzar(&mut self.canal)?.error {
+                Some(e) if e == OCUPADO => return Err(ErrorSincro::Remoto(e)),
+                _ => {}
+            }
+        }
+        hecho.ofrecidos += aparte.len();
+        self.aplazados
+            .extend(aparte.iter().map(|p| (chat.clone(), p.sena().to_string())));
+        Ok(())
+    }
+
+    /// **«Copiar a otro aparato»** ([`crate::ademanda::pedir_copia`]): lo que
+    /// solo esta aqui y la vuelta no movio (su chat seguia igual) se manda
+    /// ahora, archivo a archivo, y se apunta como acordado. Solo de `chats`,
+    /// los que esta vuelta miro con el: de uno que no se eligio para ese
+    /// aparato no sale nada. Cuando ya no queda nada, o no queda nadie mas a
+    /// quien dar el resto, el pedido se da por cumplido.
+    pub fn mandar_lo_que_solo_esta_aqui(
+        &mut self,
+        chats: &BTreeSet<String>,
+        hecho: &mut Hecho,
+        progreso: &mut dyn FnMut(&str),
+    ) -> Resultado<()> {
+        use crate::ademanda;
+        let d = self.disco;
+        if self.acceso.is_some() || !ademanda::copia_pedida(d) {
+            return Ok(());
+        }
+        let ahora = (self.ahora)();
+        let politica = self.politica_del_otro;
+        if !ademanda::vale_para_copia(d, &self.otro, politica.as_ref(), ahora) {
+            return Ok(());
+        }
+        let en_balde = ademanda::copia_sin_sitio(d)
+            .remove(&self.otro.id)
+            .map(|x| x.en_balde)
+            .unwrap_or_default();
+        let mut van = ademanda::solo_aqui_mejor(d, ahora, &|c| chats.contains(c));
+        van.retain(|s| {
+            chats.contains(&s.chat) && !en_balde.contains(&(s.chat.clone(), s.rel.clone(), s.bytes))
+        });
+        if !van.is_empty() {
+            let suyos: BTreeSet<String> = self.catalogo()?.into_iter().map(|c| c.id).collect();
+            van.retain(|s| suyos.contains(&s.chat) && !self.archivados_del_otro.contains(&s.chat));
+        }
+        for s in van {
+            self.ceder_si_toca()?;
+            progreso(s.rel.rsplit('/').next().unwrap_or(&s.rel));
+            let r = (|| {
+                let mut prep = self.solo_este_archivo(&s.chat, &s.rel)?;
+                // Solo mandar: si alli hay otra version, la junta la vuelta.
+                prep.pasos.retain(|p| matches!(p, Paso::Mandar(_)));
+                let saltados = hecho.saltados.len();
+                self.aplicar_archivos(&prep, hecho, &mut |_| {})?;
+                self.apuntar_archivo(&s.chat, &s.rel)?;
+                Ok(hecho.saltados.len() > saltados)
+            })();
+            match r {
+                // No le cupo: no se insiste con lo demas ni en cada vuelta.
+                Ok(true) => return Ok(ademanda::apuntar_sin_sitio(d, &self.otro, ahora)?),
+                Ok(false) => {}
+                Err(ErrorSincro::Remoto(e)) if e != OCUPADO => {}
+                Err(e) => return Err(e),
+            }
+            let quedo = d
+                .resumen_de_archivo(&s.chat, &s.rel)
+                .is_ok_and(|r| ademanda::la_tiene(d, &self.otro.id, &s.chat, &s.rel, &r));
+            if !quedo {
+                ademanda::apuntar_en_balde(d, &self.otro, &s)?;
+            }
+        }
+        let id = d.identidad()?;
+        let hay_mas = (id.miembros.iter()).any(|m| m.id != id.yo.id && m.id != self.otro.id);
+        if !hay_mas || ademanda::solo_aqui(d, ahora).is_empty() {
+            ademanda::pedir_copia(d, false)?;
+        }
+        Ok(())
+    }
+
     pub fn aplicar_archivos(
         &mut self,
         prep: &PreparadoArchivos,
@@ -5146,10 +5378,11 @@ impl<'a, D: Disco + ?Sized, F: Read + Write> Sesion<'a, D, F> {
             desfase: self.desfase,
         };
         let alli = json(&de_alli)?;
-        let Some(junto) = fusion::json(
+        let Some(junto) = crate::croquis::juntar_archivo(
+            rel,
             base.as_ref(),
-            Some(&json(&aqui)?),
-            Some(&alli),
+            &json(&aqui)?,
+            &alli,
             &criterio,
             cuenta,
         ) else {
@@ -5182,6 +5415,43 @@ impl<'a, D: Disco + ?Sized, F: Read + Write> Sesion<'a, D, F> {
             .archivos
             .into_iter()
             .find(|a| a.ruta == rel))
+    }
+
+    /// **Apunta ese archivo como acordado**, si quedo igual en los dos
+    /// (`Sesion.apuntarArchivo`). Lo demas de la base no se toca, ni se da el
+    /// chat por mirado: nadie ha comparado sus mensajes.
+    pub fn apuntar_archivo(&mut self, chat: &str, rel: &str) -> Resultado<()> {
+        let d = self.disco;
+        let otro = self.otro.id.clone();
+        // Lo acordado de este chat cambia: el cursor de antes ya no vale.
+        if diario::activo() {
+            d.diario().poner_cursor(&otro, chat, None);
+        }
+        let Some(suyo) = self.info_de(chat, rel)? else {
+            if let Ok(m) = std::fs::metadata(d.ruta(chat, rel)) {
+                crate::ademanda::cambiar_faltan(d, &otro, chat, |l| {
+                    l.insert(rel.to_string(), m.len() as i64);
+                })?;
+            }
+            return Ok(());
+        };
+        self.conocidos.remove(rel);
+        let mio = self.mis_archivos(chat)?.remove(rel);
+        if mio.is_none_or(|m| m.resumen != suyo.resumen) {
+            return Ok(());
+        }
+        let mut base = d.base(&otro, chat).unwrap_or_default();
+        base.archivos.poner(rel, suyo.resumen);
+        crate::ademanda::cambiar_faltan(d, &otro, chat, |l| {
+            l.remove(rel);
+        })?;
+        self.pedir(&Peticion {
+            base: Some(base.clone()),
+            ..Peticion::sobre("base", chat)
+        })?;
+        d.guardar_objetos_de_base(chat, &base);
+        d.guardar_base(&otro, chat, &base)?;
+        Ok(())
     }
 
     /// **Guarda lo acordado en los dos lados**, mirando otra vez como
@@ -5288,6 +5558,25 @@ impl<'a, D: Disco + ?Sized, F: Read + Write> Sesion<'a, D, F> {
             &HashSet::new(),
             &|k| pasado("f", k),
         );
+        // **Lo que el otro no tiene no es una copia**: ni queda acordado, ni
+        // eso lo borra (de un archivo que falta en un lado solo sale mandarlo,
+        // haya o no acuerdo: `diferencia::plan`).
+        let mut archivos = archivos;
+        if self.acceso.is_none() {
+            let faltan: BTreeMap<String, i64> = mios
+                .keys()
+                .filter(|k| !suyos.contains_key(*k) && crate::ademanda::viaja_entero(k))
+                .filter_map(|k| Some((k.clone(), self.conocidos.get(k)?.bytes)))
+                .collect();
+            if !faltan.is_empty() {
+                archivos = archivos
+                    .iter()
+                    .filter(|(k, _)| !faltan.contains_key(*k))
+                    .map(|(k, v)| (k.to_string(), v.to_string()))
+                    .collect();
+            }
+            crate::ademanda::cambiar_faltan(d, &otro, chat, |l| *l = faltan)?;
+        }
         let mi_proyecto = d
             .proyecto_portatil(chat)?
             .map(|p| par.proyecto(&p).a_texto());
@@ -5411,7 +5700,14 @@ impl<'a, D: Disco + ?Sized, F: Read + Write> Sesion<'a, D, F> {
         let s: Vec<Apunte> = suyos.iter().map(como_apunte).collect();
         let archivos_iguales = diferencia::plan(&m, &s, &base.archivos.a_btree())
             .iter()
-            .all(|p| !permitida(p.sena()) || self.vedado(chat, p.sena()));
+            .all(|p| {
+                let rel = p.sena();
+                !permitida(rel)
+                    || self.vedado(chat, rel)
+                    // Lo que quedo a demanda no cuenta: el chat esta al dia
+                    // aunque al otro le falte bajar un adjunto.
+                    || self.aplazados.contains(&(chat.to_string(), rel.to_string()))
+            });
         let proyecto_igual = match (mi_proyecto, inv.proyecto.as_deref()) {
             (None, None) => true,
             (Some(a), Some(b)) => canonico::de(a) == canonico::de(b),

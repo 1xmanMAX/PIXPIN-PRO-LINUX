@@ -40,11 +40,22 @@ pub struct Acuerdo {
 }
 
 impl Acuerdo {
+    /// Lo apuntado, **menos lo que apunto de mas la 0.25.32**: cuando un
+    /// Android se ponia al dia con un solo lienzo, daba por cerrada una vuelta
+    /// con `bases1` del chat entero sin haberlo mirado, y en la siguiente lo
+    /// que aqui faltara se borraba en todos. Mirar un chat empieza por
+    /// [recuperar::una_vez], asi que sin ella la marca es falsa. Se mira al
+    /// leer: no hay nada que migrar ni que un corte deje a medias.
     pub fn leer<D: Disco + ?Sized>(d: &D, otro: &str) -> Acuerdo {
-        std::fs::read_to_string(archivo(d, otro))
+        let mut a: Acuerdo = std::fs::read_to_string(archivo(d, otro))
             .ok()
             .and_then(|t| serde_json::from_str(&t).ok())
-            .unwrap_or_default()
+            .unwrap_or_default();
+        if !a.con.is_empty() && como(d) != Como::Pc32 {
+            let mirados = recuperar::mirados(d);
+            a.con.retain(|c| mirados.contains(c));
+        }
+        a
     }
 
     fn guardar<D: Disco + ?Sized>(&self, d: &D, otro: &str) -> io::Result<()> {
@@ -77,7 +88,7 @@ pub fn donde_vale<D: Disco + ?Sized>(
     otro: &str,
     sabe: &BTreeSet<String>,
 ) -> impl Fn(&str) -> bool {
-    let acuerdo = (como(d) == Como::Este).then(|| Acuerdo::leer(d, otro));
+    let acuerdo = (como(d).de_ahora()).then(|| Acuerdo::leer(d, otro));
     let bases1 = sabe.contains(bases1::CAPACIDAD);
     move |chat| acuerdo.as_ref().is_none_or(|a| a.vale(chat, bases1))
 }
@@ -127,6 +138,16 @@ pub(crate) enum Como {
     Android,
     /// El PC 0.25.31: no sabe de `bases1` y lo guarda todo como llega.
     PcDeAntes,
+    /// El PC 0.25.32: se fia de lo que apunto «Ponerme al dia»
+    /// ([Acuerdo::leer]).
+    Pc32,
+}
+
+impl Como {
+    /// Recupera lo perdido y apunta con quien se cerro con `bases1`.
+    fn de_ahora(self) -> bool {
+        matches!(self, Como::Este | Como::Pc32)
+    }
 }
 
 #[cfg(test)]
@@ -156,7 +177,7 @@ impl<'a, D: Disco + ?Sized> ParaElPar<'a, D> {
         let como = como(d);
         let bases1 = sabe.contains(bases1::CAPACIDAD) || como == Como::PcDeAntes;
         let acuerdo = match como {
-            Como::Este => Acuerdo::leer(d, otro),
+            Como::Este | Como::Pc32 => Acuerdo::leer(d, otro),
             _ => Acuerdo {
                 con: bases1.then(|| chat.to_string()).into_iter().collect(),
             },
@@ -171,7 +192,7 @@ impl<'a, D: Disco + ?Sized> ParaElPar<'a, D> {
             // `bases1` fue antes.
             por_registros: bases1 || sabe.contains(crate::puerta_del_marcador::CAPACIDAD),
             acuerdo,
-            recuperado: if ensenado || como != Como::Este {
+            recuperado: if ensenado || !como.de_ahora() {
                 DelChat::default()
             } else {
                 DelChat::de(d, chat)
@@ -329,7 +350,7 @@ impl<'a, D: Disco + ?Sized> ParaElPar<'a, D> {
     /// Los apuntes del chat (`Disco.apuntes(chat, sinPropiedades)`). La
     /// primera vez, con lo que le hubieran quitado ya en su sitio.
     pub fn apuntes(&mut self) -> io::Result<Vec<Apunte>> {
-        if self.como == Como::Este && !self.la_ausencia_borra() {
+        if self.como.de_ahora() && !self.la_ausencia_borra() {
             recuperar::una_vez(self.d, self.chat)?;
             self.recuperado = DelChat::de(self.d, self.chat);
         }
@@ -440,7 +461,7 @@ impl<'a, D: Disco + ?Sized> ParaElPar<'a, D> {
     /// idea de `bases1` de esta vuelta. Un apagon entre medias deja «sin»,
     /// que es lo que no borra nada.
     pub fn al_cerrar(&mut self, guardar: impl FnOnce() -> io::Result<()>) -> io::Result<()> {
-        if self.como != Como::Este {
+        if !self.como.de_ahora() {
             return guardar();
         }
         if !self.bases1 {

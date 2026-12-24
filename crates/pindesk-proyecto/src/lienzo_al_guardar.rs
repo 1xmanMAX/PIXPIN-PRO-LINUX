@@ -19,6 +19,10 @@
 //! escribe igual, mirando que el fichero siga siendo el mismo justo antes de
 //! sustituirlo, y **se repasa al acabar la vuelta** ([`repasar`]): lo que ella
 //! escribiera sin haber visto lo de aqui se junta entonces.
+//!
+//! **Los croquis 3D, por el mismo camino** (24-dic-2026): un `.croquis.gz` se
+//! lee y se escribe comprimido y se junta trazo a trazo con la fusion de los
+//! croquis (`pindesk_sincro::croquis`); lo demas es igual.
 
 use std::collections::HashMap;
 use std::io;
@@ -29,7 +33,7 @@ use std::time::Duration;
 use pindesk_motor2d::leidos::{Sello, sello_de};
 use pindesk_sincro::canonico::Json;
 use pindesk_sincro::fusion::{self, Criterio, Cuenta};
-use pindesk_sincro::{disco, protocolo};
+use pindesk_sincro::{croquis, disco, protocolo};
 use serde_json::{Map, Value};
 
 use crate::vista::DiscoPc;
@@ -81,6 +85,38 @@ pub fn juntar(base: Option<&str>, mio: &str, suyo: &str) -> Option<String> {
         &mut Cuenta::default(),
     )?;
     Some(junto.a_texto())
+}
+
+/// Si `ruta` es un croquis 3D y no un lienzo.
+fn es_croquis(ruta: &Path) -> bool {
+    ruta.file_name()
+        .is_some_and(|n| croquis::es_croquis(&n.to_string_lossy()))
+}
+
+/// El texto de lo que hay en el disco. `None` si no se entiende.
+fn texto_del_disco(ruta: &Path, bytes: &[u8]) -> Option<String> {
+    if es_croquis(ruta) {
+        croquis::texto_de(bytes).ok()
+    } else {
+        String::from_utf8(bytes.to_vec()).ok()
+    }
+}
+
+/// [`juntar`], o la de los croquis.
+fn juntar_en(ruta: &Path, base: Option<&str>, mio: &str, suyo: &str) -> Option<String> {
+    if !es_croquis(ruta) {
+        return juntar(base, mio, suyo);
+    }
+    let json = |t: &str| Json::analizar(t).ok().filter(|j| j.como_objeto().is_some());
+    // Con una base que no se entiende se junta todo, como sin ella.
+    croquis::juntar(
+        base.and_then(json).as_ref(),
+        &json(mio)?,
+        &json(suyo)?,
+        &Criterio::default(),
+        &mut Cuenta::default(),
+    )
+    .map(|j| j.a_texto())
 }
 
 /// Un lienzo como objeto, con sus figuras con `id` y sin repetir. `None` si no
@@ -310,15 +346,16 @@ fn escribir<'b>(
         if let Some(b) = &del_disco
             && (ahora != sello || sello.is_none())
         {
-            let Ok(suyo) = std::str::from_utf8(b) else {
+            let Some(suyo) = texto_del_disco(ruta, b) else {
                 return aparte(ruta, mio);
             };
+            let suyo = suyo.as_str();
             if iguales(suyo, mio) {
                 return Ok((Guardado::Tal, Some(suyo.to_string())));
             }
             let b = base();
             if !b.is_some_and(|b| iguales(b, suyo)) {
-                let Some(junto) = juntar(b, mio, suyo) else {
+                let Some(junto) = juntar_en(ruta, b, mio, suyo) else {
                     return aparte(ruta, mio);
                 };
                 texto = junto;
@@ -331,7 +368,11 @@ fn escribir<'b>(
         if let Some(p) = ruta.parent() {
             std::fs::create_dir_all(p)?;
         }
-        std::fs::write(&tmp, &texto)?;
+        if es_croquis(ruta) {
+            std::fs::write(&tmp, croquis::a_gz(&texto)?)?;
+        } else {
+            std::fs::write(&tmp, &texto)?;
+        }
         pindesk_sistema::duradero::bajar(&tmp)?;
         let sigue = match std::fs::read(ruta) {
             Ok(b) => Some(b),
@@ -363,21 +404,30 @@ fn aparte(ruta: &Path, mio: &str) -> io::Result<(Guardado, Option<String>)> {
     let copia = match copias.get(ruta).filter(|c| c.is_file()) {
         Some(c) => c.clone(),
         None => {
-            let tronco = ruta
-                .file_stem()
+            let nombre = ruta
+                .file_name()
                 .map(|t| t.to_string_lossy().to_string())
                 .unwrap_or_default();
+            let (tronco, cola) = if es_croquis(ruta) {
+                (nombre.trim_end_matches(".croquis.gz"), "croquis.gz")
+            } else {
+                (nombre.trim_end_matches(".excalidraw"), "excalidraw")
+            };
             let ms = std::time::SystemTime::now()
                 .duration_since(std::time::UNIX_EPOCH)
                 .map_or(0, |d| d.as_millis());
             ruta.with_file_name("sin-juntar")
-                .join(format!("{tronco}-{ms}.excalidraw"))
+                .join(format!("{tronco}-{ms}.{cola}"))
         }
     };
     if let Some(p) = copia.parent() {
         std::fs::create_dir_all(p)?;
     }
-    disco::escribir_atomico(&copia, mio.as_bytes())?;
+    if es_croquis(ruta) {
+        disco::escribir_atomico(&copia, &croquis::a_gz(mio)?)?;
+    } else {
+        disco::escribir_atomico(&copia, mio.as_bytes())?;
+    }
     copias.insert(ruta.to_path_buf(), copia.clone());
     Ok((Guardado::Aparte(copia), None))
 }
@@ -465,10 +515,10 @@ fn repasar_uno(ruta: &Path) {
     let Some(p) = por_repasar().as_mut().and_then(|l| l.remove(ruta)) else {
         return;
     };
-    match std::fs::read_to_string(ruta) {
+    match std::fs::read(ruta).map(|b| texto_del_disco(ruta, &b)) {
         // Se fue con su mensaje: borrado a proposito.
         Err(_) => return,
-        Ok(s) if iguales(&s, &p.puesto) => return,
+        Ok(Some(s)) if iguales(&s, &p.puesto) => return,
         Ok(_) => {}
     }
     let base = p.base.as_deref();

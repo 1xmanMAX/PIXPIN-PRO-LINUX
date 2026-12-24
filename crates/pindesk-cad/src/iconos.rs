@@ -228,6 +228,51 @@ pub const VISIBILITY_OFF: Icono = Icono {
     par_impar: false,
 };
 
+/// Los de la mesa de dibujo del croquis 3D (24-dic-2026): los de Material que
+/// hay (`DRAW`, `PALETTE`, `UNDO`, `REDO`) y cuatro propios, de trazo simple,
+/// para las formas.
+pub const DRAW: Icono = Icono {
+    d: "M18.85,10.39l1.06-1.06c0.78-0.78,0.78-2.05,0-2.83L18.5,5.09c-0.78-0.78-2.05-0.78-2.83,0l-1.06,1.06L18.85,10.39z M13.19,7.56L4,16.76V21h4.24l9.19-9.19L13.19,7.56z M19,17.5c0,2.19-2.54,3.5-5,3.5c-0.55,0-1-0.45-1-1s0.45-1,1-1 c1.54,0,3-0.73,3-1.5c0-0.47-0.48-0.87-1.23-1.2l1.48-1.48C18.32,15.45,19,16.29,19,17.5z M4.58,13.35C3.61,12.79,3,12.06,3,11 c0-1.8,1.89-2.63,3.56-3.36C7.59,7.18,9,6.56,9,6c0-0.41-0.78-1-2-1C5.74,5,5.2,5.61,5.17,5.64C4.82,6.05,4.19,6.1,3.77,5.76 C3.36,5.42,3.28,4.81,3.62,4.38C3.73,4.24,4.76,3,7,3c2.24,0,4,1.32,4,3c0,1.87-1.93,2.72-3.64,3.47C6.42,9.88,5,10.5,5,11 c0,0.31,0.43,0.6,1.07,0.86L4.58,13.35z",
+    par_impar: false,
+};
+pub const PALETTE: Icono = Icono {
+    d: "M12,2C6.49,2,2,6.49,2,12s4.49,10,10,10c1.38,0,2.5-1.12,2.5-2.5c0-0.61-0.23-1.2-0.64-1.67c-0.08-0.1-0.13-0.21-0.13-0.33 c0-0.28,0.22-0.5,0.5-0.5H16c3.31,0,6-2.69,6-6C22,6.04,17.51,2,12,2z M17.5,13c-0.83,0-1.5-0.67-1.5-1.5c0-0.83,0.67-1.5,1.5-1.5 s1.5,0.67,1.5,1.5C19,12.33,18.33,13,17.5,13z M14.5,9C13.67,9,13,8.33,13,7.5C13,6.67,13.67,6,14.5,6S16,6.67,16,7.5 C16,8.33,15.33,9,14.5,9z M5,11.5C5,10.67,5.67,10,6.5,10S8,10.67,8,11.5C8,12.33,7.33,13,6.5,13S5,12.33,5,11.5z M11,7.5 C11,8.33,10.33,9,9.5,9S8,8.33,8,7.5C8,6.67,8.67,6,9.5,6S11,6.67,11,7.5z",
+    par_impar: false,
+};
+pub const UNDO: Icono = Icono {
+    d: "M12.5 8c-2.65 0-5.05.99-6.9 2.6L2 7v9h9l-3.62-3.62c1.39-1.16 3.16-1.88 5.12-1.88 3.54 0 6.55 2.31 7.6 5.5l2.37-.78C21.08 11.03 17.15 8 12.5 8z",
+    par_impar: false,
+};
+pub const REDO: Icono = Icono {
+    d: "M18.4 10.6C16.55 8.99 14.15 8 11.5 8c-4.65 0-8.58 3.03-9.96 7.22L3.9 16c1.05-3.19 4.05-5.5 7.6-5.5 1.95 0 3.73.72 5.12 1.88L13 16h9V7l-3.6 3.6z",
+    par_impar: false,
+};
+/// La flecha de elegir.
+pub const ELEGIR: Icono = Icono {
+    d: "M6 3v16l4.2-4 2.6 6 2.6-1.1-2.6-5.9H18.5z",
+    par_impar: false,
+};
+/// Una raya con sus dos puntas.
+pub const LINEA: Icono = Icono {
+    d: "M3 17h4v4H3zM17 3h4v4h-4zM6.3 16.3L16.3 6.3l1.4 1.4L7.7 17.7z",
+    par_impar: false,
+};
+pub const RECTANGULO: Icono = Icono {
+    d: "M3 5h18v14H3zM5 7v10h14V7z",
+    par_impar: true,
+};
+pub const CIRCULO: Icono = Icono {
+    d: "M12 3C7.03 3 3 7.03 3 12s4.03 9 9 9 9-4.03 9-9-4.03-9-9-9zM12 5c3.87 0 7 3.13 7 7s-3.13 7-7 7-7-3.13-7-7 3.13-7 7-7z",
+    par_impar: true,
+};
+/// Los de la mesa que son de Material, por su nombre: los comprueba la app.
+pub const DE_LA_MESA: &[(&str, Icono)] = &[
+    ("DRAW", DRAW),
+    ("PALETTE", PALETTE),
+    ("UNDO", UNDO),
+    ("REDO", REDO),
+];
+
 /// Los del riel del modelo 3D (21-nov-2026), por su nombre en `material`:
 /// los comprueba la app (`modelo_bim`) igual que [`TODOS`].
 pub const DEL_RIEL_3D: &[(&str, Icono)] = &[("DIRECTIONS_WALK", DIRECTIONS_WALK), ("INFO", INFO)];
@@ -295,6 +340,18 @@ pub fn de_boton(boton: &str, claro: bool, pantalla_completa: bool) -> Option<Ico
         "piezas" => LAYERS,
         "medir" => STRAIGHTEN,
         "datos" => INFO,
+        // La mesa de dibujo del croquis 3D.
+        "editar" => EDIT,
+        "cr-elegir" => ELEGIR,
+        "cr-linea" => LINEA,
+        "cr-rectangulo" => RECTANGULO,
+        "cr-circulo" => CIRCULO,
+        "cr-lapiz" => DRAW,
+        "cr-plano" => GRID_ON,
+        "cr-color" => PALETTE,
+        "cr-deshacer" => UNDO,
+        "cr-rehacer" => REDO,
+        "cr-borrar" => DELETE,
         // Lo de la barra a la vista como en Android, y el ⋮ con lo demas
         // (21-nov-2026).
         "mas" => MORE_VERT,
@@ -414,7 +471,14 @@ mod pruebas {
 
     #[test]
     fn todos_se_leen_y_pintan_dentro_de_su_cuadrado() {
-        for (nombre, i) in TODOS.iter().chain(DEL_RIEL_3D) {
+        let propios = [
+            ("ELEGIR", ELEGIR),
+            ("LINEA", LINEA),
+            ("RECTANGULO", RECTANGULO),
+            ("CIRCULO", CIRCULO),
+        ];
+        let todos = TODOS.iter().chain(DEL_RIEL_3D).chain(DE_LA_MESA);
+        for (nombre, i) in todos.chain(&propios) {
             let t = triangulos(*i, 10.0, 20.0, 24.0);
             assert!(!t.is_empty(), "{nombre} no pinta nada");
             assert!(

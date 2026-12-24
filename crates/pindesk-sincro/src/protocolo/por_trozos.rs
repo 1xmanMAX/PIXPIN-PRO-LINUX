@@ -656,7 +656,11 @@ impl<D: Disco + ?Sized> Respondedor<'_, D> {
         let q: PeticionDeTrozos = serde_json::from_slice(cruda)?;
         match p.t.as_str() {
             tz::DAME => self.trozos_dame(canal, &q, con),
-            tz::PIDE => self.trozos_pide(canal, &q, con),
+            tz::PIDE => {
+                self.trozos_pide(canal, &q, con)?;
+                con.llevados.extend(q.ruta.clone());
+                Ok(())
+            }
             tz::PON => self.trozos_pon(canal, otro, &q, con),
             tz::FIN => self.trozos_fin(canal, &q, con),
             otra => Err(fallo(format!("No sé qué es «{otra}»"))),

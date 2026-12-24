@@ -133,6 +133,12 @@ fn leer<D: Disco + ?Sized>(d: &D) -> BTreeMap<String, DelChat> {
         .unwrap_or_default()
 }
 
+/// Los chats en los que ya se hizo [una_vez].
+pub fn mirados<D: Disco + ?Sized>(d: &D) -> BTreeSet<String> {
+    let l = leer(d).into_iter();
+    l.filter(|(_, c)| c.hecho).map(|(chat, _)| chat).collect()
+}
+
 fn guardar<D: Disco + ?Sized>(d: &D, chat: &str, c: &DelChat) -> io::Result<()> {
     let mut todos = leer(d);
     todos.insert(chat.to_string(), c.clone());

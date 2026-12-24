@@ -5,7 +5,9 @@
 
 use std::f64::consts::PI;
 
-use super::malla::{CONTRASTE, Foto, SIN_LUZ, a_modelo, abre_claro, caja_de_lo_dibujado};
+use super::malla::{
+    CONTRASTE, Foto, Recursos, SIN_LUZ, SinRecursos, a_modelo, abre_claro, caja_de_lo_dibujado,
+};
 use super::*;
 use crate::modelo3d::Modelo3d;
 use crate::orbita::Orbita;
@@ -380,10 +382,9 @@ fn un_croquis_viejo_se_abre_con_la_punta_redonda() {
 #[test]
 fn un_croquis_roto_no_se_abre() {
     assert!(leer(b"").is_err());
-    assert!(
-        leer(b"{\"trazos\":[{\"id\":\"t\"}]}").is_err(),
-        "un trazo sin puntos ni color no es un trazo"
-    );
+    // Un trazo que no se entiende no se ve, y los demas si.
+    let raro = br##"{"trazos":[{"id":"t"},{"id":"u","puntos":[],"color":"#fff","grosor":1}]}"##;
+    assert_eq!(leer(raro).unwrap().trazos.len(), 1);
     assert!(leer(&[0x1f, 0x8b, 0, 1, 2]).is_err(), "gzip cortado");
     assert!(leer(&[0xff, 0xfe, 0xfd]).is_err());
 }
@@ -496,6 +497,18 @@ fn croquis_de_muestra() -> String {
 }
 
 /// La foto de la imagen: un degradado con una cruz, para verla en el PNG.
+/// Las fotos del croquis de muestra.
+struct DeMuestra;
+
+impl Recursos for DeMuestra {
+    fn foto(&self, ruta: &str) -> Option<std::sync::Arc<Foto>> {
+        foto_de_muestra(ruta).map(std::sync::Arc::new)
+    }
+    fn malla(&self, _: &str) -> Option<std::sync::Arc<super::modelo_del_movil::Malla>> {
+        None
+    }
+}
+
 fn foto_de_muestra(ruta: &str) -> Option<Foto> {
     if !ruta.ends_with("foto.png") {
         return None;
@@ -524,7 +537,7 @@ fn el_croquis_de_muestra_se_hace_triangulos() {
     let c = leer(&gz(&croquis_de_muestra())).expect("se lee del gzip");
     assert_eq!(c.trazos.len(), 7);
     assert_eq!(c.vistas.len(), 2);
-    let m = a_modelo(&c, &foto_de_muestra);
+    let m = a_modelo(&c, &DeMuestra);
     assert!(!m.vacio());
     let tipos: Vec<&str> = m.elementos.iter().map(|e| e.tipo.as_str()).collect();
     for t in [
@@ -597,7 +610,7 @@ fn el_pulso_hace_el_tubo_mas_gordo_donde_se_aprieta() {
     let pres: Vec<f64> = (0..n).map(|i| i as f64 / (n - 1) as f64).collect();
     let texto = serde_json::json!({"trazos":[{"id":"t","puntos":pts,"color":"#000000","grosor":10.0,"calibre":10.0,"presiones":pres}]}).to_string();
     let c = leer(texto.as_bytes()).unwrap();
-    let m = a_modelo(&c, &|_| None);
+    let m = a_modelo(&c, &SinRecursos);
     let e = m
         .elementos
         .iter()
@@ -618,7 +631,7 @@ fn el_pulso_hace_el_tubo_mas_gordo_donde_se_aprieta() {
     );
     // Caso negativo: sin pulso (`pulso: false`) sale parejo.
     let parejo = texto.replace(r#""presiones""#, r#""punta":{"pulso":false},"presiones""#);
-    let m2 = a_modelo(&leer(parejo.as_bytes()).unwrap(), &|_| None);
+    let m2 = a_modelo(&leer(parejo.as_bytes()).unwrap(), &SinRecursos);
     let r: Vec<f32> = m2
         .vertices
         .iter()
@@ -632,10 +645,10 @@ fn el_pulso_hace_el_tubo_mas_gordo_donde_se_aprieta() {
 fn un_croquis_vacio_no_tiene_nada_que_ver() {
     let c = leer(b"{}").unwrap();
     assert!(c.vacio());
-    assert!(a_modelo(&c, &|_| None).vacio());
+    assert!(a_modelo(&c, &SinRecursos).vacio());
     // Una imagen cuya foto no esta en este equipo: su marco, no un agujero.
     let t = r#"{"imagenes":[{"id":"i","ruta":"pixpin:files/no/esta.jpg","esquinas":[{"x":0,"y":0,"z":0},{"x":1,"y":0,"z":0},{"x":1,"y":0,"z":1},{"x":0,"y":0,"z":1}]}]}"#;
-    let m = a_modelo(&leer(t.as_bytes()).unwrap(), &|_| None);
+    let m = a_modelo(&leer(t.as_bytes()).unwrap(), &SinRecursos);
     assert!(m.opacos.is_empty() && !m.lineas.is_empty());
 }
 
@@ -664,7 +677,7 @@ fn abrir_no_cambia_el_fichero() {
     std::fs::write(&ruta, &bytes).unwrap();
     let antes = std::fs::metadata(&ruta).unwrap().modified().unwrap();
     let c = leer(&std::fs::read(&ruta).unwrap()).unwrap();
-    let _ = a_modelo(&c, &foto_de_muestra);
+    let _ = a_modelo(&c, &DeMuestra);
     assert_eq!(std::fs::read(&ruta).unwrap(), bytes);
     assert_eq!(std::fs::metadata(&ruta).unwrap().modified().unwrap(), antes);
     assert_eq!(
@@ -1023,7 +1036,7 @@ fn pintar_croquis_a_png() {
         Err(_) => gz(&croquis_de_muestra()),
     };
     let c = leer(&bytes).expect("se lee");
-    let m = a_modelo(&c, &foto_de_muestra);
+    let m = a_modelo(&c, &DeMuestra);
     let carpeta = std::path::PathBuf::from(
         std::env::var("PINDESK_CROQUIS_PNG")
             .unwrap_or_else(|_| std::env::temp_dir().to_string_lossy().into_owned()),
@@ -1108,4 +1121,190 @@ fn la_banda_no_se_retuerce_donde_el_trazo_va_por_la_normal() {
     for i in 1..5 {
         assert!(escalar(l2[i], l2[i - 1]) > 0.0);
     }
+}
+
+#[test]
+fn la_trama_se_pinta_en_cada_punta_y_no_en_la_lisa() {
+    let con = |pincel: &str, punta: &str| {
+        let t = format!(
+            r##"{{"trazos":[{{"id":"t","puntos":[{{"x":0.0,"y":0.0,"z":0.0}},{{"x":60.0,"y":0.0,"z":0.0}},{{"x":60.0,"y":40.0,"z":0.0}}],"color":"#1971c2","grosor":6.0,"calibre":6.0,"pincel":"{pincel}","normal":{{"x":0.0,"y":0.0,"z":1.0}},"punta":{punta}}}]}}"##
+        );
+        a_modelo(&leer(t.as_bytes()).unwrap(), &SinRecursos)
+    };
+    for pincel in ["REDONDO", "CUADRADO", "RESALTADOR", "CUCHILLA"] {
+        let lisa = con(pincel, "{}").opacos.len();
+        for trama in ["RAYADO", "CRUZADO", "PUNTOS"] {
+            let m = con(pincel, &format!(r#"{{"trama":"{trama}"}}"#));
+            assert!(m.opacos.len() > lisa, "{pincel} {trama}");
+            assert!(
+                m.vertices
+                    .iter()
+                    .all(|v| v.pos.iter().all(|x| x.is_finite()))
+            );
+            // Se queda pegada al trazo: no lo engorda mas que un pelo.
+            let (a, b) = (con(pincel, "{}").caja, m.caja);
+            for k in 0..6 {
+                assert!((a[k] - b[k]).abs() < 1.0, "{pincel} {trama}: {a:?} {b:?}");
+            }
+        }
+        assert_eq!(con(pincel, r#"{"trama":"DEL_FUTURO"}"#).opacos.len(), lisa);
+    }
+}
+
+/// **Un croquis muy grande**: lo que cuesta abrirlo, dibujar en el y
+/// guardarlo. `cargo test --release -p pindesk-cad --lib croquis_enorme --
+/// --ignored --nocapture`.
+#[test]
+#[ignore = "mide, no comprueba"]
+fn croquis_enorme() {
+    use super::mesa::{Herramienta, Mesa, Mirada, Mods, Orden};
+    use pindesk_sincro::croquis::Documento;
+    let trazos: usize = std::env::var("TRAZOS").map_or(5000, |t| t.parse().unwrap());
+    let mut t = String::from("{\"trazos\":[");
+    for i in 0..trazos {
+        let (a, b) = ((i % 100) as f64 * 40.0, (i / 100) as f64 * 40.0);
+        let p: Vec<String> = (0..60)
+            .map(|k| {
+                let k = f64::from(k) * 0.1;
+                let (x, y) = (a + k.cos() * 17.123456789, b + k.sin() * 17.987654321);
+                format!(r#"{{"x":{x},"y":{y},"z":{}}}"#, k * 1.234567)
+            })
+            .collect();
+        let s = |v: f64| vec![v.to_string(); 60].join(",");
+        let coma = if i > 0 { "," } else { "" };
+        t += &format!(
+            r##"{coma}{{"id":"t{i}","puntos":[{}],"color":"#1971c2","grosor":3.0,"calibre":3.0,"presiones":[{}],"tiempos":[{}]}}"##,
+            p.join(","),
+            s(0.512345678),
+            s(0.1234)
+        );
+    }
+    t += "]}";
+    let mide = |que: &str, f: &mut dyn FnMut()| {
+        let r = std::time::Instant::now();
+        f();
+        eprintln!("{que}: {:.1} ms", r.elapsed().as_secs_f64() * 1e3);
+    };
+    let gz = pindesk_sincro::croquis::a_gz(&t).unwrap();
+    eprintln!("{trazos} trazos, {} letras, {} en gz", t.len(), gz.len());
+    let mut doc = None;
+    mide("abrir: leer el documento", &mut || {
+        doc = Some(Documento::leer(&gz).unwrap());
+    });
+    let mut c = Croquis::default();
+    mide("abrir: la vista", &mut || {
+        c = super::vista(doc.as_ref().unwrap())
+    });
+    let mut m = Default::default();
+    let mut horno = super::malla::Horno::default();
+    mide("abrir: la malla", &mut || {
+        m = horno.de_la_mesa(&c, &SinRecursos);
+    });
+    eprintln!("{} vertices", m.vertices.len());
+    let mut mesa = Mesa::nueva(doc.take().unwrap(), true);
+    let mirada = Mirada {
+        orbita: crate::orbita::Orbita::encuadrar(m.caja, 1200, 800),
+        origen: m.origen,
+        ancho: 1200,
+        alto: 800,
+        escala: 1.0,
+    };
+    let pt = |x: f64, y: f64| super::Pt { x, y };
+    mesa.hacer(Orden::Con(Herramienta::Lapiz));
+    for vez in ["primer", "segundo"] {
+        let n = Mods::default();
+        mesa.bajar(pt(500.0, 400.0), &mirada, n, 0.0);
+        mide(&format!("{vez} trazo: mover el raton"), &mut || {
+            mesa.mover(pt(560.0, 420.0), &mirada, n, 0.1);
+        });
+        mide(&format!("{vez} trazo: lo de encima"), &mut || {
+            mesa.dibujo(&mirada);
+        });
+        mide(&format!("{vez} trazo: soltar"), &mut || {
+            mesa.subir(pt(560.0, 420.0), &mirada, n);
+        });
+        mide(&format!("{vez} trazo: copiar para la malla"), &mut || {
+            c = mesa.croquis().clone();
+        });
+        mide(&format!("{vez} trazo: la malla"), &mut || {
+            m = horno.de_la_mesa(&c, &SinRecursos);
+        });
+    }
+    mide("deshacer", &mut || {
+        mesa.deshacer();
+    });
+    mesa.hacer(Orden::Con(Herramienta::Elegir));
+    mide("mover sobre lo dibujado, sin elegir", &mut || {
+        mesa.mover(pt(600.0, 430.0), &mirada, Mods::default(), 0.2);
+    });
+    mide("elegir todo", &mut || {
+        mesa.hacer(Orden::Todo);
+    });
+    mide("lo de encima, con todo elegido", &mut || {
+        mesa.dibujo(&mirada);
+    });
+    mide("otro color a todo", &mut || {
+        mesa.hacer(Orden::Color("#e03131".into()));
+    });
+    mide("agrupar todo", &mut || {
+        mesa.hacer(Orden::Agrupar);
+    });
+    mide("un clic: elegir uno y su grupo", &mut || {
+        mesa.bajar(pt(600.0, 400.0), &mirada, Mods::default(), 0.3);
+        mesa.subir(pt(600.0, 400.0), &mirada, Mods::default());
+    });
+    mesa.hacer(Orden::Con(Herramienta::Linea));
+    mide("la linea: mover, con sus enganches", &mut || {
+        mesa.mover(pt(640.0, 430.0), &mirada, Mods::default(), 0.4);
+    });
+    mesa.hacer(Orden::Con(Herramienta::Elegir));
+    mesa.hacer(Orden::Todo);
+    mide("borrar todo", &mut || {
+        mesa.hacer(Orden::Borrar);
+    });
+    mide("deshacer lo borrado", &mut || {
+        mesa.deshacer();
+    });
+    let mut s = String::new();
+    mide("guardar: el texto", &mut || s = mesa.documento().texto());
+    mide("guardar: comprimir", &mut || {
+        pindesk_sincro::croquis::a_gz(&s).unwrap();
+    });
+    mide("guardar: volver a leerlo", &mut || {
+        Documento::de_texto(&s).unwrap();
+    });
+}
+
+#[test]
+fn el_horno_rehace_solo_lo_que_cambia_y_sale_lo_mismo() {
+    let mut c = leer(include_bytes!(
+        "../../../pindesk-sincro/src/croquis/muestras/completo.croquis.gz"
+    ))
+    .unwrap();
+    (c.sol, c.luna) = (None, None);
+    let mut horno = super::malla::Horno::default();
+    let igual = |a: &crate::modelo3d::Modelo3d, b: &crate::modelo3d::Modelo3d| {
+        assert_eq!(a.a_bytes().len(), b.a_bytes().len());
+        assert_eq!((&a.opacos, &a.transparentes), (&b.opacos, &b.transparentes));
+        for (x, y) in a.vertices.iter().zip(&b.vertices) {
+            assert_eq!(
+                (x.color, x.normal, x.elemento),
+                (y.color, y.normal, y.elemento)
+            );
+            assert!((0..3).all(|k| (x.pos[k] - y.pos[k]).abs() < 1e-3));
+        }
+    };
+    let nuevo = |c: &Croquis| super::malla::a_modelo_de_la_mesa(c, &SinRecursos);
+    igual(&horno.de_la_mesa(&c, &SinRecursos), &nuevo(&c));
+    // Uno movido, otro escondido, otro de otro color y un grupo renombrado.
+    c.trazos[0].puntos[0].x += 300.0;
+    c.trazos[1].oculto = true;
+    c.trazos[2].color = "#00ff00".into();
+    c.grupos[0].nombre = "Otro".into();
+    let m = horno.de_la_mesa(&c, &SinRecursos);
+    igual(&m, &nuevo(&c));
+    assert!(m.elementos.iter().any(|e| e.nombre == "Otro"));
+    c.trazos[1].oculto = false;
+    c.trazos.remove(0);
+    igual(&horno.de_la_mesa(&c, &SinRecursos), &nuevo(&c));
 }

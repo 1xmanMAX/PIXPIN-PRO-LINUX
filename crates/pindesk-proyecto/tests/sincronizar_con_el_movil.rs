@@ -2008,6 +2008,35 @@ fn abrir_en_el_movil(p: &Par, id: &str) -> Option<Vec<u8>> {
     std::fs::read(p.movil.raiz().join(rel)).ok()
 }
 
+/// **Descarga a demanda** (`pindesk_sincro::ademanda`), con el almacen de
+/// verdad del PC: lo que el movil no baja solo se le ofrece, el PC sabe que
+/// solo esta aqui, y con «Copiar a otro aparato» va.
+#[test]
+fn lo_pesado_del_pc_se_ofrece_al_movil_y_se_copia_si_se_pide() {
+    use pindesk_sincro::ademanda::{self, Politica};
+    let p = montar("a-demanda");
+    let ficha = proyecto_del_pc(&p);
+    let ligero = md_en_proyecto_del_pc(&p, &ficha, "ligero.md", "poco");
+    let pesado = md_en_proyecto_del_pc(&p, &ficha, "pesado (1).md", &"x".repeat(5_000));
+    *p.movil.descarga.lock().unwrap() = Some(Politica {
+        tope: 1_000,
+        fotos: None,
+        voz: None,
+        prefijo: 0,
+    });
+    assert_eq!(p.vuelta_desde_pc().ofrecidos, 1);
+    assert!(abrir_en_el_movil(&p, &ligero.id).is_some());
+    assert!(abrir_en_el_movil(&p, &pesado.id).is_none());
+    let solo = ademanda::solo_aqui(&p.pc, p.reloj.ahora());
+    assert_eq!(solo.iter().map(|s| s.bytes).collect::<Vec<_>>(), [5_000]);
+    assert_eq!(p.vuelta_desde_pc().ofrecidos, 0, "el chat quedo al dia");
+    ademanda::pedir_copia(&p.pc, true).unwrap();
+    p.vuelta_desde_pc();
+    assert_eq!(abrir_en_el_movil(&p, &pesado.id).unwrap().len(), 5_000);
+    assert!(ademanda::solo_aqui(&p.pc, p.reloj.ahora()).is_empty());
+    assert!(!ademanda::copia_pedida(&p.pc));
+}
+
 #[test]
 fn los_md_con_parentesis_de_un_proyecto_del_pc_se_abren_en_el_movil() {
     // La queja del 1-oct-2026 («TESIS RESERCH»): el mensaje llegaba pero el
@@ -3974,4 +4003,134 @@ fn las_bases_de_datos_se_juntan_con_el_movil_y_la_primera_vez_no_pierde_nada() {
         let h = vuelta(true);
         assert_eq!((h.traidos, h.enviados, h.fusionados), (0, 0, 0));
     }
+}
+
+/// **Un croquis 3D de verdad del movil, editado en los dos** (24-dic-2026):
+/// viaja sin cambiar una letra; dibujado y borrado en los dos lados se junta
+/// trazo a trazo sin perder nada, tambien si en el PC estaba abierto cuando
+/// llego lo del movil; y la vuelta siguiente no mueve nada.
+#[test]
+fn un_croquis_editado_en_el_pc_y_en_el_movil_se_junta_trazo_a_trazo() {
+    use pindesk_motor2d::leidos::sello_de;
+    use pindesk_proyecto::lienzo_al_guardar::{Antes, Guardado, guardar};
+    use pindesk_sincro::croquis::{Documento, a_gz, texto_de};
+    let p = montar("croquis");
+    proyecto_del_movil(&p);
+    let rel = "croquis3d/cr-1.croquis.gz";
+    let movil = p.movil.raiz().join(rel);
+    std::fs::create_dir_all(movil.parent().unwrap()).unwrap();
+    let de_android =
+        include_bytes!("../../pindesk-sincro/src/croquis/muestras/completo.croquis.gz");
+    std::fs::write(&movil, de_android).unwrap();
+    p.movil
+        .anadir_mensaje(&Json::de_valor(&json!({
+            "id": "m3", "cuando": p.reloj.tic(), "clase": "CROQUIS", "proyecto": "pr-1",
+            "referencia": "cr-1", "nombre": "Croquis 1", "numero": 3, "letra": "a"})))
+        .unwrap();
+    p.desde_pc(&["pr-1"]);
+    let en_pc =
+        pindesk_proyecto::vista::ruta_real(&p.raiz(), "pr-1", &format!("pixpin:files/{rel}"))
+            .unwrap();
+    let leer = |r: &Path| texto_de(&std::fs::read(r).unwrap()).unwrap();
+    assert_eq!(leer(&en_pc), texto_de(de_android).unwrap());
+
+    let ids = |t: &str| -> Vec<String> {
+        Documento::de_texto(t)
+            .unwrap()
+            .lista("trazos")
+            .iter()
+            .map(|e| {
+                let id = e.como_objeto().unwrap().obtener("id").unwrap();
+                id.como_cadena().unwrap().to_string()
+            })
+            .collect()
+    };
+    let nuevo = |id: &str| {
+        let t = format!(
+            r##"{{"id":"{id}","puntos":[{{"x":0.0,"y":0.0,"z":0.0}},{{"x":40.0,"y":0.0,"z":0.0}}],"color":"#1e1e1e","grosor":6.0}}"##
+        );
+        Json::analizar(&t).unwrap().como_objeto().unwrap().clone()
+    };
+    let color = |c: &str| {
+        let c = Json::cadena(c);
+        move |o: &mut pindesk_sincro::canonico::Objeto| o.poner("color", c)
+    };
+    let del_principio = ids(&leer(&en_pc));
+    assert_eq!(del_principio.len(), 4);
+    let en_movil = |hacer: &dyn Fn(&mut Documento)| {
+        let mut d = Documento::leer(&std::fs::read(&movil).unwrap()).unwrap();
+        hacer(&mut d);
+        std::fs::write(&movil, a_gz(&d.texto()).unwrap()).unwrap();
+        adelantar(&movil);
+    };
+
+    // 1. Con el croquis abierto en el PC, el movil borra uno, pinta otro y
+    // dibuja; la vuelta lo trae; y en el PC se borra, se pinta y se guarda.
+    let sello = sello_de(&en_pc);
+    let abierto = leer(&en_pc);
+    en_movil(&|d| {
+        d.quitar("trazos", &del_principio[0]).unwrap();
+        d.cambiar("trazos", &del_principio[1], color("#aa0000"))
+            .unwrap();
+        d.anadir("trazos", nuevo("del-movil")).unwrap();
+    });
+    p.desde_movil(&["pr-1"]);
+    let mut mio = Documento::de_texto(&abierto).unwrap();
+    mio.quitar("trazos", &del_principio[2]).unwrap();
+    mio.cambiar("trazos", &del_principio[1], |o| {
+        o.poner("opacidad", Json::analizar("0.5").unwrap())
+    })
+    .unwrap();
+    mio.anadir("trazos", nuevo("del-pc")).unwrap();
+    let g = guardar(
+        Some(&p.raiz()),
+        &en_pc,
+        &Antes {
+            sello,
+            texto: &|| Some(abierto.clone()),
+        },
+        &mio.texto(),
+    )
+    .unwrap();
+    assert_eq!(g, Guardado::Junto);
+    adelantar(&en_pc);
+    p.desde_pc(&["pr-1"]);
+
+    // 2. Sin nada abierto: los dos cambian y la vuelta los junta.
+    en_movil(&|d| {
+        d.anadir("trazos", nuevo("otro-del-movil")).unwrap();
+        d.quitar("trazos", "del-pc").unwrap();
+    });
+    let mut d = Documento::leer(&std::fs::read(&en_pc).unwrap()).unwrap();
+    d.anadir("trazos", nuevo("otro-del-pc")).unwrap();
+    std::fs::write(&en_pc, a_gz(&d.texto()).unwrap()).unwrap();
+    adelantar(&en_pc);
+    assert_eq!(p.desde_movil(&["pr-1"]).fusionados, 1);
+
+    for r in [&en_pc, &movil] {
+        // Las rutas de las fotos, cada aparato las lleva a su sitio.
+        let t = leer(r).replace(&p.movil.absoluta(""), "pixpin:files/");
+        let mut hay = ids(&t);
+        hay.sort();
+        let mut toca = vec![
+            del_principio[1].clone(),
+            del_principio[3].clone(),
+            "del-movil".into(),
+            "otro-del-movil".into(),
+            "otro-del-pc".into(),
+        ];
+        toca.sort();
+        assert_eq!(hay, toca, "{}", r.display());
+        let d = Documento::de_texto(&t).unwrap();
+        let pintado = d.cosa("trazos", &del_principio[1]).unwrap();
+        assert_eq!(pintado.obtener("color"), Some(&Json::cadena("#aa0000")));
+        assert!(pintado.contiene("opacidad"));
+        // Lo que no se toco, como lo escribio el movil.
+        let antes = Documento::leer(de_android).unwrap();
+        for k in ["laminas", "imagenes", "vistas", "modelos", "espejo", "sol"] {
+            assert_eq!(d.campo(k), antes.campo(k), "{k}");
+        }
+    }
+    let h = p.desde_pc(&["pr-1"]);
+    assert_eq!((h.traidos, h.enviados, h.fusionados), (0, 0, 0));
 }

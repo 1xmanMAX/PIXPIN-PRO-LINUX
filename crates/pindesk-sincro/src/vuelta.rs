@@ -642,6 +642,7 @@ fn por_dentro<D: Disco + ?Sized, F: Read + Write>(
     // mensajes). Lo que sigue como quedo en los dos lados ni se mira (el
     // diario: `Sesion::preparar`).
     let mut preps: Vec<(Preparado, String)> = Vec::new();
+    let mut mirados = BTreeSet::new();
     for chat in &orden {
         // **Un punto seguro** (Android 0.236, `turno`): la automatica cede
         // aqui a un envio o a una manual; lo de los chats ya juntados queda
@@ -668,6 +669,7 @@ fn por_dentro<D: Disco + ?Sized, F: Read + Write>(
             Err(e) if e.archivado_alli() => continue,
             otro => otro?,
         }
+        mirados.insert(chat.clone());
         preps.push((prep, nombre));
     }
     s.medidas.pasar(Some(Fase::Archivos));
@@ -677,10 +679,12 @@ fn por_dentro<D: Disco + ?Sized, F: Read + Write>(
     // que adivinar lo borrado.
     let mut pendientes: Vec<(Preparado, PreparadoArchivos, String)> = Vec::new();
     for (prep, nombre) in preps.into_iter().filter(|(p, _)| !p.quieto) {
-        let archivos = match s.preparar_archivos(&prep) {
+        let mut archivos = match s.preparar_archivos(&prep) {
             Err(e) if e.archivado_alli() => continue,
             otro => otro?,
         };
+        // Lo pesado que el otro no baja solo se le ofrece ([`crate::ademanda`]).
+        s.apartar_a_demanda(&mut archivos, hecho)?;
         progreso(Trabajo::solo(format!("{rotulo}Terminando «{nombre}»…")));
         match s.cerrar(&prep, ahora()) {
             Err(e) if e.archivado_alli() => continue,
@@ -748,6 +752,12 @@ fn por_dentro<D: Disco + ?Sized, F: Read + Write>(
     // recortadas de tareas no cuentan.
     if solo.is_none() {
         s.contar_vuelta();
+        s.mandar_lo_que_solo_esta_aqui(&mirados, hecho, &mut |nombre| {
+            progreso(Trabajo::solo(format!(
+                "{rotulo}Copiando «{nombre}» a {}…",
+                otro.nombre
+            )))
+        })?;
     }
     // **La galeria de capturas**, con sus fechas de irse (Android v0.107.0).
     // Si el otro no sabe de galerias, no pasa nada.

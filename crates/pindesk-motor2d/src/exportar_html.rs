@@ -41,6 +41,8 @@ const ESTILO: &str = include_str!("exportar_html/estilo.css");
 const GESTOS: &str = include_str!("exportar_html/gestos_vista.js");
 /// El visor de un dibujo plano (`crearDibujo`).
 const VISOR_DIBUJO: &str = include_str!("exportar_html/visor_dibujo.js");
+/// El visor del croquis 3D del movil (`VisorEspacio.JS`), tal cual.
+const VISOR_ESPACIO: &str = include_str!("exportar_html/visor_espacio.js");
 /// El armazon: que hoja se mira, la barra, los cajones y guardar.
 const ARMAZON: &str = include_str!("exportar_html/armazon.js");
 /// La tabla que sigue calculando (J3): `VisorTabla.ESTILO`, `CALCULO` (el
@@ -166,7 +168,10 @@ const ENCAJAR: &str = "M4 9V5a1 1 0 0 1 1-1h4M15 4h4a1 1 0 0 1 1 1v4M20 15v4a1 1
 
 /// La barra: una sola, abajo y centrada, con los mismos ids que la del
 /// movil (`ExportarHtml.barra`), en la variante de un documento de dibujos.
-fn barra(varias: bool, o: &Opciones, tabla: bool) -> String {
+///
+/// `dibujo`: hay algo sobre lo que rayar. `espacio`: hay un croquis 3D, con
+/// sus botones de girar, sus vistas, sus grupos y su escena.
+fn barra(varias: bool, o: &Opciones, tabla: bool, dibujo: bool, espacio: bool) -> String {
     let mut s = String::with_capacity(8192);
     s.push_str("<div id=\"estado\" role=\"status\" aria-live=\"polite\"></div>\n");
     // La pastilla de la presentacion.
@@ -174,13 +179,16 @@ fn barra(varias: bool, o: &Opciones, tabla: bool) -> String {
     s.push_str(&boton("p-anterior", "Anterior (←)", "M15 5l-7 7 7 7", ""));
     s.push_str("<span id=\"p-cuenta\"></span>");
     s.push_str(&boton("p-siguiente", "Siguiente (→)", "M9 5l7 7-7 7", ""));
-    s.push_str("<i class=\"p-sep\"></i>");
-    for (m, titulo, camino) in [
+    let de_rayar = [
         ("mano", "Pasar", MANO),
         ("lapiz", "Lápiz", LAPIZ),
         ("marcador", "Resaltador", MARCADOR),
         ("goma", "Borrador", GOMA),
-    ] {
+    ];
+    if dibujo {
+        s.push_str("<i class=\"p-sep\"></i>");
+    }
+    for (m, titulo, camino) in de_rayar.into_iter().filter(|_| dibujo) {
         s.push_str(&format!(
             "<button data-m=\"{m}\" title=\"{titulo}\" aria-label=\"{titulo}\">{}</button>",
             icono(camino)
@@ -199,12 +207,14 @@ fn barra(varias: bool, o: &Opciones, tabla: bool) -> String {
         "M3 4h18v12H3zM12 16v4M8 20h8M10 8l5 2.5-5 2.5z",
         "",
     ));
-    s.push_str(&boton(
-        "marcar-zona",
-        "Imprimir una zona",
-        "M4 8V4h4M16 4h4v4M20 16v4h-4M8 20H4v-4M9 9h6v6H9z",
-        "",
-    ));
+    if dibujo {
+        s.push_str(&boton(
+            "marcar-zona",
+            "Imprimir una zona",
+            "M4 8V4h4M16 4h4v4M20 16v4h-4M8 20H4v-4M9 9h6v6H9z",
+            "",
+        ));
+    }
     s.push_str(&boton(
         "imprimir",
         "Imprimir (Ctrl+P)",
@@ -217,7 +227,7 @@ fn barra(varias: bool, o: &Opciones, tabla: bool) -> String {
         s.push_str(" class=\"varias\"");
     }
     s.push_str(">\n");
-    if o.lapiz || o.resaltador {
+    if dibujo && (o.lapiz || o.resaltador) {
         s.push_str("<div id=\"paleta\" hidden>");
         s.push_str("<div id=\"colores\" role=\"group\" aria-label=\"Color\">");
         for (i, c) in COLORES.iter().enumerate() {
@@ -239,7 +249,7 @@ fn barra(varias: bool, o: &Opciones, tabla: bool) -> String {
         s.push_str("</div>\n");
     }
     s.push_str("<div id=\"barra\" role=\"toolbar\">");
-    let pinta = o.lapiz || o.resaltador || o.borrador;
+    let pinta = dibujo && (o.lapiz || o.resaltador || o.borrador);
     if pinta {
         s.push_str("<div class=\"grupo solo-dibujo\">");
         s.push_str(&boton("mano", "Mover (V)", MANO, "activo"));
@@ -252,6 +262,22 @@ fn barra(varias: bool, o: &Opciones, tabla: bool) -> String {
         if o.borrador {
             s.push_str(&boton("goma", "Borrador (E)", GOMA, ""));
         }
+        s.push_str("</div>");
+    }
+    if espacio {
+        s.push_str("<div class=\"grupo solo-espacio\">");
+        s.push_str(&boton(
+            "girar",
+            "Girar (G)",
+            "M12 3.5a8.5 8.5 0 1 1-8.5 8.5M12 3.5 8.5 6.6M12 3.5 8.6 1",
+            "activo",
+        ));
+        s.push_str(&boton(
+            "mover",
+            "Mover (V)",
+            "M12 3v18M3 12h18M12 3l-3 3M12 3l3 3M12 21l-3-3M12 21l3-3M3 12l3-3M3 12l3 3M21 12l-3-3M21 12l-3 3",
+            "",
+        ));
         s.push_str("</div>");
     }
     if o.medir {
@@ -290,6 +316,26 @@ fn barra(varias: bool, o: &Opciones, tabla: bool) -> String {
         "solo-raton",
     ));
     s.push_str("</div>");
+    if espacio {
+        s.push_str("<div class=\"grupo solo-espacio\">");
+        for (id, titulo, camino) in [
+            ("vistas", "Vistas", "M3 5h18v11H3zM8 20h8"),
+            ("grupos", "Grupos", "M12 3l9 5-9 5-9-5zM3 13l9 5 9-5"),
+            (
+                "escena",
+                "Escena (suelo, niebla, efectos)",
+                "M4 7h10M18 7h2M4 12h3M11 12h9M4 17h13M21 17h-1M14 5v4M7 10v4M17 15v4",
+            ),
+            (
+                "guia",
+                "Guía de gestos (?)",
+                "M9 9a3 3 0 1 1 4.5 2.6c-1 .6-1.5 1.2-1.5 2.4M12 17.5v.5M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18z",
+            ),
+        ] {
+            s.push_str(&boton(id, titulo, camino, ""));
+        }
+        s.push_str("</div>");
+    }
     if tabla {
         // **La tabla**: negrita, Σ, y el portapapeles con boton, que en un
         // telefono no hay Ctrl+C; y el CSV, que abre cualquier hoja de
@@ -486,6 +532,18 @@ pub enum HojaDeLaPagina<'a> {
     Documento(&'a HojaDocumento),
     /// Una tabla que sigue calculando en el navegador (J3).
     Tabla(&'a HojaTabla),
+    /// Un croquis 3D, que se gira y se mide en el navegador.
+    Espacio(&'a HojaEspacio),
+}
+
+/// **Un croquis del espacio** (`HojaWeb.Espacio` del movil): su geometria en
+/// JSON, que hace `pindesk_cad::croquis::exportar` y pinta el visor del movil
+/// (`visor_espacio.js`, copiado de su `VisorEspacio`).
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct HojaEspacio {
+    pub nombre: String,
+    pub fondo: String,
+    pub datos: String,
 }
 
 /// **Una tabla con formulas** (`HojaWeb.Tabla` del movil): viaja lo escrito
@@ -515,6 +573,7 @@ impl HojaDeLaPagina<'_> {
             HojaDeLaPagina::Dibujo(h) => &h.nombre,
             HojaDeLaPagina::Documento(h) => &h.nombre,
             HojaDeLaPagina::Tabla(h) => &h.nombre,
+            HojaDeLaPagina::Espacio(h) => &h.nombre,
         }
     }
 
@@ -523,6 +582,7 @@ impl HojaDeLaPagina<'_> {
             HojaDeLaPagina::Dibujo(h) => &h.fondo,
             HojaDeLaPagina::Documento(h) => &h.fondo,
             HojaDeLaPagina::Tabla(h) => &h.fondo,
+            HojaDeLaPagina::Espacio(h) => &h.fondo,
         }
     }
 
@@ -531,6 +591,7 @@ impl HojaDeLaPagina<'_> {
             HojaDeLaPagina::Dibujo(h) => h.svg.len(),
             HojaDeLaPagina::Documento(h) => h.cuerpo.len() + h.capa.len() + h.estilo.len(),
             HojaDeLaPagina::Tabla(h) => h.json.len() + h.estatica.len(),
+            HojaDeLaPagina::Espacio(h) => h.datos.len() + 60_000,
         }
     }
 }
@@ -574,12 +635,17 @@ pub fn paginas_mixtas(
     // **Solo dibujos: la pagina lleva sus gestos** (Android v0.203) y el
     // visor de PinDesk no la amplia como una foto. Con una nota o una tabla
     // no: se leen con el zoom del visor.
-    if hojas.iter().all(|h| matches!(h, HojaDeLaPagina::Dibujo(_))) {
+    let del_espacio = |h: &HojaDeLaPagina<'_>| matches!(h, HojaDeLaPagina::Espacio(_));
+    if hojas
+        .iter()
+        .all(|h| matches!(h, HojaDeLaPagina::Dibujo(_)) || del_espacio(h))
+    {
         s.push_str(META_GESTOS_PROPIOS);
         s.push('\n');
     }
     s.push_str(&format!("<title>{}</title>\n", escapar(titulo)));
     s.push_str("<style>");
+    let hay_espacio = hojas.iter().any(del_espacio);
     let hay_tabla = hojas.iter().any(|h| matches!(h, HojaDeLaPagina::Tabla(_)));
     s.push_str(&sin_retornos(ESTILO).replace("FONDO", fondo));
     if hay_tabla {
@@ -648,6 +714,7 @@ pub fn paginas_mixtas(
             HojaDeLaPagina::Dibujo(_) => "dibujo",
             HojaDeLaPagina::Documento(_) => "nota",
             HojaDeLaPagina::Tabla(_) => "tabla",
+            HojaDeLaPagina::Espacio(_) => "espacio",
         };
         s.push_str(&format!(
             "<div class=\"hoja\" id=\"hoja-{}\" data-tipo=\"{tipo}\" data-fondo=\"{}\" data-oscuro=\"{}\" data-nombre=\"{}\"",
@@ -664,6 +731,11 @@ pub fn paginas_mixtas(
             HojaDeLaPagina::Dibujo(d) => s.push_str(&con_grupo_de_croquis(&d.svg)),
             HojaDeLaPagina::Documento(d) => caja_de_documento(d, &mut s),
             HojaDeLaPagina::Tabla(t) => caja_de_tabla(t, &mut s),
+            HojaDeLaPagina::Espacio(e) => {
+                s.push_str("<script type=\"application/json\" class=\"datos\">");
+                s.push_str(&como_datos(&e.datos));
+                s.push_str("</script>");
+            }
         }
         s.push_str("\n</div>\n");
     }
@@ -672,6 +744,8 @@ pub fn paginas_mixtas(
         hojas.len() > 1 && opciones.paginas,
         &opciones,
         hay_tabla,
+        !hojas.iter().all(del_espacio),
+        hay_espacio,
     ));
     if let Some(json) = excalidraw {
         s.push_str("<script type=\"application/json\" class=\"excalidraw\">");
@@ -679,6 +753,9 @@ pub fn paginas_mixtas(
         s.push_str("</script>\n");
     }
     s.push_str("<script>");
+    if hay_espacio {
+        s.push_str(&sin_retornos(VISOR_ESPACIO));
+    }
     s.push_str(&sin_retornos(GESTOS));
     s.push_str(&sin_retornos(VISOR_DIBUJO));
     if hay_tabla {
@@ -1040,5 +1117,50 @@ mod pruebas {
     fn el_nombre_de_fichero_no_lleva_lo_que_windows_no_admite() {
         assert_eq!(nombre_de_fichero("a/b:c?"), "a-b-c-");
         assert_eq!(nombre_de_fichero("   "), "dibujo");
+    }
+
+    #[test]
+    fn un_croquis_3d_lleva_su_visor_y_no_los_lapices() {
+        let e = HojaEspacio {
+            nombre: "Mesa".into(),
+            fondo: "#14161c".into(),
+            datos: r#"{"tr":[],"n":"</script>"}"#.into(),
+        };
+        let h = [HojaDeLaPagina::Espacio(&e)];
+        let html = paginas_mixtas(&h, "Mesa", "Mesa", Opciones::default(), None).unwrap();
+        for si in [
+            "data-tipo=\"espacio\"",
+            "class=\"datos\"",
+            "function crearEspacio",
+            "id=\"girar\"",
+            "id=\"vistas\"",
+            "id=\"escena\"",
+            "id=\"medir\"",
+            META_GESTOS_PROPIOS,
+        ] {
+            assert!(html.contains(si), "falta {si}");
+        }
+        for no in [
+            "id=\"lapiz\"",
+            "id=\"paleta\"",
+            "id=\"deshacer\"",
+            "src=\"http",
+        ] {
+            assert!(!html.contains(no), "sobra {no}");
+        }
+        // Un `</script>` de los datos no cierra el guion.
+        assert_eq!(html.matches("</script>").count(), 2);
+        // Un dibujo, como siempre: sin nada del espacio.
+        let d = hoja("Planta");
+        let html = paginas_mixtas(
+            &[HojaDeLaPagina::Dibujo(&d)],
+            "x",
+            "x",
+            Opciones::default(),
+            None,
+        )
+        .unwrap();
+        assert!(html.contains("id=\"lapiz\"") && !html.contains("function crearEspacio"));
+        assert!(!html.contains("id=\"girar\""));
     }
 }

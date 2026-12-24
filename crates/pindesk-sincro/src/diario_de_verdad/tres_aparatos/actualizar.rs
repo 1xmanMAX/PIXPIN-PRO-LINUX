@@ -17,6 +17,15 @@ const CUALQUIERA: &str = "";
 /// en todos, y luego sus `propiedades`, puestas en el ultimo PC y pasadas a
 /// los moviles (que ademas se vieron entre si).
 fn con_propiedades(etiqueta: &str, moviles: usize) -> (Arc<Mundo>, String) {
+    con_propiedades_y(etiqueta, moviles, &|_| {})
+}
+
+/// Y con lo que ponga `antes`, ya en todos.
+fn con_propiedades_y(
+    etiqueta: &str,
+    moviles: usize,
+    antes: &dyn Fn(&Mundo),
+) -> (Arc<Mundo>, String) {
     let m = Mundo::nuevo(etiqueta, true);
     m.ap[2].de_antes.store(0, Ordering::SeqCst);
     for x in 0..3 {
@@ -27,6 +36,7 @@ fn con_propiedades(etiqueta: &str, moviles: usize) -> (Arc<Mundo>, String) {
         }
     }
     let nota = m.escribe(2, "p1", "del PC");
+    antes(&m);
     al_dia(&m);
     m.propiedad(2, &nota, "estado", json!("hecho"));
     m.propiedad_del_proyecto(2, "p1", "hecho");
@@ -214,6 +224,147 @@ fn lo_que_se_quita_despues_de_actualizar_no_vuelve() {
             assert_eq!(las_de(&m, x, &nota), [None, hecho.clone()], "{primero} {x}");
         }
     }
+}
+
+/// Lo de [con_propiedades] con dos moviles y un archivo del PC con el que
+/// ponerse al dia.
+fn con_un_archivo(etiqueta: &str) -> (Arc<Mundo>, String, String) {
+    let rel = std::cell::OnceCell::new();
+    let (m, nota) = con_propiedades_y(etiqueta, 2, &|m| {
+        let _ = rel.set(m.adjunta(2, "p1", 300, 9).1);
+    });
+    (m, nota, rel.into_inner().unwrap())
+}
+
+/// **El movil `x` se pone al dia con un archivo del PC** (Android
+/// `PonerseAlDia.kt`), y el PC 0.25.32 lo da por una vuelta con `bases1` del
+/// chat entero sin haberlo mirado.
+fn marca_falsa(m: &Arc<Mundo>, x: usize, rel: &str) {
+    let (a, b) = (m.d(x), m.d(2));
+    let como = Como {
+        caps_dirige: &m.sabe(x),
+        caps_responde: &m.sabe(2),
+        ..Como::default()
+    };
+    conectado(&a, &b, false, None, &m.reloj, como, |s| {
+        crate::al_dia::traer(s, "p1", rel, m.reloj.ahora(), &mut Hecho::default())
+    })
+    .unwrap();
+    let f = b
+        .sincro()
+        .join("bases1")
+        .join(format!("{}.json", disco::limpio(&m.id(x))));
+    let mut con: serde_json::Value = std::fs::read(&f)
+        .ok()
+        .and_then(|t| serde_json::from_slice(&t).ok())
+        .unwrap_or_else(|| json!({"con": []}));
+    let l = con["con"].as_array_mut().unwrap();
+    if !l.contains(&json!("p1")) {
+        l.push(json!("p1"));
+    }
+    disco::escribir_atomico(&f, con.to_string().as_bytes()).unwrap();
+}
+
+/// **Un PC que ya trae la marca falsa de la 0.25.32**: una vuelta antes de
+/// actualizar, la marca (de un movil o del otro), quiza otra vuelta aun con la
+/// 0.25.32 (`entre`), y se pone esta. 72 sin ella y 432 con ella.
+fn ya_marcado(caso: usize, con_otra: bool) -> Result<(), String> {
+    let (m, nota, rel) = con_un_archivo(&format!("marcado-{con_otra}-{caso}"));
+    let marca = caso / 36 % 2;
+    let mut dicho = vec![format!("marca {marca}")];
+    let mut va = |k: usize| {
+        let (a, b) = arista(k);
+        m.vuelta(a, b, [None, None]).unwrap();
+        dicho.push(format!("{a}->{b}{}", resumen(&m, &nota)));
+        (a, b)
+    };
+    va(caso % 6);
+    m.poner_version(2, NUEVA);
+    m.es(2, Aparato::Pc32);
+    marca_falsa(&m, marca, &rel);
+    if con_otra {
+        let (a, b) = arista(caso / 72);
+        // Con el de la marca, ahi mismo se perdian: ya no hay que salvar.
+        if a + b == marca + 2 {
+            return Ok(());
+        }
+        va(caso / 72);
+    }
+    m.es(2, Aparato::Este);
+    va(caso / 6 % 6);
+    al_dia(&m);
+    comprobar_que_siguen(&m, &nota, HECHO, &dicho.join(" "))
+}
+
+#[test]
+fn la_marca_falsa_de_la_0_25_32_no_borra_nada_en_ningun_orden() {
+    let _f = en_fila();
+    sin_fallos("ya marcado", (0..72).map(|c| ya_marcado(c, false)));
+}
+
+/// Lo quitado a proposito cuando ya se hablaban con `bases1` sigue quitado
+/// al poner esta version, con marca falsa de por medio o sin ella.
+#[test]
+fn lo_quitado_con_bases1_en_la_0_25_32_no_vuelve_al_actualizar() {
+    let _f = en_fila();
+    for caso in 0..8 {
+        let (falsa, quien, primero) = (caso & 1, caso >> 1 & 1, caso >> 2 & 1);
+        let (m, nota, rel) = con_un_archivo(&format!("quitado-32-{caso}"));
+        m.poner_version(2, NUEVA);
+        m.es(2, Aparato::Pc32);
+        al_dia(&m);
+        // Quien lo quita: el PC o un movil. Y una vuelta entre medias.
+        let d = m.d(if quien == 0 { 2 } else { 0 });
+        let mut l = d.leer_mensajes();
+        for x in &mut l {
+            if let Json::Objeto(o) = x {
+                o.quitar("propiedades");
+            }
+        }
+        d.escribir_mensajes(&l).unwrap();
+        if quien == 1 {
+            m.vuelta(0, 2, [None, None]).unwrap();
+        }
+        if falsa == 1 {
+            marca_falsa(&m, 1, &rel);
+        }
+        m.es(2, Aparato::Este);
+        m.vuelta(2, primero, [None, None]).unwrap();
+        al_dia(&m);
+        for x in 0..3 {
+            assert_eq!(las_de(&m, x, &nota)[0], None, "{caso} {x}");
+        }
+    }
+}
+
+/// Se perdieron ya en el movil de la marca y en el PC, pero el otro movil las
+/// conserva: vuelven a todos si el PC lo ve antes que el de la marca. (Si se
+/// ven antes los dos moviles, entre ellos ya es un borrado y no hay remedio.)
+#[test]
+fn lo_ya_perdido_vuelve_si_un_movil_aun_las_tiene() {
+    let _f = en_fila();
+    let (m, nota, rel) = con_un_archivo("ya-perdido");
+    m.vuelta(1, 2, [None, None]).unwrap();
+    m.poner_version(2, NUEVA);
+    m.es(2, Aparato::Pc32);
+    marca_falsa(&m, 0, &rel);
+    m.vuelta(0, 2, [None, None]).unwrap();
+    assert_eq!(las_de(&m, 0, &nota)[0], None, "si no, no prueba nada");
+    m.es(2, Aparato::Este);
+    m.vuelta(2, 1, [None, None]).unwrap();
+    m.vuelta(2, 0, [None, None]).unwrap();
+    al_dia(&m);
+    for x in 0..3 {
+        assert_eq!(las_de(&m, x, &nota)[0].as_deref(), Some(HECHO), "{x}");
+    }
+}
+
+#[test]
+#[ignore = "larga: con otra vuelta en la 0.25.32"]
+fn la_marca_falsa_y_otra_vuelta_antes_de_actualizar() {
+    let _f = en_fila();
+    let casos = semillas(432).map(|s| (s as usize - 1) % 432);
+    sin_fallos("ya marcado y otra", casos.map(|c| ya_marcado(c, true)));
 }
 
 /// `PINDESK_PRIMERA` y `PINDESK_SEMILLAS` las reparten: 36 + 216 + 1296.

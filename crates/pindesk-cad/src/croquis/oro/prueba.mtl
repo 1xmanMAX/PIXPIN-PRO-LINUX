@@ -1,0 +1,57 @@
+# PinDesk — materiales de prueba
+newmtl m_1e1e1e_100
+Kd 0.1176 0.1176 0.1176
+Ka 0.0235 0.0235 0.0235
+Ks 0.1 0.1 0.1
+Ns 20
+d 1
+illum 2
+
+newmtl m_e03131_100
+Kd 0.8784 0.1922 0.1922
+Ka 0.1757 0.0384 0.0384
+Ks 0.1 0.1 0.1
+Ns 20
+d 1
+illum 2
+
+newmtl m_ffd43b_45
+Kd 1 0.8314 0.2314
+Ka 0.2 0.1663 0.0463
+Ks 0.1 0.1 0.1
+Ns 20
+d 0.45
+illum 2
+
+newmtl m_ffd43b_100
+Kd 1 0.8314 0.2314
+Ka 0.2 0.1663 0.0463
+Ks 0.1 0.1 0.1
+Ns 20
+d 1
+illum 2
+
+newmtl m_ffffff_35
+Kd 1 1 1
+Ka 0.2 0.2 0.2
+Ks 0.1 0.1 0.1
+Ns 20
+d 0.35
+illum 2
+
+newmtl m_b0a090_100
+Kd 0.6902 0.6275 0.5647
+Ka 0.138 0.1255 0.1129
+Ks 0.1 0.1 0.1
+Ns 20
+d 1
+illum 2
+
+newmtl m_c0c0c0_50
+Kd 0.7529 0.7529 0.7529
+Ka 0.1506 0.1506 0.1506
+Ks 0.1 0.1 0.1
+Ns 20
+d 0.502
+illum 2
+

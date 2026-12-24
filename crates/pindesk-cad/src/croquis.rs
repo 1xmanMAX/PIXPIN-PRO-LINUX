@@ -7,23 +7,33 @@
 //! y dentro de un `.pindesk` como `croquis/<id>.json`. La sincronizacion ya lo
 //! traia al PC, pero aqui no se sabia abrir y pinearlo daba un aviso.
 //!
-//! Este modulo **solo lee**: el formato tal cual lo escribe Kotlin
+//! Este modulo es **lo que se ve**: el formato tal cual lo escribe Kotlin
 //! (`Croquis3D.kt`, con los mismos valores por defecto para que un croquis
 //! viejo abra igual que alli), la camara del movil (`Camara3D.kt`, para las
 //! vistas guardadas y sus pruebas) y el pulso del trazo (`PulsoDelMundo.kt`).
 //! De ahi a triangulos lo hace [`malla`], y lo ensena la ventana del visor 3D
-//! ([`crate::ventana3d`]), que ya sabe girar, mover, acercar y cortar. Nada
-//! de lo que hay aqui escribe en el fichero: editar el croquis (C2) necesita
-//! antes la fusion trazo a trazo en `pindesk-sincro`.
+//! ([`crate::ventana3d`]), que ya sabe girar, mover, acercar y cortar.
+//!
+//! **Editarlo** (24-dic-2026) es [`mesa`], y lo que se guarda no sale de
+//! estos tipos —que solo llevan lo que hace falta para pintar— sino del
+//! croquis entero como se leyo (`pindesk_sincro::croquis::Documento`): lo que
+//! aqui no se conoce no se pierde.
 
+mod espina;
+pub mod exportar;
 pub mod malla;
+pub mod mesa;
+pub mod modelo;
+pub mod modelo_del_movil;
 #[cfg(test)]
 mod pruebas;
 
 use std::f64::consts::PI;
-use std::io::Read;
 
+use pindesk_sincro::canonico::Json;
+use pindesk_sincro::croquis::Documento;
 use serde::Deserialize;
+use serde::de::DeserializeOwned;
 
 // ---- El formato (Croquis3D.kt) ----
 
@@ -110,13 +120,135 @@ pub struct Croquis {
     pub luna: Option<Sol3D>,
     #[serde(default)]
     pub luces: Luces3D,
+    /// El eje sobre el que se refleja lo que se dibuja, si se puso uno.
+    #[serde(default)]
+    pub espejo: Option<Espejo3D>,
     /// La reticula de las hojas y del suelo (de fabrica, puesta).
     #[serde(default = "verdad")]
     pub pauta_de_las_hojas: bool,
     /// Los modelos IFC/OBJ metidos en el croquis: sus triangulos van en otro
-    /// fichero del movil. Aqui solo se cuentan (ver el informe de la tanda).
+    /// fichero del movil. Aqui se ve su caja.
     #[serde(default)]
-    pub modelos: Vec<serde_json::Value>,
+    pub modelos: Vec<Modelo3D>,
+}
+
+/// `Espejo3D`: por donde pasa el eje, hacia donde va, y la normal del plano
+/// que refleja (perpendicular al eje y metida en la hoja).
+#[derive(Debug, Clone, Copy, PartialEq, Deserialize)]
+pub struct Espejo3D {
+    pub punto: Pt3,
+    pub direccion: Pt3,
+    pub normal: Pt3,
+}
+
+/// Un modelo importado (`Modelo3D`): donde esta y su caja.
+#[derive(Debug, Clone, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct Modelo3D {
+    pub id: String,
+    /// El fichero de sus triangulos ([`modelo_del_movil`]).
+    pub ruta: String,
+    pub nombre: String,
+    pub origen: Pt3,
+    pub eje_x: Pt3,
+    pub eje_y: Pt3,
+    pub eje_z: Pt3,
+    pub centro: Pt3,
+    /// `minX, minY, minZ, maxX, maxY, maxZ`, en sus unidades.
+    pub caja: Vec<f64>,
+    #[serde(default)]
+    pub triangulos: i64,
+    #[serde(default)]
+    pub oculto: bool,
+    #[serde(default)]
+    pub grupo: Option<String>,
+    /// La caja de seccion, de cero a uno sobre la suya: lo de fuera no se ve.
+    #[serde(default)]
+    pub seccion: Option<Vec<f64>>,
+    /// De que color va cada tipo (`IFCWALL`), si se pinto a mano, y los
+    /// apagados.
+    #[serde(default)]
+    pub colores_por_tipo: std::collections::HashMap<String, String>,
+    #[serde(default)]
+    pub tipos_ocultos: Vec<String>,
+}
+
+impl Modelo3D {
+    pub fn al_mundo(&self, x: f64, y: f64, z: f64) -> Pt3 {
+        let q = menos(p3(x, y, z), self.centro);
+        mas(
+            self.origen,
+            mas(
+                por(self.eje_x, q.x),
+                mas(por(self.eje_y, q.y), por(self.eje_z, q.z)),
+            ),
+        )
+    }
+
+    /// `seccionEnElModelo`: lo que se ve, en las unidades del modelo.
+    pub fn seccion_en_el_modelo(&self) -> Option<[f64; 6]> {
+        let s: [f64; 6] = self.seccion.as_deref()?.get(..6)?.try_into().ok()?;
+        let c: [f64; 6] = self.caja.get(..6)?.try_into().ok()?;
+        Some(std::array::from_fn(|i| {
+            let k = i % 3;
+            c[k] + s[i] * (c[k + 3] - c[k])
+        }))
+    }
+
+    /// Por donde entra un rayo en su caja (en largos del rayo), si la toca.
+    pub fn corte_de_la_caja(&self, r: &Rayo) -> Option<f64> {
+        let c: [f64; 6] = self.caja.get(..6)?.try_into().ok()?;
+        // El rayo en las cuentas del modelo: la inversa de sus tres ejes.
+        let (x, y, z) = (self.eje_x, self.eje_y, self.eje_z);
+        let det = escalar(x, producto(y, z));
+        if det.abs() < 1e-12 {
+            return None;
+        }
+        let dentro =
+            |v: Pt3| [producto(y, z), producto(z, x), producto(x, y)].map(|f| escalar(v, f) / det);
+        let o = dentro(menos(r.origen, self.origen));
+        let o = [
+            o[0] + self.centro.x,
+            o[1] + self.centro.y,
+            o[2] + self.centro.z,
+        ];
+        let d = dentro(r.direccion);
+        let (mut a, mut b) = (0.0f64, f64::INFINITY);
+        for k in 0..3 {
+            if d[k].abs() < 1e-15 {
+                if o[k] < c[k] || o[k] > c[k + 3] {
+                    return None;
+                }
+                continue;
+            }
+            let (s, t) = ((c[k] - o[k]) / d[k], (c[k + 3] - o[k]) / d[k]);
+            a = a.max(s.min(t));
+            b = b.min(s.max(t));
+        }
+        (a <= b).then_some(a)
+    }
+
+    /// Las doce aristas de su caja, en el mundo: las dos tapas y los cuatro
+    /// postes. Sin caja, nada.
+    pub fn aristas(&self) -> Vec<Vec<Pt3>> {
+        let &[x0, y0, z0, x1, y1, z1] = self.caja.as_slice() else {
+            return Vec::new();
+        };
+        let planta = [(x0, y0), (x1, y0), (x1, y1), (x0, y1), (x0, y0)];
+        let tapa = |z: f64| {
+            planta
+                .iter()
+                .map(|(x, y)| self.al_mundo(*x, *y, z))
+                .collect()
+        };
+        let mut v: Vec<Vec<Pt3>> = vec![tapa(z0), tapa(z1)];
+        v.extend(
+            planta[..4]
+                .iter()
+                .map(|(x, y)| vec![self.al_mundo(*x, *y, z0), self.al_mundo(*x, *y, z1)]),
+        );
+        v
+    }
 }
 
 impl Default for Croquis {
@@ -148,6 +280,12 @@ impl Croquis {
                 .iter()
                 .filter(|i| !i.oculto)
                 .flat_map(|i| i.esquinas.iter().copied()),
+        );
+        v.extend(
+            self.modelos
+                .iter()
+                .filter(|m| !m.oculto)
+                .flat_map(|m| m.aristas().into_iter().flatten()),
         );
         if v.is_empty() {
             v = self.laminas.iter().flat_map(|l| l.esquinas()).collect();
@@ -210,8 +348,20 @@ impl Pincel {
     }
 }
 
+/// `Trama`: el grano de una tinta. Una que no se conozca, ninguna.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default, Deserialize)]
+#[serde(rename_all = "SCREAMING_SNAKE_CASE")]
+pub enum Trama {
+    Rayado,
+    Cruzado,
+    Puntos,
+    #[default]
+    #[serde(other)]
+    Ninguna,
+}
+
 /// `PuntaDelPincel`: solo lo que cambia la forma al verlo.
-#[derive(Debug, Clone, Deserialize)]
+#[derive(Debug, Clone, PartialEq, Deserialize)]
 pub struct PuntaDelPincel {
     #[serde(default = "uno")]
     pub ancho: f64,
@@ -224,6 +374,8 @@ pub struct PuntaDelPincel {
     /// El lapiz: una raya lisa, sin bulto ni pulso.
     #[serde(default)]
     pub plana: bool,
+    #[serde(default)]
+    pub trama: Trama,
 }
 
 impl Default for PuntaDelPincel {
@@ -234,12 +386,13 @@ impl Default for PuntaDelPincel {
             pulso: true,
             alumbra: false,
             plana: false,
+            trama: Trama::Ninguna,
         }
     }
 }
 
 /// Un trazo del lapiz (`Trazo3D`).
-#[derive(Debug, Clone, Deserialize)]
+#[derive(Debug, Clone, PartialEq, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct Trazo3D {
     pub id: String,
@@ -640,18 +793,73 @@ impl Esfera3D {
 // ---- Leer ----
 
 /// **Lee un croquis**: el `.croquis.gz` del movil o el JSON de dentro de un
-/// `.pindesk`. Solo lee: no toca el fichero de donde salen los bytes.
+/// `.pindesk`, para verlo. Para editarlo, [`Documento`] y [`vista`].
 pub fn leer(bytes: &[u8]) -> Result<Croquis, String> {
-    let texto = if bytes.starts_with(&[0x1f, 0x8b]) {
-        let mut s = String::new();
-        flate2::read::GzDecoder::new(bytes)
-            .read_to_string(&mut s)
-            .map_err(|e| format!("gzip: {e}"))?;
-        s
-    } else {
-        String::from_utf8(bytes.to_vec()).map_err(|_| "no es texto".to_string())?
+    Ok(vista(&Documento::leer(bytes)?))
+}
+
+/// Lo que se ve de una cosa del documento; nada si no tiene la forma que se
+/// conoce (la de una version que venga).
+pub(crate) fn cosa_de<T: DeserializeOwned>(j: &Json) -> Option<T> {
+    serde_json::from_value(j.a_valor()).ok()
+}
+
+/// **Lo que se ve de un croquis.** Una cosa que aqui no se entiende no se
+/// pinta, pero no impide ver las demas: en el documento sigue estando.
+pub fn vista(d: &Documento) -> Croquis {
+    fn lista<T: DeserializeOwned>(d: &Documento, k: &str) -> Vec<T> {
+        let todas = d.lista(k);
+        let v: Vec<T> = todas.iter().filter_map(cosa_de).collect();
+        if v.len() != todas.len() {
+            tracing::warn!(
+                k,
+                sin_ver = todas.len() - v.len(),
+                "croquis: cosas de otra version"
+            );
+        }
+        v
+    }
+    fn campo<T: DeserializeOwned>(d: &Documento, k: &str) -> Option<T> {
+        d.campo(k).and_then(cosa_de)
+    }
+    Croquis {
+        trazos: lista(d, "trazos"),
+        laminas: lista(d, "laminas"),
+        color_del_fondo: campo(d, "colorDelFondo"),
+        grupos: lista(d, "grupos"),
+        imagenes: lista(d, "imagenes"),
+        vistas: lista(d, "vistas"),
+        sol: campo(d, "sol"),
+        luna: campo(d, "luna"),
+        luces: campo(d, "luces").unwrap_or_default(),
+        espejo: campo(d, "espejo"),
+        pauta_de_las_hojas: campo(d, "pautaDeLasHojas").unwrap_or(true),
+        modelos: lista(d, "modelos"),
+    }
+}
+
+/// A que distancia por el rayo corta a un cuadrilatero (dos triangulos,
+/// `distanciaDelCorte`).
+pub(crate) fn distancia_del_corte(r: &Rayo, q: &[Pt3; 4]) -> Option<f64> {
+    let tri = |a: Pt3, b: Pt3, c: Pt3| -> Option<f64> {
+        let (ab, ac) = (menos(b, a), menos(c, a));
+        let p = producto(r.direccion, ac);
+        let det = escalar(ab, p);
+        if det.abs() < 1e-9 {
+            return None;
+        }
+        let t = menos(r.origen, a);
+        let u = escalar(t, p) / det;
+        let k = producto(t, ab);
+        let v = escalar(r.direccion, k) / det;
+        let d = escalar(ac, k) / det;
+        ((-1e-6..=1.0 + 1e-6).contains(&u) && v >= -1e-6 && u + v <= 1.0 + 1e-6 && d >= 0.0)
+            .then_some(d)
     };
-    serde_json::from_str(&texto).map_err(|e| format!("JSON: {e}"))
+    match (tri(q[0], q[1], q[2]), tri(q[0], q[2], q[3])) {
+        (Some(a), Some(b)) => Some(a.min(b)),
+        (a, b) => a.or(b),
+    }
 }
 
 /// `parseColor` de Kotlin: `#RRGGBB` o `#AARRGGBB` a RGBA en 0..1.
@@ -955,6 +1163,29 @@ pub fn orbita_de(
             .inclinacion
             .clamp(-crate::orbita::ALTURA_MAX, crate::orbita::ALTURA_MAX),
         dist: dist.max(1e-4),
+    }
+}
+
+/// La camara del movil que ve lo que ve esta orbita (al reves que
+/// [`orbita_de`]), para guardar la vista en el croquis.
+pub fn camara_de(
+    o: &crate::orbita::Orbita,
+    origen: [f64; 3],
+    alto_px: u32,
+    escala: f64,
+) -> Camara3D {
+    let alto = alto_px.max(1) as f64 / escala;
+    let ve = 2.0 * o.dist.max(1e-9) * (crate::orbita::FOV / 2.0).tan();
+    Camara3D {
+        giro: -o.rumbo - PI / 2.0,
+        inclinacion: o.altura.clamp(-TOPE_DE_INCLINACION, TOPE_DE_INCLINACION),
+        zoom: (alto / ve).clamp(ZOOM_MINIMO, ZOOM_MAXIMO),
+        centro: p3(
+            o.objetivo[0] + origen[0],
+            o.objetivo[1] + origen[1],
+            o.objetivo[2] + origen[2],
+        ),
+        ..Camara3D::default()
     }
 }
 

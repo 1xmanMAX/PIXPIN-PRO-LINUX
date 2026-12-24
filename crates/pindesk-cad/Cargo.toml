@@ -34,6 +34,9 @@ pindesk-geom = { path = "../pindesk-geom" }
 pindesk-codec = { path = "../pindesk-codec" }
 # Buscar la ortofoto que referencia el plano (`referencias`).
 pindesk-docs = { path = "../pindesk-docs" }
+# El croquis 3D del movil como se guarda, y su fusion (`sincro::croquis`):
+# editarlo sin perder lo que aqui no se conoce.
+pindesk-sincro = { path = "../pindesk-sincro" }
 # Solo con el rasgo `pintar-png` (las pruebas de la app).
 png = { version = "0.18", optional = true }
 

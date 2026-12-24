@@ -85,14 +85,22 @@ colección no salen en la lista de chats (`Indice::visibles`, el
   que va a la papelera) sin la llave del chat, con `aplicar_como(op,
   origen)` y `historial_de(base, fila)`. La tabla `pendientes` existe en el
   esquema pero Android no la usa (su cola es en memoria): nada que portar.
-- **`ademanda1`, primer paso de §8** (`pindesk_sincro::ademanda`): el PC dice
+- **`ademanda1`** (`pindesk_sincro::ademanda`): el PC dice
   en el saludo que **baja todo solo** («Todos», lo que pide §7 para el PC),
   contesta `ademanda_copias` (cuántos aparatos más del grupo, vistos en los
   últimos 30 días, tienen acordada esa versión: W1) y `ademanda_ofrezco`
-  (`{}`); solo dentro del grupo. Va en `CAPACIDADES`; es seguro: con
-  «Todos» un Android que dirige le manda todo como antes, y cuando dirige el
-  PC no cambia nada (un Android con `ademanda1` no rechaza ningún `pon`).
-  `VERSION` sigue en 4. La sincronización por trozos (`trozos1`) ya estaba
+  (`{}`); solo dentro del grupo. Con «Todos», un Android que dirige le manda
+  todo como antes. **Al dirigir, el PC aplica la política del otro**
+  (`Sesion::apartar_a_demanda`): el adjunto de un mensaje que pesa más de lo
+  que el móvil baja solo, y que no tiene en ninguna versión, se le ofrece
+  (`ademanda_ofrezco`, con previa y copias) en vez de mandarse, y el chat
+  queda al día. Se manda siempre lo que no es un adjunto (también el PDF de
+  un proyecto y las fotos de un lienzo), una versión nueva de algo que ya
+  tiene, con «Lo mío manda» y a quien no dice su política. En Sincronizar
+  sale **«Archivos que solo están en este aparato»** (`ademanda::solo_aqui`)
+  con «Copiar a otro aparato»: la vuelta siguiente los manda a un aparato
+  que guarde copia o, si no hay ninguno, a un móvil; si no le caben, se dice
+  y se espera (de media hora a un día). `VERSION` sigue en 4. La sincronización por trozos (`trozos1`) ya estaba
   portada; lo único nuevo de Android allí (no caducar lo pendiente) depende
   del registro de pendientes. Los remates de `437efc4c` (I-V1, M-V2, M-V3)
   son de `variante1` y de la interfaz, que aquí no están: nada que portar.
@@ -154,9 +162,7 @@ colección no salen en la lista de chats (`Indice::visibles`, el
   Mientras, la sombra se mantiene al día por la firma y el vigía y nunca
   sirve un chat desfasado.
 - **S4, el resto**: `aplicar_mensajes` por transacción del contrato.
-- **Descarga a demanda, lo demás** (Android `10c1090a`, con §14): aplicar la
-  política del otro al dirigir (ofrecer en vez de mandar a un móvil lo que
-  no baja solo; `destinoDe`, cerrar antes los chats sin binarios), el
+- **Descarga a demanda, lo demás** (Android `10c1090a`, con §14): el
   registro de pendientes, la cola y el botón en la galería, y los PDF y
   fotos de lienzo a demanda (§14.1, apagados también en Android). Con la
   política «Todos» del PC nada de eso hace falta para no perder archivos
@@ -605,10 +611,22 @@ borrado, y se perdían en todos. Ahora:
 - Dos aparatos que se ven con valores distintos de lo mismo y nunca lo acordaron
   entre sí (el cambio le llegó a uno por un tercero): queda uno de los dos
   valores, el mismo en todos, y puede ser el viejo. Es la regla de siempre para un
-  choque sin base; no se pierde la propiedad.
+  choque sin base; no se pierde la propiedad. Vale también para la **celda de una
+  fila** y para cualquier otro campo de una base de datos.
+- Lo que se quitó en un móvil **antes** de actualizar el PC puede volver una vez:
+  el PC recupera las `propiedades` que recuerda y no puede saber si faltan porque
+  se las quitó un Android al mandárselas o porque el usuario las quitó. Quitarlas
+  otra vez, con el PC ya actualizado, es definitivo.
 - Si el usuario quitó todas las `propiedades` de un mensaje en el PC de antes y
   lo actualiza sin haber sincronizado, vuelven. Entre perder y repetir, se
   repite.
+- La 0.25.32 daba por cerrada una vuelta con `bases1` cuando un Android se ponía
+  al día con un solo lienzo. Esas marcas ya no cuentan (`Acuerdo::leer`), pero lo
+  que se borrara por ellas no se recupera solo: no se distingue de lo quitado a
+  propósito. Vuelve si el PC se ve con un aparato que aún lo tenga antes de que
+  ese se vea con uno que ya lo perdió; si no, está en las copias «Antes de
+  sincronizar» del móvil. Y lo quitado a propósito en un chat con marca falsa
+  que el PC aún no hubiera mirado entero puede volver una vez.
 - Un aparato que vuelve a una versión que no conoce las `propiedades`, reescribe
   sus mensajes y se actualiza otra vez **sin sincronizar entre medias** las
   borra en los demás.

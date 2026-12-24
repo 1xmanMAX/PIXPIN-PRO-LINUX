@@ -22,9 +22,11 @@
 //! en oscuro, asi que cambiar el tema no obliga a rehacer nada.
 
 use super::{
-    Croquis, FormaDeBola, Imagen3D, Lamina3D, Pincel, Pt3, Trazo3D, color_de, escalar, largo,
-    luminancia, mas, menos, normalizado, p3, por, producto,
+    Croquis, FormaDeBola, Imagen3D, Lamina3D, Pincel, Pt3, Trama, Trazo3D, color_de, escalar,
+    largo, luminancia, mas, menos, normalizado, p3, por, producto,
 };
+use std::collections::{HashMap, HashSet};
+
 use crate::modelo3d::{Elemento, Modelo3d, V3, color_a_u32, normal_a_u32};
 
 /// El vertice no se sombrea: su color tal cual (imagenes, luces, sombras).
@@ -41,6 +43,26 @@ pub struct Foto {
     pub ancho: u32,
     pub alto: u32,
     pub rgba: Vec<u8>,
+}
+
+/// **Lo que el croquis nombra y no lleva dentro**: sus fotos y los triangulos
+/// de sus modelos. Lo resuelve quien abre (aqui no se sabe donde vive cada
+/// `pixpin:files/…`), que ademas lo recuerda: al editar se pide a cada trazo.
+pub trait Recursos: Send + Sync {
+    fn foto(&self, ruta: &str) -> Option<std::sync::Arc<Foto>>;
+    fn malla(&self, ruta: &str) -> Option<std::sync::Arc<super::modelo_del_movil::Malla>>;
+}
+
+/// Un croquis sin nada de fuera.
+pub struct SinRecursos;
+
+impl Recursos for SinRecursos {
+    fn foto(&self, _: &str) -> Option<std::sync::Arc<Foto>> {
+        None
+    }
+    fn malla(&self, _: &str) -> Option<std::sync::Arc<super::modelo_del_movil::Malla>> {
+        None
+    }
 }
 
 // Las medidas de Android (Croquis3DLienzo.kt), en tanto por uno.
@@ -66,10 +88,14 @@ const SOMBRA_DE_LA_LUNA: [f32; 4] = [
 ];
 const RESPLANDOR: f64 = 2.6;
 const ALFA_DEL_RESPLANDOR: f32 = 0x44 as f32 / 255.0;
-const SENOS_DEL_DOMO: [f64; 3] = [0.5, 0.87, 1.0];
-const COSENOS_DEL_DOMO: [f64; 3] = [0.87, 0.5, 1e-4];
+pub(super) const SENOS_DEL_DOMO: [f64; 3] = [0.5, 0.87, 1.0];
+pub(super) const COSENOS_DEL_DOMO: [f64; 3] = [0.87, 0.5, 1e-4];
 /// Lados del tubo: 16 se ve redondo y no cuesta.
 const LADOS_DEL_TUBO: usize = 16;
+/// En un croquis enorme, los tubos con menos lados: a dieciseis, cinco mil
+/// trazos son mas de cien megas que subir a la grafica a cada raya.
+const LADOS_EN_UNO_ENORME: usize = 8;
+const PUNTOS_DE_UNO_ENORME: usize = 100_000;
 /// Lo mas fina que sale una foto en la rejilla (celdas por lado).
 const CELDAS_DE_LA_FOTO: u32 = 160;
 /// La tinta de fabrica de dia (`tintaDeFabrica`), por si un color no se entiende.
@@ -82,6 +108,8 @@ const TINTA: [f32; 4] = [
 
 /// Lo que se va llenando: el modelo, con los vertices relativos a `origen`.
 struct Obra {
+    /// Los de cada tubo.
+    lados: usize,
     m: Modelo3d,
     origen: Option<[f64; 3]>,
     min: [f64; 3],
@@ -89,12 +117,54 @@ struct Obra {
 }
 
 impl Obra {
-    fn v(&mut self, p: Pt3, n: Pt3, color: [f32; 4], marcas: u32, e: u32) -> u32 {
-        let o = *self.origen.get_or_insert([p.x, p.y, p.z]);
+    fn nueva(lados: usize, origen: Option<Pt3>) -> Obra {
+        Obra {
+            lados,
+            m: Modelo3d::default(),
+            origen: origen.map(|o| [o.x, o.y, o.z]),
+            min: [f64::INFINITY; 3],
+            max: [f64::NEG_INFINITY; 3],
+        }
+    }
+
+    /// Lo de otra, detras de lo suyo.
+    fn juntar(&mut self, otra: &Obra) {
+        let Some(de) = otra.origen else { return };
+        let o = *self.origen.get_or_insert(de);
+        let d: [f32; 3] = std::array::from_fn(|k| (de[k] - o[k]) as f32);
+        let (base, e) = (self.m.vertices.len() as u32, self.m.elementos.len() as u32);
+        self.m.vertices.extend(otra.m.vertices.iter().map(|v| V3 {
+            pos: [v.pos[0] + d[0], v.pos[1] + d[1], v.pos[2] + d[2]],
+            elemento: v.elemento + e,
+            ..*v
+        }));
+        let (a, b) = (&mut self.m, &otra.m);
+        for (a, b) in [
+            (&mut a.opacos, &b.opacos),
+            (&mut a.transparentes, &b.transparentes),
+            (&mut a.aristas, &b.aristas),
+            (&mut a.lineas, &b.lineas),
+        ] {
+            a.extend(b.iter().map(|i| i + base));
+        }
+        self.m.elementos.extend(b.elementos.iter().cloned());
+        for k in 0..3 {
+            self.min[k] = self.min[k].min(otra.min[k]);
+            self.max[k] = self.max[k].max(otra.max[k]);
+        }
+    }
+
+    /// La caja, para que quepa `p`.
+    fn abarcar(&mut self, p: Pt3) {
         for (k, x) in [p.x, p.y, p.z].into_iter().enumerate() {
             self.min[k] = self.min[k].min(x);
             self.max[k] = self.max[k].max(x);
         }
+    }
+
+    fn v(&mut self, p: Pt3, n: Pt3, color: [f32; 4], marcas: u32, e: u32) -> u32 {
+        let o = *self.origen.get_or_insert([p.x, p.y, p.z]);
+        self.abarcar(p);
         let normal = normal_a_u32([n.x as f32, n.y as f32, n.z as f32]) | marcas;
         self.m.vertices.push(V3 {
             pos: [
@@ -397,6 +467,176 @@ fn banda(
     }
 }
 
+// ---- El grano (Tinta.kt, Croquis3DPluma.estamparTrama) ----
+
+/// Cada cuantas veces el ancho del trazo va una marca, y lo gorda que es.
+const PASO_DE_LA_TRAMA: f64 = 0.75;
+const GRUESO_DE_LA_TRAMA: f64 = 0.13;
+/// La misma tinta mas apretada, no otro color.
+const HONDO_DE_LA_TRAMA: f32 = 0.42;
+/// Las marcas de un trazo larguisimo: mas no se distinguen.
+const MARCAS_POR_TRAZO: usize = 1500;
+
+fn con_grano(c: [f32; 4]) -> [f32; 4] {
+    let k = 1.0 - HONDO_DE_LA_TRAMA;
+    [c[0] * k, c[1] * k, c[2] * k, c[3]]
+}
+
+/// Donde va cada marca: el tramo y cuanto de el.
+fn marcas_de_la_trama(p: &[Pt3], ancho: f64) -> Vec<(usize, f64)> {
+    let tramos: Vec<f64> = p.windows(2).map(|w| largo(menos(w[1], w[0]))).collect();
+    let total: f64 = tramos.iter().sum();
+    let paso = (ancho * PASO_DE_LA_TRAMA)
+        .max(total / MARCAS_POR_TRAZO as f64)
+        .max(1e-9);
+    let (mut v, mut llevado, mut meta) = (Vec::new(), 0.0, paso / 2.0);
+    for (i, l) in tramos.iter().enumerate() {
+        while *l > 0.0 && meta <= llevado + l && v.len() < MARCAS_POR_TRAZO {
+            v.push((i, (meta - llevado) / l));
+            meta += paso;
+        }
+        llevado += l;
+    }
+    v
+}
+
+/// La trama alrededor de un tubo: anillos de traves; cruzada, ademas unas
+/// tiras a lo largo; de puntos, unas motas.
+#[allow(clippy::too_many_arguments)]
+fn trama_del_tubo(
+    o: &mut Obra,
+    p: &[Pt3],
+    r: &[f64],
+    lados: usize,
+    arranque: Option<Pt3>,
+    trama: Trama,
+    color: [f32; 4],
+    marcas: u32,
+    e: u32,
+) {
+    // Un poco por fuera, que no pelee con la tinta de debajo.
+    const FUERA: f64 = 1.03;
+    let transparente = color[3] < 0.98;
+    let t = tangentes(p);
+    let n = marcos(&t, arranque);
+    let ancho = 2.0 * r.iter().sum::<f64>() / r.len().max(1) as f64;
+    let medio = ancho * GRUESO_DE_LA_TRAMA / 2.0;
+    // En una barra de cuatro lados, la cara queda mas cerca que la esquina.
+    let hasta = |r: f64| r * FUERA;
+    let cuatro = |i: usize| {
+        let b = producto(t[i], n[i]);
+        [n[i], b, por(n[i], -1.0), por(b, -1.0)]
+    };
+    for (i, u) in marcas_de_la_trama(p, ancho) {
+        let q = mas(p[i], por(menos(p[i + 1], p[i]), u));
+        let radio = hasta(r[i] + (r[i + 1] - r[i]) * u);
+        if trama == Trama::Puntos {
+            for d in cuatro(i) {
+                let (a, b) = (por(t[i], medio), por(normalizado(producto(d, t[i])), medio));
+                let c = mas(q, por(d, radio));
+                let q4 = [
+                    menos(menos(c, a), b),
+                    menos(mas(c, a), b),
+                    mas(mas(c, a), b),
+                    mas(menos(c, a), b),
+                ];
+                o.cuadro(q4, color, marcas, e, transparente);
+            }
+        } else {
+            let a = [menos(q, por(t[i], medio)), mas(q, por(t[i], medio))];
+            let r2 = [radio; 2];
+            tubo(
+                o,
+                &a,
+                &r2,
+                lados,
+                Some(n[i]),
+                color,
+                marcas,
+                e,
+                transparente,
+            );
+        }
+    }
+    if trama == Trama::Cruzado {
+        for k in 0..4 {
+            let borde = |s: f64| -> Vec<Pt3> {
+                (0..p.len())
+                    .map(|i| {
+                        let d = cuatro(i)[k];
+                        let l = normalizado(producto(d, t[i]));
+                        mas(p[i], mas(por(d, hasta(r[i])), por(l, s * medio)))
+                    })
+                    .collect()
+            };
+            banda(o, &borde(-1.0), &borde(1.0), color, marcas, e, transparente);
+        }
+    }
+}
+
+/// La trama de una banda (rodillo, cuchilla), por las dos caras.
+#[allow(clippy::too_many_arguments)]
+fn trama_de_la_banda(
+    o: &mut Obra,
+    a: &[Pt3],
+    b: &[Pt3],
+    ancho: f64,
+    trama: Trama,
+    color: [f32; 4],
+    marcas: u32,
+    e: u32,
+) {
+    let transparente = color[3] < 0.98;
+    let en = |i: usize, u: f64, v: f64| {
+        let x = mas(a[i], por(menos(a[i + 1], a[i]), u));
+        let y = mas(b[i], por(menos(b[i + 1], b[i]), u));
+        mas(x, por(menos(y, x), v))
+    };
+    let medio = ancho * GRUESO_DE_LA_TRAMA / 2.0;
+    let mut mota = |i: usize, u: f64, v0: f64, v1: f64| {
+        let t = por(normalizado(menos(a[i + 1], a[i])), medio);
+        let (x, y) = (en(i, u, v0), en(i, u, v1));
+        let n = por(normalizado(producto(t, menos(y, x))), ancho * 0.004);
+        for s in [-1.0, 1.0] {
+            let q = [menos(x, t), mas(x, t), mas(y, t), menos(y, t)];
+            let q = q.map(|p| mas(p, por(n, s)));
+            o.cuadro(q, color, marcas, e, transparente);
+        }
+    };
+    for (i, u) in marcas_de_la_trama(a, ancho) {
+        if trama == Trama::Puntos {
+            let m = GRUESO_DE_LA_TRAMA / 2.0;
+            for v in [0.2, 0.5, 0.8] {
+                mota(i, u, v - m, v + m);
+            }
+        } else {
+            mota(i, u, 0.0, 1.0);
+        }
+    }
+    if trama == Trama::Cruzado {
+        let m = GRUESO_DE_LA_TRAMA / 2.0;
+        for v in [0.2, 0.5, 0.8] {
+            for i in 0..a.len().min(b.len()).saturating_sub(1) {
+                let l = largo(menos(a[i + 1], a[i]));
+                if l <= 0.0 {
+                    continue;
+                }
+                let n = normalizado(producto(menos(a[i + 1], a[i]), menos(b[i], a[i])));
+                for s in [-1.0, 1.0] {
+                    let q = [
+                        en(i, 0.0, v - m),
+                        en(i, 1.0, v - m),
+                        en(i, 1.0, v + m),
+                        en(i, 0.0, v + m),
+                    ];
+                    let q = q.map(|p| mas(p, por(n, s * ancho * 0.004)));
+                    o.cuadro(q, color, marcas, e, transparente);
+                }
+            }
+        }
+    }
+}
+
 /// La normal de la hoja en cada punto del trazo, si se sabe.
 fn normales_del_trazo(t: &Trazo3D, de: &[usize]) -> Option<Vec<Pt3>> {
     if let Some(v) = t.normales.as_ref().filter(|v| v.len() == t.puntos.len()) {
@@ -517,9 +757,17 @@ fn trazo(
                     )
                 };
                 banda(o, &a, &b, color, marcas, e, transparente);
+                if t.punta.trama != Trama::Ninguna {
+                    let grano = con_grano(color);
+                    trama_de_la_banda(o, &a, &b, ancho, t.punta.trama, grano, marcas, e);
+                }
             }
             Pincel::Cuadrado => {
                 let arranque = t.normal.or(t.eje_de_la_punta);
+                if t.punta.trama != Trama::Ninguna {
+                    let (r, grano) = (vec![radio; p.len()], con_grano(color));
+                    trama_del_tubo(o, &p, &r, 4, arranque, t.punta.trama, grano, marcas, e);
+                }
                 tubo(
                     o,
                     &p,
@@ -570,13 +818,17 @@ fn trazo(
                     o,
                     &pp,
                     &rr,
-                    LADOS_DEL_TUBO,
+                    o.lados,
                     t.eje_de_la_punta,
                     color,
                     marcas,
                     e,
                     transparente,
                 );
+                if t.punta.trama != Trama::Ninguna && cuanta_luz <= 0.01 {
+                    let (lados, eje, grano) = (o.lados, t.eje_de_la_punta, con_grano(color));
+                    trama_del_tubo(o, &p, &radios, lados, eje, t.punta.trama, grano, marcas, e);
+                }
                 if cuanta_luz > 0.01 {
                     // El halo: un tubo mas gordo y translucido alrededor.
                     let halo: Vec<f64> = rr.iter().map(|r| r * RESPLANDOR).collect();
@@ -585,7 +837,7 @@ fn trazo(
                         o,
                         &pp,
                         &halo,
-                        LADOS_DEL_TUBO,
+                        o.lados,
                         t.eje_de_la_punta,
                         tinta,
                         SIN_LUZ,
@@ -848,7 +1100,9 @@ fn imagen(
 fn suelo(o: &mut Obra, c: &Croquis, centro: Pt3, escena: f64) {
     let e = o.elemento("Suelo", "");
     let alcance = escena * 0.5 * 1.25;
-    let lado = 10f64.powf((alcance / 4.0).max(1e-9).log10().floor());
+    // Cuadros de un metro (los de Android), o de diez, o de diez centimetros.
+    let metro = super::mesa::METRO;
+    let lado = metro * 10f64.powf((alcance / 4.0 / metro).max(1e-9).log10().floor());
     let (x0, x1) = (centro.x - alcance, centro.x + alcance);
     let (y0, y1) = (centro.y - alcance, centro.y + alcance);
     if c.pauta_de_las_hojas {
@@ -905,16 +1159,112 @@ fn suelo(o: &mut Obra, c: &Croquis, centro: Pt3, escena: f64) {
 }
 
 /// **El croquis en triangulos y rayas**, listo para [`crate::ventana3d`].
-/// `fotos` da la foto de una ruta de [`Imagen3D`] (la resuelve quien abre:
-/// aqui no se sabe donde vive cada `pixpin:files/…`).
-pub fn a_modelo(c: &Croquis, fotos: &dyn Fn(&str) -> Option<Foto>) -> Modelo3d {
-    let mut o = Obra {
-        m: Modelo3d::default(),
-        origen: None,
-        min: [f64::INFINITY; 3],
-        max: [f64::NEG_INFINITY; 3],
+pub fn a_modelo(c: &Croquis, de_fuera: &dyn Recursos) -> Modelo3d {
+    cocer(c, de_fuera, false, &mut Horno::default())
+}
+
+/// [`a_modelo`] para editarlo: con su suelo aunque todavia no haya nada (la
+/// mesa vacia tiene que verse).
+pub fn a_modelo_de_la_mesa(c: &Croquis, de_fuera: &dyn Recursos) -> Modelo3d {
+    Horno::default().de_la_mesa(c, de_fuera)
+}
+
+/// **Lo ya cocido de cada trazo**, para que al editar solo se rehaga el que
+/// cambio: en un croquis de miles, rehacerlos todos a cada raya tardaba casi
+/// un segundo, y mientras tanto la nueva no se veia.
+#[derive(Default)]
+pub struct Horno {
+    trazos: HashMap<String, Cocido>,
+}
+
+struct Cocido {
+    trazo: Trazo3D,
+    /// Lo demas de lo que depende: el nombre de su grupo, las luces y los
+    /// lados de los tubos.
+    con: (Option<String>, f64, usize),
+    obra: Obra,
+}
+
+impl Horno {
+    /// [`a_modelo_de_la_mesa`], rehaciendo solo lo que cambio desde la ultima
+    /// vez.
+    pub fn de_la_mesa(&mut self, c: &Croquis, de_fuera: &dyn Recursos) -> Modelo3d {
+        cocer(c, de_fuera, true, self)
+    }
+
+    /// Todos los trazos que se ven, en su orden.
+    fn poner_trazos(&mut self, o: &mut Obra, c: &Croquis) {
+        let luces = c.luces.cuanto();
+        let con = |t: &Trazo3D| {
+            let grupo = c.nombre_de_grupo(t.grupo.as_deref());
+            (grupo.map(str::to_string), luces, o.lados)
+        };
+        let hay = |t: &Trazo3D| {
+            let k = self.trazos.get(&t.id);
+            k.is_some_and(|k| k.con == con(t) && k.trazo == *t)
+        };
+        let vistos: Vec<&Trazo3D> = c.trazos.iter().filter(|t| !t.oculto).collect();
+        let faltan: Vec<&Trazo3D> = vistos.iter().copied().filter(|t| !hay(t)).collect();
+        let lados = o.lados;
+        let uno = |t: &Trazo3D| {
+            let mut suya = Obra::nueva(lados, None);
+            trazo(&mut suya, c, t, &[], 0.0);
+            Cocido {
+                trazo: t.clone(),
+                con: con(t),
+                obra: suya,
+            }
+        };
+        // Al abrir uno grande, entre varios hilos.
+        const PARA_REPARTIR: usize = 64;
+        let hilos = std::thread::available_parallelism().map_or(1, |n| n.get().min(8));
+        let hechos: Vec<Cocido> = if hilos > 1 && faltan.len() > PARA_REPARTIR {
+            let partes = faltan.chunks(faltan.len().div_ceil(hilos));
+            std::thread::scope(|s| {
+                let v: Vec<_> = partes
+                    .map(|p| s.spawn(move || p.iter().map(|t| uno(t)).collect::<Vec<_>>()))
+                    .collect();
+                v.into_iter()
+                    .flat_map(|h| h.join().unwrap_or_default())
+                    .collect()
+            })
+        } else {
+            faltan.iter().map(|t| uno(t)).collect()
+        };
+        for k in hechos {
+            self.trazos.insert(k.trazo.id.clone(), k);
+        }
+        if self.trazos.len() > vistos.len() {
+            let ids: HashSet<&str> = vistos.iter().map(|t| t.id.as_str()).collect();
+            self.trazos.retain(|id, _| ids.contains(id.as_str()));
+        }
+        let cuenta = |f: fn(&Modelo3d) -> usize| {
+            let v = vistos.iter().filter_map(|t| self.trazos.get(&t.id));
+            v.map(|k| f(&k.obra.m)).sum::<usize>()
+        };
+        o.m.vertices.reserve(cuenta(|m| m.vertices.len()));
+        o.m.opacos.reserve(cuenta(|m| m.opacos.len()));
+        for t in vistos {
+            if let Some(k) = self.trazos.get(&t.id) {
+                o.juntar(&k.obra);
+            }
+        }
+    }
+}
+
+fn cocer(c: &Croquis, de_fuera: &dyn Recursos, en_la_mesa: bool, horno: &mut Horno) -> Modelo3d {
+    let puntos: usize = c.trazos.iter().map(|t| t.puntos.len()).sum();
+    let lados = if puntos > PUNTOS_DE_UNO_ENORME {
+        LADOS_EN_UNO_ENORME
+    } else {
+        LADOS_DEL_TUBO
     };
-    let (centro, escena) = tamano(c);
+    let mut o = Obra::nueva(lados, None);
+    let (centro, escena) = match tamano(c) {
+        // La mesa, de diez metros por lo menos, y donde esta el cero.
+        (k, l) if en_la_mesa => (k, l.max(10.0 * super::mesa::METRO)),
+        t => t,
+    };
     // El origen, en el centro de lo dibujado: los milimetros no se pierden en f32.
     o.origen = Some([centro.x, centro.y, centro.z]);
     let mut sombras = Vec::new();
@@ -924,18 +1274,39 @@ pub fn a_modelo(c: &Croquis, fotos: &dyn Fn(&str) -> Option<Foto>) -> Modelo3d {
     if let Some(s) = c.luna {
         sombras.push((SOMBRA_DE_LA_LUNA, s));
     }
-    if !c.vacio() {
+    if en_la_mesa || !c.vacio() {
         suelo(&mut o, c, centro, escena);
     }
     for l in &c.laminas {
         hoja(&mut o, c, l, escena);
     }
     for im in c.imagenes.iter().filter(|i| !i.oculto) {
-        let f = fotos(&im.ruta);
-        imagen(&mut o, c, im, f.as_ref(), &sombras, escena);
+        let f = de_fuera.foto(&im.ruta);
+        imagen(&mut o, c, im, f.as_deref(), &sombras, escena);
     }
-    for t in c.trazos.iter().filter(|t| !t.oculto) {
-        trazo(&mut o, c, t, &sombras, escena);
+    if sombras.is_empty() {
+        horno.poner_trazos(&mut o, c);
+    } else {
+        // Las sombras caen segun lo grande que sea todo: se hacen cada vez.
+        for t in c.trazos.iter().filter(|t| !t.oculto) {
+            trazo(&mut o, c, t, &sombras, escena);
+        }
+    }
+    for m in c.modelos.iter().filter(|m| !m.oculto) {
+        if let Some(ma) = de_fuera.malla(&m.ruta)
+            && super::modelo::pintar(m, ma.pintada(), centro, &mut o.m)
+        {
+            for p in m.aristas().into_iter().flatten() {
+                o.abarcar(p);
+            }
+            continue;
+        }
+        // Sus triangulos no han llegado (o no se ve ninguno): su caja, para
+        // saber que hay.
+        let e = o.elemento("Modelo", &m.nombre);
+        for l in m.aristas() {
+            o.raya(&l, [0.0, 0.0, 0.0, 0.6], SIN_LUZ | CONTRASTE, e, false);
+        }
     }
     let org = o.origen.unwrap_or([0.0; 3]);
     o.m.origen = org;

@@ -69,6 +69,31 @@ impl Objeto {
         self.pares.iter().find(|(k, _)| k == clave).map(|(_, v)| v)
     }
 
+    pub fn obtener_mut(&mut self, clave: &str) -> Option<&mut Json> {
+        let par = self.pares.iter_mut().find(|(k, _)| k == clave)?;
+        Some(&mut par.1)
+    }
+
+    /// Como [`Json::a_texto`].
+    pub fn a_texto(&self) -> String {
+        let mut salida = String::new();
+        self.escribir(&mut salida);
+        salida
+    }
+
+    fn escribir(&self, salida: &mut String) {
+        salida.push('{');
+        for (i, (k, v)) in self.iter().enumerate() {
+            if i > 0 {
+                salida.push(',');
+            }
+            escribir_entrecomillada(k, salida);
+            salida.push(':');
+            v.escribir(salida);
+        }
+        salida.push('}');
+    }
+
     pub fn contiene(&self, clave: &str) -> bool {
         self.pares.iter().any(|(k, _)| k == clave)
     }
@@ -264,18 +289,7 @@ impl Json {
                 }
                 salida.push(']');
             }
-            Json::Objeto(o) => {
-                salida.push('{');
-                for (i, (k, v)) in o.iter().enumerate() {
-                    if i > 0 {
-                        salida.push(',');
-                    }
-                    escribir_entrecomillada(k, salida);
-                    salida.push(':');
-                    v.escribir(salida);
-                }
-                salida.push('}');
-            }
+            Json::Objeto(o) => o.escribir(salida),
         }
     }
 

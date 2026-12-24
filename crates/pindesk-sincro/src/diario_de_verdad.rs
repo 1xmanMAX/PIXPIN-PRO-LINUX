@@ -1493,8 +1493,10 @@ fn vector_7_5_reanudar_al_mandar_dice_desde_donde_y_comprueba_el_entero() {
 }
 
 #[cfg(test)]
+mod a_demanda;
 mod bases;
 mod por_diferencias;
 #[cfg(test)]
 mod tres_aparatos;
 mod trozos;
+mod un_lienzo;

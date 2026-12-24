@@ -31,6 +31,8 @@ pub struct DiscoAndroid {
     pub ciega: std::sync::atomic::AtomicBool,
     /// En las pruebas: se llama con cada cambio ya puesto ([Disco::avisar]).
     pub al_cambiar: std::sync::Mutex<Option<AlCambiar>>,
+    /// En las pruebas: lo que dice que baja solo ([Disco::descarga]).
+    pub descarga: std::sync::Mutex<Option<crate::ademanda::Politica>>,
 }
 
 /// Ver [DiscoAndroid::al_cambiar].
@@ -55,6 +57,7 @@ impl DiscoAndroid {
             prefijo: format!("/data/user/0/{nombre}/files/"),
             ciega: Default::default(),
             al_cambiar: Default::default(),
+            descarga: Default::default(),
         }
     }
 
@@ -159,6 +162,11 @@ impl Disco for DiscoAndroid {
         if let Some(f) = f {
             f(c);
         }
+    }
+
+    fn descarga(&self) -> crate::ademanda::Politica {
+        let p = self.descarga.lock().ok().and_then(|p| *p);
+        p.unwrap_or_else(crate::ademanda::Politica::del_pc)
     }
 
     fn identidad(&self) -> io::Result<Identidad> {

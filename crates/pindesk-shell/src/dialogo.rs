@@ -221,10 +221,28 @@ unsafe extern "system" fn rotular(
 /// rotulos cambiados por un gancho de CBT del propio hilo (sin el manifiesto
 /// de Common Controls 6 no hay `TaskDialog`).
 pub fn copiar_o_descartar(titulo: &str, mensaje: &str, primero: &str, segundo: &str) -> bool {
+    use windows::Win32::UI::WindowsAndMessaging::MB_ICONWARNING;
+    dos_botones(titulo, mensaje, primero, segundo, MB_ICONWARNING)
+}
+
+/// Lo mismo para una pregunta que no avisa de nada malo: «Traer de todos» y
+/// «Cerrar». `true` si se pulso el primero.
+pub fn elegir_de_dos_al_frente(titulo: &str, mensaje: &str, primero: &str, segundo: &str) -> bool {
+    use windows::Win32::UI::WindowsAndMessaging::MB_ICONQUESTION;
+    dos_botones(titulo, mensaje, primero, segundo, MB_ICONQUESTION)
+}
+
+fn dos_botones(
+    titulo: &str,
+    mensaje: &str,
+    primero: &str,
+    segundo: &str,
+    icono: windows::Win32::UI::WindowsAndMessaging::MESSAGEBOX_STYLE,
+) -> bool {
     use windows::Win32::System::Threading::GetCurrentThreadId;
     use windows::Win32::UI::WindowsAndMessaging::{
-        IDYES, MB_DEFBUTTON1, MB_ICONWARNING, MB_SETFOREGROUND, MB_TOPMOST, MB_YESNO,
-        SetWindowsHookExW, UnhookWindowsHookEx, WH_CBT,
+        IDYES, MB_DEFBUTTON1, MB_SETFOREGROUND, MB_TOPMOST, MB_YESNO, SetWindowsHookExW,
+        UnhookWindowsHookEx, WH_CBT,
     };
     let mensaje = HSTRING::from(mensaje);
     let titulo = HSTRING::from(titulo);
@@ -243,7 +261,7 @@ pub fn copiar_o_descartar(titulo: &str, mensaje: &str, primero: &str, segundo: &
             None,
             &mensaje,
             &titulo,
-            MB_YESNO | MB_ICONWARNING | MB_DEFBUTTON1 | MB_TOPMOST | MB_SETFOREGROUND,
+            MB_YESNO | icono | MB_DEFBUTTON1 | MB_TOPMOST | MB_SETFOREGROUND,
         )
     };
     // Si el cuadro no llego a activarse, el gancho sigue: se quita.

@@ -1312,6 +1312,12 @@ pub trait Disco {
         self.archivados().contains(chat)
     }
 
+    /// **Lo que este aparato baja solo** ([`crate::ademanda`]), para el
+    /// saludo. El PC, todo.
+    fn descarga(&self) -> crate::ademanda::Politica {
+        crate::ademanda::Politica::del_pc()
+    }
+
     /// **Los chats del asistente** de este aparato (los marcados como suyos):
     /// viajan, pero no salen en la lista de elegir que sincronizar
     /// (`lista_de_elegir`, Android 82782bd3).
@@ -1537,6 +1543,7 @@ pub trait Disco {
         }
         let _ = std::fs::remove_dir_all(self.sincro().join("base").join(&l));
         crate::para_el_par::olvidar(self, otro);
+        crate::ademanda::olvidar(self, otro);
         self.diario().olvidar_cursores_de(otro);
         let archivo = self.sincro().join("direcciones.txt");
         if let Ok(t) = std::fs::read_to_string(&archivo) {
