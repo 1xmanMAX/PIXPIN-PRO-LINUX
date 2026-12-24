@@ -451,7 +451,7 @@ fn arrastrar_mil_de_dos_mil_con_cien_flechas_atadas_cuesta_menos_de_seiscientos_
             y: inicio.y,
             extras: Extras {
                 enganche_fin: Some(Enganche {
-                    elemento: pindesk_motor2d::enlace::id_de_texto(objetivo),
+                    elemento: pindesk_motor2d::enlace::id_de_texto_de(&caja),
                     foco: 0.0,
                     hueco: 6.0,
                     punto_fijo: None,

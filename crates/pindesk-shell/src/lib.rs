@@ -49,6 +49,8 @@ pub mod mdns;
 pub mod memoria_baja;
 pub mod mensajero;
 pub mod menu_rico;
+/// El Narrador y NVDA: UI Automation sobre lo que pinta cada ventana.
+pub mod narrador;
 pub mod no_molestar;
 pub mod notificacion;
 pub mod orden;

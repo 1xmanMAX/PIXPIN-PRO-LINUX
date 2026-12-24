@@ -7559,6 +7559,20 @@ croquis-capa = Auf Ebene zeichnen
 croquis-capa-ninguna = Keine
 croquis-capa-nueva = Neue Ebene
 croquis-p-extruir = Maus bewegen oder Meter eingeben und Enter · Esc: abbrechen
+
+## Screen readers (docs/accesibilidad-windows.md)
+narrador-minimizar = Minimieren
+narrador-maximizar = Maximieren oder wiederherstellen
+narrador-al-final = Zur letzten Nachricht
+narrador-grabar-voz = Sprachnotiz aufnehmen
+narrador-sin-leer = { $n } ungelesen
+narrador-menos = Weniger
+narrador-letra-mayor = Größere Schrift
+narrador-letra-menor = Kleinere Schrift
+narrador-anadir = Hinzufügen
+narrador-mostrar = Anzeigen
+narrador-codigo-tapado = Code auf dem Bildschirm: wird nicht vorgelesen
+
 croquis-girar = Drehen
 croquis-escalar = Skalieren
 croquis-reflejar = An einer Achse spiegeln
@@ -7595,3 +7609,6 @@ croquis-imagen = Bild einfügen…
 croquis-trayendo = Wird importiert…
 croquis-no-traido = Diese Datei konnte nicht importiert werden
 croquis-modelo = BIM-Modell importieren (IFC, Revit, OBJ)…
+
+## Archivos que solo estan aqui y no se pueden copiar
+dad-copia-sin-destino = Nicht kopierbar: { $n }. Ihr Chat ist für kein anderes Gerät ausgewählt; wähle ihn beim Synchronisieren aus.

@@ -5296,7 +5296,7 @@ mod pruebas {
             },
             extras: crate::elemento::Extras {
                 enganche_fin: Some(Enganche {
-                    elemento: crate::enlace::id_de_texto(caja),
+                    elemento: crate::enlace::id_de_texto_de(escena.buscar(caja).unwrap()),
                     foco: 0.0,
                     hueco: 1.0,
                     punto_fijo: None,
@@ -5391,7 +5391,7 @@ mod pruebas {
             },
             extras: crate::elemento::Extras {
                 enganche_fin: Some(Enganche {
-                    elemento: crate::enlace::id_de_texto(caja),
+                    elemento: crate::enlace::id_de_texto_de(escena.buscar(caja).unwrap()),
                     foco: 0.0,
                     hueco: 1.0,
                     punto_fijo: None,

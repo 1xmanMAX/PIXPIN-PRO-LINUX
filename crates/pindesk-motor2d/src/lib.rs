@@ -63,6 +63,7 @@ pub mod grafica;
 pub mod guias_alineacion;
 pub mod hoja_de_plantilla;
 pub mod hojita;
+pub mod ids;
 pub mod impacto;
 pub mod indice;
 pub mod instrumento;

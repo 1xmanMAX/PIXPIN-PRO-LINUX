@@ -353,6 +353,7 @@ pub fn juego(semilla: u32, noche: bool, negro: bool) -> Aurora {
         esquema: esquema(semilla, noche, negro),
         colores: colores(semilla, noche, negro),
         acento_noche: acento_noche(semilla),
+        contraste: false,
     }
 }
 

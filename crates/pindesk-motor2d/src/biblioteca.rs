@@ -285,8 +285,7 @@ pub fn estampar(
 /// de deshacer, y devuelve los ids de lo estampado (para dejarlo elegido y
 /// llevarlo a su sitio de un tiron, como lo pegado).
 ///
-/// El nombre del grupo sale como en `organizar::agrupar` (`g` y el siguiente
-/// id): unico en la escena sin llevar una cuenta aparte.
+/// El nombre del grupo sale como en `organizar::agrupar`.
 pub fn estampar_en_escena(
     escena: &mut crate::escena::Escena,
     figura: &FiguraGuardada,
@@ -296,8 +295,10 @@ pub fn estampar_en_escena(
         return Vec::new();
     }
     let primero = escena.siguiente_id.max(1);
-    let grupo = format!("g{primero}");
-    let piezas = estampar(figura, centro, primero, &grupo);
+    let grupo = crate::organizar::grupo_nuevo();
+    let mut piezas = estampar(figura, centro, primero, &grupo);
+    // La biblioteca viaja: la misma figura puesta en dos sitios son dos.
+    crate::ids::estrenar(&mut piezas);
     escena.abrir_paso();
     let ids = piezas.into_iter().map(|e| escena.anadir(e)).collect();
     escena.cerrar_paso();
@@ -507,5 +508,23 @@ mod pruebas {
         let texto = serde_json::to_string(&f).unwrap();
         let vuelta: FiguraGuardada = serde_json::from_str(&texto).unwrap();
         assert_eq!(f, vuelta);
+    }
+
+    /// La biblioteca viaja: la misma figura puesta dos veces (o en dos PC) son
+    /// figuras distintas.
+    #[test]
+    fn estampar_la_misma_figura_no_repite_ids_ni_grupos() {
+        let f = guardada();
+        let mut ids = std::collections::HashSet::new();
+        let mut grupos = std::collections::HashSet::new();
+        for _ in 0..2 {
+            let mut escena = crate::escena::Escena::nueva();
+            estampar_en_escena(&mut escena, &f, Punto2::nuevo(0.0, 0.0));
+            for e in &escena.elementos {
+                ids.insert(crate::enlace::id_de_texto_de(e));
+                grupos.extend(e.grupos.iter().cloned());
+            }
+        }
+        assert_eq!((ids.len(), grupos.len()), (4, 2));
     }
 }

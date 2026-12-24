@@ -7576,6 +7576,20 @@ croquis-capa = Katmanda çiz
 croquis-capa-ninguna = Yok
 croquis-capa-nueva = Yeni katman
 croquis-p-extruir = Fareyi oynat veya metreyi yaz ve Enter · Esc: vazgeç
+
+## Screen readers (docs/accesibilidad-windows.md)
+narrador-minimizar = Simge durumuna küçült
+narrador-maximizar = Büyüt veya geri yükle
+narrador-al-final = Son mesaja git
+narrador-grabar-voz = Sesli not kaydet
+narrador-sin-leer = { $n } okunmamış
+narrador-menos = Azalt
+narrador-letra-mayor = Daha büyük yazı
+narrador-letra-menor = Daha küçük yazı
+narrador-anadir = Ekle
+narrador-mostrar = Göster
+narrador-codigo-tapado = Ekranda kod var: sesli okunmaz
+
 croquis-girar = Döndür
 croquis-escalar = Ölçekle
 croquis-reflejar = Eksene göre yansıt
@@ -7612,3 +7626,6 @@ croquis-imagen = Resim yerleştir…
 croquis-trayendo = İçe aktarılıyor…
 croquis-no-traido = Bu dosya içe aktarılamadı
 croquis-modelo = BIM modeli içe aktar (IFC, Revit, OBJ)…
+
+## Archivos que solo estan aqui y no se pueden copiar
+dad-copia-sin-destino = Kopyalanamıyor: { $n }. Sohbetleri başka hiçbir cihaz için seçili değil; eşitlerken seçin.

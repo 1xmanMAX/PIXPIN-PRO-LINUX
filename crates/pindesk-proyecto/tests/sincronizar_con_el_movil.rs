@@ -4134,3 +4134,435 @@ fn un_croquis_editado_en_el_pc_y_en_el_movil_se_junta_trazo_a_trazo() {
     let h = p.desde_pc(&["pr-1"]);
     assert_eq!((h.traidos, h.enviados, h.fusionados), (0, 0, 0));
 }
+
+/// Un lienzo o un croquis de `pr-1` en los dos aparatos, para los guiones de
+/// abajo.
+struct EnLosDos {
+    croquis: bool,
+    pc: PathBuf,
+    movil: PathBuf,
+}
+
+/// Quien lo tiene abierto en el PC.
+struct Abierto {
+    sello: Option<pindesk_motor2d::leidos::Sello>,
+    leido: String,
+    mio: serde_json::Value,
+}
+
+/// De cada cosa (`marca`), lo que vale.
+type SeVe = std::collections::BTreeMap<String, i64>;
+
+impl EnLosDos {
+    fn montar(p: &Par, croquis: bool) -> EnLosDos {
+        proyecto_del_movil(p);
+        let (lista, movil) = if croquis {
+            p.movil
+                .anadir_mensaje(&Json::de_valor(&json!({
+                    "id": "m3", "cuando": p.reloj.tic(), "clase": "CROQUIS", "proyecto": "pr-1",
+                    "referencia": "cr-1", "nombre": "Croquis 1", "numero": 3, "letra": "a"})))
+                .unwrap();
+            ("trazos", "croquis3d/cr-1.croquis.gz")
+        } else {
+            ("elements", "pins/draw/d1.excalidraw.gz")
+        };
+        let movil = p.movil.raiz().join(movil);
+        let cosas: Vec<_> = ["0:a", "0:b", "1:c", "1:d", "2:e", "2:f"]
+            .iter()
+            .map(|m| Self::cosa(m, m, 0))
+            .collect();
+        gz(&movil, &json!({lista: cosas, "files": {}}).to_string());
+        p.desde_pc(&["pr-1"]);
+        let pc = if croquis {
+            vista::ruta_real(&p.raiz(), "pr-1", "pixpin:files/croquis3d/cr-1.croquis.gz").unwrap()
+        } else {
+            almacen::carpeta(&p.raiz(), "pr-1").join("lienzos/d1.excalidraw")
+        };
+        EnLosDos { croquis, pc, movil }
+    }
+
+    fn cosa(id: &str, marca: &str, valor: i64) -> serde_json::Value {
+        json!({"id": id, "type": "rectangle", "marca": marca, "valor": valor, "x": 0,
+               "version": valor + 1, "versionNonce": 1, "updated": 1, "puntos": []})
+    }
+
+    fn lista(&self) -> &'static str {
+        if self.croquis { "trazos" } else { "elements" }
+    }
+
+    fn texto_del_pc(&self) -> String {
+        if self.croquis {
+            de_gz(&self.pc)
+        } else {
+            std::fs::read_to_string(&self.pc).unwrap()
+        }
+    }
+
+    fn abre(&self) -> Abierto {
+        // Los lienzos, sin sello: aqui se escriben varios en el mismo tic y del
+        // mismo largo, y se compara el texto.
+        let sello = pindesk_motor2d::leidos::sello_de(&self.pc).filter(|_| self.croquis);
+        let leido = self.texto_del_pc();
+        Abierto {
+            sello,
+            mio: serde_json::from_str(&leido).unwrap(),
+            leido,
+        }
+    }
+
+    fn se_ve(&self, texto: &str) -> SeVe {
+        let v: serde_json::Value = serde_json::from_str(texto).unwrap();
+        let mut m = SeVe::new();
+        for f in v[self.lista()].as_array().into_iter().flatten() {
+            if f["isDeleted"] != true {
+                let marca = f["marca"].as_str().unwrap().to_string();
+                let otra = m.insert(marca.clone(), f["valor"].as_i64().unwrap());
+                assert!(otra.is_none(), "{marca} sale dos veces: {texto}");
+            }
+        }
+        m
+    }
+
+    /// `quien` pone, cambia o borra algo suyo en `v`, y se apunta en `toca`.
+    fn toquetea(
+        &self,
+        v: &mut serde_json::Value,
+        quien: usize,
+        azar: &mut dyn FnMut(usize) -> usize,
+        n: &mut i64,
+        toca: &mut SeVe,
+    ) {
+        *n += 1;
+        let suyas: Vec<(String, i64)> = self
+            .se_ve(&v.to_string())
+            .into_iter()
+            .filter(|(m, _)| m.starts_with(&format!("{quien}:")))
+            .collect();
+        if !v[self.lista()].is_array() {
+            v[self.lista()] = json!([]);
+        }
+        let l = v[self.lista()].as_array_mut().unwrap();
+        let una = (!suyas.is_empty()).then(|| suyas[azar(suyas.len())].clone());
+        match (azar(3), una) {
+            (1, Some((m, _))) => {
+                for f in l.iter_mut().filter(|f| f["marca"] == m) {
+                    f["valor"] = (*n).into();
+                    f["version"] = (*n + 1).into();
+                }
+                toca.insert(m, *n);
+            }
+            // Solo si se ve como se dejo: si no, se queda la cambiada.
+            (2, Some((m, x))) if toca.get(&m) == Some(&x) => {
+                if self.croquis || quien == 2 {
+                    l.retain(|f| f["marca"] != m);
+                } else {
+                    // Como el editor: una lapida, y su numero no se repite.
+                    for f in l.iter_mut().filter(|f| f["marca"] == m) {
+                        f["isDeleted"] = true.into();
+                        f["version"] = (*n + 1).into();
+                    }
+                }
+                toca.remove(&m);
+            }
+            _ => {
+                let m = format!("{quien}:n{n}");
+                // En el PC, el numero siguiente al mayor que se ve: dos
+                // ventanas dan el mismo.
+                let id = if self.croquis || quien == 2 {
+                    format!("{quien}-{n}")
+                } else {
+                    let mayor = l
+                        .iter()
+                        .filter_map(|f| f["id"].as_str()?.strip_prefix("pc"))
+                        .filter_map(|h| u64::from_str_radix(h, 16).ok())
+                        .max()
+                        .unwrap_or(0);
+                    format!("pc{:x}", mayor + 1)
+                };
+                l.push(Self::cosa(&id, &m, 0));
+                toca.insert(m, 0);
+            }
+        }
+    }
+
+    fn guarda(&self, raiz: &Path, v: &mut Abierto) {
+        use pindesk_proyecto::lienzo_al_guardar::{Antes, guardar};
+        let antes = Antes {
+            sello: v.sello,
+            texto: &|| Some(v.leido.clone()),
+        };
+        guardar(Some(raiz), &self.pc, &antes, &v.mio.to_string()).unwrap();
+        *v = self.abre();
+    }
+}
+
+/// **Guiones al azar con el protocolo de verdad**: dos ventanas del PC guardan
+/// lo mismo varias veces en cada paso de la vuelta (y a la vez que ella, desde
+/// otro hilo), el movil cambia lo suyo entre vuelta y vuelta, y PinDesk se
+/// cierra a mitad de alguna. Al final, en los dos aparatos, cada cosa como la
+/// dejo su dueno.
+#[test]
+fn guardar_muchas_veces_en_cada_vuelta_no_pierde_nada_en_ningun_aparato() {
+    let guiones = std::env::var("PINDESK_GUIONES")
+        .ok()
+        .and_then(|g| g.parse().ok())
+        .unwrap_or(8);
+    let desde = std::env::var("PINDESK_GUION")
+        .ok()
+        .and_then(|g| g.parse().ok())
+        .unwrap_or(1);
+    for croquis in [false, true] {
+        for semilla in desde..desde + guiones {
+            un_guion_con_la_vuelta(croquis, semilla);
+        }
+    }
+}
+
+fn un_guion_con_la_vuelta(croquis: bool, semilla: u64) {
+    use pindesk_proyecto::lienzo_al_guardar::{olvidar_la_sesion, recuperar, repasar};
+    let mut x = semilla.wrapping_mul(0x9E37_79B9_7F4A_7C15);
+    let mut azar = move |n: usize| {
+        x ^= x << 13;
+        x ^= x >> 7;
+        x ^= x << 17;
+        (x % n as u64) as usize
+    };
+    let p = montar(&format!("guiones-{croquis}"));
+    let raiz = p.raiz();
+    let f = EnLosDos::montar(&p, croquis);
+    let mut toca = f.se_ve(&f.texto_del_pc());
+    assert_eq!(toca.len(), 6);
+    let mut n = 0;
+    let mut ventanas = [f.abre(), f.abre()];
+    let mut cortada = false;
+    let repasado = || {
+        let t = std::time::Instant::now();
+        let quedan = || {
+            std::fs::read_dir(raiz.join("sincro/por-repasar"))
+                .into_iter()
+                .flatten()
+                .count()
+        };
+        while quedan() > 0 {
+            assert!(t.elapsed() < std::time::Duration::from_secs(30));
+            repasar();
+        }
+        // El hilo que repasa suelta el turno con el cerrojo cogido.
+        repasar();
+    };
+    for vuelta in 0..5 {
+        // El movil, lo suyo.
+        let mut suyo = serde_json::from_str(&de_gz(&f.movil)).unwrap();
+        for _ in 0..azar(3) {
+            f.toquetea(&mut suyo, 2, &mut azar, &mut n, &mut toca);
+        }
+        gz(&f.movil, &suyo.to_string());
+        let se_cierra = azar(4) == 0;
+        cortada |= se_cierra;
+        let a_la_vez = azar(2) == 0;
+        let guardar = std::sync::Mutex::new(|veces: usize| {
+            for _ in 0..veces {
+                let quien = azar(2);
+                if azar(3) == 0 {
+                    ventanas[quien] = f.abre();
+                }
+                let v = &mut ventanas[quien];
+                f.toquetea(&mut v.mio, quien, &mut azar, &mut n, &mut toca);
+                f.guarda(&raiz, v);
+            }
+        });
+        let guardar = |veces: usize| (guardar.lock().unwrap())(veces);
+        // Los pasos de una vuelta, uno a uno. `None` si se corta.
+        macro_rules! por_pasos {
+            ($s:expr) => {{
+                let s = $s;
+                let mut hecho = Hecho::default();
+                let (mut prep, mut arch) = (None, None);
+                let mut uno = |paso: usize| -> bool {
+                    match paso {
+                        0 => prep = Some(s.preparar("pr-1").unwrap()),
+                        1 => {
+                            let pr = prep.as_ref().unwrap();
+                            s.aplicar(pr, &mut hecho).unwrap();
+                            arch = Some(s.preparar_archivos(pr).unwrap());
+                        }
+                        2 => s
+                            .aplicar_archivos(arch.as_ref().unwrap(), &mut hecho, &mut |_| {})
+                            .unwrap(),
+                        3 if se_cierra => return false,
+                        3 => s.cerrar(prep.as_ref().unwrap(), p.reloj.ahora()).unwrap(),
+                        _ => return false,
+                    }
+                    true
+                };
+                if a_la_vez {
+                    // Desde otro hilo, mientras ella va; empezada, que un
+                    // guardado tambien coge el turno.
+                    uno(0);
+                    std::thread::scope(|h| {
+                        let hilo = h.spawn(|| guardar(8));
+                        for paso in 1..4 {
+                            uno(paso);
+                        }
+                        hilo.join().unwrap();
+                    });
+                } else {
+                    // Antes de que empiece, si dirige el PC: respondiendo, un
+                    // guardado justo al llamar lo deja «ocupado».
+                    if vuelta % 2 == 0 {
+                        guardar(1);
+                    }
+                    let mut paso = 0;
+                    while uno(paso) {
+                        guardar(2);
+                        paso += 1;
+                    }
+                }
+            }};
+        }
+        p.reloj.saltar(1000);
+        // Mientras se repasa, el aparato esta ocupado y no se le puede llamar.
+        repasado();
+        if vuelta % 2 == 0 {
+            conectado(&p.pc, &p.movil, false, None, &p.reloj, |s| por_pasos!(s)).unwrap();
+        } else {
+            conectado(&p.movil, &p.pc, false, None, &p.reloj, |s| por_pasos!(s)).unwrap();
+        }
+        if se_cierra {
+            olvidar_la_sesion(&raiz);
+            recuperar(&raiz, |_| {});
+            ventanas = [f.abre(), f.abre()];
+        }
+    }
+    repasado();
+    let que = format!("croquis: {croquis}, guion {semilla}");
+    // Una vuelta cortada no deja nada acordado, y la siguiente junta desde lo
+    // de antes: lo borrado mientras tanto puede volver. Perderse, nada.
+    let comprobar = |texto: &str, donde: &str| {
+        let mut hay = f.se_ve(texto);
+        if cortada {
+            hay.retain(|m, _| toca.contains_key(m));
+        }
+        assert_eq!(hay, toca, "{que}, {donde}");
+    };
+    comprobar(&f.texto_del_pc(), "antes de la ultima");
+    p.desde_pc(&["pr-1"]);
+    p.desde_movil(&["pr-1"]);
+    comprobar(&f.texto_del_pc(), "el PC");
+    comprobar(&de_gz(&f.movil), "el movil");
+    assert_eq!(
+        f.se_ve(&f.texto_del_pc()),
+        f.se_ve(&de_gz(&f.movil)),
+        "{que}"
+    );
+}
+
+/// **Dos PC dibujan en el mismo lienzo entre vuelta y vuelta**, sin tenerlo
+/// abierto al sincronizar: cada uno ponia a lo suyo el mismo `pc<n>`, y la
+/// fusion mezclaba dos figuras en una. Lo que ya se llamaba asi, y quien lo
+/// nombra, no cambia.
+#[test]
+fn dos_pc_que_dibujan_a_la_vez_conservan_cada_uno_lo_suyo() {
+    use pindesk_motor2d::elemento::Figura;
+    use pindesk_motor2d::enlace::id_de_texto_de;
+    use pindesk_motor2d::excalidraw::{a_escena, con_escena, escribir, leer};
+    use pindesk_motor2d::{Elemento, organizar, portapapeles, seleccion::Seleccion};
+    let p = montar("dos-pc");
+    proyecto_del_movil(&p);
+    let movil = p.movil.raiz().join("pins/draw/d1.excalidraw.gz");
+    let caja = |id: &str, extra: serde_json::Value| {
+        let mut v = json!({"id": id, "type": "rectangle", "x": 0, "y": 0, "width": 9, "height": 9,
+            "version": 1, "versionNonce": 1, "updated": 1, "seed": 1, "groupIds": ["g3"]});
+        for (k, x) in extra.as_object().unwrap() {
+            v[k] = x.clone();
+        }
+        v
+    };
+    // Un lienzo de antes: `pc1` con su rotulo `pc2`, en un grupo.
+    let de_antes = [
+        caja(
+            "pc1",
+            json!({"boundElements": [{"id": "pc2", "type": "text"}]}),
+        ),
+        caja(
+            "pc2",
+            json!({"type": "text", "text": "a", "fontSize": 20.0, "containerId": "pc1"}),
+        ),
+    ];
+    gz(
+        &movil,
+        &json!({"elements": de_antes, "files": {}}).to_string(),
+    );
+    p.desde_pc(&["pr-1"]);
+    let otro = DiscoPc::nuevo(&p.dir.join("Otro PC"));
+    presentar(&otro, "id-otro", "Oficina");
+    conectado(&otro, &p.movil, true, Some("ABCDE23456"), &p.reloj, |_| {}).unwrap();
+    sincronizar(&otro, &p.movil, &["pr-1"], &p.reloj, &|| {});
+    let ruta = |d: &DiscoPc| {
+        vista::ruta_real(
+            &d.raiz(),
+            &d.ficha_de("pr-1").unwrap().id,
+            "pixpin:files/pins/draw/d1.excalidraw.gz",
+        )
+        .unwrap()
+    };
+
+    // En cada uno se dibuja, se duplica y se agrupa; y se cierra.
+    let dibujar = |d: &DiscoPc, x: f32| {
+        let f = ruta(d);
+        let lienzo = leer(&std::fs::read_to_string(&f).unwrap()).unwrap();
+        let mut escena = a_escena(&lienzo);
+        let una = escena.anadir(Elemento {
+            figura: Figura::Elipse,
+            x,
+            ancho: 5.0,
+            alto: 5.0,
+            ..Elemento::default()
+        });
+        let mut sel = Seleccion::default();
+        sel.poner(una);
+        let copia = portapapeles::copiar(&escena, &sel);
+        let dos = portapapeles::pegar(&mut escena, &copia, 1.0, 0.0)[0];
+        sel.poner_todos([una, dos]);
+        organizar::agrupar(&mut escena, &sel).unwrap();
+        let ids = [una, dos].map(|n| id_de_texto_de(escena.buscar(n).unwrap()));
+        std::fs::write(&f, escribir(&con_escena(&lienzo, &escena))).unwrap();
+        adelantar(&f);
+        ids
+    };
+    let mut nuevos = dibujar(&p.pc, 100.0).to_vec();
+    nuevos.extend(dibujar(&otro, 200.0));
+
+    sincronizar(&p.pc, &otro, &["pr-1"], &p.reloj, &|| {});
+    p.desde_movil(&["pr-1"]);
+    for t in [
+        std::fs::read_to_string(ruta(&p.pc)).unwrap(),
+        std::fs::read_to_string(ruta(&otro)).unwrap(),
+        de_gz(&movil),
+    ] {
+        let v: serde_json::Value = serde_json::from_str(&t).unwrap();
+        let l = v["elements"].as_array().unwrap();
+        assert_eq!(l.len(), 6, "{t}");
+        let mut xs: Vec<f64> = l[2..].iter().map(|f| f["x"].as_f64().unwrap()).collect();
+        xs.sort_by(f64::total_cmp);
+        assert_eq!(xs, [100.0, 101.0, 200.0, 201.0]);
+        for id in &nuevos {
+            // Como los de Android.
+            assert_eq!(id.len(), 21);
+            assert!(l.iter().any(|f| f["id"] == id.as_str()), "falta {id}");
+        }
+        // Dos grupos, cada uno con los dos de su PC.
+        let grupo = |x: f64| {
+            let f = l.iter().find(|f| f["x"].as_f64() == Some(x)).unwrap();
+            f["groupIds"][0].as_str().unwrap().to_string()
+        };
+        assert_eq!(grupo(100.0), grupo(101.0));
+        assert_eq!(grupo(200.0), grupo(201.0));
+        assert_ne!(grupo(100.0), grupo(200.0));
+        // Lo de antes, igual.
+        let de = |id: &str| l.iter().find(|f| f["id"] == id).unwrap();
+        assert_eq!(de("pc1")["boundElements"][0]["id"], "pc2");
+        assert_eq!(de("pc2")["containerId"], "pc1");
+        assert_eq!(de("pc1")["groupIds"], json!(["g3"]));
+    }
+}

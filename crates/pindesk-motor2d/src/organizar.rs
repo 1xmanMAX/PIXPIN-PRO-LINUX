@@ -32,17 +32,20 @@ pub enum Reparto {
     Vertical,
 }
 
+/// El nombre de un grupo nuevo: al azar, como el id de una figura
+/// ([`crate::ids`]), que dos PC a la vez no llamen igual a dos distintos. Con
+/// prefijo, para no confundirlo con un id al mirar el JSON a ojo.
+pub fn grupo_nuevo() -> String {
+    format!("g{}", crate::ids::al_azar())
+}
+
 /// Mete lo elegido en un grupo nuevo. `None` si no hay al menos dos: un
 /// grupo de uno no es un grupo, y ademas viajaria al movil como basura.
 pub fn agrupar(escena: &mut Escena, sel: &Seleccion) -> Option<String> {
     if sel.cuantos() < 2 {
         return None;
     }
-    // El nombre sale del contador de la escena, que ya garantiza que no se
-    // repite dentro del documento. Con prefijo para no confundirlo con un
-    // id de elemento al mirar el JSON a ojo.
-    let grupo = format!("g{}", escena.siguiente_id);
-    escena.siguiente_id += 1;
+    let grupo = grupo_nuevo();
 
     escena.abrir_paso();
     for id in sel.ids() {

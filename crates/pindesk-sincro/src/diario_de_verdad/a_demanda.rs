@@ -230,6 +230,41 @@ fn copiar_no_manda_lo_de_un_chat_no_elegido() {
     }
     assert!(!esta(&p.tab, VIDEO) && tiene(&p.tab, "en el general"));
     assert_eq!(solo_aqui(&p), [VIDEO], "y se sigue diciendo");
+    // Con el tercero podria ir: nadie ha dicho que no.
+    let cuentas = || {
+        let (l, sin) = ademanda::solo_aqui_y_sin_destino(&p.tel, p.reloj.ahora());
+        (l.len(), sin)
+    };
+    assert_eq!(cuentas(), (1, 0));
+    // Si tampoco va con el, no llegaria nunca: se dice y no se queda pedido.
+    p.tel
+        .guardar_elegidos_de("id-otro", &lista(&[GENERAL]), &lista(&[GENERAL, "p1"]))
+        .unwrap();
+    assert_eq!(cuentas(), (1, 1));
+    p.vuelta();
+    assert!(!ademanda::copia_pedida(&p.tel));
+    assert_eq!(cuentas(), (1, 1));
+}
+
+/// **Lo que ya se le mando y no quedo alli no se repite** al tocar el chat:
+/// se le ofrece, como lo demas que pesa.
+#[test]
+fn lo_mandado_en_balde_no_se_vuelve_a_mandar_con_el_chat_tocado() {
+    let p = par("ademanda-en-balde");
+    adjunto(&p, &p.tel, "v", VIDEO, 9_000);
+    p.vuelta();
+    ademanda::pedir_copia(&p.tel, true).unwrap();
+    let s = ademanda::solo_aqui(&p.tel, p.reloj.ahora()).remove(0);
+    let otro = p.tab.identidad().unwrap().yo;
+    ademanda::apuntar_en_balde(&p.tel, &otro, &s).unwrap();
+    mensaje(&p.tel, &p.reloj, nota("n", "otra"));
+    assert_eq!(ofrecidos(&p), 1);
+    assert!(!esta(&p.tab, VIDEO));
+    // Y si se vuelve a pedir, va.
+    adjunto(&p, &p.tel, "v2", "guardados/otra.mp4", 9_500);
+    ademanda::pedir_copia(&p.tel, true).unwrap();
+    p.vuelta();
+    assert!(esta(&p.tab, VIDEO) && esta(&p.tab, "guardados/otra.mp4"));
 }
 
 /// El movil lo tuvo y ya no: no es una copia. Ni se borra aqui ni el mensaje

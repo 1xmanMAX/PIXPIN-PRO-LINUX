@@ -26,6 +26,8 @@ use windows::Win32::Graphics::Dxgi::{
 };
 use windows::core::Interface;
 
+use pindesk_accesible::ventana::Capa;
+
 use crate::motor::{ErrorRender, MotorRender};
 
 /// Lo que hace falta saber del reloj de DWM para pintar justo a tiempo.
@@ -883,6 +885,9 @@ impl Superficie {
             offset.x as f32 - usada.left as f32,
             offset.y as f32 - usada.top as f32,
         );
+        if std::ptr::eq(cual, &self.interfaz) {
+            crate::accesible::esperar(self.hwnd, &destino, Capa::Interfaz, d);
+        }
         let r = motor.dibujar(&destino, |p| {
             // El recorte va ANTES de limpiar y con la matriz en identidad:
             // `Clear` borra el destino ENTERO dentro del recorte, y el
@@ -1027,7 +1032,14 @@ impl Superficie {
         self.fallo_inyectado()?;
         // SAFETY: el indice 0 es siempre el backbuffer escribible actual.
         let textura: ID3D11Texture2D = unsafe { self.swapchain.GetBuffer(0)? };
-        motor.destino_backbuffer(&textura)
+        let destino = motor.destino_backbuffer(&textura)?;
+        // Con la interfaz en su capa, la escena es un dibujo que se repinta a
+        // trozos: de ella no se lee nada (quien la pinta dice que es).
+        if self.interfaz.borrow().is_none() {
+            let m = self.margen as f32;
+            crate::accesible::esperar(self.hwnd, &destino, Capa::Escena, (m, m));
+        }
+        Ok(destino)
     }
 
     /// **Iguala el mapa de atras con el que se esta viendo**, en `zona`

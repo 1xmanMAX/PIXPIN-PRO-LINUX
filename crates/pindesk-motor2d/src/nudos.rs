@@ -1518,7 +1518,9 @@ mod pruebas {
         );
         let texto = serde_json::to_string(&salida.resto["alfileres"]).unwrap();
         assert!(
-            texto.contains(&crate::enlace::id_de_texto(nueva)),
+            texto.contains(&crate::enlace::id_de_texto_de(
+                escena.buscar(nueva).unwrap()
+            )),
             "{texto}"
         );
         assert!(texto.contains("\"a\""), "{texto}");

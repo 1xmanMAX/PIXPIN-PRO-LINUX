@@ -18,7 +18,10 @@
 //! ella (una vuelta dura minutos y cerrar un lienzo no puede esperar), se
 //! escribe igual, mirando que el fichero siga siendo el mismo justo antes de
 //! sustituirlo, y **se repasa al acabar la vuelta** ([`repasar`]): lo que ella
-//! escribiera sin haber visto lo de aqui se junta entonces.
+//! escribiera sin haber visto lo de aqui se junta entonces. Lo que espera
+//! ([`pendientes`]) cuenta con todos los guardados de esa vuelta, no solo con
+//! el ultimo, y esta en el disco antes que el lienzo: si PinDesk se cierra a
+//! medias, se repasa al volver a abrirlo ([`recuperar`]).
 //!
 //! **Los croquis 3D, por el mismo camino** (24-dic-2026): un `.croquis.gz` se
 //! lee y se escribe comprimido y se junta trazo a trazo con la fusion de los
@@ -28,7 +31,6 @@ use std::collections::HashMap;
 use std::io;
 use std::path::{Path, PathBuf};
 use std::sync::{Mutex, MutexGuard};
-use std::time::Duration;
 
 use pindesk_motor2d::leidos::{Sello, sello_de};
 use pindesk_sincro::canonico::Json;
@@ -37,6 +39,10 @@ use pindesk_sincro::{croquis, disco, protocolo};
 use serde_json::{Map, Value};
 
 use crate::vista::DiscoPc;
+
+mod pendientes;
+use pendientes::Pendiente;
+pub use pendientes::{con_lo_que_espera, olvidar_la_sesion, recuperar, repasar};
 
 /// Como quedo.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -55,8 +61,7 @@ pub enum Guardado {
 pub struct Antes<'a> {
     /// Su sello, tomado antes de leerlo. `None`: no estaba.
     pub sello: Option<Sello>,
-    /// Su texto. Solo se pide si el sello cambio. `None`: no se sabe, y se
-    /// junta todo.
+    /// Su texto. `None`: no se sabe, y se junta todo si el sello cambio.
     pub texto: &'a dyn Fn() -> Option<String>,
 }
 
@@ -65,13 +70,21 @@ pub struct Antes<'a> {
 /// **Junta lo de aqui con lo del disco**, a tres bandas. `None` si alguno no
 /// es un lienzo que se deje juntar figura a figura.
 pub fn juntar(base: Option<&str>, mio: &str, suyo: &str) -> Option<String> {
+    juntar_y_nombres(base, mio, suyo).map(|(t, _)| t)
+}
+
+/// Los `id` que cambiaron al juntar: el de antes y el de ahora.
+type Nombres = HashMap<String, String>;
+
+/// [`juntar`], y que figuras de aqui cambiaron de `id`.
+fn juntar_y_nombres(base: Option<&str>, mio: &str, suyo: &str) -> Option<(String, Nombres)> {
     let mut mio = leer(mio)?;
     let mut suyo = leer(suyo)?;
     let mut base = match base {
         Some(b) => Some(leer(b)?),
         None => None,
     };
-    separar_los_nuevos(base.as_ref(), &mut mio, &suyo);
+    let nombres = separar_los_nuevos(base.as_ref(), &mut mio, &suyo);
     listas_sin_id(base.as_mut(), &mut mio, &mut suyo);
     // Los tres por el mismo camino: un mismo numero escrito de dos maneras
     // (`1.0E-7`, `1e-7`) seria un cambio que no hizo nadie.
@@ -84,7 +97,7 @@ pub fn juntar(base: Option<&str>, mio: &str, suyo: &str) -> Option<String> {
         &Criterio::default(),
         &mut Cuenta::default(),
     )?;
-    Some(junto.a_texto())
+    Some((junto.a_texto(), nombres))
 }
 
 /// Si `ruta` es un croquis 3D y no un lienzo.
@@ -103,9 +116,9 @@ fn texto_del_disco(ruta: &Path, bytes: &[u8]) -> Option<String> {
 }
 
 /// [`juntar`], o la de los croquis.
-fn juntar_en(ruta: &Path, base: Option<&str>, mio: &str, suyo: &str) -> Option<String> {
+fn juntar_en(ruta: &Path, base: Option<&str>, mio: &str, suyo: &str) -> Option<(String, Nombres)> {
     if !es_croquis(ruta) {
-        return juntar(base, mio, suyo);
+        return juntar_y_nombres(base, mio, suyo);
     }
     let json = |t: &str| Json::analizar(t).ok().filter(|j| j.como_objeto().is_some());
     // Con una base que no se entiende se junta todo, como sin ella.
@@ -116,7 +129,8 @@ fn juntar_en(ruta: &Path, base: Option<&str>, mio: &str, suyo: &str) -> Option<S
         &Criterio::default(),
         &mut Cuenta::default(),
     )
-    .map(|j| j.a_texto())
+    // Cada trazo de un croquis lleva un `id` al azar: no hay dos iguales.
+    .map(|j| (j.a_texto(), Nombres::new()))
 }
 
 /// Un lienzo como objeto, con sus figuras con `id` y sin repetir. `None` si no
@@ -154,17 +168,18 @@ fn por_id(m: &Map<String, Value>) -> HashMap<&str, &Value> {
 
 /// **Las figuras que nacieron en los dos lados con el mismo `id`**: a las de
 /// aqui, otro, tambien donde se nombran (el rotulo de una caja, la flecha
-/// atada). Cada PC numera las suyas (`pc<n>`) desde la ultima que leyo, asi
-/// que dos equipos con el mismo lienzo abierto dan el mismo a dos distintas, y
-/// la fusion se quedaria con una. Si son iguales, es la misma, ya guardada.
+/// atada). Hasta dic-2026 cada PC numeraba las suyas (`pc<n>`) desde la ultima
+/// que leyo, y dos equipos con el mismo lienzo abierto daban el mismo a dos
+/// distintas; uno sin actualizar lo sigue haciendo. La fusion se quedaria con
+/// una. Si son iguales, es la misma, ya guardada.
 fn separar_los_nuevos(
     base: Option<&Map<String, Value>>,
     mio: &mut Map<String, Value>,
     suyo: &Map<String, Value>,
-) {
+) -> Nombres {
     let de_antes = base.map(por_id).unwrap_or_default();
     let alli = por_id(suyo);
-    let chocan: Vec<String> = por_id(mio)
+    let mut chocan: Vec<String> = por_id(mio)
         .into_iter()
         .filter(|(i, f)| {
             !de_antes.contains_key(i)
@@ -175,29 +190,68 @@ fn separar_los_nuevos(
         .map(|(i, _)| i.to_string())
         .collect();
     if chocan.is_empty() {
-        return;
+        return Nombres::new();
     }
-    // Con la forma de los de aqui (`pc` y hexadecimal), por encima de todos.
-    let mut n = por_id(mio)
-        .into_keys()
-        .chain(alli.into_keys())
-        .filter_map(|i| u64::from_str_radix(i.strip_prefix("pc")?, 16).ok())
-        .max()
-        .unwrap_or(0);
-    let nuevos: HashMap<String, String> = chocan
-        .into_iter()
-        .map(|i| {
-            n = n.saturating_add(1);
-            (i, format!("pc{n:x}"))
-        })
-        .collect();
+    // Siempre los mismos nombres para lo mismo.
+    chocan.sort();
+    let nuevos: Nombres = {
+        let mias = por_id(mio);
+        chocan
+            .into_iter()
+            .map(|i| {
+                let n = otro_nombre(&i, mias[i.as_str()]);
+                (i, n)
+            })
+            .collect()
+    };
     for v in mio.values_mut() {
         renombrar(v, &nuevos);
+    }
+    nuevos
+}
+
+/// Un `id` para la figura `f`, que se llamaba `id`, y que no de nadie mas:
+/// siempre el mismo para la misma, que se calcula mas de una vez.
+fn otro_nombre(id: &str, f: &Value) -> String {
+    let mut h = pindesk_sincro::canonico::sha256_hex(format!("{id} {f}").as_bytes());
+    h.truncate(21);
+    h
+}
+
+/// **Lo que se cambio aqui y en el disco esta borrado, se queda** como se
+/// dejo, igual que si alli faltara: la vuelta puede volver a ensenar algo ya
+/// borrado, y quien lo cambia lo tiene delante. Sin esto, el cambio entraba en
+/// la figura borrada (`isDeleted`) y no se veia.
+fn rescatar_lo_cambiado(base: &mut String, mio: &str, sobre: &str) {
+    let (Some(mut b), Some(m), Some(s)) = (leer(base), leer(mio), leer(sobre)) else {
+        return;
+    };
+    let borrada = |f: &Value| f.get("isDeleted") == Some(&Value::Bool(true));
+    let (m, s) = (por_id(&m), por_id(&s));
+    let Some(figuras) = b.get_mut("elements").and_then(Value::as_array_mut) else {
+        return;
+    };
+    let mut hay = false;
+    for f in figuras {
+        let Some(id) = f.get("id").and_then(Value::as_str) else {
+            continue;
+        };
+        if let (Some(m), Some(s)) = (m.get(id), s.get(id))
+            && borrada(s)
+            && !borrada(m)
+            && *m != &*f
+        {
+            *f = (*s).clone();
+            hay = true;
+        }
+    }
+    if hay {
+        *base = Value::Object(b).to_string();
     }
 }
 
 /// Cambia los ids alli donde salgan enteros, menos en lo que se escribe.
-fn renombrar(v: &mut Value, nuevos: &HashMap<String, String>) {
+fn renombrar(v: &mut Value, nuevos: &Nombres) {
     match v {
         Value::String(t) => {
             if let Some(n) = nuevos.get(t.as_str()) {
@@ -282,6 +336,13 @@ fn cerrojo() -> MutexGuard<'static, ()> {
     CERROJO.lock().unwrap_or_else(|e| e.into_inner())
 }
 
+/// Mientras viva, nadie guarda: lo pide la vuelta para poner lo suyo
+/// (`Disco::antes_de_poner`). Sin esto, entre mirar el fichero y sustituirlo
+/// cabia lo que ella escribiera, y se tapaba sin haberlo visto.
+pub(crate) fn mientras_se_pone() -> impl std::any::Any {
+    cerrojo()
+}
+
 /// El turno de la sincronizacion, si estaba libre. Se devuelve al soltarlo.
 struct Turno(Option<DiscoPc>);
 
@@ -311,84 +372,168 @@ pub fn guardar(
     let raiz = raiz.filter(|r| ruta.starts_with(r));
     let _uno = cerrojo();
     let turno = Turno::pedir(raiz);
-    if turno.0.is_some() {
-        // Lo que espere de este mismo, antes: lo de ahora parte de ello.
-        repasar_uno(ruta);
-    }
+    let esperando = raiz.and_then(|r| pendientes::de(r, ruta));
     let base = std::cell::OnceCell::new();
     let base = || base.get_or_init(|| (antes.texto)()).as_deref();
-    let (hecho, puesto) = escribir(ruta, antes.sello, &base, mio)?;
-    if let Some(raiz) = raiz.filter(|_| turno.0.is_none())
-        && let Some(puesto) = puesto
-    {
-        dejar_para_repasar(raiz, ruta, base().map(str::to_string), puesto);
-    }
-    Ok(hecho)
-}
-
-/// Junta si hace falta y escribe. Devuelve tambien lo que quedo escrito.
-fn escribir<'b>(
-    ruta: &Path,
-    sello: Option<Sello>,
-    base: &dyn Fn() -> Option<&'b str>,
-    mio: &str,
-) -> io::Result<(Guardado, Option<String>)> {
     loop {
         let ahora = sello_de(ruta);
-        let del_disco = match std::fs::read(ruta) {
-            Ok(b) => Some(b),
-            Err(e) if e.kind() == io::ErrorKind::NotFound => None,
+        let Ok(bytes) = leer_bytes(ruta) else {
             // Existe y no se deja leer: no se sabe que hay.
-            Err(_) => return aparte(ruta, mio),
+            return aparte_con(raiz, ruta, esperando, base(), mio);
         };
-        let mut hecho = Guardado::Tal;
-        let mut texto = mio.to_string();
-        if let Some(b) = &del_disco
-            && (ahora != sello || sello.is_none())
+        let suyo = match &bytes {
+            Some(b) => match texto_del_disco(ruta, b) {
+                Some(t) => Some(t),
+                None => return aparte_con(raiz, ruta, esperando, base(), mio),
+            },
+            None => None,
+        };
+        // 1. Lo del disco, con lo que esperaba de este fichero si la vuelta
+        // escribio encima: el guardado de ahora puede partir de ello.
+        let mut nombres = Vec::new();
+        let mut pisado = false;
+        let mut sobre = suyo.clone();
+        if let (Some(p), Some(s)) = (&esperando, &suyo)
+            && !iguales(s, &p.puesto)
         {
-            let Some(suyo) = texto_del_disco(ruta, b) else {
-                return aparte(ruta, mio);
+            let Some((t, n)) = p.poner_sobre(ruta, s) else {
+                return aparte_con(raiz, ruta, esperando, base(), mio);
             };
-            let suyo = suyo.as_str();
-            if iguales(suyo, mio) {
-                return Ok((Guardado::Tal, Some(suyo.to_string())));
-            }
-            let b = base();
-            if !b.is_some_and(|b| iguales(b, suyo)) {
-                let Some(junto) = juntar_en(ruta, b, mio, suyo) else {
-                    return aparte(ruta, mio);
-                };
-                texto = junto;
-                hecho = Guardado::Junto;
-            }
+            (sobre, nombres, pisado) = (Some(t), n, true);
         }
-        // Lo lento (escribir y bajar) antes de volver a mirar: entre mirar y
-        // cambiar el nombre no queda nada.
-        let tmp = con_sufijo(ruta, ".guardar.tmp");
-        if let Some(p) = ruta.parent() {
-            std::fs::create_dir_all(p)?;
-        }
-        if es_croquis(ruta) {
-            std::fs::write(&tmp, croquis::a_gz(&texto)?)?;
-        } else {
-            std::fs::write(&tmp, &texto)?;
-        }
-        pindesk_sistema::duradero::bajar(&tmp)?;
-        let sigue = match std::fs::read(ruta) {
-            Ok(b) => Some(b),
-            Err(e) if e.kind() == io::ErrorKind::NotFound => None,
-            Err(_) => {
-                let _ = std::fs::remove_file(&tmp);
-                return aparte(ruta, mio);
+        // 2. Y sobre eso, lo de ahora con su propia base.
+        // Un croquis se guarda cada segundo y su base es el texto tal cual: se
+        // compara, que dos escrituras en el mismo tic del reloj del disco y
+        // del mismo largo dan el mismo sello. La de un lienzo pasa por
+        // `excalidraw::escribir` y no sale letra a letra: vale el sello.
+        let mismo_texto = || base().is_none_or(|b| Some(b) == suyo.as_deref());
+        let intacto = !pisado
+            && antes.sello.is_some()
+            && ahora == antes.sello
+            && (!es_croquis(ruta) || mismo_texto());
+        let texto = match sobre.as_deref() {
+            None => mio.to_string(),
+            Some(_) if intacto => mio.to_string(),
+            Some(s) if iguales(s, mio) => s.to_string(),
+            Some(s) if base().is_some_and(|b| iguales(b, s)) => mio.to_string(),
+            Some(s) => {
+                let (mut b, m) = pendientes::con_los_nombres_de_ahora(ruta, base(), mio, &nombres);
+                if !es_croquis(ruta)
+                    && let Some(b) = &mut b
+                {
+                    rescatar_lo_cambiado(b, &m, s);
+                }
+                match juntar_en(ruta, b.as_deref(), &m, s) {
+                    Some((t, _)) => t,
+                    None => return aparte_con(raiz, ruta, esperando, base(), mio),
+                }
             }
         };
-        if sigue != del_disco {
+        let hecho = if texto == mio || iguales(&texto, mio) {
+            Guardado::Tal
+        } else {
+            Guardado::Junto
+        };
+        let cambia = suyo.as_deref() != Some(texto.as_str());
+        // 3. Apuntarlo antes de escribirlo, si la vuelta esta en marcha: ella
+        // puede haber leido ya el de antes. Con algo apuntado, tambien.
+        let apunte = match (raiz, &esperando) {
+            (Some(r), Some(p)) => Some((r, p.clone())),
+            (Some(r), None) if turno.0.is_none() && cambia => {
+                Some((r, Pendiente::nuevo(suyo.clone())))
+            }
+            _ => None,
+        };
+        let apunte = apunte.map(|(r, mut p)| {
+            if pisado {
+                p.base = suyo.clone();
+            }
+            p.anotar(ruta, sobre.as_deref(), &texto);
+            if turno.0.is_none()
+                && cambia
+                && let Some(s) = &suyo
+            {
+                p.guardar_lo_tapado(r, ruta, s);
+            }
+            (r, p)
+        });
+        let tmp = cambia.then(|| preparar(ruta, &texto)).transpose()?;
+        if let Some((r, p)) = apunte {
+            pendientes::apuntar(r, ruta, p);
+        }
+        if let Some(tmp) = tmp
+            && !poner(&tmp, ruta, &bytes)?
+        {
             // Alguien escribio mientras se juntaba: otra vez, con lo suyo.
             continue;
         }
-        disco::reemplazar(&tmp, ruta)?;
-        return Ok((hecho, Some(texto)));
+        pendientes::recordar_nombres(ruta, nombres);
+        if turno.0.is_some()
+            && let Some(r) = raiz
+        {
+            pendientes::olvidar(r, ruta);
+        }
+        return Ok(hecho);
     }
+}
+
+/// Lo que hay en `ruta`; `None` si no esta.
+fn leer_bytes(ruta: &Path) -> io::Result<Option<Vec<u8>>> {
+    match std::fs::read(ruta) {
+        Ok(b) => Ok(Some(b)),
+        Err(e) if e.kind() == io::ErrorKind::NotFound => Ok(None),
+        Err(e) => Err(e),
+    }
+}
+
+fn temporal(ruta: &Path) -> PathBuf {
+    let mut s = ruta.as_os_str().to_owned();
+    s.push(".guardar.tmp");
+    PathBuf::from(s)
+}
+
+/// Lo lento (escribir y bajar), antes de volver a mirar: entre mirar y cambiar
+/// el nombre ([`poner`]) no queda nada.
+fn preparar(ruta: &Path, texto: &str) -> io::Result<PathBuf> {
+    let tmp = temporal(ruta);
+    if let Some(p) = ruta.parent() {
+        std::fs::create_dir_all(p)?;
+    }
+    if es_croquis(ruta) {
+        std::fs::write(&tmp, croquis::a_gz(texto)?)?;
+    } else {
+        std::fs::write(&tmp, texto)?;
+    }
+    pindesk_sistema::duradero::bajar(&tmp)?;
+    Ok(tmp)
+}
+
+/// Pone `tmp` en su sitio si alli sigue habiendo `habia`; si no, `false`.
+fn poner(tmp: &Path, ruta: &Path, habia: &Option<Vec<u8>>) -> io::Result<bool> {
+    if leer_bytes(ruta)? != *habia {
+        return Ok(false);
+    }
+    disco::reemplazar(tmp, ruta)?;
+    Ok(true)
+}
+
+/// Lo de ahora, aparte, junto con lo que esperaba del mismo fichero: la copia
+/// es una sola y no puede perder lo de otra ventana.
+fn aparte_con(
+    raiz: Option<&Path>,
+    ruta: &Path,
+    esperando: Option<Pendiente>,
+    base: Option<&str>,
+    mio: &str,
+) -> io::Result<Guardado> {
+    let Some((raiz, mut p)) = raiz.zip(esperando) else {
+        return aparte(ruta, mio);
+    };
+    let texto = juntar_en(ruta, base, mio, &p.puesto).map_or_else(|| mio.to_string(), |(t, _)| t);
+    let antes = p.puesto.clone();
+    p.anotar(ruta, Some(&antes), &texto);
+    pendientes::apuntar(raiz, ruta, p);
+    aparte(ruta, &texto)
 }
 
 /// La copia de cada fichero que no se entiende: quien lo vuelve a intentar
@@ -398,7 +543,7 @@ static COPIAS: Mutex<Option<HashMap<PathBuf, PathBuf>>> = Mutex::new(None);
 /// Lo de aqui, a una copia en `sin-juntar/`, al lado: un `.excalidraw` que se
 /// abre arrastrandolo a un chat, en una carpeta que la sincronizacion no mira
 /// (solo lo que esta suelto en `lienzos/`).
-fn aparte(ruta: &Path, mio: &str) -> io::Result<(Guardado, Option<String>)> {
+fn aparte(ruta: &Path, mio: &str) -> io::Result<Guardado> {
     let mut copias = COPIAS.lock().unwrap_or_else(|e| e.into_inner());
     let copias = copias.get_or_insert_with(HashMap::new);
     let copia = match copias.get(ruta).filter(|c| c.is_file()) {
@@ -429,100 +574,7 @@ fn aparte(ruta: &Path, mio: &str) -> io::Result<(Guardado, Option<String>)> {
         disco::escribir_atomico(&copia, mio.as_bytes())?;
     }
     copias.insert(ruta.to_path_buf(), copia.clone());
-    Ok((Guardado::Aparte(copia), None))
-}
-
-fn con_sufijo(ruta: &Path, sufijo: &str) -> PathBuf {
-    let mut s = ruta.as_os_str().to_owned();
-    s.push(sufijo);
-    PathBuf::from(s)
-}
-
-// ------------------------------------------------------------ repasar
-
-/// Lo escrito con la sincronizacion en marcha.
-struct PorRepasar {
-    raiz: PathBuf,
-    base: Option<String>,
-    puesto: String,
-}
-
-static POR_REPASAR: Mutex<Option<HashMap<PathBuf, PorRepasar>>> = Mutex::new(None);
-
-fn por_repasar() -> MutexGuard<'static, Option<HashMap<PathBuf, PorRepasar>>> {
-    POR_REPASAR.lock().unwrap_or_else(|e| e.into_inner())
-}
-
-fn dejar_para_repasar(raiz: &Path, ruta: &Path, base: Option<String>, puesto: String) {
-    let mut g = por_repasar();
-    let lista = g.get_or_insert_with(|| {
-        // El primero lanza el hilo, que se va cuando no queda nada.
-        let _ = std::thread::Builder::new()
-            .name("repasar-lienzos".into())
-            .spawn(|| {
-                loop {
-                    std::thread::sleep(Duration::from_millis(400));
-                    if repasar() == 0 {
-                        return;
-                    }
-                }
-            });
-        HashMap::new()
-    });
-    match lista.get_mut(ruta) {
-        // Guardado dos veces en la misma vuelta: la base, la primera.
-        Some(p) => p.puesto = puesto,
-        None => {
-            lista.insert(
-                ruta.to_path_buf(),
-                PorRepasar {
-                    raiz: raiz.to_path_buf(),
-                    base,
-                    puesto,
-                },
-            );
-        }
-    }
-}
-
-/// **Repasa lo que se guardo durante una vuelta**, si ya acabo: si ella
-/// escribio encima sin haberlo visto, se juntan. Devuelve cuantos esperan
-/// todavia.
-pub fn repasar() -> usize {
-    let _uno = cerrojo();
-    let rutas: Vec<(PathBuf, PathBuf)> = por_repasar()
-        .iter()
-        .flatten()
-        .map(|(r, p)| (r.clone(), p.raiz.clone()))
-        .collect();
-    for (ruta, raiz) in rutas {
-        let turno = Turno::pedir(Some(&raiz));
-        if turno.0.is_some() {
-            repasar_uno(&ruta);
-        }
-    }
-    let mut g = por_repasar();
-    let quedan = g.as_ref().map_or(0, HashMap::len);
-    if quedan == 0 {
-        *g = None;
-    }
-    quedan
-}
-
-/// Con el cerrojo y el turno: junta lo que se guardo de `ruta` con lo que
-/// la vuelta dejo encima.
-fn repasar_uno(ruta: &Path) {
-    let Some(p) = por_repasar().as_mut().and_then(|l| l.remove(ruta)) else {
-        return;
-    };
-    match std::fs::read(ruta).map(|b| texto_del_disco(ruta, &b)) {
-        // Se fue con su mensaje: borrado a proposito.
-        Err(_) => return,
-        Ok(Some(s)) if iguales(&s, &p.puesto) => return,
-        Ok(_) => {}
-    }
-    let base = p.base.as_deref();
-    let _ = escribir(ruta, None, &|| base, &p.puesto);
+    Ok(Guardado::Aparte(copia))
 }
 
 #[cfg(test)]

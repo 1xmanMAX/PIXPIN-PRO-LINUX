@@ -753,7 +753,12 @@ impl Mesa {
                 casilla,
                 if elegido { pz.t.enviar } else { pz.t.apagado },
             );
-            pz.zona(casilla, hacer(AccionDeInbox::Casilla(el.uid.clone())));
+            pz.casilla(
+                casilla,
+                &pz.tx.t("col-elegir"),
+                elegido,
+                hacer(AccionDeInbox::Casilla(el.uid.clone())),
+            );
         }
     }
 

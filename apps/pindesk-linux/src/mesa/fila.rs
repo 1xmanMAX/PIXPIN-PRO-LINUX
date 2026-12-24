@@ -601,7 +601,7 @@ impl Mesa {
                     },
                     pz.t.enviar,
                 );
-                pz.zona(r, adjuntar.clone());
+                pz.zona_llamada(r, "narrador-anadir", adjuntar.clone());
                 continue;
             };
             let v = (datos.archivo)(a);

@@ -242,8 +242,23 @@ impl Escena {
         Self::default()
     }
 
-    /// Anade el elemento encima de todo y le asigna su id.
+    /// Anade el elemento encima de todo y le asigna su id, y uno al azar para
+    /// el fichero ([`crate::ids`]) si no lo trae o si ya lo tiene otro de la
+    /// escena (una copia).
     pub fn anadir(&mut self, mut e: Elemento) -> u64 {
+        let repetido = |id: &String| {
+            self.elementos
+                .iter()
+                .any(|o| o.extras.id_de_fichero.as_ref() == Some(id))
+        };
+        if e.extras.id_de_fichero.as_ref().is_none_or(repetido) {
+            e.extras.id_de_fichero = Some(crate::ids::al_azar());
+        }
+        self.anadir_tal_cual(e)
+    }
+
+    /// [`Self::anadir`] sin tocarle el id del fichero: lo que se lee de uno.
+    pub fn anadir_tal_cual(&mut self, mut e: Elemento) -> u64 {
         let id = self.siguiente_id.max(1);
         self.siguiente_id = id + 1;
         e.id = id;

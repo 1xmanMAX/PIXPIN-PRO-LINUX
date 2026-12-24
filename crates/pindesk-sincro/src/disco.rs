@@ -633,6 +633,14 @@ pub trait Disco {
         self.escribir_archivo_de(chat, rel, -1, llenar)
     }
 
+    /// **Justo antes de poner en `destino` un texto que llego**: lo que
+    /// devuelve vive hasta que esta puesto. Para quien guarda ese mismo
+    /// archivo desde la app sin esperar a la vuelta: los dos con el mismo
+    /// cerrojo, ninguno tapa lo del otro sin verlo. Por defecto, nada.
+    fn antes_de_poner(&self, _destino: &Path) -> Option<Box<dyn std::any::Any>> {
+        None
+    }
+
     /// **Escribe un archivo que llega de `bytes` bytes** (-1: no se sabe)
     /// sin perder lo de antes ni descuadrar la conversacion (27-oct-2026,
     /// `Disco.escribirArchivo` de Android):
@@ -695,6 +703,9 @@ pub trait Disco {
                     escribir_y_bajar(&tmp, local.as_bytes())?;
                 }
             }
+            let _cerrojo = es_texto(rel)
+                .then(|| self.antes_de_poner(&destino))
+                .flatten();
             // Una leccion aprendida que tambien cambio aqui no se pisa: se
             // junta con lo que llega.
             juntar_leccion(rel, &destino, &tmp)?;

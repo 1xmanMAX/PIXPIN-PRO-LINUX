@@ -7975,6 +7975,20 @@ croquis-capa = الرسم على الطبقة
 croquis-capa-ninguna = بلا طبقة
 croquis-capa-nueva = طبقة جديدة
 croquis-p-extruir = حرّك الفأرة أو اكتب الأمتار ثم Enter · Esc: إلغاء
+
+## Screen readers (docs/accesibilidad-windows.md)
+narrador-minimizar = تصغير
+narrador-maximizar = تكبير أو استعادة
+narrador-al-final = الانتقال إلى آخر رسالة
+narrador-grabar-voz = تسجيل ملاحظة صوتية
+narrador-sin-leer = غير مقروء: { $n }
+narrador-menos = أقل
+narrador-letra-mayor = نص أكبر
+narrador-letra-menor = نص أصغر
+narrador-anadir = إضافة
+narrador-mostrar = إظهار
+narrador-codigo-tapado = رمز على الشاشة: لا يُقرأ بصوت عالٍ
+
 croquis-girar = تدوير
 croquis-escalar = تغيير الحجم
 croquis-reflejar = عكس حول محور
@@ -8011,3 +8025,6 @@ croquis-imagen = وضع صورة…
 croquis-trayendo = جارٍ الاستيراد…
 croquis-no-traido = تعذّر استيراد هذا الملف
 croquis-modelo = استيراد نموذج BIM ‏(IFC, Revit, OBJ)…
+
+## Archivos que solo estan aqui y no se pueden copiar
+dad-copia-sin-destino = لا يمكن نسخها: { $n }. محادثتها غير محددة لأي جهاز آخر؛ حددها عند المزامنة.

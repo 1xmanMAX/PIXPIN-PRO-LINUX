@@ -1734,6 +1734,10 @@ impl Disco for DiscoPc {
         self.raiz.clone()
     }
 
+    fn antes_de_poner(&self, _destino: &Path) -> Option<Box<dyn std::any::Any>> {
+        Some(Box::new(crate::lienzo_al_guardar::mientras_se_pone()))
+    }
+
     /// Lo que escribe la app en un chat apunta su cuaderno como un archivo
     /// (`cuaderno::apuntar_en_el_diario`): se escribio, sin decir que.
     fn cambiados_en_el_diario(&self, chat: &str, desde: i64) -> Option<diario::CambiadosDesde> {

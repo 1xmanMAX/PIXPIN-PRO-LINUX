@@ -7473,6 +7473,20 @@ croquis-capa = 绘制到图层
 croquis-capa-ninguna = 无
 croquis-capa-nueva = 新建图层
 croquis-p-extruir = 移动鼠标或输入米数并按 Enter · Esc：取消
+
+## Screen readers (docs/accesibilidad-windows.md)
+narrador-minimizar = 最小化
+narrador-maximizar = 最大化或还原
+narrador-al-final = 转到最后一条消息
+narrador-grabar-voz = 录制语音备忘
+narrador-sin-leer = { $n } 条未读
+narrador-menos = 减少
+narrador-letra-mayor = 放大文字
+narrador-letra-menor = 缩小文字
+narrador-anadir = 添加
+narrador-mostrar = 显示
+narrador-codigo-tapado = 屏幕上有代码:不会朗读
+
 croquis-girar = 旋转
 croquis-escalar = 缩放
 croquis-reflejar = 沿轴镜像
@@ -7509,3 +7523,6 @@ croquis-imagen = 放入图片…
 croquis-trayendo = 正在导入…
 croquis-no-traido = 无法导入该文件
 croquis-modelo = 导入 BIM 模型 (IFC, Revit, OBJ)…
+
+## Archivos que solo estan aqui y no se pueden copiar
+dad-copia-sin-destino = 无法复制：{ $n }。其聊天未选择与任何其他设备同步；请在同步时选中它。

@@ -71,8 +71,7 @@ pub fn insertar(
         return Vec::new();
     }
     let (x0, y0, x1, y1) = vista;
-    let grupo = format!("hojita-g{}", escena.siguiente_id);
-    escena.siguiente_id += 1;
+    let grupo = format!("hojita-{}", crate::organizar::grupo_nuevo());
     let (dx, dy) = (en.x - x0, en.y - y0);
     let hoja = Elemento {
         figura: Figura::Rectangulo,
@@ -93,8 +92,9 @@ pub fn insertar(
     };
     escena.abrir_paso();
     let mut ids = vec![escena.anadir(hoja)];
-    for e in vivos {
-        let mut copia = e.clone();
+    let mut copias: Vec<Elemento> = vivos.into_iter().cloned().collect();
+    crate::ids::estrenar(&mut copias);
+    for mut copia in copias {
         copia.mover(dx, dy);
         // Lo que ya venia agrupado dentro de la hojita sigue agrupado, y
         // ademas entra en el grupo de la hoja: desagrupar una vez devuelve

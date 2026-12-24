@@ -21,6 +21,7 @@
 //!   corta, el nombre abre la fila, y con la vista en orden manual cada fila
 //!   lleva su asa para arrastrarla a otro sitio.
 
+use pindesk_accesible::{Papel, Zona as Dicha, apuntando};
 use std::cell::RefCell;
 use std::collections::BTreeMap;
 
@@ -318,6 +319,12 @@ impl PintorDeVista for PintorDeTabla {
             sx,
             zona,
             casilla,
+            columnas: if apuntando() {
+                cols.todas().map(|c| c.prop.id.clone()).collect()
+            } else {
+                Vec::new()
+            },
+            fila: std::cell::Cell::new(0),
         };
         let elementos = tabla::aplanar(datos.resultado, base, &vista, puede_crear(datos));
         let fila_alto = alto_fila(&vista, &cols);
@@ -329,12 +336,25 @@ impl PintorDeVista for PintorDeTabla {
             ancho: zona.ancho,
             alto: (zona.alto - (ALTO_CABECERA + ALTO_PIE) * e).max(0.0),
         };
+        let _tabla = pz.p.abrir_grupo(|| {
+            let filas = elementos
+                .iter()
+                .filter(|x| matches!(x, ElementoDeTabla::DeFila { .. }))
+                .count();
+            Dicha::nueva(Papel::Tabla, zona)
+                .clave("tabla")
+                .nombre(vista.nombre.as_str())
+                .medidas(filas + 1, geo.columnas.len())
+        });
         // Una fila en el aire: donde caeria y cuanto se corre cada una.
         let movida = self.fila_en_el_aire(&elementos, datos, cuerpo.y - scroll, fila_alto * e, e);
         pz.p.con_recorte(cuerpo, |_| {
             let mut y = cuerpo.y - scroll;
             let mut encima = None;
             for (i, el) in elementos.iter().enumerate() {
+                if matches!(el, ElementoDeTabla::DeFila { .. }) {
+                    geo.fila.set(geo.fila.get() + 1);
+                }
                 let alto = alto_de(el, fila_alto) * e;
                 let mut r = RectF {
                     x: zona.x,
@@ -427,9 +447,20 @@ struct Geo {
     sx: f32,
     zona: RectF,
     casilla: f32,
+    /// Las columnas en su orden y la fila que se pinta (la 0 es la
+    /// cabecera): lo que dice un lector de pantalla de cada celda.
+    columnas: Vec<IdProp>,
+    fila: std::cell::Cell<usize>,
 }
 
 impl Geo {
+    fn columna_de(&self, c: &Columna) -> usize {
+        self.columnas
+            .iter()
+            .position(|p| *p == c.prop.id)
+            .unwrap_or(0)
+    }
+
     fn x_de(&self, c: &Columna) -> f32 {
         if c.fija {
             self.x_fijas + c.x as f32 * self.e
@@ -584,7 +615,7 @@ impl PintorDeTabla {
         // columnas); las celdas van encima.
         let primera = cols.todas().next().map(|c| c.prop.id.clone());
         if let Some(p) = &primera {
-            pz.zona(
+            pz.zona_callada(
                 r,
                 Accion::Vista(PedidoDeVista::Celda(f.id.clone(), p.clone())),
             );
@@ -593,7 +624,7 @@ impl PintorDeTabla {
         let zm = g.zona_moviles(r.y, r.alto);
         pz.p.con_recorte(zm, |_| {
             for c in moviles {
-                self.pintar_celda(pz, g.caja(c, r.y, r.alto), c, f, datos, elegida);
+                self.pintar_celda(pz, g, r, c, f, datos, elegida);
             }
         });
         // Las fijas encima, con fondo opaco y una raya detras.
@@ -609,7 +640,7 @@ impl PintorDeTabla {
                 fondo,
             );
             for c in &cols.fijas {
-                self.pintar_celda(pz, g.caja(c, r.y, r.alto), c, f, datos, elegida);
+                self.pintar_celda(pz, g, r, c, f, datos, elegida);
             }
             pz.p.linea(
                 (g.x_moviles - 0.5, r.y),
@@ -649,26 +680,31 @@ impl PintorDeTabla {
                     pz.t.texto
                 },
             );
-            pz.zona(
+            pz.casilla(
                 RectF {
                     ancho: g.casilla,
                     ..r
                 },
+                &datos.valores.titulo(f),
+                elegida,
                 Accion::Vista(PedidoDeVista::Alternar(f.id.clone())),
             );
         }
     }
 
+    #[allow(clippy::too_many_arguments)] // la celda, de que fila y como esta
     fn pintar_celda(
         &self,
         pz: &Pz,
-        caja: RectF,
+        g: &Geo,
+        r: RectF,
         c: &Columna,
         f: &Fila,
         datos: &DatosDeVista,
         elegida: bool,
     ) {
         let e = pz.e;
+        let caja = g.caja(c, r.y, r.alto);
         let activa = datos
             .celda
             .is_some_and(|(cf, cp)| *cf == f.id && *cp == c.prop.id);
@@ -701,7 +737,24 @@ impl PintorDeTabla {
         } else {
             PedidoDeVista::Celda(f.id.clone(), c.prop.id.clone())
         };
-        pz.zona(caja, Accion::Vista(pedido));
+        pz.p.accesible(|| {
+            let v = datos.valores.valor(f, &c.prop);
+            let texto = datos
+                .formateador
+                .valor(&c.prop, v.as_ref(), &datos.hoy, &|_| None);
+            let z = Dicha::nueva(Papel::Celda, caja)
+                .clave(("celda", f.id.0.as_str(), c.prop.id.0.as_str()))
+                .celda(g.fila.get(), g.columna_de(c))
+                .foco(activa && !editando)
+                .elegido(elegida);
+            // Lo que no sabe decir (una relacion, unas fotos), lo pintado.
+            if texto.trim().is_empty() {
+                z
+            } else {
+                z.nombre(texto)
+            }
+        });
+        pz.zona_callada(caja, Accion::Vista(pedido));
         if !datos.seleccionando && !editando {
             if c.prop.tipo == TipoProp::Archivos {
                 celdas::zonas_de_archivos(pz, dentro, &c.prop, f, datos);
@@ -731,7 +784,14 @@ impl PintorDeTabla {
                         pz.t.texto,
                     );
                 }
-                pz.zona(nombre, Accion::Vista(PedidoDeVista::Abrir(f.id.clone())));
+                pz.p.accesible(|| {
+                    Dicha::nueva(Papel::Boton, nombre).nombre(format!(
+                        "{} {}",
+                        pz.tx.t("aviso-abrir"),
+                        datos.valores.titulo(f)
+                    ))
+                });
+                pz.zona_callada(nombre, Accion::Vista(PedidoDeVista::Abrir(f.id.clone())));
             }
         }
         self.apuntes
@@ -847,7 +907,7 @@ impl PintorDeTabla {
         let zm = g.zona_moviles(r.y, r.alto);
         pz.p.con_recorte(zm, |_| {
             for c in moviles {
-                self.celda_de_cabecera(pz, g.caja(c, r.y, r.alto), c, vista, cols, datos);
+                self.celda_de_cabecera(pz, g, r, c, vista, cols, datos);
             }
             // La columna «+»: una propiedad nueva.
             if !datos.solo_lectura {
@@ -871,7 +931,11 @@ impl PintorDeTabla {
                     },
                     pz.t.apagado,
                 );
-                pz.zona(mas, Accion::Vista(PedidoDeVista::EditarPropiedad(None)));
+                pz.zona_llamada(
+                    mas,
+                    "col-propiedad-nueva",
+                    Accion::Vista(PedidoDeVista::EditarPropiedad(None)),
+                );
             }
         });
         if !cols.fijas.is_empty() || datos.seleccionando {
@@ -885,7 +949,7 @@ impl PintorDeTabla {
                 pz.t.lista,
             );
             for c in &cols.fijas {
-                self.celda_de_cabecera(pz, g.caja(c, r.y, r.alto), c, vista, cols, datos);
+                self.celda_de_cabecera(pz, g, r, c, vista, cols, datos);
             }
             pz.p.linea(
                 (g.x_moviles - 0.5, r.y),
@@ -896,16 +960,19 @@ impl PintorDeTabla {
         }
     }
 
+    #[allow(clippy::too_many_arguments)] // la columna, donde y con que
     fn celda_de_cabecera(
         &self,
         pz: &Pz,
-        caja: RectF,
+        g: &Geo,
+        r: RectF,
         c: &Columna,
         vista: &Vista,
         cols: &Columnas,
         datos: &DatosDeVista,
     ) {
         let e = pz.e;
+        let caja = g.caja(c, r.y, r.alto);
         if pz.sobre(caja) {
             pz.p.rellenar(caja, pz.t.fila_sobre);
         }
@@ -935,7 +1002,13 @@ impl PintorDeTabla {
             pz.t.apagado,
         );
         let menu = menu_de_columna(pz, c, vista, cols, datos);
-        pz.zona(caja, Accion::Menu(menu.clone()));
+        pz.p.accesible(|| {
+            Dicha::nueva(Papel::CabeceraDeColumna, caja)
+                .clave(("columna", c.prop.id.0.as_str()))
+                .nombre(nombre.as_str())
+                .celda(0, g.columna_de(c))
+        });
+        pz.zona_callada(caja, Accion::Menu(menu.clone()));
         pz.zona_derecha(caja, || Accion::Menu(menu));
         // El borde que se arrastra para el ancho.
         let borde = RectF {

@@ -130,9 +130,9 @@ pub fn es_copia(e: &Elemento) -> bool {
     e.grupos.iter().any(|g| g.starts_with(GRUPO_DE_ZONA))
 }
 
-/// El nombre del grupo de una copia nueva, unico en la escena.
-pub fn grupo_nuevo(escena: &crate::escena::Escena) -> String {
-    format!("{GRUPO_DE_ZONA}{}", escena.siguiente_id.max(1))
+/// El nombre del grupo de una copia nueva.
+pub fn grupo_nuevo() -> String {
+    format!("{GRUPO_DE_ZONA}{}", crate::ids::al_azar())
 }
 
 // ---------------------------------------------------------------------------

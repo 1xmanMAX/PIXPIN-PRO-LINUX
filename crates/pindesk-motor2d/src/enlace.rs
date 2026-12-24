@@ -33,9 +33,9 @@
 //! cuenta que usa `excalidraw::leer`.
 //!
 //! Para un enganche nacido **aqui**, entre dos elementos que el PC creo, el
-//! texto se inventa ([`id_de_texto`], `pc<hex>`) y **sobrevive a guardar y
-//! reabrir**: `excalidraw::sellar` escribe ese mismo texto como `id` del
-//! elemento, y al releer [`id_del_fichero`] devuelve el numero de vuelta. No
+//! texto es el que `Escena::anadir` le da al nacer ([`crate::ids`]; hasta
+//! dic-2026, `pc<hex>` con su numero) y **sobrevive a guardar y reabrir**:
+//! `excalidraw::sellar` escribe ese mismo texto como `id` del elemento. No
 //! siempre fue asi —el id se inventaba con la hora dentro y cambiaba en cada
 //! guardado, con lo que la flecha dejaba de seguir a su caja—; la prueba que
 //! lo vigila es `un_enganche_hecho_en_el_pc_sigue_atado_despues_de_guardar_y_
@@ -387,7 +387,9 @@ pub fn id_del_fichero(texto: &str) -> u64 {
     h
 }
 
-/// El id de texto con el que este grupo ata un elemento nacido en el PC.
+/// El id de texto de un elemento que no trae el suyo: los que nacian en el PC
+/// hasta dic-2026 (los de ahora, [`crate::ids`]) y el `fileId` de una foto
+/// pegada. **Para nombrar un elemento, [`id_de_texto_de`].**
 pub fn id_de_texto(id: u64) -> String {
     format!("pc{id:x}")
 }
@@ -1377,7 +1379,7 @@ mod pruebas {
         let mut f = flecha(0, Punto2::nuevo(0.0, 50.0), Punto2::nuevo(95.0, 50.0));
         f.extras.enganche_fin = Some(enganche_para(
             &objetivo,
-            id_de_texto(caja_id),
+            id_de_texto_de(&objetivo),
             Punto2::nuevo(95.0, 50.0),
             Punto2::nuevo(0.0, 50.0),
         ));
@@ -1416,7 +1418,7 @@ mod pruebas {
         let mut f = flecha(0, Punto2::nuevo(0.0, 50.0), Punto2::nuevo(95.0, 50.0));
         f.extras.enganche_fin = Some(enganche_para(
             &objetivo,
-            id_de_texto(caja_id),
+            id_de_texto_de(&objetivo),
             Punto2::nuevo(95.0, 50.0),
             Punto2::nuevo(0.0, 50.0),
         ));

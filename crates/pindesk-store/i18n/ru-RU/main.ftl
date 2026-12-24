@@ -7739,6 +7739,20 @@ croquis-capa = Рисовать на слое
 croquis-capa-ninguna = Без слоя
 croquis-capa-nueva = Новый слой
 croquis-p-extruir = Двигайте мышь или введите метры и Enter · Esc: отменить
+
+## Screen readers (docs/accesibilidad-windows.md)
+narrador-minimizar = Свернуть
+narrador-maximizar = Развернуть или восстановить
+narrador-al-final = К последнему сообщению
+narrador-grabar-voz = Записать голосовую заметку
+narrador-sin-leer = Непрочитанных: { $n }
+narrador-menos = Меньше
+narrador-letra-mayor = Крупнее текст
+narrador-letra-menor = Мельче текст
+narrador-anadir = Добавить
+narrador-mostrar = Показать
+narrador-codigo-tapado = Код на экране: вслух не читается
+
 croquis-girar = Повернуть
 croquis-escalar = Масштабировать
 croquis-reflejar = Отразить относительно оси
@@ -7775,3 +7789,6 @@ croquis-imagen = Вставить изображение…
 croquis-trayendo = Импорт…
 croquis-no-traido = Не удалось импортировать этот файл
 croquis-modelo = Импортировать модель BIM (IFC, Revit, OBJ)…
+
+## Archivos que solo estan aqui y no se pueden copiar
+dad-copia-sin-destino = Нельзя скопировать: { $n }. Их чат не отмечен ни для одного другого устройства; отметьте его при синхронизации.

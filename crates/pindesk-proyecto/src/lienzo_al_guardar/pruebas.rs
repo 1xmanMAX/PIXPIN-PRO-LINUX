@@ -1,3 +1,5 @@
+use std::time::Duration;
+
 use super::*;
 use pindesk_motor2d::excalidraw::{self, a_escena, con_escena};
 use pindesk_motor2d::{Elemento, Figura};
@@ -368,3 +370,5 @@ fn un_croquis_estropeado_en_el_disco_no_se_toca_y_lo_de_aqui_va_a_una_copia() {
     assert!(copia.to_string_lossy().ends_with(".croquis.gz"));
     assert_eq!(trazos_de(&copia), ["A"]);
 }
+
+mod varios_guardados;

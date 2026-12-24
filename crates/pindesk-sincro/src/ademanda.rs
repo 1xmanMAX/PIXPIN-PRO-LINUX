@@ -326,6 +326,35 @@ pub fn solo_aqui_mejor<D: Disco + ?Sized>(
     salida
 }
 
+/// [solo_aqui], y **cuantos no se pueden copiar** porque su chat no esta
+/// marcado para sincronizarse con ningun otro aparato del grupo.
+pub fn solo_aqui_y_sin_destino<D: Disco + ?Sized>(d: &D, ahora: i64) -> (Vec<SoloAqui>, usize) {
+    let Ok(id) = d.identidad() else {
+        return (Vec::new(), 0);
+    };
+    let chats: Vec<String> = d
+        .chats()
+        .unwrap_or_default()
+        .into_iter()
+        .map(|c| c.id)
+        .collect();
+    // De quien nunca se eligio van todos.
+    let marcados: Vec<Option<BTreeSet<String>>> = id
+        .miembros
+        .iter()
+        .filter(|m| m.id != id.yo.id)
+        .map(|m| d.elegidos_ahora(&m.id, &chats))
+        .collect();
+    let va = |chat: &str| {
+        marcados
+            .iter()
+            .any(|l| l.as_ref().is_none_or(|l| l.contains(chat)))
+    };
+    let l = solo_aqui_mejor(d, ahora, &va);
+    let sin = l.iter().filter(|s| !va(&s.chat)).count();
+    (l, sin)
+}
+
 /// El usuario toco «Copiar a otro aparato»: la vuelta siguiente manda lo que
 /// solo esta aqui, diga lo que diga la politica del otro. Olvida a quien no
 /// le cupo.
@@ -368,6 +397,14 @@ pub fn copia_sin_sitio<D: Disco + ?Sized>(d: &D) -> BTreeMap<String, SinSitio> {
     std::fs::read(d.sincro().join(SIN_SITIO))
         .ok()
         .and_then(|b| serde_json::from_slice(&b).ok())
+        .unwrap_or_default()
+}
+
+/// Lo que se le mando a `otro` y no quedo alli ([SinSitio::en_balde]).
+pub fn en_balde<D: Disco + ?Sized>(d: &D, otro: &str) -> BTreeSet<(String, String, i64)> {
+    copia_sin_sitio(d)
+        .remove(otro)
+        .map(|x| x.en_balde)
         .unwrap_or_default()
 }
 

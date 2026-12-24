@@ -148,6 +148,9 @@ pub struct Aurora {
     /// en Aurora; con el color del tema, el suyo
     /// ([`crate::tema_de_semilla::acento_noche`]).
     pub acento_noche: u32,
+    /// Hecho con los colores del contraste alto de Windows
+    /// ([`fijar_contraste`]): todo sale del esquema, tambien de noche.
+    pub contraste: bool,
 }
 
 pub const ESQUEMA_DIA: Esquema = Esquema {
@@ -317,6 +320,7 @@ pub const DIA: Aurora = Aurora {
     esquema: ESQUEMA_DIA,
     colores: COLORES_DIA,
     acento_noche: ACENTO_NOCHE,
+    contraste: false,
 };
 
 pub const NOCHE: Aurora = Aurora {
@@ -324,6 +328,7 @@ pub const NOCHE: Aurora = Aurora {
     esquema: ESQUEMA_NOCHE,
     colores: COLORES_NOCHE,
     acento_noche: ACENTO_NOCHE,
+    contraste: false,
 };
 
 /// **El acento lleno de noche** para lo que en el PC lleva tinta blanca
@@ -466,8 +471,158 @@ pub fn fijar_color(semilla: Option<u32>, negro: bool) {
     }
 }
 
-/// La semilla del color del tema puesta, si hay.
+/// **Los colores de un tema de contraste** de Windows (Configuracion ›
+/// Accesibilidad › Temas de contraste), tal como los da `GetSysColor`.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct DelSistema {
+    pub ventana: u32,
+    pub texto: u32,
+    pub resaltado: u32,
+    pub sobre_resaltado: u32,
+    pub apagado: u32,
+    pub enlace: u32,
+}
+
+static CON_CONTRASTE: AtomicBool = AtomicBool::new(false);
+static CONTRASTE: Mutex<Option<(DelSistema, &'static Aurora)>> = Mutex::new(None);
+
+/// **Pone los colores del contraste alto de Windows para toda la app**, por
+/// encima del estilo y del color del tema (`None`: vuelve a lo elegido).
+pub fn fijar_contraste(colores: Option<DelSistema>) {
+    let mut c = CONTRASTE.lock().unwrap_or_else(|e| e.into_inner());
+    if c.map(|(d, _)| d) == colores {
+        return;
+    }
+    // Uno por tema de contraste que se ponga: pocos, y viven lo que la app.
+    *c = colores.map(|d| (d, &*Box::leak(Box::new(de_contraste(&d)))));
+    CON_CONTRASTE.store(colores.is_some(), Ordering::Relaxed);
+    drop(c);
+    avisar_cambio();
+}
+
+/// El juego del contraste alto, si esta puesto.
+pub fn contraste_alto() -> Option<&'static Aurora> {
+    if !CON_CONTRASTE.load(Ordering::Relaxed) {
+        return None;
+    }
+    let c = CONTRASTE.lock().unwrap_or_else(|e| e.into_inner());
+    c.map(|(_, a)| a)
+}
+
+/// `color` hacia `otro` a pasos, hasta que `vale` diga que si.
+fn acercar(color: u32, otro: u32, vale: impl Fn(u32) -> bool) -> u32 {
+    (0..=20)
+        .map(|n| mezclar(otro, n as f32 / 20.0, color))
+        .find(|c| vale(*c))
+        .unwrap_or(otro)
+}
+
+/// **El juego de un tema de contraste**: un solo fondo, un solo texto y un
+/// solo resaltado, los de Windows, y todo borde del color del texto. Donde la
+/// app pinta letras blancas fijas (un boton lleno de noche, el cristal de los
+/// visores), un fondo donde el blanco se lea.
+pub fn de_contraste(d: &DelSistema) -> Aurora {
+    let (v, t, r, sr) = (d.ventana, d.texto, d.resaltado, d.sobre_resaltado);
+    let con_blanco = acercar(r, 0x000000, |c| contraste(0xFFFFFF, c) >= 4.5);
+    // Lo elegido dentro de un texto lleva encima las letras de siempre.
+    let bajo_el_texto = acercar(r, v, |c| contraste(t, c) >= 4.5);
+    let esquema = Esquema {
+        primary: r,
+        on_primary: sr,
+        primary_container: r,
+        on_primary_container: sr,
+        inverse_primary: r,
+        secondary: r,
+        on_secondary: sr,
+        secondary_container: r,
+        on_secondary_container: sr,
+        tertiary: t,
+        on_tertiary: v,
+        tertiary_container: r,
+        on_tertiary_container: sr,
+        error: t,
+        on_error: v,
+        error_container: v,
+        on_error_container: t,
+        background: v,
+        on_background: t,
+        surface: v,
+        on_surface: t,
+        surface_variant: v,
+        // Lo tenue tambien es para leerlo: el texto de siempre. El gris de
+        // Windows (`apagado`) es solo de lo que no se puede tocar.
+        on_surface_variant: t,
+        surface_tint: r,
+        inverse_surface: t,
+        inverse_on_surface: v,
+        outline: t,
+        outline_variant: t,
+        scrim: 0x000000,
+        surface_bright: v,
+        surface_dim: v,
+        surface_container_lowest: v,
+        surface_container_low: v,
+        surface_container: v,
+        surface_container_high: v,
+        surface_container_highest: v,
+    };
+    let colores = Colores {
+        exito: t,
+        sobre_exito: v,
+        exito_contenedor: v,
+        sobre_exito_contenedor: t,
+        aviso: t,
+        sobre_aviso: v,
+        aviso_contenedor: v,
+        sobre_aviso_contenedor: t,
+        info: t,
+        sobre_info: v,
+        info_contenedor: v,
+        sobre_info_contenedor: t,
+        lienzo: COLORES_DIA.lienzo,
+        plano_fondo: COLORES_DIA.plano_fondo,
+        cromo: v,
+        cromo_tinta: t,
+        cromo_elegido: r,
+        cromo_tinta_elegida: sr,
+        burbuja_mia: v,
+        tinta_mia: t,
+        hora_mia: t,
+        burbuja_ajena: v,
+        tinta_ajena: t,
+        hora_ajena: t,
+        burbuja_asistente: v,
+        tinta_asistente: t,
+        hora_asistente: t,
+        papel_chat_a: v,
+        papel_chat_b: v,
+        seleccion: bajo_el_texto,
+        resaltado: bajo_el_texto,
+        enlace: d.enlace,
+        fondo_codigo: v,
+        separador: t,
+        pildora_arriba: 0x000000,
+        pildora_abajo: 0x000000,
+        pildora_tinta: 0xFFFFFF,
+        cristal_visor: 0x000000,
+        cristal_visor_elegido: con_blanco,
+    };
+    Aurora {
+        noche: luminancia(v) < luminancia(t),
+        esquema,
+        colores,
+        acento_noche: con_blanco,
+        contraste: true,
+    }
+}
+
+/// La semilla del color del tema puesta, si hay; con el contraste alto, su
+/// resaltado: quien pregunta es para saber que los colores no son los de
+/// fabrica.
 pub fn semilla() -> Option<u32> {
+    if let Some(a) = contraste_alto() {
+        return Some(a.esquema.primary);
+    }
     let s = SEMILLA.load(Ordering::Relaxed);
     (s & CON_SEMILLA != 0).then_some(s & 0xFF_FFFF)
 }
@@ -480,6 +635,9 @@ pub fn activo() -> bool {
 /// **El juego de dia o de noche de ahora**: el del color del tema si hay uno
 /// (calculado una vez por semilla y guardado), o el de Aurora.
 pub fn juego(noche: bool) -> &'static Aurora {
+    if let Some(a) = contraste_alto() {
+        return a;
+    }
     match semilla() {
         Some(s) => tenido(s, noche, NEGRO.load(Ordering::Relaxed) && noche),
         None => de(noche),
@@ -993,6 +1151,103 @@ mod pruebas {
                 );
             }
         }
+    }
+
+    /// Los cuatro temas de contraste de Windows 11, y el blanco y negro de
+    /// los de antes.
+    const TEMAS_DE_CONTRASTE: [DelSistema; 5] = [
+        // Acuatico
+        DelSistema {
+            ventana: 0x202020,
+            texto: 0xFFFFFF,
+            resaltado: 0x8EE3F0,
+            sobre_resaltado: 0x263B50,
+            apagado: 0xA6A6A6,
+            enlace: 0x75E9FC,
+        },
+        // Desierto
+        DelSistema {
+            ventana: 0xFFFAEF,
+            texto: 0x3D3D3D,
+            resaltado: 0x903909,
+            sobre_resaltado: 0xFFF5E3,
+            apagado: 0x676767,
+            enlace: 0x1C5E75,
+        },
+        // Atardecer
+        DelSistema {
+            ventana: 0x2D3236,
+            texto: 0xFFFFFF,
+            resaltado: 0xA1BFDE,
+            sobre_resaltado: 0x212D3B,
+            apagado: 0xA6A6A6,
+            enlace: 0x70EBDE,
+        },
+        // Cielo nocturno
+        DelSistema {
+            ventana: 0x000000,
+            texto: 0xFFFFFF,
+            resaltado: 0xD6B4FD,
+            sobre_resaltado: 0x2B2B2B,
+            apagado: 0xA6A6A6,
+            enlace: 0x8080FF,
+        },
+        // Blanco en contraste alto
+        DelSistema {
+            ventana: 0xFFFFFF,
+            texto: 0x000000,
+            resaltado: 0x37006E,
+            sobre_resaltado: 0xFFFFFF,
+            apagado: 0x600000,
+            enlace: 0x00009F,
+        },
+    ];
+
+    #[test]
+    fn con_los_temas_de_contraste_todo_se_lee_y_son_los_colores_de_windows() {
+        for d in &TEMAS_DE_CONTRASTE {
+            let a = de_contraste(d);
+            for (nombre, tinta, fondo, minimo) in pares(&a) {
+                // Lo lleno con letras blancas puede quedar cerca del fondo:
+                // manda que se lean las letras.
+                if nombre == "acento / papel" {
+                    continue;
+                }
+                let r = contraste(tinta, fondo);
+                assert!(
+                    r >= minimo,
+                    "{:06x} {nombre}: {r:.2} < {minimo} ({tinta:06x} sobre {fondo:06x})",
+                    d.ventana
+                );
+            }
+            let e = &a.esquema;
+            assert_eq!(
+                (e.surface, e.on_surface, e.primary, e.on_primary),
+                (d.ventana, d.texto, d.resaltado, d.sobre_resaltado)
+            );
+        }
+    }
+
+    #[test]
+    fn el_contraste_alto_manda_sobre_lo_elegido_y_al_quitarlo_vuelve() {
+        let _c = candado();
+        fijar(false);
+        fijar_color(None, false);
+        let v = version();
+        assert!(!activo());
+        fijar_contraste(Some(TEMAS_DE_CONTRASTE[0]));
+        assert!(activo() && version() > v);
+        fijar_color(Some(0x123456), true);
+        assert_eq!(juego(false).esquema.surface, 0x202020);
+        assert_eq!(juego(true).esquema.surface, 0x202020);
+        let v = version();
+        fijar_contraste(Some(TEMAS_DE_CONTRASTE[0]));
+        assert_eq!(version(), v, "lo mismo no repinta");
+        fijar_contraste(None);
+        assert!(!juego(false).contraste);
+        assert_eq!(semilla(), Some(0x123456));
+        fijar_color(None, false);
+        assert!(!activo());
     }
 
     #[test]

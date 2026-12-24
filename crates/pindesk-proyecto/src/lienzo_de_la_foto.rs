@@ -262,9 +262,12 @@ pub fn cambiar_dibujo(
 }
 
 /// Anade `e` como figura nueva y dice con que `id` ira al fichero.
-fn anadir(destino: &mut pindesk_motor2d::Escena, mut e: Elemento) -> String {
-    e.extras.id_de_fichero = None;
-    pindesk_motor2d::enlace::id_de_texto(destino.anadir(e))
+fn anadir(destino: &mut pindesk_motor2d::Escena, e: Elemento) -> String {
+    let n = destino.anadir(e);
+    destino
+        .buscar(n)
+        .map(pindesk_motor2d::enlace::id_de_texto_de)
+        .unwrap_or_default()
 }
 
 /// Escribe lo editado sobre `texto`, juntandolo con lo que haya llegado desde

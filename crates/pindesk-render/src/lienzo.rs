@@ -125,7 +125,10 @@ impl MotorRender {
             contexto: c,
             sin_mapas: false,
         };
-        pintar(&pintor);
+        // Si es el fotograma de una ventana que lee un lector de pantalla, se
+        // apunta lo que se pinta; lo demas (mapas aparte) no, aunque se pinte
+        // en medio (`accesible`).
+        crate::accesible::pintar_apuntando(self, destino, &pintor, pintar);
         // SAFETY: cierra el BeginDraw de arriba; None desliga el destino.
         let fin = unsafe { c.EndDraw(None, None) };
         // SAFETY: desligar siempre, tambien si EndDraw fallo.
@@ -906,6 +909,7 @@ impl Pintor<'_> {
     }
 
     pub fn limpiar(&self, color: Color) {
+        self.apuntar_limpiar();
         // SAFETY: Clear dentro de BeginDraw/EndDraw (lo garantiza `dibujar`).
         unsafe { self.ctx().Clear(Some(&color.a_d2d())) };
     }
@@ -936,6 +940,7 @@ impl Pintor<'_> {
     /// fuera no se rasteriza siquiera, asi que sirve para no pagar el relleno
     /// de una zona que luego va a quedar tapada (la sombra bajo la tarjeta).
     pub fn con_recorte(&self, r: RectF, pintar: impl FnOnce(&Pintor)) {
+        self.apuntar_recorte(r);
         // SAFETY: Push/Pop emparejados dentro del fotograma; el modo de
         // suavizado por defecto (aliased) es el mas barato y basta para un
         // recorte con bordes rectos.
@@ -944,6 +949,7 @@ impl Pintor<'_> {
                 .PushAxisAlignedClip(&r.a_d2d(), D2D1_ANTIALIAS_MODE_ALIASED);
         }
         pintar(self);
+        pindesk_accesible::apunte::soltar_recorte();
         // SAFETY: cierra el Push de arriba, siempre.
         unsafe { self.ctx().PopAxisAlignedClip() };
     }
@@ -997,6 +1003,26 @@ impl Pintor<'_> {
     /// es un bloque largo y meterlo en una clausura solo lo haria ilegible.
     /// Van siempre en pareja con `soltar_recorte` y `desplazar`.
     pub fn empujar_recorte(&self, r: RectF) {
+        self.apuntar_recorte(r);
+        self.recortar(r);
+    }
+
+    /// Recorta a `r` lo que se ve y a `leido` lo que se lee: lo que asoma por
+    /// detras de una cabecera se pinta, pero ahi no se puede tocar.
+    pub fn empujar_recorte_leyendo(&self, r: RectF, leido: RectF) {
+        self.apuntar_recorte(leido);
+        self.recortar(r);
+    }
+
+    /// El recorte del trozo que se repinta de un fotograma que se pinta
+    /// entero: para la vista es como [`Self::empujar_recorte`]; para el lector
+    /// de pantalla, lo de fuera del trozo sigue ahi.
+    pub fn empujar_recorte_de_repintado(&self, r: RectF) {
+        pindesk_accesible::apunte::empujar_recorte_de_repintado();
+        self.recortar(r);
+    }
+
+    fn recortar(&self, r: RectF) {
         // SAFETY: Push emparejado con el Pop de `soltar_recorte`, dentro del
         // mismo fotograma.
         unsafe {
@@ -1006,6 +1032,7 @@ impl Pintor<'_> {
     }
 
     pub fn soltar_recorte(&self) {
+        pindesk_accesible::apunte::soltar_recorte();
         // SAFETY: cierra el Push de `empujar_recorte`.
         unsafe { self.ctx().PopAxisAlignedClip() };
     }
@@ -1154,6 +1181,7 @@ impl Pintor<'_> {
     }
 
     pub fn rellenar(&self, r: RectF, color: Color) {
+        self.apuntar_relleno(r, color);
         if let Some(p) = self.pincel(color) {
             // SAFETY: dentro del fotograma; pincel y contexto vivos.
             unsafe { self.ctx().FillRectangle(&r.a_d2d(), &p) };
@@ -1161,6 +1189,7 @@ impl Pintor<'_> {
     }
 
     pub fn rellenar_redondeado(&self, r: RectF, radio: f32, color: Color) {
+        self.apuntar_relleno(r, color);
         if let Some(p) = self.pincel(color) {
             let rr = D2D1_ROUNDED_RECT {
                 rect: r.a_d2d(),
@@ -1749,7 +1778,7 @@ impl Pintor<'_> {
         color_enlace: Color,
     ) {
         // De la cache: la misma burbuja se pinta igual en cada fotograma.
-        let Some((disposicion, _, _)) = parrafo_cacheado(
+        let Some((disposicion, w, h)) = parrafo_cacheado(
             self.motor,
             texto,
             tam,
@@ -1760,6 +1789,7 @@ impl Pintor<'_> {
         ) else {
             return;
         };
+        self.apuntar_texto(texto, x, y, w, h);
         self.dibujar_disposicion(&disposicion, x, y, color);
     }
 
@@ -1856,11 +1886,12 @@ impl Pintor<'_> {
     /// Una sola linea que, si no cabe en `ancho_max`, termina en puntos
     /// suspensivos en vez de partirse o salirse: el nombre de una ficha.
     pub fn texto_linea(&self, texto: &str, x: f32, y: f32, tam: f32, ancho_max: f32, color: Color) {
-        let Some((disposicion, _, _)) =
+        let Some((disposicion, w, h)) =
             disposicion_cacheada(self.motor, texto, tam, ancho_max, true, None)
         else {
             return;
         };
+        self.apuntar_texto(texto, x, y, w, h);
         self.dibujar_disposicion(&disposicion, x, y, color);
     }
 
@@ -2482,9 +2513,10 @@ impl Pintor<'_> {
         ancho_max: f32,
         color: Color,
     ) {
-        let Some((disposicion, _, _)) = self.disposicion_ajustada(texto, tam, ancho_max) else {
+        let Some((disposicion, w, h)) = self.disposicion_ajustada(texto, tam, ancho_max) else {
             return;
         };
+        self.apuntar_texto(texto, x, y, w, h);
         if let Some(p) = self.pincel(color) {
             // SAFETY: dentro del fotograma; objetos vivos.
             unsafe {
@@ -2509,11 +2541,12 @@ impl Pintor<'_> {
         letra: &crate::letras::Letra,
         color: Color,
     ) {
-        let Some((disposicion, _, _)) =
+        let Some((disposicion, w, h)) =
             disposicion_cacheada(self.motor, texto, tam, ancho_max, false, Some(letra))
         else {
             return;
         };
+        self.apuntar_texto(texto, x, y, w, h);
         // En color como todo texto (`OPCIONES_TEXTO`), no solo con la letra
         // de emojis: un emoji escrito en otra letra cae en Segoe UI Emoji.
         self.dibujar_disposicion(&disposicion, x, y, color);
@@ -2702,9 +2735,10 @@ impl Pintor<'_> {
     }
 
     pub fn texto(&self, texto: &str, x: f32, y: f32, tam: f32, color: Color) {
-        let Some((disposicion, _, _)) = self.disposicion(texto, tam) else {
+        let Some((disposicion, w, h)) = self.disposicion(texto, tam) else {
             return;
         };
+        self.apuntar_texto(texto, x, y, w, h);
         if let Some(p) = self.pincel(color) {
             // SAFETY: dentro del fotograma; objetos vivos.
             unsafe {

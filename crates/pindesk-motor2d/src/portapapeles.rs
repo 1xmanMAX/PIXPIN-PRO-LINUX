@@ -44,53 +44,43 @@ pub fn pegar(escena: &mut Escena, elementos: &[Elemento], dx: f32, dy: f32) -> V
     // grupo acabarian en dos grupos distintos.
     let mut equivalente: std::collections::HashMap<String, String> = Default::default();
 
-    escena.abrir_paso();
-    let mut nuevos = Vec::with_capacity(elementos.len());
+    // De cada id del original, el de su copia.
+    let mut ids: std::collections::HashMap<String, String> = Default::default();
+    let mut copias = Vec::with_capacity(elementos.len());
     for original in elementos {
         let mut copia = original.clone();
         copia.mover(dx, dy);
-        let grupos: Vec<String> = copia
-            .grupos
-            .iter()
-            .map(|g| match equivalente.get(g) {
-                Some(nuevo) => nuevo.clone(),
-                None => {
-                    // El mismo criterio que `organizar::agrupar`: el contador
-                    // de la escena, que ya garantiza que no se repite, con
-                    // prefijo para no confundirlo con un id al mirar el JSON.
-                    // Una parte con nombre lo conserva (`parte:Salida@g…`).
-                    let nuevo = match crate::biblioteca::nombre_de_parte(g) {
-                        Some(n) => crate::biblioteca::grupo_de_parte(
-                            n,
-                            &format!("g{}", escena.siguiente_id),
-                        ),
-                        // Una pieza de anotar sigue siendo una pieza.
-                        None if g.starts_with("pieza-") => {
-                            format!("pieza-g{}", escena.siguiente_id)
-                        }
-                        None => format!("g{}", escena.siguiente_id),
-                    };
-                    escena.siguiente_id += 1;
-                    equivalente.insert(g.clone(), nuevo.clone());
-                    nuevo
+        for g in &mut copia.grupos {
+            let nuevo = equivalente.entry(g.clone()).or_insert_with(|| {
+                // El mismo criterio que `organizar::agrupar`. Una parte con
+                // nombre lo conserva (`parte:Salida@g…`), y una pieza de
+                // anotar sigue siendo una pieza.
+                let nuevo = crate::organizar::grupo_nuevo();
+                match crate::biblioteca::nombre_de_parte(g) {
+                    Some(n) => crate::biblioteca::grupo_de_parte(n, &nuevo),
+                    None if g.starts_with("pieza-") => format!("pieza-{nuevo}"),
+                    None => nuevo,
                 }
-            })
-            .collect();
-        copia.grupos = grupos;
-        // **Lo de una pieza estrena sus ids** `<grupo>-<rol>`: con los del
-        // original, el fichero llevaria dos elementos con el mismo id.
-        let id_de_pieza = match (
+            });
+            g.clone_from(nuevo);
+        }
+        // La copia es otra figura: con el id del original, el fichero llevaria
+        // dos con el mismo. **Lo de una pieza** lo lleva hecho de su grupo
+        // (`<grupo>-<rol>`).
+        let id = match (
             copia.grupos.first().filter(|g| g.starts_with("pieza-")),
             crate::piezas::en_escena::rol_de(&copia),
         ) {
-            (Some(g), Some(rol)) => Some(format!("{g}-{rol}")),
-            _ => None,
+            (Some(g), Some(rol)) => format!("{g}-{rol}"),
+            _ => crate::ids::al_azar(),
         };
-        if id_de_pieza.is_some() {
-            copia.extras.id_de_fichero = id_de_pieza;
-        }
-        nuevos.push(escena.anadir(copia));
+        ids.insert(crate::enlace::id_de_texto_de(original), id.clone());
+        copia.extras.id_de_fichero = Some(id);
+        copias.push(copia);
     }
+    crate::ids::seguir(&mut copias, &ids);
+    escena.abrir_paso();
+    let nuevos = copias.into_iter().map(|c| escena.anadir(c)).collect();
     escena.cerrar_paso();
     nuevos
 }
@@ -202,5 +192,60 @@ mod pruebas {
         assert_eq!(escena.visibles().count(), 2);
         escena.deshacer();
         assert_eq!(escena.visibles().count(), 1, "deshizo el ultimo anadir");
+    }
+
+    /// La copia es otra figura: id propio en cada pegada, y lo atado entre lo
+    /// copiado sigue atado entre las copias; lo atado a lo de fuera se suelta.
+    #[test]
+    fn cada_copia_estrena_su_id_y_lo_atado_dentro_sigue_atado() {
+        use crate::elemento::{Atado, Enganche};
+        use crate::enlace::id_de_texto_de;
+        let mut escena = Escena::nueva();
+        let mut caja = rect(0.0, 0.0);
+        caja.extras.id_de_fichero = Some("pc1".into());
+        caja.extras.atados = ["pc2", "pc9"]
+            .map(|id| Atado {
+                id: id.into(),
+                tipo: "arrow".into(),
+            })
+            .to_vec();
+        let mut flecha = rect(50.0, 0.0);
+        flecha.extras.id_de_fichero = Some("pc2".into());
+        flecha.extras.contenedor = Some("pc1".into());
+        let punta = |a: &str| {
+            Some(Enganche {
+                elemento: a.into(),
+                foco: 0.0,
+                hueco: 1.0,
+                punto_fijo: None,
+                modo: Default::default(),
+            })
+        };
+        flecha.extras.enganche_inicio = punta("pc1");
+        flecha.extras.enganche_fin = punta("pc9");
+        let v = [caja, flecha];
+        for e in &v {
+            escena.anadir(e.clone());
+        }
+        let mut ids = std::collections::HashSet::new();
+        for _ in 0..2 {
+            let n = pegar(&mut escena, &v, 1.0, 1.0);
+            let (c, f) = (escena.buscar(n[0]).unwrap(), escena.buscar(n[1]).unwrap());
+            let (idc, idf) = (id_de_texto_de(c), id_de_texto_de(f));
+            assert_eq!(c.extras.atados.len(), 1);
+            assert_eq!(c.extras.atados[0].id, idf);
+            assert_eq!(f.extras.contenedor.as_ref(), Some(&idc));
+            assert_eq!(f.extras.enganche_inicio.as_ref().unwrap().elemento, idc);
+            assert!(f.extras.enganche_fin.is_none());
+            ids.extend([idc, idf]);
+        }
+        assert_eq!(ids.len(), 4);
+        // Los originales, como estaban.
+        assert_eq!(id_de_texto_de(&escena.elementos[0]), "pc1");
+        assert_eq!(escena.elementos[0].extras.atados.len(), 2);
+        assert_eq!(id_de_texto_de(&escena.elementos[1]), "pc2");
+        // Y una copia a mano que se anade sin mas, tampoco lo repite.
+        let n = escena.anadir(v[0].clone());
+        assert_ne!(id_de_texto_de(escena.buscar(n).unwrap()), "pc1");
     }
 }

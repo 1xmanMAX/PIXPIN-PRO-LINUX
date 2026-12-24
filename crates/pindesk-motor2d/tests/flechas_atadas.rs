@@ -547,7 +547,7 @@ fn una_flecha_nueva_atada_a_una_caja_del_movil_viaja_con_los_ids_del_fichero() {
         &excalidraw::con_escena(&lienzo, &escena),
     ))
     .unwrap();
-    let texto_nueva = enlace::id_de_texto(nueva);
+    let texto_nueva = enlace::id_de_texto_de(escena.buscar(nueva).unwrap());
     let f = por_id(&json, &texto_nueva);
     assert_eq!(f["type"], "arrow");
     assert_eq!(
@@ -717,7 +717,10 @@ fn la_punta_dentro_viaja_al_movil_como_inside_con_su_fixed_point() {
         &excalidraw::con_escena(&lienzo, &escena),
     ))
     .unwrap();
-    let f = por_id(&json, &enlace::id_de_texto(nueva));
+    let f = por_id(
+        &json,
+        &enlace::id_de_texto_de(escena.buscar(nueva).unwrap()),
+    );
     assert_eq!(f["endBinding"]["elementId"], "caja-b");
     assert_eq!(f["endBinding"]["mode"], "inside");
     let fijo = f["endBinding"]["fixedPoint"]

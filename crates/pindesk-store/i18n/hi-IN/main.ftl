@@ -7578,6 +7578,20 @@ croquis-capa = इस परत पर बनाएँ
 croquis-capa-ninguna = कोई नहीं
 croquis-capa-nueva = नई परत
 croquis-p-extruir = माउस हिलाएँ या मीटर लिखें और Enter · Esc: रद्द करें
+
+## Screen readers (docs/accesibilidad-windows.md)
+narrador-minimizar = छोटा करें
+narrador-maximizar = बड़ा करें या वापस लाएँ
+narrador-al-final = आख़िरी संदेश पर जाएँ
+narrador-grabar-voz = वॉइस नोट रिकॉर्ड करें
+narrador-sin-leer = { $n } अपठित
+narrador-menos = कम
+narrador-letra-mayor = बड़े अक्षर
+narrador-letra-menor = छोटे अक्षर
+narrador-anadir = जोड़ें
+narrador-mostrar = दिखाएँ
+narrador-codigo-tapado = स्क्रीन पर कोड: ज़ोर से नहीं पढ़ा जाता
+
 croquis-girar = घुमाएँ
 croquis-escalar = आकार बदलें
 croquis-reflejar = अक्ष से प्रतिबिंब
@@ -7614,3 +7628,6 @@ croquis-imagen = चित्र लगाएँ…
 croquis-trayendo = लाया जा रहा है…
 croquis-no-traido = वह फ़ाइल नहीं लाई जा सकी
 croquis-modelo = BIM मॉडल लाएँ (IFC, Revit, OBJ)…
+
+## Archivos que solo estan aqui y no se pueden copiar
+dad-copia-sin-destino = कॉपी नहीं हो सकतीं: { $n }. उनकी चैट किसी और डिवाइस के लिए नहीं चुनी गई है; सिंक करते समय उसे चुनें।

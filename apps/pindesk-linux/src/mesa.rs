@@ -82,6 +82,7 @@ pub(crate) use ventana::{fichero_del_mensaje as fichero_de_mensaje, tomar_refres
 /// archivos): `ruta -> (mapa, ancho, alto)`. La ventana las sube.
 pub(crate) type Fotos = HashMap<std::path::PathBuf, (pindesk_render::Mapa, u32, u32)>;
 
+use pindesk_accesible::{Papel, Zona as Dicha};
 use std::cell::{Cell, RefCell};
 use std::collections::{BTreeMap, BTreeSet, HashMap};
 use std::rc::Rc;
@@ -1849,6 +1850,11 @@ impl Mesa {
         let z = rf(zona);
         p.con_recorte(z, |p| {
             p.rellenar(z, tema.lista);
+            let _grupo = p.abrir_grupo(|| {
+                Dicha::nueva(Papel::Grupo, z)
+                    .clave("mesa")
+                    .nombre(textos.t("col-mesa"))
+            });
             // Lo que tapa la barra inferior (abajo a la izquierda) queda
             // fuera del contenido.
             let contenido = RectF {
@@ -1904,6 +1910,13 @@ impl Mesa {
                     ),
                 );
                 pz.zona(z, Accion::Nada);
+                pindesk_accesible::apunte::modal();
+                let _hoja = p.abrir_grupo(|| {
+                    Dicha::nueva(Papel::Dialogo, caja)
+                        .clave("hoja-de-mesa")
+                        .nombre("")
+                        .foco(true)
+                });
                 let tope = hojas::pintar(self, &pz, caja, c, h);
                 self.tope_hoja.set(tope);
             }
@@ -1914,11 +1927,25 @@ impl Mesa {
                     con_alfa(Color::NEGRO, if es_noche(tema) { 0.55 } else { 0.32 }),
                 );
                 pz.zona(z, Accion::Nada);
+                pindesk_accesible::apunte::modal();
+                let _hoja = p.abrir_grupo(|| {
+                    Dicha::nueva(Papel::Dialogo, caja)
+                        .clave("encima-de-mesa")
+                        .nombre("")
+                        .foco(true)
+                });
                 let tope = self.pintar_encima(&pz, caja, en);
                 self.tope_hoja.set(tope);
             }
             if let Some(m) = &self.menu {
                 pz.capa.set(CAPA_MENU);
+                pindesk_accesible::apunte::modal();
+                let _menu = p.abrir_grupo(|| {
+                    Dicha::nueva(Papel::Menu, z)
+                        .clave("menu-de-mesa")
+                        .nombre("")
+                        .foco(true)
+                });
                 m.pintar(&pz, z);
             }
         });
@@ -2605,9 +2632,71 @@ impl<'a> Pz<'a, '_> {
     }
 }
 
+/// Como se dice un boton que solo lleva un icono.
+fn nombre_del_icono(icono: &Icono, tx: &Catalogo) -> Option<String> {
+    let clave = [
+        (&mi::ARROW_BACK, "cop-volver"),
+        (&mi::CLOSE, "aviso-cerrar"),
+        (&mi::SEARCH, "chat-buscar"),
+        (&mi::DELETE, "chat-borrar"),
+        (&mi::MORE_VERT, "v2menus-mas"),
+        (&mi::ADD, "narrador-anadir"),
+        (&mi::CHEVRON_LEFT, "editor-anterior"),
+        (&mi::CHEVRON_RIGHT, "editor-siguiente"),
+        (&mi::KEYBOARD_ARROW_UP, "tareas-sub-subir"),
+        (&mi::KEYBOARD_ARROW_DOWN, "tareas-sub-bajar"),
+        // El ojo dice como esta; el boton, lo que hara.
+        (&mi::VISIBILITY, "croquis-ocultar"),
+        (&mi::VISIBILITY_OFF, "narrador-mostrar"),
+        (&mi::UNDO, "croquis-deshacer"),
+        (&mi::REDO, "croquis-rehacer"),
+        (&mi::CHECK_BOX, "col-elegir"),
+        (&mi::TABLE_CHART, "col-vista-tabla"),
+        (&mi::LIST, "col-vista-lista"),
+        (&mi::GRID_VIEW, "col-vista-galeria"),
+        (&mi::PALETTE, "col-color"),
+    ]
+    .into_iter()
+    .find(|(i, _)| std::ptr::eq(i.trazos, icono.trazos))?
+    .1;
+    Some(tx.t(clave))
+}
+
 impl Pz<'_, '_> {
-    /// Apunta una zona pulsable en la capa de ahora.
+    /// Apunta una zona pulsable en la capa de ahora. Para un lector de
+    /// pantalla es un boton que se llama como lo que lleva escrito encima.
     pub fn zona(&self, r: RectF, accion: Accion) {
+        let se_dice = !matches!(
+            accion,
+            // El fondo, las cajas de escribir (se dicen ellas) y los bordes
+            // que se arrastran.
+            Accion::Nada | Accion::EnfocarCampo(_)
+        ) && !matches!(&accion, Accion::Vista(PedidoDeVista::Agarrar(_, y)) if y.is_none());
+        if se_dice {
+            self.p.accesible(|| Dicha::nueva(Papel::Boton, r));
+        }
+        self.zona_callada(r, accion);
+    }
+
+    /// Como [`Self::zona`], con el nombre de lo que solo lleva un dibujo.
+    pub fn zona_llamada(&self, r: RectF, clave: &str, accion: Accion) {
+        self.p
+            .accesible(|| Dicha::nueva(Papel::Boton, r).nombre(self.tx.t(clave)));
+        self.zona_callada(r, accion);
+    }
+
+    /// La casilla de elegir `nombre`.
+    pub fn casilla(&self, r: RectF, nombre: &str, marcada: bool, accion: Accion) {
+        self.p.accesible(|| {
+            Dicha::nueva(Papel::Casilla, r)
+                .nombre(nombre)
+                .marcado(marcada)
+        });
+        self.zona_callada(r, accion);
+    }
+
+    /// Como [`Self::zona`], sin decirla: la dice quien la pinta.
+    pub fn zona_callada(&self, r: RectF, accion: Accion) {
         self.zonas.borrow_mut().push(Zona {
             r: a_rect(r),
             capa: self.capa.get(),
@@ -2775,7 +2864,12 @@ impl Pz<'_, '_> {
                 con_alfa(self.t.apagado, 0.5)
             },
         );
-        self.zona(r, if activo { accion } else { Accion::Nada });
+        self.p.accesible(|| {
+            Dicha::nueva(Papel::Boton, r)
+                .nombre(nombre_del_icono(icono, self.tx).unwrap_or_default())
+                .desactivado(!activo)
+        });
+        self.zona_callada(r, if activo { accion } else { Accion::Nada });
     }
 
     /// Una fila del inicio: el icono en su cuadro, el titulo y su detalle.

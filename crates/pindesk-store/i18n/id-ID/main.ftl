@@ -7466,6 +7466,20 @@ croquis-capa = Gambar di lapisan
 croquis-capa-ninguna = Tidak ada
 croquis-capa-nueva = Lapisan baru
 croquis-p-extruir = Gerakkan mouse atau ketik meter lalu Enter · Esc: batal
+
+## Screen readers (docs/accesibilidad-windows.md)
+narrador-minimizar = Kecilkan
+narrador-maximizar = Besarkan atau pulihkan
+narrador-al-final = Ke pesan terakhir
+narrador-grabar-voz = Rekam catatan suara
+narrador-sin-leer = { $n } belum dibaca
+narrador-menos = Kurangi
+narrador-letra-mayor = Perbesar teks
+narrador-letra-menor = Perkecil teks
+narrador-anadir = Tambahkan
+narrador-mostrar = Tampilkan
+narrador-codigo-tapado = Kode di layar: tidak dibacakan
+
 croquis-girar = Putar
 croquis-escalar = Skalakan
 croquis-reflejar = Cerminkan pada sumbu
@@ -7502,3 +7516,6 @@ croquis-imagen = Tempatkan gambar…
 croquis-trayendo = Mengimpor…
 croquis-no-traido = Berkas itu tidak dapat diimpor
 croquis-modelo = Impor model BIM (IFC, Revit, OBJ)…
+
+## Archivos que solo estan aqui y no se pueden copiar
+dad-copia-sin-destino = Tidak dapat disalin: { $n }. Obrolannya tidak dipilih untuk perangkat lain mana pun; pilih saat menyinkronkan.

@@ -33,6 +33,15 @@ enum Peticion {
     Parar,
 }
 
+/// El hilo de aqui esta preguntando por una ventana, que puede ser nuestra.
+static PREGUNTANDO: AtomicBool = AtomicBool::new(false);
+
+/// Si la pregunta que llega a una ventana nuestra puede ser de la propia
+/// captura y no de un lector de pantalla (`narrador`).
+pub(crate) fn preguntando() -> bool {
+    PREGUNTANDO.load(Ordering::SeqCst)
+}
+
 pub struct Uia {
     envia: SyncSender<Peticion>,
     resultado: Arc<Mutex<Vec<Candidato>>>,
@@ -195,7 +204,9 @@ fn trabajar(
                 match &cache_raiz {
                     Some((r, arbol)) if *r == raiz => candidatos.extend(arbol.iter().copied()),
                     _ => {
+                        PREGUNTANDO.store(true, Ordering::SeqCst);
                         let arbol = arbol_uia(auto, p);
+                        PREGUNTANDO.store(false, Ordering::SeqCst);
                         candidatos.extend(arbol.iter().copied());
                         cache_raiz = Some((raiz, arbol));
                     }

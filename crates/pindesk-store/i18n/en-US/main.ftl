@@ -7602,6 +7602,20 @@ croquis-capa = Draw on layer
 croquis-capa-ninguna = None
 croquis-capa-nueva = New layer
 croquis-p-extruir = Move the mouse or type the meters and Enter · Esc: cancel
+
+## Screen readers (docs/accesibilidad-windows.md)
+narrador-minimizar = Minimize
+narrador-maximizar = Maximize or restore
+narrador-al-final = Go to the last message
+narrador-grabar-voz = Record a voice note
+narrador-sin-leer = { $n } unread
+narrador-menos = Less
+narrador-letra-mayor = Larger text
+narrador-letra-menor = Smaller text
+narrador-anadir = Add
+narrador-mostrar = Show
+narrador-codigo-tapado = Code on screen: not read aloud
+
 croquis-girar = Rotate
 croquis-escalar = Scale
 croquis-reflejar = Mirror across an axis
@@ -7638,3 +7652,6 @@ croquis-imagen = Place an image…
 croquis-trayendo = Importing…
 croquis-no-traido = That file could not be imported
 croquis-modelo = Import a BIM model (IFC, Revit, OBJ)…
+
+## Archivos que solo estan aqui y no se pueden copiar
+dad-copia-sin-destino = Can't be copied: { $n }. Their chat isn't selected for any other device; select it when syncing.

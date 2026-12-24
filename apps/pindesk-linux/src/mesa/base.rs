@@ -456,7 +456,12 @@ impl Mesa {
                 if pz.sobre(r) {
                     pz.p.trazar_redondeado(r, 8.0 * e, 1.0, pz.t.separador);
                 }
-                pz.zona(r, hacer(AccionDeBase::Abrir(h)));
+                let a = hacer(AccionDeBase::Abrir(h));
+                if r == ic {
+                    pz.zona_llamada(r, "mesa-b-cambiar-icono", a);
+                } else {
+                    pz.zona(r, a);
+                }
             }
         };
         poner(ic, HojaDeBase::Icono(base.id.clone()));

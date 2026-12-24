@@ -16,6 +16,11 @@ pub mod motor;
 
 pub use motor::{Color, ErrorRender, MotorRender, premultiplicar, validar_tamano_rgba};
 
+#[cfg(windows)]
+pub mod accesible;
+#[cfg(not(windows))]
+#[path = "cpu/accesible.rs"]
+pub mod accesible;
 pub mod cache_presupuesto;
 #[cfg(windows)]
 pub mod capa_estatica;

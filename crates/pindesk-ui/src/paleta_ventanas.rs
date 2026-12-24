@@ -212,6 +212,39 @@ pub const CLASICA_DIA: Paleta = con_significado(
 /// con significado de siempre.
 pub fn de_aurora(a: &Aurora) -> Paleta {
     let e = &a.esquema;
+    if a.contraste {
+        // Los colores de Windows y nada mas: el rojo, el verde y el naranja
+        // de siempre pueden no leerse sobre su fondo.
+        return Paleta {
+            noche: a.noche,
+            fondo: e.surface,
+            panel: e.surface,
+            tarjeta: e.surface,
+            tarjeta_encima: e.surface,
+            tarjeta_hecha: e.surface,
+            caja: e.surface,
+            caja_encima: e.surface,
+            dialogo: e.surface,
+            borde: e.outline,
+            contorno: e.outline,
+            texto: e.on_surface,
+            cuerpo: e.on_surface,
+            suave: e.on_surface,
+            gris: e.on_surface,
+            tinta: e.on_surface,
+            acento: e.primary,
+            relleno: e.primary,
+            sobre_relleno: e.on_primary,
+            contenedor: e.primary,
+            sobre_contenedor: e.on_primary,
+            enlace: a.colores.enlace,
+            rojo_texto: e.on_surface,
+            verde_texto: e.on_surface,
+            naranja_texto: e.on_surface,
+            amarillo_texto: e.on_surface,
+            ..if a.noche { CLASICA_NOCHE } else { CLASICA_DIA }
+        };
+    }
     let base = if a.noche {
         Paleta {
             noche: true,

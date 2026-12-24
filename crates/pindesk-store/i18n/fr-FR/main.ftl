@@ -7604,6 +7604,20 @@ croquis-capa = Dessiner sur le calque
 croquis-capa-ninguna = Aucun
 croquis-capa-nueva = Nouveau calque
 croquis-p-extruir = Bougez la souris ou tapez les mètres puis Entrée · Échap : annuler
+
+## Screen readers (docs/accesibilidad-windows.md)
+narrador-minimizar = Réduire
+narrador-maximizar = Agrandir ou restaurer
+narrador-al-final = Aller au dernier message
+narrador-grabar-voz = Enregistrer une note vocale
+narrador-sin-leer = { $n } non lus
+narrador-menos = Moins
+narrador-letra-mayor = Texte plus grand
+narrador-letra-menor = Texte plus petit
+narrador-anadir = Ajouter
+narrador-mostrar = Afficher
+narrador-codigo-tapado = Code à l'écran : non lu à voix haute
+
 croquis-girar = Tourner
 croquis-escalar = Mettre à l’échelle
 croquis-reflejar = Symétrie par un axe
@@ -7640,3 +7654,6 @@ croquis-imagen = Placer une image…
 croquis-trayendo = Importation…
 croquis-no-traido = Impossible d'importer ce fichier
 croquis-modelo = Importer un modèle BIM (IFC, Revit, OBJ)…
+
+## Archivos que solo estan aqui y no se pueden copiar
+dad-copia-sin-destino = Impossibles à copier : { $n }. Leur discussion n'est cochée pour aucun autre appareil ; cochez-la lors de la synchronisation.

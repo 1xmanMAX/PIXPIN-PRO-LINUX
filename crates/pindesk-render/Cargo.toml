@@ -8,6 +8,9 @@ license.workspace = true
 [dependencies]
 thiserror = "2.0.20"
 pindesk-nivel = { path = "../pindesk-nivel" }
+# Lo que se pinta, apuntado para los lectores de pantalla (el Narrador):
+# portable, solo cuentas. Sin lector no apunta nada.
+pindesk-accesible = { path = "../pindesk-accesible" }
 pindesk-hojas = { path = "../pindesk-hojas" }
 pindesk-office = { path = "../pindesk-office" }
 

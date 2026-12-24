@@ -130,6 +130,10 @@ fn caja_cruda(e: &Elemento) -> (f32, f32, f32, f32) {
     }
 }
 
+fn es_la_borrada(e: &Elemento, id_texto: &str) -> bool {
+    e.borrado && !id_texto.is_empty() && e.extras.id_de_fichero.as_deref() == Some(id_texto)
+}
+
 fn centro_de(e: &Elemento) -> Punto2 {
     let (x0, y0, x1, y1) = caja_cruda(e);
     Punto2::nuevo((x0 + x1) / 2.0, (y0 + y1) / 2.0)
@@ -227,8 +231,26 @@ pub fn rehacer(
                     *e = n;
                 }
             }
+            None if escena.elementos.iter().any(|e| es_la_borrada(e, &id_texto)) => {
+                // Una parte que se fue y vuelve es la misma: con otra, el
+                // fichero llevaria dos con su id.
+                let v = escena
+                    .elementos
+                    .iter()
+                    .find(|e| es_la_borrada(e, &id_texto))
+                    .map(|e| (e.id, e.version));
+                if let Some((id, version)) = v {
+                    n.id = id;
+                    n.version = version.wrapping_add(1);
+                    escena.apuntar_edicion(id);
+                    if let Some(e) = escena.buscar_mut(id) {
+                        *e = n;
+                    }
+                }
+            }
             None => {
-                let id = escena.anadir(n);
+                // Con su id de siempre, `<grupo>-<rol>`: por el se encuentra.
+                let id = escena.anadir_tal_cual(n);
                 // Con los suyos en el monton, no encima de todo.
                 escena.apuntar_reordenamiento();
                 if let Some(i) = escena.elementos.iter().position(|e| e.id == id) {

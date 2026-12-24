@@ -1,0 +1,11 @@
+[package]
+name = "pindesk-accesible"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+
+# Portable: el arbol que leen los lectores de pantalla y como se saca de lo
+# que se pinta. Lo de Windows (UI Automation) esta en `pindesk-shell::narrador`.
+[dependencies]
+pindesk-geom = { path = "../pindesk-geom" }

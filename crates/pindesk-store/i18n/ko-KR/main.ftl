@@ -7473,6 +7473,20 @@ croquis-capa = 그릴 레이어
 croquis-capa-ninguna = 없음
 croquis-capa-nueva = 새 레이어
 croquis-p-extruir = 마우스를 움직이거나 미터를 입력하고 Enter · Esc: 취소
+
+## Screen readers (docs/accesibilidad-windows.md)
+narrador-minimizar = 최소화
+narrador-maximizar = 최대화 또는 복원
+narrador-al-final = 마지막 메시지로 이동
+narrador-grabar-voz = 음성 메모 녹음
+narrador-sin-leer = 읽지 않음 { $n }
+narrador-menos = 줄이기
+narrador-letra-mayor = 글자 크게
+narrador-letra-menor = 글자 작게
+narrador-anadir = 추가
+narrador-mostrar = 표시
+narrador-codigo-tapado = 화면에 코드가 있음: 소리 내어 읽지 않음
+
 croquis-girar = 회전
 croquis-escalar = 크기 조절
 croquis-reflejar = 축으로 대칭 복사
@@ -7509,3 +7523,6 @@ croquis-imagen = 이미지 놓기…
 croquis-trayendo = 가져오는 중…
 croquis-no-traido = 이 파일을 가져올 수 없습니다
 croquis-modelo = BIM 모델 가져오기 (IFC, Revit, OBJ)…
+
+## Archivos que solo estan aqui y no se pueden copiar
+dad-copia-sin-destino = 복사할 수 없음: { $n }. 해당 채팅이 다른 어떤 기기에도 선택되어 있지 않습니다. 동기화할 때 선택하세요.

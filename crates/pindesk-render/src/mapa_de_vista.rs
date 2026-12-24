@@ -79,6 +79,10 @@ impl Pintor<'_> {
     ///
     /// Devuelve si se copio (o se hizo) el mapa.
     pub fn mapa_o_pintar(&self, contenido: u64, caja: RectF, pintar: impl Fn(&Pintor)) -> bool {
+        // Con mapa o sin el, lo de dentro no se apunta para el lector de
+        // pantalla: si no, estaria unas vueltas si y otras no. Quien llama
+        // dice que es (`Pintor::accesible`).
+        let _callado = pindesk_accesible::apunte::callar();
         let hecho = self.desde_el_mapa(contenido, caja, &pintar);
         if !hecho {
             pintar(self);

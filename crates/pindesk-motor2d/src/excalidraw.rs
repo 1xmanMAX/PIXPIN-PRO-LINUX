@@ -337,15 +337,12 @@ fn sellar(mapa: &mut Map<String, Value>, e: &Elemento, original: &Value) {
 pub fn a_escena(lienzo: &Lienzo) -> crate::Escena {
     let mut escena = crate::Escena::nueva();
     for e in lienzo.elementos() {
-        escena.anadir(e);
+        escena.anadir_tal_cual(e);
     }
-    // **Lo que nazca aqui, con un id que el fichero no tenga** (13-oct-2026).
-    // Lo nuevo sale como `pc<numero>` (`sellar`) y el numero seguia a los
-    // elementos leidos: si el movil quito uno (lo borrado no se guarda alla),
-    // el siguiente trazo del PC repetia el id del ultimo que nacio aqui. Dos
-    // figuras con el mismo id no se juntan una a una al sincronizar
-    // (`fusion::con_ids`) y en el movil una tapa a la otra: lo anotado en el
-    // PC no llegaba. Asi, lo nuevo cuenta desde el mayor `pc<n>` que haya.
+    // **Un numero nuevo no es el de ningun `pc<n>` del fichero**
+    // (13-oct-2026). Lo que nace aqui lleva ya un id al azar (`ids`), pero lo
+    // que se leyo sin `id` se sigue llamando por su numero (`sellar`), y dos
+    // figuras con el mismo no se juntan una a una al sincronizar.
     let mayor = lienzo
         .entradas
         .iter()
@@ -3488,11 +3485,7 @@ mod pruebas {
             .collect();
         assert_eq!(ids.len(), 3);
         assert_eq!(ids.iter().filter(|i| **i == "pc3").count(), 1, "{ids:?}");
-        assert_eq!(
-            ids[2],
-            crate::enlace::id_de_texto(nuevo),
-            "lo nuevo, con el id de su numero"
-        );
+        assert_eq!(ids[2].len(), 21, "lo nuevo, con uno al azar: {ids:?}");
         assert_eq!(nuevo, 4);
         // Caso negativo: solo del movil, lo nuevo va detras como siempre.
         let json = format!(

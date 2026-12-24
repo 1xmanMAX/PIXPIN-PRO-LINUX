@@ -263,6 +263,29 @@ pub(crate) fn encolar_para(hwnd: HWND, ev: EventoOverlay) {
     PENDIENTES_OVERLAY.with(|p| p.borrow_mut().push_back((hwnd, ev)));
 }
 
+/// Si queda en la cola algo del raton o del teclado para `hwnd`: el foco de
+/// lo ultimo que se pinto puede cambiar al atenderlo.
+pub(crate) fn hay_entrada_pendiente(hwnd: HWND) -> bool {
+    use EventoOverlay as E;
+    PENDIENTES_OVERLAY.with(|p| {
+        p.borrow().iter().any(|(h, e)| {
+            *h == hwnd
+                && matches!(
+                    e,
+                    E::BotonPulsado(_)
+                        | E::BotonSoltado(_)
+                        | E::BotonDerechoPulsado(_)
+                        | E::BotonCentralPulsado(_)
+                        | E::BotonCentralSoltado(_)
+                        | E::Tecla { .. }
+                        | E::TeclaSoltada(_)
+                        | E::Caracter(_)
+                        | E::Atajo(_)
+                )
+        })
+    })
+}
+
 /// Recoge las rutas de lo ultimo que se solto, y deja el sitio vacio.
 ///
 /// Se llama tras recibir `EventoOverlay::FicherosSoltados`. Si no se recoge,
@@ -346,6 +369,10 @@ pub enum EventoOverlay {
     /// usuario, solo una vuelta para que quien espera mire la hora (el vigia
     /// de la captura).
     Latido,
+    /// El lector de pantalla (o las flechas del teclado) va a un elemento de
+    /// una lista que no se ve: hay que traerlo. La clave es la que se le puso
+    /// al pintarlo (`pindesk_accesible::clave`).
+    LlevarALaVista(u64),
 }
 
 /// El temporizador de [`VentanaOverlay::latir`].
@@ -1815,6 +1842,9 @@ extern "system" fn procedimiento_overlay(
         }
     };
 
+    if let Some(r) = crate::narrador::mensaje(hwnd, mensaje, wparam, lparam, &encolar) {
+        return r;
+    }
     match mensaje {
         // El hueco: dentro de el la ventana no existe para el raton, asi
         // que el clic llega a la aplicacion de debajo. El lparam de este
@@ -2194,6 +2224,12 @@ extern "system" fn procedimiento_overlay(
         WM_CAPTURECHANGED => {
             devolver_cursor(hwnd);
             LRESULT(0)
+        }
+        // El contraste alto se puso, se quito o cambio de tema.
+        WM_CREATE | WM_SETTINGCHANGE | WM_SYSCOLORCHANGE | WM_THEMECHANGED => {
+            crate::entorno::mirar_el_contraste();
+            // SAFETY: delegacion estandar al procedimiento por defecto.
+            unsafe { DefWindowProcW(hwnd, mensaje, wparam, lparam) }
         }
         WM_CLOSE => {
             // Alt+F4 sobre el overlay: cancelar limpiamente, NUNCA destruir

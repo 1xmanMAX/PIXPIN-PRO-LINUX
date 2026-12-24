@@ -454,3 +454,126 @@ mod de_verdad {
         let _ = std::fs::remove_dir_all(r);
     }
 }
+
+/// La tabla y los botones de Mesa, tal como los lee un lector de pantalla
+/// (pintados de verdad: hace falta Direct3D, aunque sea por software). En
+/// Linux no hay Direct3D ni quien lea la ventana todavia.
+#[cfg(windows)]
+#[test]
+fn la_tabla_se_lee_por_celdas_y_el_menu_solo() {
+    use pindesk_accesible::arbol::{Arbol, Contexto as Cx, montar};
+    use pindesk_accesible::{Papel, apunte};
+    let Some(d3d) = pindesk_render::fuera_de_pantalla::dispositivo() else {
+        eprintln!("sin Direct3D");
+        return;
+    };
+    let motor = pindesk_render::MotorRender::nuevo(&d3d).expect("motor");
+    let (mut p, obras, _, nave, _) = obras_y_gastos();
+    let titulo =
+        p.m.repo
+            .borrow()
+            .base(&obras)
+            .unwrap()
+            .titulo()
+            .unwrap()
+            .id
+            .clone();
+    p.aplicar(Operacion::PonerValor {
+        base: obras.clone(),
+        fila: nave.clone(),
+        prop: titulo,
+        v: Some(Valor::texto("Nave norte")),
+    });
+    p.m.crear_fila_con(None, Default::default()).unwrap();
+    p.m.abrir_coleccion(&obras, &p.tx);
+    let (ancho, alto) = (1200u32, 760u32);
+    let marco = pindesk_geom::Rect {
+        x: 0,
+        y: 0,
+        ancho,
+        alto,
+    };
+    let d = super::super::disponer(marco, 100, 320, None);
+    let fuera =
+        pindesk_render::fuera_de_pantalla::FueraDePantalla::nuevo(&motor, &d3d, ancho, alto)
+            .expect("destino");
+    let tx = Catalogo::nuevo(pindesk_store::Idioma::Espanol);
+    let foto = |m: &Mesa| -> Arbol {
+        let mut apuntes = Vec::new();
+        motor
+            .dibujar(&fuera.destino, |pi| {
+                apunte::empezar();
+                let t = &super::super::OSCURO;
+                m.pintar(pi, &d, t, 100, &tx, &[], std::time::Instant::now(), None);
+                apuntes = apunte::acabar();
+            })
+            .expect("fotograma");
+        let cx = Cx {
+            titulo: "PinDesk".into(),
+            ancho: ancho as f32,
+            alto: alto as f32,
+            ..Default::default()
+        };
+        montar(&[&apuntes], &cx)
+    };
+    let arbol = foto(&p.m);
+    println!("{}", arbol.escrito());
+    let de = |papel| arbol.elementos().iter().filter(move |e| e.papel == papel);
+    assert_eq!(de(Papel::Tabla).count(), 1);
+    assert!(de(Papel::CabeceraDeColumna).count() >= 1);
+    let celda = de(Papel::Celda)
+        .find(|e| e.nombre == "Nave norte")
+        .expect("la celda del titulo");
+    // Las dos nacen a la vez: cualquiera puede ir primero.
+    assert!(matches!(celda.celda, Some((1 | 2, 0))), "{:?}", celda.celda);
+    sin_nombre(&arbol);
+    // Con un menu delante, solo el menu.
+    let (menu, donde) = p
+        .m
+        .zonas
+        .borrow()
+        .iter()
+        .find_map(|z| {
+            matches!(&z.accion, Accion::Menu(m) if !m.is_empty()).then(|| (z.accion.clone(), z.r))
+        })
+        .expect("un menu");
+    p.m.hacer(menu, NADA, Some(donde), &[], &p.tx);
+    let abierto = foto(&p.m);
+    println!("{}", abierto.escrito());
+    assert!(abierto.elementos().iter().any(|e| e.papel == Papel::Menu));
+    assert!(!abierto.elementos().iter().any(|e| e.papel == Papel::Tabla));
+    sin_nombre(&abierto);
+    // Las demas pantallas: todo lo que se pulsa tiene nombre.
+    p.m.elegir(Parte::Mesa);
+    p.m.abrir_coleccion(&obras, &p.tx);
+    p.m.abrir_fila(&nave, &p.tx);
+    for paso in ["fila", "hoja", "portada", "inbox"] {
+        match paso {
+            "hoja" => {
+                p.m.abrir_coleccion(&obras, &p.tx);
+                p.m.menu = None;
+                p.m.coleccion.as_mut().unwrap().hoja =
+                    Some(Hoja::Ver(super::hojas::SubVer::Principal));
+            }
+            "portada" => {
+                p.m = Mesa::default();
+                p.m.elegir(Parte::Mesa);
+            }
+            "inbox" => p.hacer(Accion::IrAlInbox),
+            _ => {}
+        }
+        let a = foto(&p.m);
+        println!("--- {paso}\n{}", a.escrito());
+        sin_nombre(&a);
+    }
+}
+
+#[cfg(windows)]
+#[track_caller]
+fn sin_nombre(a: &pindesk_accesible::arbol::Arbol) {
+    for e in a.elementos() {
+        if e.papel.se_enfoca() && !e.fuera {
+            assert!(!e.nombre.trim().is_empty(), "sin nombre: {e:?}");
+        }
+    }
+}

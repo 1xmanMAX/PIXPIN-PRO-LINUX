@@ -8,6 +8,9 @@ license.workspace = true
 [dependencies]
 pindesk-geom = { path = "../pindesk-geom" }
 pindesk-nivel = { path = "../pindesk-nivel" }
+# El arbol de cada ventana para los lectores de pantalla (`narrador` lo
+# ensena por UI Automation). Portable.
+pindesk-accesible = { path = "../pindesk-accesible" }
 # Atajos, entorno y uniones: la parte portable, que tambien usan los crates
 # de logica sin arrastrar Win32.
 pindesk-sistema = { path = "../pindesk-sistema" }

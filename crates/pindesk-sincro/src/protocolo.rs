@@ -4688,8 +4688,11 @@ impl<'a, D: Disco + ?Sized, F: Read + Write> Sesion<'a, D, F> {
         let solo_aqui: HashSet<String> = if ademanda::copia_pedida(d)
             && ademanda::vale_para_copia(d, &self.otro, Some(&politica), ahora)
         {
+            // Lo que ya se le mando y no quedo alli, no: seria en cada vuelta.
+            let en_balde = ademanda::en_balde(d, &self.otro.id);
             ademanda::solo_aqui(d, ahora)
                 .into_iter()
+                .filter(|s| !en_balde.contains(&(s.chat.clone(), s.rel.clone(), s.bytes)))
                 .map(|s| s.rel)
                 .collect()
         } else {
@@ -4747,7 +4750,8 @@ impl<'a, D: Disco + ?Sized, F: Read + Write> Sesion<'a, D, F> {
     /// ahora, archivo a archivo, y se apunta como acordado. Solo de `chats`,
     /// los que esta vuelta miro con el: de uno que no se eligio para ese
     /// aparato no sale nada. Cuando ya no queda nada, o no queda nadie mas a
-    /// quien dar el resto, el pedido se da por cumplido.
+    /// quien dar el resto (o ningun otro tiene marcado su chat), el pedido se
+    /// da por cumplido.
     pub fn mandar_lo_que_solo_esta_aqui(
         &mut self,
         chats: &BTreeSet<String>,
@@ -4764,10 +4768,7 @@ impl<'a, D: Disco + ?Sized, F: Read + Write> Sesion<'a, D, F> {
         if !ademanda::vale_para_copia(d, &self.otro, politica.as_ref(), ahora) {
             return Ok(());
         }
-        let en_balde = ademanda::copia_sin_sitio(d)
-            .remove(&self.otro.id)
-            .map(|x| x.en_balde)
-            .unwrap_or_default();
+        let en_balde = ademanda::en_balde(d, &self.otro.id);
         let mut van = ademanda::solo_aqui_mejor(d, ahora, &|c| chats.contains(c));
         van.retain(|s| {
             chats.contains(&s.chat) && !en_balde.contains(&(s.chat.clone(), s.rel.clone(), s.bytes))
@@ -4804,7 +4805,10 @@ impl<'a, D: Disco + ?Sized, F: Read + Write> Sesion<'a, D, F> {
         }
         let id = d.identidad()?;
         let hay_mas = (id.miembros.iter()).any(|m| m.id != id.yo.id && m.id != self.otro.id);
-        if !hay_mas || ademanda::solo_aqui(d, ahora).is_empty() {
+        // Lo de un chat que no va con nadie no llegaria nunca: por ello no se
+        // queda pedido (y la tarjeta lo dice).
+        let quedan = ademanda::solo_aqui_y_sin_destino(d, ahora);
+        if !hay_mas || quedan.0.len() == quedan.1 {
             ademanda::pedir_copia(d, false)?;
         }
         Ok(())

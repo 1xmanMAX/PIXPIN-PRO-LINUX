@@ -7648,6 +7648,20 @@ croquis-capa = Dibujar en la capa
 croquis-capa-ninguna = Ninguna
 croquis-capa-nueva = Capa nueva
 croquis-p-extruir = Mueve el ratón o escribe los metros e Intro · Esc: dejarlo
+
+## Lectores de pantalla (docs/accesibilidad-windows.md)
+narrador-minimizar = Minimizar
+narrador-maximizar = Maximizar o restaurar
+narrador-al-final = Ir al último mensaje
+narrador-grabar-voz = Grabar una nota de voz
+narrador-sin-leer = { $n } sin leer
+narrador-menos = Menos
+narrador-letra-mayor = Letra más grande
+narrador-letra-menor = Letra más pequeña
+narrador-anadir = Añadir
+narrador-mostrar = Mostrar
+narrador-codigo-tapado = Código en pantalla: no se lee en voz alta
+
 croquis-girar = Girar
 croquis-escalar = Escalar
 croquis-reflejar = Reflejar con un eje
@@ -7684,3 +7698,6 @@ croquis-imagen = Poner una imagen…
 croquis-trayendo = Trayendo…
 croquis-no-traido = No se pudo traer ese fichero
 croquis-modelo = Traer un modelo BIM (IFC, Revit, OBJ)…
+
+## Archivos que solo estan aqui y no se pueden copiar
+dad-copia-sin-destino = No se pueden copiar: { $n }. Su chat no está marcado para ningún otro aparato; márcalo al sincronizar.

@@ -46,6 +46,8 @@ pindesk-store = { path = "../../crates/pindesk-store" }
 # Mesa: las colecciones (el mismo motor que Windows y Android).
 pindesk-bases = { path = "../../crates/pindesk-bases" }
 pindesk-almacen = { workspace = true }
+# Lo que la Mesa dice a los lectores de pantalla (en Linux aun no lo lee nadie).
+pindesk-accesible = { path = "../../crates/pindesk-accesible" }
 pindesk-docs = { path = "../../crates/pindesk-docs" }
 pindesk-sincro = { path = "../../crates/pindesk-sincro" }
 pindesk-pdf-rapido = { path = "../../crates/pindesk-pdf-rapido" }

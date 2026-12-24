@@ -7473,6 +7473,20 @@ croquis-capa = 描画先のレイヤー
 croquis-capa-ninguna = なし
 croquis-capa-nueva = 新しいレイヤー
 croquis-p-extruir = マウスを動かすか、メートルを入力して Enter · Esc：キャンセル
+
+## Screen readers (docs/accesibilidad-windows.md)
+narrador-minimizar = 最小化
+narrador-maximizar = 最大化または元に戻す
+narrador-al-final = 最後のメッセージへ
+narrador-grabar-voz = ボイスメモを録音
+narrador-sin-leer = 未読 { $n } 件
+narrador-menos = 減らす
+narrador-letra-mayor = 文字を大きく
+narrador-letra-menor = 文字を小さく
+narrador-anadir = 追加
+narrador-mostrar = 表示
+narrador-codigo-tapado = 画面にコードがあります:読み上げません
+
 croquis-girar = 回転
 croquis-escalar = 拡大・縮小
 croquis-reflejar = 軸で反転コピー
@@ -7509,3 +7523,6 @@ croquis-imagen = 画像を置く…
 croquis-trayendo = 読み込み中…
 croquis-no-traido = このファイルは読み込めませんでした
 croquis-modelo = BIM モデルを読み込む (IFC, Revit, OBJ)…
+
+## Archivos que solo estan aqui y no se pueden copiar
+dad-copia-sin-destino = コピーできません: { $n }. そのチャットはほかのどの端末にも選ばれていません。同期するときに選んでください。

@@ -7492,6 +7492,20 @@ croquis-capa = Disegna sul livello
 croquis-capa-ninguna = Nessuno
 croquis-capa-nueva = Nuovo livello
 croquis-p-extruir = Muovi il mouse o scrivi i metri e Invio · Esc: annulla
+
+## Screen readers (docs/accesibilidad-windows.md)
+narrador-minimizar = Riduci a icona
+narrador-maximizar = Ingrandisci o ripristina
+narrador-al-final = Vai all'ultimo messaggio
+narrador-grabar-voz = Registra una nota vocale
+narrador-sin-leer = { $n } non letti
+narrador-menos = Meno
+narrador-letra-mayor = Testo più grande
+narrador-letra-menor = Testo più piccolo
+narrador-anadir = Aggiungi
+narrador-mostrar = Mostra
+narrador-codigo-tapado = Codice sullo schermo: non viene letto ad alta voce
+
 croquis-girar = Ruota
 croquis-escalar = Scala
 croquis-reflejar = Rifletti con un asse
@@ -7528,3 +7542,6 @@ croquis-imagen = Inserisci un'immagine…
 croquis-trayendo = Importazione…
 croquis-no-traido = Impossibile importare questo file
 croquis-modelo = Importa un modello BIM (IFC, Revit, OBJ)…
+
+## Archivos que solo estan aqui y no se pueden copiar
+dad-copia-sin-destino = Non si possono copiare: { $n }. La loro chat non è selezionata per nessun altro dispositivo; selezionala quando sincronizzi.

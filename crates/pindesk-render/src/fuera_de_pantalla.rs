@@ -188,6 +188,33 @@ impl FueraDePantalla {
     }
 }
 
+/// **Un dispositivo de Direct3D para pintar fuera de pantalla** en las
+/// pruebas, sin lo de WinRT que pide el de la captura (wine no lo tiene).
+/// `None` si no hay.
+pub fn dispositivo() -> Option<ID3D11Device> {
+    use windows::Win32::Graphics::Direct3D::D3D_DRIVER_TYPE_HARDWARE;
+    use windows::Win32::Graphics::Direct3D11::{
+        D3D11_CREATE_DEVICE_BGRA_SUPPORT, D3D11_SDK_VERSION, D3D11CreateDevice,
+    };
+    let mut d = None;
+    // SAFETY: salida local y constantes documentadas.
+    unsafe {
+        D3D11CreateDevice(
+            None,
+            D3D_DRIVER_TYPE_HARDWARE,
+            Default::default(),
+            D3D11_CREATE_DEVICE_BGRA_SUPPORT,
+            None,
+            D3D11_SDK_VERSION,
+            Some(&mut d),
+            None,
+            None,
+        )
+    }
+    .ok()?;
+    d
+}
+
 /// La memoria de video que usa ESTE proceso, en bytes: la local (la de la
 /// grafica) y la no local (la compartida con el sistema, que es casi toda en
 /// una integrada como la HD 4000 del equipo minimo).
