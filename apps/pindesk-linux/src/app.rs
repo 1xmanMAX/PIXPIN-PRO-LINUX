@@ -182,7 +182,8 @@ fn arrancar(primera: Vec<Orden>) -> Result<(), String> {
                 let _ = p.send_event(Evento::Orden(Orden::BandejaTemporal));
             }
         }) {
-            eprintln!("pindesk: sin atajo de la bandeja temporal: {e}");
+            // Sin decirlo, parece que PinDesk no hace caso al atajo.
+            avisar("No se pudo poner el atajo de la bandeja temporal", &e);
         }
     }
 

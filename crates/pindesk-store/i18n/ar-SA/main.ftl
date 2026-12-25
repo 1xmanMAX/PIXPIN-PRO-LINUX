@@ -2828,7 +2828,7 @@ tareas3-borrar-lista-aviso = حذف القائمة «{ $lista }» في «{ $chat
     [few] مهامها الـ{ $n }
     [many] مهامها الـ{ $n }
    *[other] مهامها الـ{ $n }
-  }؟ ستُحذف أيضًا من الدردشة والهاتف، ولا يمكن التراجع.
+  }؟ ستُحذف أيضًا من الدردشة والهاتف.
 tareas3-lista-borrada = حُذفت القائمة «{ $lista }»
 
 ## timeline (5-oct-2026)
@@ -8028,3 +8028,14 @@ croquis-modelo = استيراد نموذج BIM ‏(IFC, Revit, OBJ)…
 
 ## Archivos que solo estan aqui y no se pueden copiar
 dad-copia-sin-destino = لا يمكن نسخها: { $n }. محادثتها غير محددة لأي جهاز آخر؛ حددها عند المزامنة.
+
+## Lo que falla, se dice (25-dic-2026, `apps/pindesk/src/fallos.rs`)
+chat-no-entraron = تعذّرت إضافة: { $nombres }
+chat-no-se-abre = لا يوجد في Windows برنامج لفتح «{ $nombre }»
+fallo-imprimir = تعذّرت الطباعة
+fallo-copiar = تعذّر نسخ اللقطة
+fallo-copiar-detalle = هناك برنامج آخر يستخدم الحافظة. اللقطة موجودة في درج PinDesk: انسخها من هناك.
+fallo-guardar-detalle =
+    تعذّر حفظ آخر التغييرات. تأكد من وجود مساحة على القرص ومن أن الملف غير مفتوح في برنامج آخر.
+    { $motivo }
+tareas3-lista-repuesta = أُعيدت القائمة إلى محادثتها

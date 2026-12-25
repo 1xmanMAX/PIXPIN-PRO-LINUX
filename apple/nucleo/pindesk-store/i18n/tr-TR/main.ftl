@@ -2118,7 +2118,7 @@ tareas3-borrar-lista = Listeyi sil
 tareas3-borrar-lista-aviso = “{ $chat }” içindeki “{ $lista }” listesi { $n ->
     [one] göreviyle
    *[other] { $n } göreviyle
-  } birlikte silinsin mi? Sohbetten ve telefondan da silinir ve geri alınamaz.
+  } birlikte silinsin mi? Sohbetten ve telefondan da silinir.
 tareas3-lista-borrada = “{ $lista }” listesi silindi
 
 ## timeline (5-oct-2026)

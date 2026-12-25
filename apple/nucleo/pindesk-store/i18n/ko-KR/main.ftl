@@ -2096,7 +2096,7 @@ tareas3-cambio-quitar = 그동안 목록이 바뀌었습니다. 이제 최신 �
 tareas3-borrar-lista = 목록 삭제
 tareas3-borrar-lista-aviso = “{ $chat }”의 목록 “{ $lista }”을(를) { $n ->
    *[other] 작업 { $n }개
-  }와 함께 삭제하시겠습니까? 채팅과 휴대폰에서도 삭제되며 되돌릴 수 없습니다.
+  }와 함께 삭제하시겠습니까? 채팅과 휴대폰에서도 삭제됩니다.
 tareas3-lista-borrada = 목록 “{ $lista }”을(를) 삭제했습니다
 
 ## timeline (5-oct-2026)

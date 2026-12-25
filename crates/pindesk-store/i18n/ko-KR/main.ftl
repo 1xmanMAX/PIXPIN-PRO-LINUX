@@ -2714,7 +2714,7 @@ tareas3-cambio-quitar = 그동안 목록이 바뀌었습니다. 이제 최신 �
 tareas3-borrar-lista = 목록 삭제
 tareas3-borrar-lista-aviso = “{ $chat }”의 목록 “{ $lista }”을(를) { $n ->
    *[other] 작업 { $n }개
-  }와 함께 삭제하시겠습니까? 채팅과 휴대폰에서도 삭제되며 되돌릴 수 없습니다.
+  }와 함께 삭제하시겠습니까? 채팅과 휴대폰에서도 삭제됩니다.
 tareas3-lista-borrada = 목록 “{ $lista }”을(를) 삭제했습니다
 
 ## timeline (5-oct-2026)
@@ -7526,3 +7526,14 @@ croquis-modelo = BIM 모델 가져오기 (IFC, Revit, OBJ)…
 
 ## Archivos que solo estan aqui y no se pueden copiar
 dad-copia-sin-destino = 복사할 수 없음: { $n }. 해당 채팅이 다른 어떤 기기에도 선택되어 있지 않습니다. 동기화할 때 선택하세요.
+
+## Lo que falla, se dice (25-dic-2026, `apps/pindesk/src/fallos.rs`)
+chat-no-entraron = 추가하지 못함: { $nombres }
+chat-no-se-abre = Windows에 "{ $nombre }"을(를) 열 프로그램이 없습니다
+fallo-imprimir = 인쇄하지 못했습니다
+fallo-copiar = 캡처를 복사하지 못했습니다
+fallo-copiar-detalle = 다른 프로그램이 클립보드를 사용 중입니다. 캡처는 PinDesk 트레이에 있으니 거기서 복사하세요.
+fallo-guardar-detalle =
+    마지막 변경 사항을 저장하지 못했습니다. 디스크 공간이 있는지, 다른 프로그램이 파일을 열고 있지 않은지 확인하세요.
+    { $motivo }
+tareas3-lista-repuesta = 목록을 채팅으로 되돌렸습니다

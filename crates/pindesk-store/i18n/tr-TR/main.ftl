@@ -2741,7 +2741,7 @@ tareas3-borrar-lista = Listeyi sil
 tareas3-borrar-lista-aviso = “{ $chat }” içindeki “{ $lista }” listesi { $n ->
     [one] göreviyle
    *[other] { $n } göreviyle
-  } birlikte silinsin mi? Sohbetten ve telefondan da silinir ve geri alınamaz.
+  } birlikte silinsin mi? Sohbetten ve telefondan da silinir.
 tareas3-lista-borrada = “{ $lista }” listesi silindi
 
 ## timeline (5-oct-2026)
@@ -7629,3 +7629,14 @@ croquis-modelo = BIM modeli içe aktar (IFC, Revit, OBJ)…
 
 ## Archivos que solo estan aqui y no se pueden copiar
 dad-copia-sin-destino = Kopyalanamıyor: { $n }. Sohbetleri başka hiçbir cihaz için seçili değil; eşitlerken seçin.
+
+## Lo que falla, se dice (25-dic-2026, `apps/pindesk/src/fallos.rs`)
+chat-no-entraron = Eklenemedi: { $nombres }
+chat-no-se-abre = Windows’ta “{ $nombre }” dosyasını açacak bir program yok
+fallo-imprimir = Yazdırılamadı
+fallo-copiar = Ekran görüntüsü kopyalanamadı
+fallo-copiar-detalle = Panoyu başka bir program kullanıyor. Görüntü PinDesk tepsisinde: oradan kopyalayın.
+fallo-guardar-detalle =
+    Son değişiklikler kaydedilemedi. Diskte yer olduğunu ve dosyanın başka bir programda açık olmadığını kontrol edin.
+    { $motivo }
+tareas3-lista-repuesta = Liste sohbetine geri döndü

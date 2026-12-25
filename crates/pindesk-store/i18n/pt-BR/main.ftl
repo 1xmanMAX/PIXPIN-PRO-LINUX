@@ -2658,7 +2658,7 @@ tareas3-borrar-lista = Excluir lista
 tareas3-borrar-lista-aviso = Excluir a lista “{ $lista }” de “{ $chat }” com { $n ->
     [one] sua tarefa
    *[other] suas { $n } tarefas
-  }? Ela também é excluída do chat e do celular, e não é possível desfazer.
+  }? Ela também é excluída do chat e do celular.
 tareas3-lista-borrada = Lista “{ $lista }” excluída
 ## timeline (5-oct-2026)
 timeline-titulo = Timeline
@@ -7545,3 +7545,14 @@ croquis-modelo = Importar um modelo BIM (IFC, Revit, OBJ)…
 
 ## Archivos que solo estan aqui y no se pueden copiar
 dad-copia-sin-destino = Não podem ser copiados: { $n }. A conversa deles não está marcada para nenhum outro aparelho; marque-a ao sincronizar.
+
+## Lo que falla, se dice (25-dic-2026, `apps/pindesk/src/fallos.rs`)
+chat-no-entraron = Não foi possível adicionar: { $nombres }
+chat-no-se-abre = O Windows não tem um programa para abrir “{ $nombre }”
+fallo-imprimir = Não foi possível imprimir
+fallo-copiar = Não foi possível copiar a captura
+fallo-copiar-detalle = Outro programa está usando a área de transferência. A captura está na bandeja do PinDesk: copie de lá.
+fallo-guardar-detalle =
+    As últimas alterações não foram salvas. Verifique se há espaço em disco e se nenhum outro programa está com o arquivo aberto.
+    { $motivo }
+tareas3-lista-repuesta = Lista devolvida ao chat

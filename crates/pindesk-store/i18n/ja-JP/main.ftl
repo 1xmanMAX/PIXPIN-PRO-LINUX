@@ -2714,7 +2714,7 @@ tareas3-cambio-quitar = その間にリストが変更されたため、最新�
 tareas3-borrar-lista = リストを削除
 tareas3-borrar-lista-aviso = 「{ $chat }」のリスト「{ $lista }」を { $n ->
    *[other] { $n } 件のタスク
-  }ごと削除しますか？チャットとスマートフォンからも削除され、元に戻せません。
+  }ごと削除しますか？チャットとスマートフォンからも削除されます。
 tareas3-lista-borrada = リスト「{ $lista }」を削除しました
 
 ## timeline (5-oct-2026)
@@ -7526,3 +7526,14 @@ croquis-modelo = BIM モデルを読み込む (IFC, Revit, OBJ)…
 
 ## Archivos que solo estan aqui y no se pueden copiar
 dad-copia-sin-destino = コピーできません: { $n }. そのチャットはほかのどの端末にも選ばれていません。同期するときに選んでください。
+
+## Lo que falla, se dice (25-dic-2026, `apps/pindesk/src/fallos.rs`)
+chat-no-entraron = 追加できませんでした：{ $nombres }
+chat-no-se-abre = 「{ $nombre }」を開けるプログラムが Windows にありません
+fallo-imprimir = 印刷できませんでした
+fallo-copiar = キャプチャをコピーできませんでした
+fallo-copiar-detalle = ほかのプログラムがクリップボードを使用中です。キャプチャは PinDesk のトレイにあるので、そこからコピーしてください。
+fallo-guardar-detalle =
+    直前の変更を保存できませんでした。ディスクの空き容量と、ほかのプログラムがファイルを開いていないかを確認してください。
+    { $motivo }
+tareas3-lista-repuesta = リストをチャットに戻しました

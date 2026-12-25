@@ -2742,7 +2742,7 @@ tareas3-borrar-lista = Liste löschen
 tareas3-borrar-lista-aviso = Die Liste „{ $lista }“ in „{ $chat }“ mit { $n ->
     [one] ihrer Aufgabe
    *[other] ihren { $n } Aufgaben
-  } löschen? Sie wird auch aus dem Chat und vom Handy gelöscht und kann nicht wiederhergestellt werden.
+  } löschen? Sie wird auch aus dem Chat und vom Handy gelöscht.
 tareas3-lista-borrada = Liste „{ $lista }“ gelöscht
 
 ## timeline (5-oct-2026)
@@ -7612,3 +7612,14 @@ croquis-modelo = BIM-Modell importieren (IFC, Revit, OBJ)…
 
 ## Archivos que solo estan aqui y no se pueden copiar
 dad-copia-sin-destino = Nicht kopierbar: { $n }. Ihr Chat ist für kein anderes Gerät ausgewählt; wähle ihn beim Synchronisieren aus.
+
+## Lo que falla, se dice (25-dic-2026, `apps/pindesk/src/fallos.rs`)
+chat-no-entraron = Konnte nicht hinzugefügt werden: { $nombres }
+chat-no-se-abre = Windows hat kein Programm, um „{ $nombre }“ zu öffnen
+fallo-imprimir = Drucken nicht möglich
+fallo-copiar = Aufnahme konnte nicht kopiert werden
+fallo-copiar-detalle = Ein anderes Programm benutzt die Zwischenablage. Die Aufnahme liegt in der PinDesk-Ablage: Kopiere sie von dort.
+fallo-guardar-detalle =
+    Die letzten Änderungen konnten nicht gespeichert werden. Prüfe, ob genug Speicherplatz frei ist und kein anderes Programm die Datei geöffnet hat.
+    { $motivo }
+tareas3-lista-repuesta = Liste ist wieder in ihrem Chat

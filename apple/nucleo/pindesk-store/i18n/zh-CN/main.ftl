@@ -2096,7 +2096,7 @@ tareas3-cambio-quitar = 列表在此期间已更改，现已更新。请重新�
 tareas3-borrar-lista = 删除列表
 tareas3-borrar-lista-aviso = 删除“{ $chat }”中的列表“{ $lista }”及其 { $n ->
    *[other] { $n } 项任务
-  }？它也会从聊天和手机中删除，且无法撤销。
+  }？它也会从聊天和手机中删除。
 tareas3-lista-borrada = 已删除列表“{ $lista }”
 
 ## timeline (5-oct-2026)

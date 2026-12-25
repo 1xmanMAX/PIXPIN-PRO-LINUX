@@ -559,6 +559,26 @@ impl RepositorioDeBasesAlmacen {
                 ..ErrorDeBase::de(CodigoDeError::Conflicto)
             });
         }
+        // Lo que se va: a la papelera de siempre, con su marca de borrado. Si
+        // no se puede, las filas vuelven a su sitio y se dice: antes se iban
+        // sin quedar en ninguna parte.
+        if !idos.is_empty()
+            && let Err(e) =
+                pindesk_proyecto::vista::a_la_papelera(&self.raiz, &chat, &idos, reloj_ahora)
+        {
+            let repuesto = transaccion(self.almacen.as_ref(), &chat, Espera::Agrupada, |t| {
+                t.anadir(idos.clone());
+                Ok(())
+            });
+            let detalle = match repuesto {
+                Ok(_) => e.to_string(),
+                Err(r) => format!("{e}; {}", r.0),
+            };
+            return Err(ErrorDeBase {
+                detalle: Some(detalle),
+                ..ErrorDeBase::de(CodigoDeError::Conflicto)
+            });
+        }
         // El historial (§11.2), registro a registro, ya sin la llave (N3).
         for (antes, despues) in &escritos {
             self.historial.apuntar_mensaje(
@@ -587,10 +607,6 @@ impl RepositorioDeBasesAlmacen {
                     }],
                 );
             }
-        }
-        // Lo que se va: marca de borrado con testigo y papelera de siempre.
-        if !idos.is_empty() {
-            let _ = pindesk_proyecto::vista::anotar_borrados(&self.raiz, &chat, &idos, reloj_ahora);
         }
         // Lo que vuelve de la papelera, con todos sus valores; y si la
         // operacion lo cambio ademas (rehacer), encima.

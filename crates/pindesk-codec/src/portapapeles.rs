@@ -144,6 +144,25 @@ fn construir_dib(imagen: &ImagenRgba) -> Result<Vec<u8>, ErrorCodec> {
     Ok(carga)
 }
 
+/// Abre el portapapeles. Otro programa puede tenerlo cogido justo ahora (un
+/// gestor de portapapeles, el escritorio remoto): unos reintentos cortos.
+///
+/// # Safety
+/// Si devuelve `true`, quien llama tiene que cerrarlo (`CloseClipboard`).
+#[cfg(windows)]
+unsafe fn abrir_insistiendo() -> bool {
+    for i in 0..5 {
+        if i > 0 {
+            std::thread::sleep(std::time::Duration::from_millis(30));
+        }
+        // SAFETY: sin ventana duena; el cierre es de quien llama.
+        if unsafe { OpenClipboard(None) }.is_ok() {
+            return true;
+        }
+    }
+    false
+}
+
 /// Abre el portapapeles una sola vez, lo vacia y cede cada carga con su
 /// formato, en el orden dado.
 ///
@@ -187,7 +206,7 @@ fn publicar(cargas: &[(u32, &[u8])]) -> Result<(), ErrorCodec> {
     // exito; los que no llegaron a cederse siguen siendo nuestros y se
     // liberan a mano.
     unsafe {
-        if OpenClipboard(None).is_err() {
+        if !abrir_insistiendo() {
             liberar(&bloques);
             return Err(ErrorCodec::Portapapeles);
         }
@@ -311,17 +330,8 @@ pub fn leer_para_la_bandeja() -> Result<CopiadoParaLaBandeja, NoSeGuarda> {
     use windows::Win32::System::DataExchange::{
         IsClipboardFormatAvailable, RegisterClipboardFormatW,
     };
-    // Otro programa puede tenerlo abierto justo al avisar: unos reintentos.
-    let mut abierto = false;
-    for _ in 0..5 {
-        // SAFETY: si abre, el guardia de mas abajo garantiza el cierre.
-        if unsafe { OpenClipboard(None) }.is_ok() {
-            abierto = true;
-            break;
-        }
-        std::thread::sleep(std::time::Duration::from_millis(30));
-    }
-    if !abierto {
+    // SAFETY: si abre, el guardia de mas abajo garantiza el cierre.
+    if !unsafe { abrir_insistiendo() } {
         return Err(NoSeGuarda::Nada);
     }
     let _guardia = GuardiaPortapapeles;

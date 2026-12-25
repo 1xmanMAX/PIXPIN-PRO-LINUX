@@ -2783,7 +2783,7 @@ tareas3-borrar-lista-aviso = Удалить список «{ $lista }» в «{ $
     [few] с его { $n } задачами
     [many] с его { $n } задачами
    *[other] с его { $n } задачами
-  }? Он также удалится из чата и с телефона, и отменить это нельзя.
+  }? Он также удалится из чата и с телефона.
 tareas3-lista-borrada = Список «{ $lista }» удалён
 
 ## timeline (5-oct-2026)
@@ -7792,3 +7792,14 @@ croquis-modelo = Импортировать модель BIM (IFC, Revit, OBJ)�
 
 ## Archivos que solo estan aqui y no se pueden copiar
 dad-copia-sin-destino = Нельзя скопировать: { $n }. Их чат не отмечен ни для одного другого устройства; отметьте его при синхронизации.
+
+## Lo que falla, se dice (25-dic-2026, `apps/pindesk/src/fallos.rs`)
+chat-no-entraron = Не удалось добавить: { $nombres }
+chat-no-se-abre = В Windows нет программы, чтобы открыть «{ $nombre }»
+fallo-imprimir = Не удалось напечатать
+fallo-copiar = Не удалось скопировать снимок
+fallo-copiar-detalle = Буфер обмена занят другой программой. Снимок лежит в лотке PinDesk: скопируйте его оттуда.
+fallo-guardar-detalle =
+    Последние изменения не сохранены. Проверьте, есть ли место на диске и не открыт ли файл в другой программе.
+    { $motivo }
+tareas3-lista-repuesta = Список возвращён в свой чат

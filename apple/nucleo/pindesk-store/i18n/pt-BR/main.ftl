@@ -2118,7 +2118,7 @@ tareas3-borrar-lista = Excluir lista
 tareas3-borrar-lista-aviso = Excluir a lista “{ $lista }” de “{ $chat }” com { $n ->
     [one] sua tarefa
    *[other] suas { $n } tarefas
-  }? Ela também é excluída do chat e do celular, e não é possível desfazer.
+  }? Ela também é excluída do chat e do celular.
 tareas3-lista-borrada = Lista “{ $lista }” excluída
 
 ## timeline (5-oct-2026)

@@ -2747,7 +2747,7 @@ tareas3-borrar-lista = Delete list
 tareas3-borrar-lista-aviso = Delete the list “{ $lista }” in “{ $chat }” with { $n ->
     [one] its task
    *[other] its { $n } tasks
-  }? It is also deleted from the chat and the phone, and can't be undone.
+  }? It is also deleted from the chat and the phone.
 tareas3-lista-borrada = List “{ $lista }” deleted
 
 ## timeline (5-oct-2026)
@@ -7655,3 +7655,14 @@ croquis-modelo = Import a BIM model (IFC, Revit, OBJ)…
 
 ## Archivos que solo estan aqui y no se pueden copiar
 dad-copia-sin-destino = Can't be copied: { $n }. Their chat isn't selected for any other device; select it when syncing.
+
+## Lo que falla, se dice (25-dic-2026, `apps/pindesk/src/fallos.rs`)
+chat-no-entraron = Couldn’t add: { $nombres }
+chat-no-se-abre = Windows has no program to open “{ $nombre }”
+fallo-imprimir = Couldn’t print
+fallo-copiar = Couldn’t copy the capture
+fallo-copiar-detalle = Another program is using the clipboard. The capture is in the PinDesk tray: copy it from there.
+fallo-guardar-detalle =
+    Your latest changes couldn’t be saved. Check that there is free disk space and that no other program has the file open.
+    { $motivo }
+tareas3-lista-repuesta = List returned to its chat

@@ -2097,7 +2097,7 @@ tareas3-cambio-quitar = Daftar berubah sementara itu; sekarang sudah terbaru. Ha
 tareas3-borrar-lista = Hapus daftar
 tareas3-borrar-lista-aviso = Hapus daftar “{ $lista }” di “{ $chat }” beserta { $n ->
    *[other] { $n } tugasnya
-  }? Daftar juga dihapus dari obrolan dan ponsel, dan tidak bisa diurungkan.
+  }? Daftar juga dihapus dari obrolan dan ponsel.
 tareas3-lista-borrada = Daftar “{ $lista }” dihapus
 
 ## timeline (5-oct-2026)

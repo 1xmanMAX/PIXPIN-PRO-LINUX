@@ -2118,7 +2118,7 @@ tareas3-borrar-lista = Supprimer la liste
 tareas3-borrar-lista-aviso = Supprimer la liste « { $lista } » de « { $chat } » avec { $n ->
     [one] sa tâche
    *[other] ses { $n } tâches
-  } ? Elle est aussi supprimée du chat et du téléphone, et c’est irréversible.
+  } ? Elle est aussi supprimée du chat et du téléphone.
 tareas3-lista-borrada = Liste « { $lista } » supprimée
 
 ## timeline (5-oct-2026)

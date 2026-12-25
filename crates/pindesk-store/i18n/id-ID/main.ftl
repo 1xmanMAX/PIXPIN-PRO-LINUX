@@ -2721,7 +2721,7 @@ tareas3-cambio-quitar = Daftar berubah sementara itu; sekarang sudah terbaru. Ha
 tareas3-borrar-lista = Hapus daftar
 tareas3-borrar-lista-aviso = Hapus daftar “{ $lista }” di “{ $chat }” beserta { $n ->
    *[other] { $n } tugasnya
-  }? Daftar juga dihapus dari obrolan dan ponsel, dan tidak bisa diurungkan.
+  }? Daftar juga dihapus dari obrolan dan ponsel.
 tareas3-lista-borrada = Daftar “{ $lista }” dihapus
 
 ## timeline (5-oct-2026)
@@ -7519,3 +7519,14 @@ croquis-modelo = Impor model BIM (IFC, Revit, OBJ)…
 
 ## Archivos que solo estan aqui y no se pueden copiar
 dad-copia-sin-destino = Tidak dapat disalin: { $n }. Obrolannya tidak dipilih untuk perangkat lain mana pun; pilih saat menyinkronkan.
+
+## Lo que falla, se dice (25-dic-2026, `apps/pindesk/src/fallos.rs`)
+chat-no-entraron = Tidak dapat menambahkan: { $nombres }
+chat-no-se-abre = Windows tidak punya program untuk membuka "{ $nombre }"
+fallo-imprimir = Tidak dapat mencetak
+fallo-copiar = Tangkapan layar tidak dapat disalin
+fallo-copiar-detalle = Program lain sedang memakai papan klip. Tangkapan ada di baki PinDesk: salin dari sana.
+fallo-guardar-detalle =
+    Perubahan terakhir tidak dapat disimpan. Pastikan ada ruang di disk dan file tidak sedang dibuka program lain.
+    { $motivo }
+tareas3-lista-repuesta = Daftar dikembalikan ke obrolannya

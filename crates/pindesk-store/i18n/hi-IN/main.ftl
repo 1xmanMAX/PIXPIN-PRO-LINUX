@@ -2742,7 +2742,7 @@ tareas3-borrar-lista = सूची हटाएँ
 tareas3-borrar-lista-aviso = “{ $chat }” में सूची “{ $lista }” को { $n ->
     [one] उसके कार्य
    *[other] उसके { $n } कार्यों
-  } के साथ हटाएँ? यह चैट और फ़ोन से भी हट जाएगी, और इसे पूर्ववत नहीं किया जा सकता।
+  } के साथ हटाएँ? यह चैट और फ़ोन से भी हट जाएगी।
 tareas3-lista-borrada = सूची “{ $lista }” हटाई गई
 
 ## timeline (5-oct-2026)
@@ -7631,3 +7631,14 @@ croquis-modelo = BIM मॉडल लाएँ (IFC, Revit, OBJ)…
 
 ## Archivos que solo estan aqui y no se pueden copiar
 dad-copia-sin-destino = कॉपी नहीं हो सकतीं: { $n }. उनकी चैट किसी और डिवाइस के लिए नहीं चुनी गई है; सिंक करते समय उसे चुनें।
+
+## Lo que falla, se dice (25-dic-2026, `apps/pindesk/src/fallos.rs`)
+chat-no-entraron = नहीं जोड़ा जा सका: { $nombres }
+chat-no-se-abre = Windows में "{ $nombre }" खोलने के लिए कोई प्रोग्राम नहीं है
+fallo-imprimir = प्रिंट नहीं हो सका
+fallo-copiar = कैप्चर कॉपी नहीं हो सका
+fallo-copiar-detalle = कोई दूसरा प्रोग्राम क्लिपबोर्ड इस्तेमाल कर रहा है। कैप्चर PinDesk की ट्रे में है: वहाँ से कॉपी करें।
+fallo-guardar-detalle =
+    पिछले बदलाव सहेजे नहीं जा सके। देखें कि डिस्क में जगह है और फ़ाइल किसी दूसरे प्रोग्राम में खुली नहीं है।
+    { $motivo }
+tareas3-lista-repuesta = सूची अपनी चैट में लौट आई

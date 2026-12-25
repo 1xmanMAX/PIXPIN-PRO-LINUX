@@ -2096,7 +2096,7 @@ tareas3-cambio-quitar = その間にリストが変更されたため、最新�
 tareas3-borrar-lista = リストを削除
 tareas3-borrar-lista-aviso = 「{ $chat }」のリスト「{ $lista }」を { $n ->
    *[other] { $n } 件のタスク
-  }ごと削除しますか？チャットとスマートフォンからも削除され、元に戻せません。
+  }ごと削除しますか？チャットとスマートフォンからも削除されます。
 tareas3-lista-borrada = リスト「{ $lista }」を削除しました
 
 ## timeline (5-oct-2026)

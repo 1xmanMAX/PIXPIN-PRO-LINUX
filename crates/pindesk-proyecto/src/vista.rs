@@ -1291,6 +1291,171 @@ pub fn anotar_borrados(
     anotar_borrados_en_grupo(&d, &chat, &portatiles, cuando, &grupos)
 }
 
+/// Lo que hizo [borrar_del_chat].
+#[derive(Debug, Default)]
+pub struct Borrado {
+    /// Los mensajes que se quitaron, tal como estaban.
+    pub quitados: Vec<crate::cuaderno::Mensaje>,
+    /// Si estan en la papelera, con sus archivos. Solo sin ella («Enviados»)
+    /// los archivos se borran del disco, y eso es de quien llama.
+    pub con_papelera: bool,
+    /// La marca para los demas aparatos no se pudo apuntar: aqui esta
+    /// borrado, pero la sincronizacion puede traerlo otra vez.
+    pub sin_marca: Option<io::Error>,
+}
+
+/// **Borra mensajes del chat de `ficha_id`: o todo, o nada.** Primero a la
+/// papelera, con sus archivos, y solo entonces fuera del cuaderno. Si algo
+/// falla (disco lleno, un archivo que no se deja leer), lo metido vuelve a su
+/// sitio, el chat se queda como estaba y se dice.
+///
+/// Antes se quitaba el mensaje y luego se intentaba la papelera: si esta
+/// fallaba, el adjunto se borraba del disco igual (25-dic-2026).
+pub fn borrar_del_chat(
+    raiz: &Path,
+    ficha_id: &str,
+    ids: &BTreeSet<String>,
+    ahora: i64,
+) -> io::Result<Borrado> {
+    let carpeta = almacen::carpeta(raiz, ficha_id);
+    let chat = leer_chat_de_ficha(raiz, ficha_id)?;
+    let Some(chat) = chat.filter(|c| se_puede_deshacer(c)) else {
+        let quitados = crate::cuaderno::quitar(&carpeta, ids)?;
+        let sin_marca = (!quitados.is_empty())
+            .then(|| anotar_borrados(raiz, ficha_id, &quitados, ahora).err())
+            .flatten();
+        return Ok(Borrado {
+            quitados,
+            con_papelera: false,
+            sin_marca,
+        });
+    };
+    let mut idos = crate::cuaderno::Cuaderno::leer_de(&carpeta)?.mensajes;
+    idos.retain(|m| ids.contains(&m.id));
+    // Ya no estaban (los quito la sincronizacion): nada que hacer, y sus
+    // archivos no se tocan.
+    let nada = || Borrado {
+        con_papelera: true,
+        ..Borrado::default()
+    };
+    if idos.is_empty() {
+        return Ok(nada());
+    }
+    let d = DiscoPc::nuevo(raiz);
+    let portatiles = portatiles_de(&d, &chat, &idos);
+    let grupos = grupos_con_restos(&d, &chat, &idos);
+    let metidos = meter_todo(&d, &chat, &portatiles, ahora, &grupos)?;
+    let quitados = match crate::cuaderno::quitar(&carpeta, ids) {
+        Ok(q) if !q.is_empty() => q,
+        otro => {
+            sacar_lo_metido(&d, &chat, &metidos);
+            return otro.map(|_| nada());
+        }
+    };
+    let sin_marca = marcar(&d, &chat, &portatiles_de(&d, &chat, &quitados), ahora).err();
+    Ok(Borrado {
+        quitados,
+        con_papelera: true,
+        sin_marca,
+    })
+}
+
+/// **Lo que ya salio de su chat, a la papelera y con su marca** (las filas de
+/// una base): o todo, o nada. Con un error no queda ni en la papelera ni
+/// marcado, y quien llama lo tiene que reponer.
+pub fn a_la_papelera(
+    raiz: &Path,
+    ficha_id: &str,
+    quitados: &[crate::cuaderno::Mensaje],
+    ahora: i64,
+) -> io::Result<()> {
+    let Some(chat) = leer_chat_de_ficha(raiz, ficha_id)? else {
+        return Ok(());
+    };
+    if !se_puede_deshacer(&chat) {
+        return anotar_borrados(raiz, ficha_id, quitados, ahora);
+    }
+    let d = DiscoPc::nuevo(raiz);
+    let portatiles = portatiles_de(&d, &chat, quitados);
+    let grupos = grupos_con_restos(&d, &chat, quitados);
+    let metidos = meter_todo(&d, &chat, &portatiles, ahora, &grupos)?;
+    marcar(&d, &chat, &portatiles, ahora).inspect_err(|_| sacar_lo_metido(&d, &chat, &metidos))
+}
+
+fn portatiles_de(d: &DiscoPc, chat: &str, ms: &[crate::cuaderno::Mensaje]) -> Vec<Json> {
+    ms.iter()
+        .filter_map(|m| serde_json::to_value(m).ok())
+        .filter_map(|v| d.portatil_de(chat, &Json::de_valor(&v)))
+        .collect()
+}
+
+/// Los mete todos en la papelera o, si uno falla, ninguno. Devuelve los
+/// codigos de los que no estaban ya en ella.
+fn meter_todo(
+    d: &DiscoPc,
+    chat: &str,
+    idos: &[Json],
+    ahora: i64,
+    grupos: &HashMap<String, String>,
+) -> io::Result<Vec<String>> {
+    let suyos: HashSet<String> = idos.iter().map(kotlin::unico).collect();
+    // Lo que otro mensaje que se queda, o una fila, sigue nombrando no se
+    // mueve (como en [anotar_borrados_en_grupo]).
+    let mut quedan: HashSet<String> = d
+        .mensajes(chat)?
+        .iter()
+        .filter(|m| !suyos.contains(&kotlin::unico(m)))
+        .filter_map(|m| kotlin::cadena(m, "ruta"))
+        .filter_map(|r| r.strip_prefix(PORTATIL))
+        .map(str::to_string)
+        .collect();
+    let lista: Vec<&Json> = idos.iter().collect();
+    quedan.extend(pindesk_sincro::enlazados::protegidas(d, chat, &lista));
+    let yo = d.identidad().ok().map(|i| i.yo);
+    let mut metidos = Vec::new();
+    for m in idos {
+        let uid = kotlin::unico(m);
+        let estaba = pindesk_sincro::borrados::tirado(d, chat, &uid).is_some();
+        let hecho = pindesk_sincro::borrados::meter(
+            d,
+            chat,
+            m,
+            ahora,
+            yo.as_ref().map(|y| y.id.as_str()),
+            yo.as_ref().map(|y| y.nombre.as_str()),
+            &quedan,
+            ahora,
+            kotlin::cadena(m, "id")
+                .and_then(|id| grupos.get(id))
+                .map(String::as_str),
+        );
+        if let Err(e) = hecho {
+            sacar_lo_metido(d, chat, &metidos);
+            return Err(e);
+        }
+        if !estaba {
+            metidos.push(uid);
+        }
+    }
+    Ok(metidos)
+}
+
+fn sacar_lo_metido(d: &DiscoPc, chat: &str, uids: &[String]) {
+    for uid in uids {
+        if let Some(t) = pindesk_sincro::borrados::tirado(d, chat, uid) {
+            pindesk_sincro::borrados::sacar(d, &t);
+        }
+    }
+}
+
+fn marcar(d: &DiscoPc, chat: &str, portatiles: &[Json], ahora: i64) -> io::Result<()> {
+    let yo = d.identidad().ok().map(|i| i.yo);
+    disco::anotar_marcas_en(
+        &d.sincro(),
+        &disco::marcas_de_quien(chat, portatiles, ahora, yo.as_ref()),
+    )
+}
+
 /// [grupos_de] y, de lo que es de una clase y no va con un contenedor del
 /// lote, la entrada de su clase en la papelera de `chat`
 /// ([`crate::contenedores::grupos_de_restos`]).

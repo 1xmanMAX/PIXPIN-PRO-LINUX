@@ -2748,7 +2748,7 @@ tareas3-borrar-lista = Borrar lista
 tareas3-borrar-lista-aviso = ¿Borrar la lista «{ $lista }» de «{ $chat }» con { $n ->
     [one] su tarea
    *[other] sus { $n } tareas
-  }? Se borra también del chat y del móvil, y no se puede deshacer.
+  }? Se borra también del chat y del móvil.
 tareas3-lista-borrada = Lista «{ $lista }» borrada
 
 ## timeline (5-oct-2026)
@@ -7701,3 +7701,14 @@ croquis-modelo = Traer un modelo BIM (IFC, Revit, OBJ)…
 
 ## Archivos que solo estan aqui y no se pueden copiar
 dad-copia-sin-destino = No se pueden copiar: { $n }. Su chat no está marcado para ningún otro aparato; márcalo al sincronizar.
+
+## Lo que falla, se dice (25-dic-2026, `apps/pindesk/src/fallos.rs`)
+chat-no-entraron = No se pudieron añadir: { $nombres }
+chat-no-se-abre = Windows no tiene con qué abrir «{ $nombre }»
+fallo-imprimir = No se pudo imprimir
+fallo-copiar = No se pudo copiar la captura
+fallo-copiar-detalle = Otro programa está usando el portapapeles. La captura está en la bandeja de PinDesk: cópiala desde ahí.
+fallo-guardar-detalle =
+    Lo último no se pudo guardar. Comprueba que haya espacio en el disco y que ningún otro programa tenga abierto el archivo.
+    { $motivo }
+tareas3-lista-repuesta = Lista devuelta a su chat

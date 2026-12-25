@@ -284,6 +284,9 @@ pub fn entradas_de(todo: Vec<Tirado>) -> Vec<Entrada> {
 /// anotado con su codigo: los archivos **se mueven**, no se copian. Si ya
 /// estaba, se juntan. `no_mover`: rutas portatiles que siguen siendo de
 /// alguien. Devuelve las rutas que se fueron de su sitio.
+///
+/// Si falla, lo movido vuelve a donde estaba: sin su ficha, nadie lo
+/// encontraria en la papelera.
 #[allow(clippy::too_many_arguments)]
 pub fn meter<D: Disco + ?Sized>(
     d: &D,
@@ -320,6 +323,14 @@ pub fn meter<D: Disco + ?Sized>(
         }
     }
     let carpeta = carpeta_de(d, &uid);
+    let mut hechos: Vec<(PathBuf, PathBuf)> = Vec::new();
+    let atras = |hechos: &[(PathBuf, PathBuf)]| {
+        for (origen, destino) in hechos {
+            if !origen.exists() {
+                mover(destino, origen);
+            }
+        }
+    };
     for rel in candidatos {
         if no_mover.contains(&rel) || movidos.contains_key(&rel) {
             continue;
@@ -328,7 +339,10 @@ pub fn meter<D: Disco + ?Sized>(
         if !origen.is_file() {
             continue;
         }
-        std::fs::create_dir_all(&carpeta)?;
+        if let Err(e) = std::fs::create_dir_all(&carpeta) {
+            atras(&hechos);
+            return Err(e);
+        }
         let base = origen
             .file_name()
             .map(|n| n.to_string_lossy().to_string())
@@ -341,6 +355,7 @@ pub fn meter<D: Disco + ?Sized>(
         if mover(&origen, &destino) {
             movidos.insert(rel.clone(), nombre);
             fuera.push(rel);
+            hechos.push((origen, destino));
         }
     }
     let mut portatil = m.clone();
@@ -367,7 +382,10 @@ pub fn meter<D: Disco + ?Sized>(
             .or_else(|| antes.as_ref().and_then(|a| a.grupo.clone())),
         suelto: antes.as_ref().and_then(|a| a.suelto.clone()),
     };
-    escribir_ficha(d, &t)?;
+    if let Err(e) = escribir_ficha(d, &t) {
+        atras(&hechos);
+        return Err(e);
+    }
     Ok(fuera)
 }
 

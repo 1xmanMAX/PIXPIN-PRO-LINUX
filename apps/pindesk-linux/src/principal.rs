@@ -178,6 +178,8 @@ enum OpcionMensaje {
     Abrir,
     /// «Convertir en base de datos» o «Añadir a una base de datos» (Mesa).
     AColeccion,
+    /// A la papelera, con sus archivos: o todo, o nada (como en Windows).
+    Borrar,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq)]
@@ -726,6 +728,13 @@ impl Principal {
                 self.textos.t(clave),
             ));
         }
+        if self.elegido.is_some() {
+            v.push((
+                OpcionMensaje::Borrar,
+                &material::DELETE,
+                self.textos.t("chat-borrar"),
+            ));
+        }
         v
     }
 
@@ -776,8 +785,13 @@ impl Principal {
                 .and_then(|id| chat::fichero(&self.raiz, id, &m))
             {
                 Some(f) => Respuesta::AbrirFuera(f),
-                None => Respuesta::Repintar,
+                // Antes, clic y silencio (mejora 10 de Windows).
+                None => Respuesta::Avisar(
+                    "PinDesk".into(),
+                    "Ese archivo no está en este equipo.".into(),
+                ),
             },
+            OpcionMensaje::Borrar => self.borrar_mensaje(&m.id),
             OpcionMensaje::AColeccion => {
                 let Some(f) = self.ficha().cloned() else {
                     return Respuesta::Repintar;
@@ -785,6 +799,58 @@ impl Principal {
                 match self.mesa.desde_mensaje(&f.id, &f.nombre, &m, &self.textos) {
                     mesa::DesdeMensaje::Aviso(t) => Respuesta::Avisar("Mesa".into(), t),
                     mesa::DesdeMensaje::Elegir => self.cambiar_a(Parte::Mesa),
+                }
+            }
+        }
+    }
+
+    /// Borra el mensaje `id` del chat abierto: primero a la papelera, con sus
+    /// archivos, y solo entonces fuera del chat. Si algo falla, el chat se
+    /// queda como estaba y se dice.
+    fn borrar_mensaje(&mut self, id: &str) -> Respuesta {
+        let Some(chat_id) = self.elegido.clone() else {
+            return Respuesta::Repintar;
+        };
+        let ids = std::collections::BTreeSet::from([id.to_string()]);
+        // Con la hora del reloj (UTC): se compara con la del movil.
+        let ahora = pindesk_sistema::entorno::ahora_utc_ms();
+        let hecho = pindesk_proyecto::vista::borrar_del_chat(&self.raiz, &chat_id, &ids, ahora);
+        if hecho.as_ref().is_ok_and(|b| !b.quitados.is_empty()) {
+            // La fila de la lista ensena lo ultimo que queda.
+            let resumen = chat::mensajes(&self.raiz, &chat_id)
+                .last()
+                .map(|m| m.resumen())
+                .unwrap_or_default();
+            let _ = pindesk_proyecto::almacen::Indice::cambiar_ficha(&self.raiz, &chat_id, |f| {
+                f.resumen = resumen;
+            });
+        }
+        self.refrescar();
+        match hecho {
+            Err(e) => Respuesta::Avisar("PinDesk".into(), format!("No se borró el mensaje: {e}")),
+            Ok(b) => {
+                if !b.con_papelera {
+                    // Sin papelera (un chat que no la lleva): los archivos
+                    // de lo quitado se van del disco, como en Windows.
+                    // Menos lo que enlaza una fila de la Mesa.
+                    for m in &b.quitados {
+                        if pindesk_proyecto::vista::enlazado(&self.raiz, &chat_id, m) {
+                            continue;
+                        }
+                        if let Some(f) = chat::fichero(&self.raiz, &chat_id, m) {
+                            let _ = std::fs::remove_file(f);
+                        }
+                    }
+                }
+                match b.sin_marca {
+                    Some(e) => Respuesta::Avisar(
+                        "PinDesk".into(),
+                        format!(
+                            "Borrado aquí, pero los demás aparatos aún no lo saben y \
+                             la sincronización puede traerlo otra vez: {e}"
+                        ),
+                    ),
+                    None => Respuesta::Repintar,
                 }
             }
         }

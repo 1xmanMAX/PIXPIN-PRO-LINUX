@@ -835,7 +835,8 @@ impl Pin {
             CreateWindowExW(
                 WS_EX_TOPMOST | WS_EX_NOREDIRECTIONBITMAP | WS_EX_TOOLWINDOW,
                 w!("PinDeskPin"),
-                w!(""),
+                // Lo que lee un lector de pantalla al llegar al pin.
+                w!("Pin"),
                 WS_POPUP,
                 ventana.x,
                 ventana.y,

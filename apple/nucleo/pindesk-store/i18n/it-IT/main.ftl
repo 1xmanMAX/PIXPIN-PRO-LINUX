@@ -2118,7 +2118,7 @@ tareas3-borrar-lista = Elimina elenco
 tareas3-borrar-lista-aviso = Eliminare l'elenco «{ $lista }» di «{ $chat }» con { $n ->
     [one] la sua attività
    *[other] le sue { $n } attività
-  }? Viene eliminato anche dalla chat e dal telefono, e non si può annullare.
+  }? Viene eliminato anche dalla chat e dal telefono.
 tareas3-lista-borrada = Elenco «{ $lista }» eliminato
 
 ## timeline (5-oct-2026)

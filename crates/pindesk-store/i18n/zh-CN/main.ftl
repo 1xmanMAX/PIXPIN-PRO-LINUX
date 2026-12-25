@@ -2714,7 +2714,7 @@ tareas3-cambio-quitar = 列表在此期间已更改，现已更新。请重新�
 tareas3-borrar-lista = 删除列表
 tareas3-borrar-lista-aviso = 删除“{ $chat }”中的列表“{ $lista }”及其 { $n ->
    *[other] { $n } 项任务
-  }？它也会从聊天和手机中删除，且无法撤销。
+  }？它也会从聊天和手机中删除。
 tareas3-lista-borrada = 已删除列表“{ $lista }”
 
 ## timeline (5-oct-2026)
@@ -7526,3 +7526,14 @@ croquis-modelo = 导入 BIM 模型 (IFC, Revit, OBJ)…
 
 ## Archivos que solo estan aqui y no se pueden copiar
 dad-copia-sin-destino = 无法复制：{ $n }。其聊天未选择与任何其他设备同步；请在同步时选中它。
+
+## Lo que falla, se dice (25-dic-2026, `apps/pindesk/src/fallos.rs`)
+chat-no-entraron = 无法添加：{ $nombres }
+chat-no-se-abre = Windows 没有可打开“{ $nombre }”的程序
+fallo-imprimir = 无法打印
+fallo-copiar = 无法复制截图
+fallo-copiar-detalle = 其他程序正在使用剪贴板。截图已在 PinDesk 收纳栏中，可从那里复制。
+fallo-guardar-detalle =
+    最近的更改未能保存。请检查磁盘空间，并确认没有其他程序正在使用该文件。
+    { $motivo }
+tareas3-lista-repuesta = 列表已放回原聊天

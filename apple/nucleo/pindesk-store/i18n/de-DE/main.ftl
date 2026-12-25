@@ -2118,7 +2118,7 @@ tareas3-borrar-lista = Liste löschen
 tareas3-borrar-lista-aviso = Die Liste „{ $lista }“ in „{ $chat }“ mit { $n ->
     [one] ihrer Aufgabe
    *[other] ihren { $n } Aufgaben
-  } löschen? Sie wird auch aus dem Chat und vom Handy gelöscht und kann nicht wiederhergestellt werden.
+  } löschen? Sie wird auch aus dem Chat und vom Handy gelöscht.
 tareas3-lista-borrada = Liste „{ $lista }“ gelöscht
 
 ## timeline (5-oct-2026)
