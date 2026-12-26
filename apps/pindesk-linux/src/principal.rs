@@ -360,6 +360,7 @@ impl Principal {
         match r {
             mesa::Respuesta::NoEsMio => Respuesta::Nada,
             mesa::Respuesta::Hecho => Respuesta::Repintar,
+            mesa::Respuesta::Igual => Respuesta::Nada,
             mesa::Respuesta::Pedir(pedido) => self.pedido_de_mesa(pedido),
         }
     }
@@ -1950,9 +1951,12 @@ impl Pantalla for Principal {
         } else {
             self.zonas.en(x, y - BARRA)
         };
+        // Mesa solo pide repintar si con el raton cambia algo de lo pintado.
         let en_mesa = self.marco.parte == Parte::Mesa
-            && self.mesa_evento(mesa::Entrada::Mover(punto(x, y - BARRA)))
-                != mesa::Respuesta::NoEsMio;
+            && !matches!(
+                self.mesa_evento(mesa::Entrada::Mover(punto(x, y - BARRA))),
+                mesa::Respuesta::NoEsMio | mesa::Respuesta::Igual
+            );
         if z != self.encima || en_barra || en_mesa {
             self.encima = z;
             return Respuesta::Repintar;

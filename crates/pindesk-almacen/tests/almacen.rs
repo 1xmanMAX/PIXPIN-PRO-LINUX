@@ -560,6 +560,54 @@ mod colecciones {
         assert!(r.papelera(&id).is_empty());
     }
 
+    /// Escribir en una celda no lee la papelera; lo que si la mira (crear,
+    /// devolver) sigue viendola despues.
+    #[test]
+    fn editar_celdas_no_estorba_a_la_papelera() {
+        let d = carpeta();
+        let a: Arc<dyn AlmacenDeMensajes> = Arc::new(AlmacenJsonl::new(&d, resumidor_simple()));
+        let mut r = repo(&d, a);
+        let (id, filas) = crear_con_filas(&mut r);
+        let titulo = r.base(&id).unwrap().titulo().unwrap().id.clone();
+        let poner = |v: &str| Operacion::PonerValor {
+            base: id.clone(),
+            fila: filas[1].clone(),
+            prop: titulo.clone(),
+            v: Some(Valor::Texto(v.into())),
+        };
+        let borrada = r
+            .aplicar(&Operacion::BorrarFilas {
+                base: id.clone(),
+                filas: BTreeSet::from([filas[0].clone()]),
+            })
+            .unwrap();
+        // Con una borrada: editar, y en un lote que ademas borra otra.
+        r.aplicar(&poner("uno")).unwrap();
+        r.aplicar(&Operacion::Lote {
+            base: id.clone(),
+            ops: vec![
+                poner("dos"),
+                Operacion::BorrarFilas {
+                    base: id.clone(),
+                    filas: BTreeSet::from([filas[2].clone()]),
+                },
+            ],
+            etiqueta: "x".into(),
+        })
+        .unwrap();
+        assert_eq!(r.papelera(&id).len(), 2);
+        assert_eq!(r.filas(&id).tamano(), 1);
+        // Una fila nueva no puede quedarse con el id de una borrada.
+        let mut otra = Operacion::crear_fila(id.clone(), Default::default(), Vec::new());
+        if let Operacion::CrearFila { id: i, .. } = &mut otra {
+            *i = Some(filas[0].clone());
+        }
+        assert!(r.aplicar(&otra).is_err());
+        r.aplicar(&borrada.inversa).unwrap();
+        assert_eq!(r.filas(&id).tamano(), 2);
+        assert_eq!(r.papelera(&id).len(), 1);
+    }
+
     /// El historial como lo lee la interfaz (`historial_de_fila`) y el
     /// deshacer apuntado como «deshacer» (`aplicar_como`).
     #[test]

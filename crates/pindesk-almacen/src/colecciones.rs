@@ -364,18 +364,21 @@ impl RepositorioDeBasesAlmacen {
 
     /// **Leer, decidir y escribir de una vez** con la llave del almacen (la
     /// transaccion del chat): `construir` decide la operacion sobre lo
-    /// ultimo (puede no haber nada que hacer).
+    /// ultimo (puede no haber nada que hacer). Con `con_papelera` falso no
+    /// se lee la papelera: solo para lo que no la mira ([`mira_la_papelera`]).
     pub fn aplicar_con(
         &mut self,
         base: &IdBase,
+        con_papelera: bool,
         construir: impl FnOnce(&EstadoDeBase) -> Option<Operacion>,
     ) -> Resultado<Aplicado> {
         let Some((chat, _)) = self.mensaje_de_base(base) else {
             return Err(ErrorDeBase::de(CodigoDeError::BaseNoExiste));
         };
         // La papelera se lee antes (no es del almacen).
-        let papelera = self
-            .base(base)
+        let papelera = con_papelera
+            .then(|| self.base(base))
+            .flatten()
             .map(|b| self.papelera_de(&b))
             .unwrap_or_default();
         let yo = self.yo.clone();
@@ -842,7 +845,8 @@ impl RepositorioDeBases for RepositorioDeBasesAlmacen {
         }
         let op = op.clone();
         let base = op.base().clone();
-        self.aplicar_con(&base, move |_| Some(op))
+        let con_papelera = mira_la_papelera(&op);
+        self.aplicar_con(&base, con_papelera, move |_| Some(op))
     }
 
     fn tomar_cambios(&mut self) -> Vec<CambioEnBase> {
@@ -999,4 +1003,21 @@ impl RepositorioDeBases for RepositorioDeBasesAlmacen {
 #[allow(dead_code)]
 fn _usa(r: &RepositorioDeBasesAlmacen, f: &Fila) -> Mensaje {
     r.mensaje_de_fila(f, String::new(), "")
+}
+/// **Si aplicar `op` depende de las filas borradas**: leerlas es abrir toda
+/// la papelera de la aplicacion, y escribir en una celda no las necesita.
+/// Si: devolver filas, crear una (su id y su numero no pueden ser los de una
+/// borrada), una relacion (puede apuntar a una borrada) y cambiar el esquema.
+fn mira_la_papelera(op: &Operacion) -> bool {
+    match op {
+        Operacion::PonerValor { v, .. } => matches!(v, Some(Valor::Relacion(_))),
+        Operacion::EditarBloques { .. }
+        | Operacion::EditarVista { .. }
+        | Operacion::BorrarFilas { .. } => false,
+        Operacion::Lote { ops, .. } => {
+            // Dentro de un lote, lo que se borra puede volver.
+            ops.iter().any(mira_la_papelera)
+        }
+        _ => true,
+    }
 }

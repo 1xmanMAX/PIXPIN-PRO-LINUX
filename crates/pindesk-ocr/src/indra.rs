@@ -476,7 +476,9 @@ fn cargar(c: &Config, raiz: &Path) -> Result<Cargado, ErrorOcr> {
     })
 }
 
-/// Un hilo que suelta el lector cuando lleva [`SOLTAR_TRAS`] sin leer.
+/// Un hilo que suelta el lector cuando lleva [`SOLTAR_TRAS`] sin leer, y se
+/// acaba con el. Se llama con el cerrojo de [`CARGADO`] cogido, y el hilo lo
+/// tiene tambien al irse: no puede quedar un lector cargado sin vigilante.
 fn vigilar() {
     if VIGILANTE.swap(true, Ordering::SeqCst) {
         return;
@@ -484,13 +486,20 @@ fn vigilar() {
     let lanzado = std::thread::Builder::new()
         .name("indra-soltar".into())
         .spawn(|| {
+            let mut espera = SOLTAR_TRAS;
             loop {
-                std::thread::sleep(Duration::from_secs(30));
-                if let Ok(mut g) = CARGADO.lock()
-                    && g.as_ref().is_some_and(|c| c.ultima.elapsed() > SOLTAR_TRAS)
-                {
-                    *g = None;
-                    tracing::info!("lector Indra soltado por no usarse");
+                std::thread::sleep(espera + Duration::from_secs(1));
+                let mut g = CARGADO.lock().unwrap_or_else(|e| e.into_inner());
+                let lleva = g.as_ref().map(|c| c.ultima.elapsed());
+                match lleva.and_then(|t| SOLTAR_TRAS.checked_sub(t)) {
+                    Some(falta) => espera = falta,
+                    None => {
+                        if g.take().is_some() {
+                            tracing::info!("lector Indra soltado por no usarse");
+                        }
+                        VIGILANTE.store(false, Ordering::SeqCst);
+                        return;
+                    }
                 }
             }
         });

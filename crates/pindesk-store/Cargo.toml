@@ -6,6 +6,8 @@ rust-version.workspace = true
 license.workspace = true
 
 [dependencies]
+# Los catalogos van comprimidos en el binario (`build.rs`, `idioma`).
+flate2 = "1"
 fluent-bundle = "0.16.0"
 # Los mensajes de las formulas de las colecciones (`textos_formulas`).
 pindesk-bases = { path = "../pindesk-bases" }
@@ -24,6 +26,9 @@ unic-langid = "0.9.6"
 # La copia de antes de «Borrar todos mis datos» (`borrar_datos`): el mismo
 # `zip` de las demas, solo con deflate.
 zip = { version = "2.2", default-features = false, features = ["deflate"] }
+
+[build-dependencies]
+flate2 = "1"
 
 [dev-dependencies]
 # Las variables de cada texto, para comprobar los catalogos traducidos.

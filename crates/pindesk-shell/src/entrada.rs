@@ -271,6 +271,26 @@ pub fn bloq_mayus_puesto() -> bool {
     unsafe { (GetKeyState(VK_CAPITAL.0 as i32) & 1) != 0 }
 }
 
+/// **Cuanto hace que nadie toca nada** (teclado, raton, dedo o lapiz, en
+/// cualquier programa de esta sesion), en ms. Cero si Windows no lo dice.
+pub fn ms_sin_tocar() -> u32 {
+    use windows::Win32::System::SystemInformation::GetTickCount;
+    use windows::Win32::UI::Input::KeyboardAndMouse::{GetLastInputInfo, LASTINPUTINFO};
+    let mut i = LASTINPUTINFO {
+        cbSize: std::mem::size_of::<LASTINPUTINFO>() as u32,
+        dwTime: 0,
+    };
+    // SAFETY: estructura propia con su tamano puesto; solo se rellena.
+    unsafe {
+        if GetLastInputInfo(&mut i).as_bool() {
+            // Los dos cuentan desde el arranque y dan la vuelta a la vez.
+            GetTickCount().wrapping_sub(i.dwTime)
+        } else {
+            0
+        }
+    }
+}
+
 /// Si algun boton principal del raton esta pulsado ahora mismo. El gancho
 /// de gestos se traga la pulsacion, pero el estado asincrono del sistema si
 /// la refleja, asi que sirve de segunda opinion cuando la bandera del

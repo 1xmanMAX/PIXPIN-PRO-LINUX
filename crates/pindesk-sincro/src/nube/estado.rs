@@ -8,6 +8,9 @@
 use std::collections::{BTreeMap, BTreeSet};
 use std::io;
 use std::path::{Path, PathBuf};
+use std::sync::atomic::{AtomicU64, Ordering};
+use std::sync::{Arc, Mutex};
+use std::time::{Duration, Instant};
 
 use serde::{Deserialize, Serialize};
 
@@ -120,6 +123,13 @@ pub enum Modo {
     Nube,
 }
 
+/// Sube cada vez que este proceso guarda [`ChatsEnLaNube`].
+static CAMBIOS: AtomicU64 = AtomicU64::new(0);
+/// De que carpeta, con que [`CAMBIOS`] y cuando se leyo.
+type Recordado = (PathBuf, u64, Instant, Arc<ChatsEnLaNube>);
+/// Lo que vale lo recordado aunque nadie avise.
+const RECORDAR: Duration = Duration::from_secs(5);
+
 /// Los chats que van por la nube (`sincro/nube/chats.json`).
 #[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(default)]
@@ -146,7 +156,29 @@ impl ChatsEnLaNube {
 
     pub fn guardar(&self, sincro: &Path) -> io::Result<()> {
         let t = serde_json::to_vec_pretty(self).map_err(io::Error::other)?;
-        escribir_atomico(&Self::ruta(sincro), &t)
+        let r = escribir_atomico(&Self::ruta(sincro), &t);
+        CAMBIOS.fetch_add(1, Ordering::SeqCst);
+        r
+    }
+
+    /// **Lo mismo que [`Self::leer`], sin ir al disco si nadie lo cambio**:
+    /// la lista de chats lo pide por cada fila compartida en cada
+    /// fotograma. Lo que cambie otro programa se ve en [`RECORDAR`].
+    pub fn leer_recordado(sincro: &Path) -> Arc<ChatsEnLaNube> {
+        static RECUERDO: Mutex<Option<Recordado>> = Mutex::new(None);
+        let mut g = RECUERDO.lock().unwrap_or_else(|e| e.into_inner());
+        // El numero, antes de leer: si se guarda entre medias, se relee.
+        let v = CAMBIOS.load(Ordering::SeqCst);
+        if let Some((s, de, cuando, c)) = g.as_ref()
+            && s == sincro
+            && *de == v
+            && cuando.elapsed() < RECORDAR
+        {
+            return c.clone();
+        }
+        let c = Arc::new(ChatsEnLaNube::leer(sincro));
+        *g = Some((sincro.to_path_buf(), v, Instant::now(), c.clone()));
+        c
     }
 
     pub fn modo(&self, chat: &str) -> Modo {
@@ -227,6 +259,10 @@ mod pruebas {
         assert_eq!(c.modo("p1"), Modo::Nube);
         c.guardar(&dir).unwrap();
         assert_eq!(ChatsEnLaNube::leer(&dir), c);
+        // El recordado ve al momento lo que se guarda aqui.
+        assert_eq!(*ChatsEnLaNube::leer_recordado(&dir), c);
+        cambiar_chats(&dir, |c| c.poner("p1", Modo::Local)).unwrap();
+        assert_eq!(ChatsEnLaNube::leer_recordado(&dir).modo("p1"), Modo::Local);
         let _ = std::fs::remove_dir_all(&dir);
     }
 }

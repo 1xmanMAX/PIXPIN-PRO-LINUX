@@ -122,9 +122,16 @@ pub fn ultimo_antes(tiempos: &[i64], ms: i64) -> Option<usize> {
 /// `None` antes de la primera o si ninguna lleva minuto (resaltar una al
 /// azar seria mentir).
 pub fn linea_en(lineas: &[Option<i64>], ms: i64) -> Option<usize> {
-    lineas
-        .iter()
-        .rposition(|t| t.is_some_and(|t| (0..=ms).contains(&t)))
+    linea_que_suena(lineas.iter().copied(), ms)
+}
+
+/// [`linea_en`] sin juntar antes los minutos en una lista.
+pub fn linea_que_suena(
+    lineas: impl DoubleEndedIterator<Item = Option<i64>> + ExactSizeIterator,
+    ms: i64,
+) -> Option<usize> {
+    let mut lineas = lineas;
+    lineas.rposition(|t| t.is_some_and(|t| (0..=ms).contains(&t)))
 }
 
 /// Una fila de la columna del texto: una linea de la transcripcion o un

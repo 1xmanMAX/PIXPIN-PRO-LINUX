@@ -26,28 +26,28 @@ Sale de leer el código, no de usar la app en un Windows de verdad: el fallo o e
 
 ## C. Más fluida al usarla
 
-- [ ] **11. ✔ La lista de chats lee el disco cada vez que se pinta, si hay chats compartidos.** Relee los datos de todos los proyectos por cada fila compartida a la vista. Arreglo: usar lo que ya está en memoria. Trabajo P, riesgo bajo. `ventana_chat.rs:9376`, `sincronizar/nube.rs:335`
-- [ ] **12. ✔ El icono de sincronizar repinta la ventana entera unas 30 veces por segundo mientras gira.** Arreglo: repintar solo el icono. Lo mismo con los GIF. Trabajo P (icono) y M (GIF), riesgo bajo. `ventana_chat.rs:6905`, `:6953`
-- [ ] **13. ✔ Mover el ratón repinta entera la ventana en las bases, la galería, la línea de tiempo, «Buscar», la Comunidad, el panel de la bandeja y compartir.** En Tareas ya está resuelto: copiar esa solución. Trabajo P por ventana, M en las bases; riesgo bajo. `mesa.rs:732`, `galeria_capturas.rs:1014`, `timeline/ventana.rs:980`, `buscar_todo.rs:742`, `comunidad.rs:1106`, `centro_bandeja.rs:1095`, `compartir/ventana.rs:359`
+- [x] (0.25.36) **11. ✔ La lista de chats lee el disco cada vez que se pinta, si hay chats compartidos.** Relee los datos de todos los proyectos por cada fila compartida a la vista. Arreglo: usar lo que ya está en memoria. Trabajo P, riesgo bajo. `ventana_chat.rs:9376`, `sincronizar/nube.rs:335`
+- [x] (0.25.36) **12. ✔ El icono de sincronizar repinta la ventana entera unas 30 veces por segundo mientras gira.** Arreglo: repintar solo el icono. Lo mismo con los GIF. Trabajo P (icono) y M (GIF), riesgo bajo. `ventana_chat.rs:6905`, `:6953` **Hecho el icono; los GIF siguen pendientes.**
+- [x] (0.25.36) **13. ✔ Mover el ratón repinta entera la ventana en las bases, la galería, la línea de tiempo, «Buscar», la Comunidad, el panel de la bandeja y compartir.** En Tareas ya está resuelto: copiar esa solución. Trabajo P por ventana, M en las bases; riesgo bajo. `mesa.rs:732`, `galeria_capturas.rs:1014`, `timeline/ventana.rs:980`, `buscar_todo.rs:742`, `comunidad.rs:1106`, `centro_bandeja.rs:1095`, `compartir/ventana.rs:359`
 - [ ] **14. Abrir un chat grande más rápido.** Lee el mismo fichero hasta 5 veces antes de enseñarlo. Arreglo: leerlo una vez y dejar la limpieza para después. Trabajo M, riesgo medio. `ventana_chat.rs:14127`
 - [ ] **15. ✔ Adjuntar un vídeo o un PDF grande sin parar el chat.** Hoy la ventana se queda quieta hasta copiarlo y lo carga entero en memoria. Arreglo: copiar por detrás con «copiando…». Trabajo M-G, riesgo medio. `ventana_chat.rs:15379`, `:14395`
 - [ ] **16. ✔ Guardar un GIF o un MP4 sin parar los pines, los atajos y la bandeja.** Trabajo M, riesgo medio. `main.rs:2751`, `:2765`
 - [ ] **17. Que el pin salga al instante tras capturar.** Antes se comprime la imagen, y se copia entera otra vez. Quitar la copia es P y riesgo bajo; guardar por detrás, M y riesgo medio. `pines.rs:1079`, `crates/pindesk-codec/src/imagen.rs:348`
-- [ ] **18. ✔ Editar una celda de una base sin tirón.** Cada cambio lee toda la papelera de la app. Arreglo: leerla solo al deshacer o restaurar. Trabajo P-M, riesgo bajo. `crates/pindesk-almacen/src/colecciones.rs:377`
+- [x] (0.25.36) **18. ✔ Editar una celda de una base sin tirón.** Cada cambio lee toda la papelera de la app. Arreglo: leerla solo al deshacer o restaurar. Trabajo P-M, riesgo bajo. `crates/pindesk-almacen/src/colecciones.rs:377`
 - [ ] **19. Tareas: no releer todos los chats en cada cambio**, solo los que cambiaron. Trabajo M, riesgo bajo-medio. `tareas.rs:392`
 - [ ] **20. No rehacer el chat cuando no hay nada nuevo.** Trabajo M, riesgo medio. `ventana_chat.rs:1523`
-- [ ] **21. ✔ «Buscar en PinDesk»: no releer la carpeta de capturas en cada repintado.** Trabajo P, riesgo bajo. `buscar_todo.rs:605`
-- [ ] **22. PDF muy anotado: no leer dos veces cada dibujo.** Trabajo P, riesgo bajo. `lector_pdf.rs:2136`, `lector_pdf/al_dia.rs:69`
+- [x] (0.25.36) **21. ✔ «Buscar en PinDesk»: no releer la carpeta de capturas en cada repintado.** Trabajo P, riesgo bajo. `buscar_todo.rs:605`
+- [x] (0.25.36) **22. PDF muy anotado: no leer dos veces cada dibujo.** Trabajo P, riesgo bajo. `lector_pdf.rs:2136`, `lector_pdf/al_dia.rs:69`
 - [ ] **23. «Canciones» sin espera**: abrir ya y llenar por detrás. Trabajo P-M, riesgo bajo. `ventana_chat.rs:19237`
-- [ ] **24. Estudiar clase: no copiar toda la transcripción en cada fotograma.** Trabajo P, riesgo bajo. `estudiar_clase.rs:3890`
+- [x] (0.25.36) **24. Estudiar clase: no copiar toda la transcripción en cada fotograma.** Trabajo P, riesgo bajo. `estudiar_clase.rs:3890`
 - [ ] **25. Croquis 3D enormes: guardar fuera de la ventana.** Ya está suavizado; solo se nota en los muy grandes. Trabajo M-G, riesgo medio-alto. `crates/pindesk-cad/src/ventana3d/edicion.rs:454`
 
 ## D. Arranca antes y gasta menos
 
-- [ ] **26. ✔ Preparar los textos una sola vez.** Cada ventana vuelve a montar unos 13.700 textos. Se hacen juntas tres cosas en el mismo fichero: compartirlos, cargar el idioma de reserva solo si hace falta y llevarlos comprimidos (unos 4 MB menos de programa, medido con gzip). Trabajo P, riesgo bajo. `crates/pindesk-store/src/idioma.rs:235`, `crates/pindesk-store/build.rs:38`
-- [ ] **27. ✔ Dormir de verdad en la bandeja.** Se despiertan sin parar el lector de notas (10 veces por segundo), la pestaña del borde (2,5 por segundo) y el horario (cada 5 s); menos, la galería y el OCR. Trabajo P cada uno, riesgo bajo. `notas_md/mod.rs:281`, `bandeja_temporal/pestana.rs:380`, `horario.rs:1274`, `galeria_capturas.rs:538`, `leer_en_voz.rs:573`, `crates/pindesk-ocr/src/indra.rs:480`
+- [x] (0.25.36) **26. ✔ Preparar los textos una sola vez.** Cada ventana vuelve a montar unos 13.700 textos. Se hacen juntas tres cosas en el mismo fichero: compartirlos, cargar el idioma de reserva solo si hace falta y llevarlos comprimidos (unos 4 MB menos de programa, medido con gzip). Trabajo P, riesgo bajo. `crates/pindesk-store/src/idioma.rs:235`, `crates/pindesk-store/build.rs:38`
+- [x] (0.25.36) **27. ✔ Dormir de verdad en la bandeja.** Se despiertan sin parar el lector de notas (10 veces por segundo), la pestaña del borde (2,5 por segundo) y el horario (cada 5 s); menos, la galería y el OCR. Trabajo P cada uno, riesgo bajo. `notas_md/mod.rs:281`, `bandeja_temporal/pestana.rs:380`, `horario.rs:1274`, `galeria_capturas.rs:538`, `leer_en_voz.rs:573`, `crates/pindesk-ocr/src/indra.rs:480` **La pestaña no duerme del todo**: con el equipo quieto mira cada 1,5 s (5 s con la sesión bloqueada), porque Windows no avisa de que se arrastra algo cerca.
 - [ ] **28. El vigía de cuelgues despierta el chat cada segundo.** Preguntar menos si no hay captura en marcha. Trabajo P, riesgo medio (es el que devuelve la pantalla si una captura se cuelga). `crates/pindesk-shell/src/vigia.rs:56`
-- [ ] **29. La pestaña de la bandeja, después del chat al arrancar.** Trabajo P, riesgo bajo. `main.rs:1263`
+- [x] (0.25.36) **29. La pestaña de la bandeja, después del chat al arrancar.** Trabajo P, riesgo bajo. `main.rs:1263`
 - [ ] **30. Hasta dos navegadores internos abiertos toda la sesión**, aunque no abras ninguna nota. Arreglo: dormirlos y cerrarlos si falta memoria. Trabajo P-M, riesgo bajo. `main.rs:1016`, `crates/pindesk-web/src/lib.rs:722`
 - [ ] **31. No cargar la tarjeta gráfica dos veces al arrancar.** Medir antes. Trabajo P-M, riesgo bajo-medio. `main.rs:940`, `:1228`
 - [ ] **32. Programa más pequeño** (76 MB; los recursos son unos 10, el resto código). Medir y compilar para tamaño lo que no necesita velocidad. Trabajo P para probar, M para afinar; riesgo bajo. `Cargo.toml:103`
@@ -56,7 +56,7 @@ Sale de leer el código, no de usar la app en un Windows de verdad: el fallo o e
 ## E. Sincronización y espacio en disco
 
 - [ ] **34. ✔ Primera sincronización de chats largos.** Cada tanda de 200 mensajes relee el chat entero, y al recibir lo reescribe. Los primeros arreglos son P y riesgo bajo; juntar tandas es G y riesgo medio. `crates/pindesk-sincro/src/protocolo.rs:1620`, `crates/pindesk-proyecto/src/vista.rs:1993`
-- [ ] **35. ✔ Al recibir un mensaje, no analizar todo el chat** solo para saber cuál es el último. Trabajo P, riesgo muy bajo. `vista.rs:2054`
+- [x] (0.25.36) **35. ✔ Al recibir un mensaje, no analizar todo el chat** solo para saber cuál es el último. Trabajo P, riesgo muy bajo. `vista.rs:2054`
 - [ ] **36. ✔ Cada sincronización recorre todas las carpetas dos veces.** Trabajo P la primera parte, M unirlas; riesgo bajo. `crates/pindesk-sincro/src/disco.rs:402`, `diario.rs:1294`
 - [ ] **37. ✔ La base de datos rápida crece sin límite.** Su tabla `diario` nunca se limpia; además reimporta el chat entero por cada mensaje. Limpiar es P; importar solo lo nuevo, M y riesgo medio. `crates/pindesk-almacen/src/sqlite/mod.rs:886`, `migracion.rs:739`
 - [ ] **38. ✔ Las papeleras de capturas y proyectos no se vacían nunca**, y la de mensajes solo si sincronizas. Arreglo: limpieza diaria y, en Ajustes, cuánto ocupa cada cosa, con «Vaciar». Trabajo P-M, riesgo medio porque borra. `galeria_capturas.rs:341`, `almacen.rs:1405`, `borrados.rs:1838`

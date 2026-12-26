@@ -10,7 +10,11 @@
 //! `Idioma::TODOS`; un test lo comprueba.
 
 use std::fmt::Write as _;
+use std::io::Write as _;
 use std::path::Path;
+
+use flate2::Compression;
+use flate2::write::DeflateEncoder;
 
 const ETIQUETAS: [&str; 14] = [
     "es-ES", "en-US", "zh-CN", "hi-IN", "ar-SA", "pt-BR", "fr-FR", "de-DE", "ja-JP", "ru-RU",
@@ -19,6 +23,7 @@ const ETIQUETAS: [&str; 14] = [
 
 fn main() {
     let raiz = std::env::var("CARGO_MANIFEST_DIR").expect("cargo da CARGO_MANIFEST_DIR");
+    let out = std::env::var("OUT_DIR").expect("cargo da OUT_DIR");
     // Una carpeta: cargo mira todo lo que hay dentro, asi que un catalogo
     // nuevo vuelve a ejecutar este script.
     println!("cargo:rerun-if-changed=i18n");
@@ -26,7 +31,7 @@ fn main() {
 
     let mut salida = String::from(
         "// Generado por build.rs: un catalogo por idioma, `None` si no hay fichero.\n\
-         pub(crate) const CATALOGOS: [(&str, Option<&str>); 14] = [\n",
+         pub(crate) const CATALOGOS: [(&str, Option<&[u8]>); 14] = [\n",
     );
     for etiqueta in ETIQUETAS {
         let fichero = Path::new(&raiz)
@@ -34,8 +39,19 @@ fn main() {
             .join(etiqueta)
             .join("main.ftl");
         if fichero.is_file() {
-            let ruta = fichero.to_str().expect("la ruta del crate es UTF-8");
-            writeln!(salida, "    ({etiqueta:?}, Some(include_str!({ruta:?}))),").unwrap();
+            // Comprimido: son unos 4 MB menos de programa entre los catorce.
+            let texto = std::fs::read_to_string(&fichero).expect("el catalogo es UTF-8");
+            let mut z = DeflateEncoder::new(Vec::new(), Compression::best());
+            z.write_all(texto.as_bytes()).expect("en memoria");
+            let ruta = Path::new(&out).join(format!("{etiqueta}.ftl.z"));
+            std::fs::write(&ruta, z.finish().expect("en memoria"))
+                .expect("se puede escribir en OUT_DIR");
+            let ruta = ruta.to_str().expect("OUT_DIR es UTF-8");
+            writeln!(
+                salida,
+                "    ({etiqueta:?}, Some(include_bytes!({ruta:?}))),"
+            )
+            .unwrap();
         } else {
             assert!(
                 etiqueta != "es-ES" && etiqueta != "en-US",
@@ -47,7 +63,6 @@ fn main() {
     }
     salida.push_str("];\n");
 
-    let destino =
-        Path::new(&std::env::var("OUT_DIR").expect("cargo da OUT_DIR")).join("catalogos.rs");
+    let destino = Path::new(&out).join("catalogos.rs");
     std::fs::write(destino, salida).expect("se puede escribir en OUT_DIR");
 }

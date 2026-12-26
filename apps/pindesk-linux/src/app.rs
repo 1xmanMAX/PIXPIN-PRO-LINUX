@@ -1316,7 +1316,8 @@ impl App {
                 pestana.win.request_redraw();
             }
         }
-        self.mirar_completa = Some(ahora + Duration::from_millis(1000));
+        let espera = espera_pantalla_completa(completa, ms_sin_tocar_x11());
+        self.mirar_completa = Some(ahora + Duration::from_millis(espera));
         self.mirar_completa
     }
 
@@ -1679,42 +1680,119 @@ fn poner_opacidad_x11(win: &Window, opacidad: f32) {
     let _ = c.flush();
 }
 
-/// Si la ventana activa de X11 esta a pantalla completa
-/// (`_NET_WM_STATE_FULLSCREEN` en su `_NET_WM_STATE`).
-fn activa_a_pantalla_completa_x11() -> bool {
-    use x11rb::connection::Connection;
-    use x11rb::protocol::xproto::{AtomEnum, ConnectionExt as _};
-    let Ok((c, n)) = x11rb::connect(None) else {
-        return false;
-    };
-    let raiz = c.setup().roots[n].root;
-    let atomo = |nombre: &[u8]| {
-        c.intern_atom(false, nombre)
+/// **Una conexion a X11 para lo que se mira a menudo** (si otra ventana esta
+/// a pantalla completa y cuanto hace que nadie toca nada), con los atomos ya
+/// pedidos: antes cada vistazo abria una conexion y pedia tres atomos.
+struct MiradorX11 {
+    c: x11rb::rust_connection::RustConnection,
+    raiz: u32,
+    activa: u32,
+    estado: u32,
+    completa: u32,
+}
+
+thread_local! {
+    static MIRADOR_X11: std::cell::RefCell<Option<MiradorX11>> = const { std::cell::RefCell::new(None) };
+}
+
+impl MiradorX11 {
+    fn abrir() -> Option<MiradorX11> {
+        use x11rb::connection::Connection;
+        use x11rb::protocol::xproto::ConnectionExt as _;
+        let (c, n) = x11rb::connect(None).ok()?;
+        let raiz = c.setup().roots[n].root;
+        let atomo = |nombre: &[u8]| {
+            c.intern_atom(false, nombre)
+                .ok()
+                .and_then(|r| r.reply().ok())
+                .map(|r| r.atom)
+        };
+        let activa = atomo(b"_NET_ACTIVE_WINDOW")?;
+        let estado = atomo(b"_NET_WM_STATE")?;
+        let completa = atomo(b"_NET_WM_STATE_FULLSCREEN")?;
+        Some(MiradorX11 {
+            c,
+            raiz,
+            activa,
+            estado,
+            completa,
+        })
+    }
+
+    /// `None` si la conexion fallo (se vuelve a abrir la proxima vez).
+    fn pantalla_completa(&self) -> Option<bool> {
+        use x11rb::protocol::xproto::{AtomEnum, ConnectionExt as _};
+        let r = self
+            .c
+            .get_property(false, self.raiz, self.activa, AtomEnum::WINDOW, 0, 1)
+            .ok()?
+            .reply()
+            .ok()?;
+        let Some(ventana) = r.value32().and_then(|mut v| v.next()).filter(|w| *w != 0) else {
+            return Some(false);
+        };
+        // La ventana activa puede irse entre las dos preguntas: eso no es
+        // que la conexion fallara.
+        Some(
+            self.c
+                .get_property(false, ventana, self.estado, AtomEnum::ATOM, 0, 32)
+                .ok()
+                .and_then(|r| r.reply().ok())
+                .and_then(|r| r.value32().map(|v| v.collect::<Vec<u32>>()))
+                .is_some_and(|v| v.contains(&self.completa)),
+        )
+    }
+
+    /// Cuanto hace que nadie toca el teclado ni el raton, en ms (la
+    /// extension screensaver de X11). `None` si el servidor no la tiene.
+    fn ms_sin_tocar(&self) -> Option<u32> {
+        use x11rb::protocol::screensaver::ConnectionExt as _;
+        self.c
+            .screensaver_query_info(self.raiz)
+            .ok()?
+            .reply()
             .ok()
-            .and_then(|r| r.reply().ok())
-            .map(|r| r.atom)
-    };
-    let (Some(activa), Some(estado), Some(completa)) = (
-        atomo(b"_NET_ACTIVE_WINDOW"),
-        atomo(b"_NET_WM_STATE"),
-        atomo(b"_NET_WM_STATE_FULLSCREEN"),
-    ) else {
-        return false;
-    };
-    let Some(ventana) = c
-        .get_property(false, raiz, activa, AtomEnum::WINDOW, 0, 1)
-        .ok()
-        .and_then(|r| r.reply().ok())
-        .and_then(|r| r.value32().and_then(|mut v| v.next()))
-        .filter(|w| *w != 0)
-    else {
-        return false;
-    };
-    c.get_property(false, ventana, estado, AtomEnum::ATOM, 0, 32)
-        .ok()
-        .and_then(|r| r.reply().ok())
-        .and_then(|r| r.value32().map(|v| v.collect::<Vec<u32>>()))
-        .is_some_and(|v| v.contains(&completa))
+            .map(|r| r.ms_since_user_input)
+    }
+}
+
+/// Lo que se pregunta con el [`MiradorX11`] del hilo, abriendolo si hace
+/// falta y tirandolo si la conexion fallo.
+fn con_mirador_x11<R>(f: impl FnOnce(&MiradorX11) -> Option<R>) -> Option<R> {
+    MIRADOR_X11.with_borrow_mut(|m| {
+        if m.is_none() {
+            *m = MiradorX11::abrir();
+        }
+        let r = f(m.as_ref()?);
+        if r.is_none() {
+            *m = None;
+        }
+        r
+    })
+}
+
+/// Si la ventana activa esta a pantalla completa (X11, `_NET_WM_STATE`).
+fn activa_a_pantalla_completa_x11() -> bool {
+    con_mirador_x11(MiradorX11::pantalla_completa).unwrap_or(false)
+}
+
+/// Cuanto hace que nadie toca nada en X11, en ms; cero si no se sabe.
+fn ms_sin_tocar_x11() -> u32 {
+    con_mirador_x11(MiradorX11::ms_sin_tocar).unwrap_or(0)
+}
+
+/// **Cada cuanto mirar si otra ventana se puso a pantalla completa**, en ms,
+/// como la pestana de Windows en reposo: con el equipo quieto nadie puede
+/// poner nada a pantalla completa, y escondida solo hace falta saber cuando
+/// se quita.
+fn espera_pantalla_completa(escondida: bool, ms_sin_tocar: u32) -> u64 {
+    if escondida {
+        2_000
+    } else if ms_sin_tocar > 3_000 {
+        1_500
+    } else {
+        1_000
+    }
 }
 
 /// El monitor principal: `(x, y, ancho, alto, escala)`.
@@ -2100,4 +2178,19 @@ fn borde_de(win: &Window, x: f64, y: f64) -> Option<ResizeDirection> {
         (_, _, _, true) => ResizeDirection::South,
         _ => return None,
     })
+}
+
+#[cfg(test)]
+mod pruebas {
+    use super::*;
+
+    #[test]
+    fn la_pantalla_completa_se_mira_menos_cuanto_menos_puede_pasar() {
+        // Alguien usa el equipo: puede poner algo a pantalla completa.
+        assert_eq!(espera_pantalla_completa(false, 0), 1_000);
+        assert_eq!(espera_pantalla_completa(false, 3_000), 1_000);
+        // Nadie toca nada, o ya esta escondida: menos a menudo.
+        assert_eq!(espera_pantalla_completa(false, 3_001), 1_500);
+        assert_eq!(espera_pantalla_completa(true, 0), 2_000);
+    }
 }

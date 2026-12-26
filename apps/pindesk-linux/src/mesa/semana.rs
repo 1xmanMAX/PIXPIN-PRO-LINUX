@@ -309,7 +309,7 @@ impl PintorDeCalendario {
         if visible.alto <= 0.0 || !pz.sobre(visible) {
             return;
         }
-        let Some(y) = pz.raton.map(|l| l.y as f32) else {
+        let Some(y) = pz.punto_del_raton().map(|l| l.y as f32) else {
             return;
         };
         let minuto = cal::minuto_en_altura(y - col.y, col.alto / 24.0, 30);

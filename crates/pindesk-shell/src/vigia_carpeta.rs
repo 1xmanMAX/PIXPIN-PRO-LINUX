@@ -39,6 +39,15 @@ unsafe impl Send for VigiaCarpeta {}
 impl VigiaCarpeta {
     /// `None` si la carpeta no esta o Windows no deja vigilarla.
     pub fn nueva(carpeta: &Path) -> Option<VigiaCarpeta> {
+        Self::de(carpeta, true)
+    }
+
+    /// [`Self::nueva`] sin mirar dentro de sus subcarpetas.
+    pub fn solo_esta(carpeta: &Path) -> Option<VigiaCarpeta> {
+        Self::de(carpeta, false)
+    }
+
+    fn de(carpeta: &Path, con_las_de_dentro: bool) -> Option<VigiaCarpeta> {
         if !carpeta.is_dir() {
             return None;
         }
@@ -46,7 +55,7 @@ impl VigiaCarpeta {
         let h = unsafe {
             FindFirstChangeNotificationW(
                 &HSTRING::from(carpeta.as_os_str()),
-                true,
+                con_las_de_dentro,
                 FILE_NOTIFY_CHANGE_FILE_NAME
                     | FILE_NOTIFY_CHANGE_LAST_WRITE
                     | FILE_NOTIFY_CHANGE_SIZE,

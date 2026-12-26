@@ -16,6 +16,7 @@
 //! CLDR sean las suyas (`[few]` en ruso, `[two]` en arabe…) y un texto que
 //! cae al ingles se forme con las del ingles.
 
+use std::io::Read as _;
 use std::sync::OnceLock;
 
 use fluent_bundle::concurrent::FluentBundle;
@@ -24,7 +25,7 @@ use unic_langid::LanguageIdentifier;
 
 use crate::ajustes::PreferenciaIdioma;
 
-// `CATALOGOS`: `(etiqueta, Some(texto del .ftl) | None)` en el orden de
+// `CATALOGOS`: `(etiqueta, Some(el .ftl comprimido) | None)` en el orden de
 // `Idioma::TODOS`. Lo escribe `build.rs` con los ficheros que existen.
 include!(concat!(env!("OUT_DIR"), "/catalogos.rs"));
 
@@ -153,14 +154,23 @@ impl Idioma {
     }
 }
 
+/// El texto de un catalogo, tal como estaba en su `.ftl`.
+fn descomprimir(d: &[u8]) -> String {
+    let mut t = String::new();
+    flate2::read::DeflateDecoder::new(d)
+        .read_to_string(&mut t)
+        .expect("lo comprimio build.rs");
+    t
+}
+
 /// El recurso de un idioma, analizado una sola vez por proceso: hay muchas
 /// ventanas que crean su `Catalogo` y cada catalogo ahora mira hasta tres.
 fn recurso(idioma: Idioma) -> Option<&'static FluentResource> {
     static RECURSOS: [OnceLock<Option<FluentResource>>; 14] = [const { OnceLock::new() }; 14];
     RECURSOS[idioma.indice()]
         .get_or_init(|| {
-            let texto = CATALOGOS[idioma.indice()].1?;
-            Some(match FluentResource::try_new(texto.to_string()) {
+            let texto = descomprimir(CATALOGOS[idioma.indice()].1?);
+            Some(match FluentResource::try_new(texto) {
                 Ok(r) => r,
                 // Se queda con lo que si se entendio: un error de un
                 // traductor no puede dejar todo el idioma en ingles. Los
@@ -215,54 +225,71 @@ fn idioma_del_locale(locale: &str) -> Idioma {
     }
 }
 
-/// Catalogo de textos ya cargado.
+type Textos = FluentBundle<&'static FluentResource>;
+
+/// Los textos de un idioma, montados una sola vez por proceso y compartidos
+/// por todas las ventanas: son miles, y cada ventana montaba los suyos.
+fn textos_de(idioma: Idioma) -> Option<&'static Textos> {
+    static MONTADOS: [OnceLock<Option<Textos>>; 14] = [const { OnceLock::new() }; 14];
+    MONTADOS[idioma.indice()]
+        .get_or_init(|| recurso(idioma).map(|r| montar(idioma, r)))
+        .as_ref()
+}
+
+fn montar(idioma: Idioma, recurso: &'static FluentResource) -> Textos {
+    let lang: LanguageIdentifier = idioma
+        .etiqueta()
+        .parse()
+        .expect("las etiquetas de idioma son constantes del propio codigo");
+    let mut bundle = FluentBundle::new_concurrent(vec![lang]);
+    // Fluent inserta marcas de direccion invisibles alrededor de los
+    // argumentos. Utiles en arabe; aqui ensucian el texto y rompen las
+    // comparaciones exactas de los tests y del codigo que busca un texto
+    // dentro de otro. El pintor decide la direccion de cada rotulo
+    // (`pindesk_render::idioma`).
+    bundle.set_use_isolating(false);
+    // Una clave repetida en un catalogo se queda con la ultima en vez de
+    // perder el idioma entero.
+    bundle.add_resource_overriding(recurso);
+    bundle
+}
+
+/// Catalogo de textos. Hacer uno no cuesta nada: los textos son de todo el
+/// proceso ([`textos_de`]) y los de la red se cargan si hacen falta.
 pub struct Catalogo {
-    /// El idioma elegido y despues la red (ingles, español), cada uno con
-    /// su locale. Los idiomas sin fichero no estan.
-    bundles: Vec<(Idioma, FluentBundle<&'static FluentResource>)>,
+    /// El idioma elegido y despues la red (ingles, español). Los idiomas
+    /// sin fichero no estan.
+    idiomas: Vec<Idioma>,
+    /// Los textos de prueba del idioma elegido, en vez de los suyos.
+    #[cfg(test)]
+    de_prueba: Option<Textos>,
 }
 
 impl Catalogo {
     pub fn nuevo(idioma: Idioma) -> Self {
-        Self::con_recursos(
-            idioma
+        Self {
+            idiomas: idioma
                 .cadena()
                 .into_iter()
-                .filter_map(|i| recurso(i).map(|r| (i, r)))
+                .filter(|i| i.tiene_catalogo())
                 .collect(),
-        )
+            #[cfg(test)]
+            de_prueba: None,
+        }
     }
 
-    fn con_recursos(recursos: Vec<(Idioma, &'static FluentResource)>) -> Self {
-        let bundles = recursos
-            .into_iter()
-            .map(|(idioma, recurso)| {
-                let lang: LanguageIdentifier = idioma
-                    .etiqueta()
-                    .parse()
-                    .expect("las etiquetas de idioma son constantes del propio codigo");
-                let mut bundle = FluentBundle::new_concurrent(vec![lang]);
-                // Fluent inserta marcas de direccion invisibles alrededor de
-                // los argumentos. Utiles en arabe; aqui ensucian el texto y
-                // rompen las comparaciones exactas de los tests y del codigo
-                // que busca un texto dentro de otro. El pintor decide la
-                // direccion de cada rotulo (`pindesk_render::idioma`).
-                bundle.set_use_isolating(false);
-                // Una clave repetida en un catalogo se queda con la ultima
-                // en vez de perder el idioma entero.
-                bundle.add_resource_overriding(recurso);
-                (idioma, bundle)
-            })
-            .collect();
-        Self { bundles }
+    /// Los textos del idioma `k` de la cadena.
+    fn textos(&self, k: usize) -> Option<&Textos> {
+        #[cfg(test)]
+        if k == 0 && self.de_prueba.is_some() {
+            return self.de_prueba.as_ref();
+        }
+        textos_de(*self.idiomas.get(k)?)
     }
 
     /// El idioma con el que se creo.
     pub fn idioma(&self) -> Idioma {
-        self.bundles
-            .first()
-            .map(|(i, _)| *i)
-            .unwrap_or(Idioma::Ingles)
+        self.idiomas.first().copied().unwrap_or(Idioma::Ingles)
     }
 
     /// Texto sin argumentos. Si la clave falta, devuelve la propia clave.
@@ -278,15 +305,17 @@ impl Catalogo {
     /// Si la clave existe en el idioma elegido (sin contar la red). Para
     /// medir cuanto esta traducido.
     pub fn traducida(&self, clave: &str) -> bool {
-        self.bundles
-            .first()
-            .and_then(|(_, b)| b.get_message(clave))
+        self.textos(0)
+            .and_then(|b| b.get_message(clave))
             .is_some_and(|m| m.value().is_some())
     }
 
     fn con_argumentos(&self, clave: &str, args: Option<&FluentArgs>) -> String {
         let mut primero: Option<String> = None;
-        for (idioma, bundle) in &self.bundles {
+        for (k, idioma) in self.idiomas.iter().enumerate() {
+            let Some(bundle) = self.textos(k) else {
+                continue;
+            };
             let Some(patron) = bundle.get_message(clave).and_then(|m| m.value()) else {
                 continue;
             };
@@ -588,11 +617,10 @@ mod pruebas {
     }
 
     fn con_red(idioma: Idioma, ftl: &str) -> Catalogo {
-        let mut v = vec![(idioma, de_prueba(ftl))];
-        for red in [Idioma::Ingles, Idioma::Espanol] {
-            v.push((red, recurso(red).unwrap()));
+        Catalogo {
+            idiomas: vec![idioma, Idioma::Ingles, Idioma::Espanol],
+            de_prueba: Some(montar(idioma, de_prueba(ftl))),
         }
-        Catalogo::con_recursos(v)
     }
 
     #[test]
@@ -727,7 +755,38 @@ mod pruebas {
     }
 
     fn catalogo(idioma: Idioma) -> Option<&'static str> {
-        CATALOGOS[idioma.indice()].1
+        static T: [OnceLock<Option<String>>; 14] = [const { OnceLock::new() }; 14];
+        T[idioma.indice()]
+            .get_or_init(|| CATALOGOS[idioma.indice()].1.map(descomprimir))
+            .as_deref()
+    }
+
+    #[test]
+    fn el_catalogo_comprimido_es_el_fichero_tal_cual() {
+        for idioma in Idioma::TODOS {
+            let ruta = format!(
+                "{}/i18n/{}/main.ftl",
+                env!("CARGO_MANIFEST_DIR"),
+                idioma.etiqueta()
+            );
+            assert_eq!(
+                catalogo(idioma),
+                std::fs::read_to_string(ruta).ok().as_deref(),
+                "{idioma:?}"
+            );
+        }
+    }
+
+    #[test]
+    fn todas_las_ventanas_comparten_los_mismos_textos() {
+        let (a, b) = (
+            Catalogo::nuevo(Idioma::Frances),
+            Catalogo::nuevo(Idioma::Frances),
+        );
+        assert!(std::ptr::eq(a.textos(0).unwrap(), b.textos(0).unwrap()));
+        // Desde otro hilo (cada ventana tiene el suyo), tambien.
+        let otro = std::thread::spawn(|| Catalogo::nuevo(Idioma::Frances).t("comando-salir"));
+        assert_eq!(otro.join().unwrap(), a.t("comando-salir"));
     }
 
     #[test]

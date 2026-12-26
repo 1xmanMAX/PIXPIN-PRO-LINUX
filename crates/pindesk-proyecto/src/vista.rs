@@ -1894,6 +1894,24 @@ fn al_cable(a: &crate::identidad::Aparato) -> Aparato {
     }
 }
 
+/// **Lo ultimo de un chat** para la lista: cuando y su resumen. Se entiende
+/// del mas nuevo al mas viejo hasta dar con uno que valga, que casi siempre
+/// es el primero: entender los demas era leer el chat entero por cada
+/// mensaje que llega. Con la misma hora, el que va detras.
+fn lo_ultimo(mensajes: &[Json]) -> Option<(i64, String)> {
+    let mut horas: Vec<(i64, usize)> = mensajes
+        .iter()
+        .enumerate()
+        .filter_map(|(i, m)| Some((kotlin::numero(m, "cuando")?, i)))
+        .collect();
+    horas.sort_unstable_by(|a, b| b.cmp(a));
+    horas.into_iter().find_map(|(c, i)| {
+        let v = serde_json::from_str::<crate::cuaderno::Mensaje>(&mensajes[i].a_texto()).ok()?;
+        // Una letra o las figuras que llegan no son «lo ultimo».
+        (!crate::cuaderno::es_de_sistema(&v)).then(|| (c, v.resumen()))
+    })
+}
+
 impl Disco for DiscoPc {
     fn raiz(&self) -> PathBuf {
         self.raiz.clone()
@@ -2216,15 +2234,7 @@ impl Disco for DiscoPc {
             ahora,
         );
         // La ficha, al dia: la lista del chat ensena lo ultimo.
-        let ultimo = salida
-            .iter()
-            .filter_map(|m| {
-                let c = kotlin::numero(m, "cuando")?;
-                let v = serde_json::from_str::<crate::cuaderno::Mensaje>(&m.a_texto()).ok()?;
-                // Una letra o las figuras que llegan no son «lo ultimo».
-                (!crate::cuaderno::es_de_sistema(&v)).then(|| (c, v.resumen()))
-            })
-            .max_by_key(|(c, _)| *c);
+        let ultimo = lo_ultimo(&salida);
         Indice::cambiar_ficha(&self.raiz, &ficha.id, |f| {
             if let Some((c, r)) = ultimo {
                 f.tocado = f.tocado.max(c);
@@ -2851,6 +2861,30 @@ impl DiscoPc {
 #[cfg(test)]
 mod pruebas {
     use super::*;
+
+    #[test]
+    fn lo_ultimo_es_lo_mas_nuevo_que_vale() {
+        let m = |id: &str, cuando: i64, texto: &str| {
+            Json::analizar(
+                &serde_json::json!({"id": id, "cuando": cuando, "clase": "NOTA", "texto": texto})
+                    .to_string(),
+            )
+            .unwrap()
+        };
+        let sis = format!("{}x", crate::cuaderno::PREFIJO_DE_SISTEMA);
+        let l = [
+            m("a", 5, "viejo"),
+            m("b", 9, "nuevo"),
+            m("c", 9, "nuevo, detras"),
+            m("d", 7, "medio"),
+            m(&sis, 99, "de sistema"),
+            Json::analizar(r#"{"id":"e","cuando":50,"texto":[1]}"#).unwrap(),
+        ];
+        assert_eq!(lo_ultimo(&l), Some((9, "nuevo, detras".into())));
+        assert_eq!(lo_ultimo(&l[..1]), Some((5, "viejo".into())));
+        assert_eq!(lo_ultimo(&l[4..]), None);
+        assert_eq!(lo_ultimo(&[]), None);
+    }
 
     /// El caso del dueno en el disco: el APK y el zip del buzon que ya se
     /// fueron del movil se van tambien del PC, con su marca y su fichero; lo

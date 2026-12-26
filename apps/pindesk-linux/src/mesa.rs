@@ -301,6 +301,8 @@ pub(super) enum Respuesta {
     NoEsMio,
     /// Atendido (hay que repintar).
     Hecho,
+    /// Atendido, y se ve igual que estaba.
+    Igual,
     /// Un dialogo del sistema (abrir o guardar un archivo).
     Pedir(PedidoAVentana),
 }
@@ -437,6 +439,7 @@ pub(super) struct Mesa {
     aviso: Option<Aviso>,
     scroll: f32,
     raton: Option<Punto>,
+    mirado: RefCell<Mirado>,
     zonas: RefCell<Vec<Zona>>,
     /// La zona entera y el tope del scroll del ultimo fotograma.
     pintada: Cell<Option<Rect>>,
@@ -585,6 +588,7 @@ impl Mesa {
             aviso: None,
             scroll: 0.0,
             raton: None,
+            mirado: Default::default(),
             zonas: RefCell::new(Vec::new()),
             pintada: Cell::new(None),
             tope: Cell::new(0.0),
@@ -758,6 +762,27 @@ impl Mesa {
         self.campos.get(c)?.ms_hasta_parpadeo(ahora)
     }
 
+    /// En que capa cae el raton: la del menu, la de la hoja o la de debajo.
+    fn capa_en(&self, l: Option<Punto>, escala: u32) -> u8 {
+        let hoja = self.caja_hoja.get();
+        match l {
+            Some(l) if self.menu.as_ref().is_some_and(|m| m.contiene(l, escala)) => CAPA_MENU,
+            _ if hoja.is_some() => CAPA_HOJA,
+            _ => CAPA_PANTALLA,
+        }
+    }
+
+    /// Si con el raton en `l` lo ultimo pintado saldria distinto: entra o
+    /// sale de algo por lo que el pintado pregunto ([`Pz::sobre`]).
+    fn cambia_con_el_raton(&self, l: Punto) -> bool {
+        let m = self.mirado.borrow();
+        m.lo_sigue
+            || self.capa_en(Some(l), m.escala) != m.capa
+            || m.cajas
+                .iter()
+                .any(|r| m.raton.is_some_and(|a| dentro(*r, a)) != dentro(*r, l))
+    }
+
     fn caja(&mut self, c: &Campo) -> &mut redaccion::CajaLinea {
         self.campos
             .entry(c.clone())
@@ -805,14 +830,25 @@ impl Mesa {
                         Respuesta::NoEsMio
                     };
                 }
+                let mut pintar = self.cambia_con_el_raton(l);
                 if let Some(c) = self.foco_campo.clone()
                     && self.campos.get(&c).is_some_and(|x| x.eligiendo())
                 {
                     self.caja(&c).arrastrar(l);
+                    pintar = true;
                 }
                 self.raton = Some(l);
                 self.arrastrar(l);
-                Respuesta::Hecho
+                pintar |= self
+                    .coleccion
+                    .as_ref()
+                    .is_some_and(|c| c.arrastre.is_some());
+                // Mover el raton solo repinta si cambia algo de lo pintado.
+                if pintar {
+                    Respuesta::Hecho
+                } else {
+                    Respuesta::Igual
+                }
             }
             Entrada::Soltar(l) => {
                 if let Some(c) = self.foco_campo.clone() {
@@ -1825,12 +1861,15 @@ impl Mesa {
                 _ => c,
             });
         self.caja_hoja.set(caja_hoja);
-        let capa_raton = match self.raton {
-            Some(l) if self.menu.as_ref().is_some_and(|m| m.contiene(l, escala)) => CAPA_MENU,
-            Some(l) if caja_hoja.is_some_and(|c| dentro(c, l)) => CAPA_HOJA,
-            _ if caja_hoja.is_some() => CAPA_HOJA,
-            _ => CAPA_PANTALLA,
-        };
+        let capa_raton = self.capa_en(self.raton, escala);
+        {
+            let mut m = self.mirado.borrow_mut();
+            m.raton = self.raton;
+            m.capa = capa_raton;
+            m.escala = escala;
+            m.lo_sigue = false;
+            m.cajas.clear();
+        }
         let pz = Pz {
             p,
             t: tema,
@@ -1838,6 +1877,7 @@ impl Mesa {
             tx: textos,
             zonas: &self.zonas,
             raton: self.raton,
+            mirado: &self.mirado,
             capa: Cell::new(CAPA_PANTALLA),
             capa_raton,
             noche: es_noche(tema),
@@ -2595,6 +2635,17 @@ pub(super) enum Estilo {
     Plano,
 }
 
+/// Lo que el ultimo pintado pregunto del raton: con esto se sabe, sin
+/// pintar, si moverlo cambia algo (`Mesa::cambia_con_el_raton`).
+#[derive(Default)]
+struct Mirado {
+    raton: Option<Punto>,
+    capa: u8,
+    escala: u32,
+    lo_sigue: bool,
+    cajas: Vec<RectF>,
+}
+
 /// **El pincel de Mesa**: el pintor, el tema, la escala, los textos y donde
 /// se apunta cada zona pulsable.
 pub(super) struct Pz<'a, 'b> {
@@ -2604,6 +2655,7 @@ pub(super) struct Pz<'a, 'b> {
     pub tx: &'a Catalogo,
     zonas: &'a RefCell<Vec<Zona>>,
     raton: Option<Punto>,
+    mirado: &'a RefCell<Mirado>,
     capa: Cell<u8>,
     capa_raton: u8,
     pub noche: bool,
@@ -2721,7 +2773,18 @@ impl Pz<'_, '_> {
 
     /// Si el raton esta encima (y en la capa de arriba).
     pub fn sobre(&self, r: RectF) -> bool {
-        self.capa.get() == self.capa_raton && self.raton.is_some_and(|l| dentro(r, l))
+        if self.capa.get() != self.capa_raton {
+            return false;
+        }
+        self.mirado.borrow_mut().cajas.push(r);
+        self.raton.is_some_and(|l| dentro(r, l))
+    }
+
+    /// **Donde esta el raton exactamente**, para lo que depende del punto y
+    /// no de una caja: mientras se pregunte, cada movimiento repinta.
+    pub fn punto_del_raton(&self) -> Option<Punto> {
+        self.mirado.borrow_mut().lo_sigue = true;
+        self.raton
     }
 
     /// Un texto en una linea, centrado en alto dentro de `r`.
@@ -3080,6 +3143,47 @@ fn primera_tras_la_rueda(primera: usize, tope: usize, delta: i32) -> usize {
 #[cfg(test)]
 mod pruebas {
     use super::*;
+
+    /// Mover el raton solo pide repintar si entra o sale de algo por lo que
+    /// el pintado pregunto, o si algo pintado lo sigue.
+    #[test]
+    fn mover_el_raton_por_lo_mismo_no_repinta() {
+        let textos = Catalogo::nuevo(pindesk_store::Idioma::Espanol);
+        let mut m = Mesa {
+            abierta: true,
+            ..Mesa::default()
+        };
+        m.pintada.set(Some(Rect {
+            x: 0,
+            y: 0,
+            ancho: 500,
+            alto: 500,
+        }));
+        let poner = |m: &Mesa, lo_sigue: bool| {
+            *m.mirado.borrow_mut() = Mirado {
+                raton: m.raton,
+                capa: CAPA_PANTALLA,
+                escala: 100,
+                lo_sigue,
+                cajas: vec![RectF {
+                    x: 10.0,
+                    y: 10.0,
+                    ancho: 50.0,
+                    alto: 50.0,
+                }],
+            };
+        };
+        let mover =
+            |m: &mut Mesa, x: i32| m.evento(Entrada::Mover(Punto { x, y: 20 }), &[], &textos);
+        poner(&m, false);
+        assert_eq!(mover(&mut m, 200), Respuesta::Igual);
+        assert_eq!(mover(&mut m, 30), Respuesta::Hecho, "entra en la caja");
+        poner(&m, false);
+        assert_eq!(mover(&mut m, 40), Respuesta::Igual);
+        assert_eq!(mover(&mut m, 300), Respuesta::Hecho, "sale de la caja");
+        poner(&m, true);
+        assert_eq!(mover(&mut m, 301), Respuesta::Hecho, "algo lo sigue");
+    }
 
     fn mesa_con_una() -> Mesa {
         let mut m = Mesa::default();
