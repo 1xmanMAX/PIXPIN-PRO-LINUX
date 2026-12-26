@@ -125,6 +125,8 @@ pub struct TextosUi3d {
     pub planta: String,
     pub encima: String,
     pub cerrar: String,
+    /// La hoja de las teclas del visor, con su tecla (`?`). Vacia, no sale.
+    pub teclas: String,
     pub altura_corte: String,
     pub pista: String,
     /// Las tijeras con la caja a la vista: esconderla (el corte se queda).
@@ -195,6 +197,7 @@ impl Default for TextosUi3d {
             aristas: "Aristas\tE".into(),
             planta: "Vista en planta\tP".into(),
             encima: "Siempre encima\tT".into(),
+            teclas: String::new(),
             cerrar: "Cerrar\tEsc".into(),
             altura_corte: "Corte".into(),
             pista: "Arrastrar: girar · Derecho: mover · Rueda: acercar · Clic: ver que es · Otro clic: aislarlo · V: modo paseo".into(),
@@ -215,6 +218,7 @@ const M_ENCIMA: u32 = 6;
 const M_CERRAR: u32 = 7;
 const M_AISLAR: u32 = 8;
 const M_MARCADOR: u32 = 11;
+const M_TECLAS: u32 = 23;
 const M_QUITAR_CORTE: u32 = 16;
 const M_PASEO: u32 = 17;
 const M_PASEO_CREATIVO: u32 = 18;
@@ -315,8 +319,13 @@ fn menu(
             let _ = AppendMenuW(m, MF_SEPARATOR, 0, PCWSTR::null());
             poner_entradas(m, del_modelo, M_DEL_MODELO);
         }
-        if !desde_barra {
+        if !t.teclas.is_empty() || !desde_barra {
             let _ = AppendMenuW(m, MF_SEPARATOR, 0, PCWSTR::null());
+        }
+        if !t.teclas.is_empty() {
+            poner(M_TECLAS, &t.teclas, false);
+        }
+        if !desde_barra {
             poner(M_ENCIMA, &t.encima, fijada);
             poner(M_CERRAR, &t.cerrar, false);
         }
@@ -586,6 +595,12 @@ fn tirador_en(cv: &CajaVista, x: i32, y: i32, e: f64) -> Option<usize> {
 }
 
 /// La caja de un elemento (relativa al origen), para encuadrarlo al aislarlo.
+/// La caja con medio cuerpo mas por cada lado: para ver que hay al lado.
+fn con_aire(c: [f32; 6]) -> [f32; 6] {
+    let d = (c[3] - c[0]).hypot(c[4] - c[1]).hypot(c[5] - c[2]) * 0.5;
+    [c[0] - d, c[1] - d, c[2] - d, c[3] + d, c[4] + d, c[5] + d]
+}
+
 fn caja_de_elemento(m: &Modelo3d, e: u32) -> Option<[f32; 6]> {
     let mut c: Option<[f32; 6]> = None;
     for v in m.vertices.iter().filter(|v| v.elemento == e) {
@@ -1027,6 +1042,8 @@ pub fn ver_con(
 /// como los del plano.
 #[derive(Default)]
 pub struct Barra3d {
+    /// La caja de buscar de la app (ver [`crate::anotado::Sobrepuesto`]).
+    pub sobrepuesto: Option<Box<dyn crate::anotado::Sobrepuesto>>,
     pub tipo: Option<TipoDeArchivo>,
     /// Donde se guardan los marcadores y los marcos del modelo.
     pub marcadores: Option<std::path::PathBuf>,
@@ -1312,6 +1329,7 @@ pub fn ver_con_barra(
     let mut e = dpi as f64 / 96.0;
     let mut textos = Textos::nuevo();
     let Barra3d {
+        mut sobrepuesto,
         tipo,
         marcadores: fichero_marcadores,
         anotador: hacer_anotador,
@@ -1585,6 +1603,9 @@ pub fn ver_con_barra(
                                 caja_vista = [r(0), r(1), r(2), r(3), r(4), r(5)];
                             }
                             arbol_m = Some(Arbol::de(&m, &ui));
+                            if let Some(s) = sobrepuesto.as_mut() {
+                                s.llego_modelo(&m);
+                            }
                             cam = encuadre(caja_vista, w, h);
                             destino = cam;
                             // Lo aprendido con modelos de su peso, menos uno.
@@ -1697,7 +1718,33 @@ pub fn ver_con_barra(
             e,
             al_mover.apartadas(reloj_al_mover.elapsed().as_millis() as u64),
         );
+        if sobrepuesto.as_mut().is_some_and(|s| s.al_dia()) {
+            sucio = true;
+        }
         for (de, ev) in eventos {
+            // **La caja de buscar**, antes que nadie (como en el plano).
+            // Paseando no: las letras andan.
+            if de == De::Plano
+                && imprimiendo.is_none()
+                && !(recorrido.andando() || recorrido.preparando())
+                && modelo.is_some()
+                && let Some(s) = sobrepuesto.as_mut()
+                && (anotando.is_none() || s.abierto() || crate::ventana::es_de_buscar(&ev))
+            {
+                let v = vista_de_tinta(hwnd, w, h, e, claro);
+                if let Some(evs) = crate::ventana::para_lo_de_encima(&ev, v.origen_pantalla)
+                    && s.evento(evs, &v).consumido
+                {
+                    sucio = true;
+                    if matches!(ev, Ev::Bajar(..) | Ev::Doble(..)) {
+                        // SAFETY: suelta la captura que puso el boton.
+                        let _ = unsafe {
+                            windows::Win32::UI::Input::KeyboardAndMouse::ReleaseCapture()
+                        };
+                    }
+                    continue;
+                }
+            }
             if matches!((de, &ev), (De::Plano, Ev::Tecla(_))) {
                 sin_tocar = false;
             }
@@ -2507,6 +2554,11 @@ pub fn ver_con_barra(
                     M_PLANTA => planta = true,
                     M_ENCIMA => cambiar_encima = true,
                     M_CERRAR => break 'bucle,
+                    M_TECLAS => {
+                        if let Some(s) = sobrepuesto.as_mut() {
+                            s.teclas();
+                        }
+                    }
                     M_MARCADOR => poner_marcador = true,
                     M_IMPRIMIR_LOS_MARCOS => imprimir_marcos = true,
                     M_IMPRIMIR_ENTERO => imprimir_vista = true,
@@ -2563,6 +2615,7 @@ pub fn ver_con_barra(
                         _ => {}
                     }
                 }
+                (De::Plano, Ev::Marcador(i)) => ir_a_marcador = Some(i),
                 (De::Plano, Ev::Tecla(vk)) => match vk {
                     // Ctrl+1 a Ctrl+9: ir al marcador con ese numero.
                     // SAFETY: lee el estado de Ctrl.
@@ -2739,6 +2792,27 @@ pub fn ver_con_barra(
                 &recorrido.menu(&ui.paseo),
                 donde,
             );
+        }
+        // Lo que encontro la caja de buscar: elegido y encuadrado con lo de
+        // alrededor; si esta oculto, aislado, que si no no se veria.
+        if let Some(crate::anotado::Llevar::Elemento(k)) =
+            sobrepuesto.as_mut().and_then(|s| s.llevar())
+            && let Some((m, _)) = &modelo
+            && let Some(c) = caja_de_elemento(m, k)
+        {
+            let oculto = arbol_m.as_ref().is_some_and(|ar| {
+                m.elementos
+                    .get(k as usize)
+                    .is_some_and(|el| !ar.visible(el))
+            });
+            elegido = Some(k);
+            if oculto || aislado.is_some() {
+                aislar = Some(Some(k));
+            } else {
+                destino = encuadre(con_aire(c), w, h);
+            }
+            sin_tocar = false;
+            sucio = true;
         }
         if let Some(que) = aislar
             && let Some((m, _)) = &modelo
@@ -3646,20 +3720,32 @@ pub fn ver_con_barra(
                 tarjeta.espera(d.as_secs_f32() * 1000.0, agotada, retraso as f32);
             }
             let t0 = Instant::now();
-            let r = match id_tinta.and_then(|id| anotadores.get_mut(id)) {
-                Some(a) => gpu.dibujar_3d_con(
+            let mut tinta = id_tinta.and_then(|id| anotadores.get_mut(id));
+            let mut caja = sobrepuesto
+                .as_mut()
+                .filter(|s| s.abierto() && !sin_interfaz);
+            let r = if tinta.is_some() || caja.is_some() {
+                gpu.dibujar_3d_con(
                     fondo,
                     modelo.as_ref().map(|(_, g)| (g, v)),
                     aristas_ahora,
                     &capas,
-                    Some(&mut |d, t| a.pintar(d, t, &vt, con_motor)),
-                ),
-                None => gpu.dibujar_3d(
+                    Some(&mut |d, t| {
+                        if let Some(a) = tinta.as_mut() {
+                            a.pintar(d, t, &vt, con_motor);
+                        }
+                        if let Some(s) = caja.as_mut() {
+                            s.pintar(d, t, &vt, [0.0; 2]);
+                        }
+                    }),
+                )
+            } else {
+                gpu.dibujar_3d(
                     fondo,
                     modelo.as_ref().map(|(_, g)| (g, v)),
                     aristas_ahora,
                     &capas,
-                ),
+                )
             };
             if let Err(err) = r {
                 tracing::warn!(error = %err, "no se pudo dibujar el modelo");

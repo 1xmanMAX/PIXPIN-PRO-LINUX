@@ -7712,3 +7712,16 @@ fallo-guardar-detalle =
     Lo último no se pudo guardar. Comprueba que haya espacio en el disco y que ningún otro programa tenga abierto el archivo.
     { $motivo }
 tareas3-lista-repuesta = Lista devuelta a su chat
+
+## Buscar en planos y modelos, y la hoja de teclas (26-dic-2026)
+teclas-titulo = Teclas de este visor
+teclas-cerrar = Esc o ? para cerrar
+teclas-buscar = Buscar texto
+teclas-buscar-sigue = Resultado siguiente o anterior
+teclas-ir-a-marca = Ir al marcador 1 a 9
+teclas-otra-hoja = Hoja siguiente o anterior
+teclas-borde = Ir al borde de los datos
+teclas-abrir-enlace = Abrir el enlace de la celda
+teclas-tamano-normal = Tamaño normal
+cad-buscar-sin-texto = Este plano no tiene textos que buscar
+cad-buscar-solo-modelo = En una presentación no se puede buscar: abre «Modelo»

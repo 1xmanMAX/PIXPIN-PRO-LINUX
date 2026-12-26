@@ -295,6 +295,43 @@ pub trait Anotador {
     fn poner_cotas_y_marcos(&mut self, _cotas: &[Vec<[f64; 2]>], _marcos: &[[f64; 4]]) {}
 }
 
+/// A donde pide llevar la vista lo que va encima ([`Sobrepuesto`]).
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub enum Llevar {
+    /// En un plano: `[x, y, ancho]` en coordenadas del dibujo (el centro y lo
+    /// que cabe a lo ancho), como `Acciones::vista_inicial`.
+    Plano([f64; 3]),
+    /// En un modelo: el elemento con ese indice, elegido y encuadrado.
+    Elemento(u32),
+}
+
+/// **Lo que la app pone encima de un visor, plano o modelo** (la caja de
+/// Ctrl+F, 26-dic-2026): ve los eventos antes que nadie y se pinta lo ultimo.
+pub trait Sobrepuesto {
+    /// Un evento de la ventana, tambien los caracteres. Si sale `consumido`,
+    /// el visor no hace nada mas con el.
+    fn evento(&mut self, ev: EventoPlano, vista: &VistaPlano) -> Respuesta;
+    /// Si se ve ahora (tiene el teclado).
+    fn abierto(&self) -> bool;
+    /// Llego el modelo 3D (o uno nuevo).
+    fn llego_modelo(&mut self, _m: &crate::modelo3d::Modelo3d) {}
+    /// Ensena las teclas del visor (la entrada del menu; con el teclado, `?`).
+    fn teclas(&mut self) {}
+    /// A donde llevar la vista, una vez.
+    fn llevar(&mut self) -> Option<Llevar>;
+    /// Si cambio algo por su cuenta que haya que pintar.
+    fn al_dia(&mut self) -> bool;
+    /// `origen`: el del plano, para saber donde cae lo suyo.
+    #[cfg(windows)]
+    fn pintar(
+        &mut self,
+        dispositivo: &ID3D11Device,
+        destino: &ID3D11Texture2D,
+        vista: &VistaPlano,
+        origen: [f64; 2],
+    );
+}
+
 #[cfg(test)]
 mod pruebas {
     use super::*;

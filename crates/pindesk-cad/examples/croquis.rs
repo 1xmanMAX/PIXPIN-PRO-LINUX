@@ -84,6 +84,7 @@ fn main() {
         empezar: true,
     };
     let barra = Barra3d {
+        sobrepuesto: None,
         edicion: Some(edicion),
         ..Default::default()
     };

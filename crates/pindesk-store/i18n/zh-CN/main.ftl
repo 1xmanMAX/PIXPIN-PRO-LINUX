@@ -7537,3 +7537,16 @@ fallo-guardar-detalle =
     最近的更改未能保存。请检查磁盘空间，并确认没有其他程序正在使用该文件。
     { $motivo }
 tareas3-lista-repuesta = 列表已放回原聊天
+
+## Buscar en planos y modelos, y la hoja de teclas (26-dic-2026)
+teclas-titulo = 此查看器的按键
+teclas-cerrar = 按 Esc 或 ? 关闭
+teclas-buscar = 查找文字
+teclas-buscar-sigue = 下一个或上一个结果
+teclas-ir-a-marca = 转到书签 1 至 9
+teclas-otra-hoja = 下一个或上一个工作表
+teclas-borde = 转到数据边缘
+teclas-abrir-enlace = 打开单元格中的链接
+teclas-tamano-normal = 正常大小
+cad-buscar-sin-texto = 此图纸没有可搜索的文字
+cad-buscar-solo-modelo = 布局中无法搜索：请打开“模型”

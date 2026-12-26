@@ -7642,3 +7642,16 @@ fallo-guardar-detalle =
     पिछले बदलाव सहेजे नहीं जा सके। देखें कि डिस्क में जगह है और फ़ाइल किसी दूसरे प्रोग्राम में खुली नहीं है।
     { $motivo }
 tareas3-lista-repuesta = सूची अपनी चैट में लौट आई
+
+## Buscar en planos y modelos, y la hoja de teclas (26-dic-2026)
+teclas-titulo = इस व्यूअर की कुंजियाँ
+teclas-cerrar = बंद करने के लिए Esc या ?
+teclas-buscar = टेक्स्ट खोजें
+teclas-buscar-sigue = अगला या पिछला परिणाम
+teclas-ir-a-marca = बुकमार्क 1 से 9 पर जाएँ
+teclas-otra-hoja = अगली या पिछली शीट
+teclas-borde = डेटा के किनारे पर जाएँ
+teclas-abrir-enlace = सेल का लिंक खोलें
+teclas-tamano-normal = सामान्य आकार
+cad-buscar-sin-texto = इस ड्रॉइंग में खोजने के लिए कोई टेक्स्ट नहीं है
+cad-buscar-solo-modelo = लेआउट में खोज नहीं हो सकती: “मॉडल” खोलें

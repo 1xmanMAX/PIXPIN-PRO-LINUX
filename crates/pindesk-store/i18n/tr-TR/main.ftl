@@ -7640,3 +7640,16 @@ fallo-guardar-detalle =
     Son değişiklikler kaydedilemedi. Diskte yer olduğunu ve dosyanın başka bir programda açık olmadığını kontrol edin.
     { $motivo }
 tareas3-lista-repuesta = Liste sohbetine geri döndü
+
+## Buscar en planos y modelos, y la hoja de teclas (26-dic-2026)
+teclas-titulo = Bu görüntüleyicinin tuşları
+teclas-cerrar = Kapatmak için Esc veya ?
+teclas-buscar = Metin ara
+teclas-buscar-sigue = Sonraki veya önceki sonuç
+teclas-ir-a-marca = 1–9 numaralı yer işaretine git
+teclas-otra-hoja = Sonraki veya önceki sayfa
+teclas-borde = Verilerin kenarına git
+teclas-abrir-enlace = Hücredeki bağlantıyı aç
+teclas-tamano-normal = Normal boyut
+cad-buscar-sin-texto = Bu çizimde aranacak metin yok
+cad-buscar-solo-modelo = Düzende arama yapılamaz: “Model”i açın

@@ -7668,3 +7668,16 @@ fallo-guardar-detalle =
     Les dernières modifications n’ont pas pu être enregistrées. Vérifiez qu’il reste de l’espace disque et qu’aucun autre programme n’a ouvert le fichier.
     { $motivo }
 tareas3-lista-repuesta = Liste remise dans son chat
+
+## Buscar en planos y modelos, y la hoja de teclas (26-dic-2026)
+teclas-titulo = Touches de cette visionneuse
+teclas-cerrar = Échap ou ? pour fermer
+teclas-buscar = Rechercher du texte
+teclas-buscar-sigue = Résultat suivant ou précédent
+teclas-ir-a-marca = Aller au repère 1 à 9
+teclas-otra-hoja = Feuille suivante ou précédente
+teclas-borde = Aller au bord des données
+teclas-abrir-enlace = Ouvrir le lien de la cellule
+teclas-tamano-normal = Taille normale
+cad-buscar-sin-texto = Ce plan ne contient aucun texte à rechercher
+cad-buscar-solo-modelo = Impossible de rechercher dans une présentation : ouvrez « Objet »

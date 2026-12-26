@@ -7530,3 +7530,16 @@ fallo-guardar-detalle =
     Perubahan terakhir tidak dapat disimpan. Pastikan ada ruang di disk dan file tidak sedang dibuka program lain.
     { $motivo }
 tareas3-lista-repuesta = Daftar dikembalikan ke obrolannya
+
+## Buscar en planos y modelos, y la hoja de teclas (26-dic-2026)
+teclas-titulo = Tombol di penampil ini
+teclas-cerrar = Esc atau ? untuk menutup
+teclas-buscar = Cari teks
+teclas-buscar-sigue = Hasil berikutnya atau sebelumnya
+teclas-ir-a-marca = Ke penanda 1 sampai 9
+teclas-otra-hoja = Lembar berikutnya atau sebelumnya
+teclas-borde = Ke tepi data
+teclas-abrir-enlace = Buka tautan sel
+teclas-tamano-normal = Ukuran normal
+cad-buscar-sin-texto = Gambar ini tidak memiliki teks untuk dicari
+cad-buscar-solo-modelo = Tidak bisa mencari di layout: buka “Model”

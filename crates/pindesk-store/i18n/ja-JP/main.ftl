@@ -7537,3 +7537,16 @@ fallo-guardar-detalle =
     直前の変更を保存できませんでした。ディスクの空き容量と、ほかのプログラムがファイルを開いていないかを確認してください。
     { $motivo }
 tareas3-lista-repuesta = リストをチャットに戻しました
+
+## Buscar en planos y modelos, y la hoja de teclas (26-dic-2026)
+teclas-titulo = このビューアーのキー
+teclas-cerrar = Esc または ? で閉じる
+teclas-buscar = テキストを検索
+teclas-buscar-sigue = 次または前の結果
+teclas-ir-a-marca = ブックマーク 1～9 へ移動
+teclas-otra-hoja = 次または前のシート
+teclas-borde = データの端へ移動
+teclas-abrir-enlace = セルのリンクを開く
+teclas-tamano-normal = 標準サイズ
+cad-buscar-sin-texto = この図面には検索できるテキストがありません
+cad-buscar-solo-modelo = レイアウトでは検索できません。「モデル」を開いてください

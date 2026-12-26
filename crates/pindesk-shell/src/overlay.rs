@@ -2107,6 +2107,9 @@ extern "system" fn procedimiento_overlay(
             });
             LRESULT(0)
         }
+        // Alt+numero ya llego como tecla: sin esto Windows busca un menu y
+        // pita.
+        WM_SYSCHAR if (0x31..=0x39).contains(&wparam.0) => LRESULT(0),
         WM_KEYUP | WM_SYSKEYUP => {
             encolar(EventoOverlay::TeclaSoltada(wparam.0 as u32));
             LRESULT(0)

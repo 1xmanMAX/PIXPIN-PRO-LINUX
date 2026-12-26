@@ -7623,3 +7623,16 @@ fallo-guardar-detalle =
     Die letzten Änderungen konnten nicht gespeichert werden. Prüfe, ob genug Speicherplatz frei ist und kein anderes Programm die Datei geöffnet hat.
     { $motivo }
 tareas3-lista-repuesta = Liste ist wieder in ihrem Chat
+
+## Buscar en planos y modelos, y la hoja de teclas (26-dic-2026)
+teclas-titulo = Tasten in dieser Ansicht
+teclas-cerrar = Esc oder ? zum Schließen
+teclas-buscar = Text suchen
+teclas-buscar-sigue = Nächster oder vorheriger Treffer
+teclas-ir-a-marca = Zu Lesezeichen 1 bis 9
+teclas-otra-hoja = Nächstes oder vorheriges Blatt
+teclas-borde = Zum Rand der Daten
+teclas-abrir-enlace = Link der Zelle öffnen
+teclas-tamano-normal = Normale Größe
+cad-buscar-sin-texto = Diese Zeichnung enthält keinen durchsuchbaren Text
+cad-buscar-solo-modelo = In einem Layout kann nicht gesucht werden: „Modell“ öffnen

@@ -7537,3 +7537,16 @@ fallo-guardar-detalle =
     마지막 변경 사항을 저장하지 못했습니다. 디스크 공간이 있는지, 다른 프로그램이 파일을 열고 있지 않은지 확인하세요.
     { $motivo }
 tareas3-lista-repuesta = 목록을 채팅으로 되돌렸습니다
+
+## Buscar en planos y modelos, y la hoja de teclas (26-dic-2026)
+teclas-titulo = 이 뷰어의 단축키
+teclas-cerrar = Esc 또는 ?로 닫기
+teclas-buscar = 텍스트 찾기
+teclas-buscar-sigue = 다음 또는 이전 결과
+teclas-ir-a-marca = 책갈피 1~9로 이동
+teclas-otra-hoja = 다음 또는 이전 시트
+teclas-borde = 데이터 가장자리로 이동
+teclas-abrir-enlace = 셀의 링크 열기
+teclas-tamano-normal = 기본 크기
+cad-buscar-sin-texto = 이 도면에는 검색할 텍스트가 없습니다
+cad-buscar-solo-modelo = 배치에서는 검색할 수 없습니다. ‘모델’을 여세요

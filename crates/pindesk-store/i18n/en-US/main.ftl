@@ -7666,3 +7666,16 @@ fallo-guardar-detalle =
     Your latest changes couldn’t be saved. Check that there is free disk space and that no other program has the file open.
     { $motivo }
 tareas3-lista-repuesta = List returned to its chat
+
+## Buscar en planos y modelos, y la hoja de teclas (26-dic-2026)
+teclas-titulo = Keys in this viewer
+teclas-cerrar = Esc or ? to close
+teclas-buscar = Find text
+teclas-buscar-sigue = Next or previous result
+teclas-ir-a-marca = Go to bookmark 1 to 9
+teclas-otra-hoja = Next or previous sheet
+teclas-borde = Go to the edge of the data
+teclas-abrir-enlace = Open the cell’s link
+teclas-tamano-normal = Normal size
+cad-buscar-sin-texto = This drawing has no text to search
+cad-buscar-solo-modelo = You can’t search in a layout: open “Model”

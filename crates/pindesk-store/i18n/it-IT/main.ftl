@@ -7556,3 +7556,16 @@ fallo-guardar-detalle =
     Le ultime modifiche non sono state salvate. Controlla che ci sia spazio su disco e che nessun altro programma abbia aperto il file.
     { $motivo }
 tareas3-lista-repuesta = Elenco rimesso nella sua chat
+
+## Buscar en planos y modelos, y la hoja de teclas (26-dic-2026)
+teclas-titulo = Tasti di questo visualizzatore
+teclas-cerrar = Esc o ? per chiudere
+teclas-buscar = Cerca testo
+teclas-buscar-sigue = Risultato successivo o precedente
+teclas-ir-a-marca = Vai al segnalibro da 1 a 9
+teclas-otra-hoja = Foglio successivo o precedente
+teclas-borde = Vai al bordo dei dati
+teclas-abrir-enlace = Apri il collegamento della cella
+teclas-tamano-normal = Dimensione normale
+cad-buscar-sin-texto = Questo disegno non ha testi da cercare
+cad-buscar-solo-modelo = In un layout non si può cercare: apri «Modello»

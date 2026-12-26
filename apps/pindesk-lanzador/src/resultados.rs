@@ -481,7 +481,7 @@ impl Contexto {
         }
     }
 
-    pub(crate) fn consulta(&self, texto: &str) -> String {
+    pub fn consulta(&self, texto: &str) -> String {
         format!("{}{}", self.prefijo, texto)
     }
 

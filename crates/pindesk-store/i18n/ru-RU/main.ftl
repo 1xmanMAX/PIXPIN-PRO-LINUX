@@ -7803,3 +7803,16 @@ fallo-guardar-detalle =
     Последние изменения не сохранены. Проверьте, есть ли место на диске и не открыт ли файл в другой программе.
     { $motivo }
 tareas3-lista-repuesta = Список возвращён в свой чат
+
+## Buscar en planos y modelos, y la hoja de teclas (26-dic-2026)
+teclas-titulo = Клавиши этого просмотрщика
+teclas-cerrar = Esc или ? — закрыть
+teclas-buscar = Найти текст
+teclas-buscar-sigue = Следующий или предыдущий результат
+teclas-ir-a-marca = К закладке 1–9
+teclas-otra-hoja = Следующий или предыдущий лист
+teclas-borde = К краю данных
+teclas-abrir-enlace = Открыть ссылку в ячейке
+teclas-tamano-normal = Обычный размер
+cad-buscar-sin-texto = В этом чертеже нет текста для поиска
+cad-buscar-solo-modelo = На листе искать нельзя: откройте «Модель»

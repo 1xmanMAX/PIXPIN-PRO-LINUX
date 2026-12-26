@@ -8039,3 +8039,16 @@ fallo-guardar-detalle =
     تعذّر حفظ آخر التغييرات. تأكد من وجود مساحة على القرص ومن أن الملف غير مفتوح في برنامج آخر.
     { $motivo }
 tareas3-lista-repuesta = أُعيدت القائمة إلى محادثتها
+
+## Buscar en planos y modelos, y la hoja de teclas (26-dic-2026)
+teclas-titulo = مفاتيح هذا العارض
+teclas-cerrar = Esc أو ? للإغلاق
+teclas-buscar = البحث عن نص
+teclas-buscar-sigue = النتيجة التالية أو السابقة
+teclas-ir-a-marca = الانتقال إلى الإشارة 1 إلى 9
+teclas-otra-hoja = الورقة التالية أو السابقة
+teclas-borde = الانتقال إلى حافة البيانات
+teclas-abrir-enlace = فتح رابط الخلية
+teclas-tamano-normal = الحجم العادي
+cad-buscar-sin-texto = لا يحتوي هذا المخطط على نصوص للبحث
+cad-buscar-solo-modelo = لا يمكن البحث في تخطيط: افتح «النموذج»

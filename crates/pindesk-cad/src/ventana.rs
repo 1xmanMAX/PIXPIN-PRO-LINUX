@@ -82,6 +82,9 @@ pub(crate) enum Ev {
     Tecla(u32),
     TeclaSoltada(u32),
     Caracter(u32),
+    /// Alt+1 a Alt+9: ir a ese marcador (desde cero). Lo mismo que con Ctrl,
+    /// que el 2 lo coge el atajo general de esconder los pines.
+    Marcador(usize),
     Tamano(u32, u32),
     /// Otra escala de Windows (el DPI nuevo): la ventana paso a otro
     /// monitor, o se cambio la escala con ella abierta.
@@ -475,6 +478,12 @@ unsafe fn procedimiento(de: De, hwnd: HWND, msg: u32, wp: WPARAM, lp: LPARAM) ->
             apuntar(de, Ev::Tecla(wp.0 as u32));
             return LRESULT(0);
         }
+        // Alt+1 a Alt+9; su caracter no se escribe (Windows pitaria).
+        WM_SYSKEYDOWN if (0x31..=0x39).contains(&wp.0) => {
+            apuntar(de, Ev::Marcador(wp.0 - 0x31));
+            return LRESULT(0);
+        }
+        WM_SYSCHAR if (0x31..=0x39).contains(&wp.0) => return LRESULT(0),
         // Para escribir con el motor del lienzo al anotar.
         WM_KEYUP => {
             apuntar(de, Ev::TeclaSoltada(wp.0 as u32));
@@ -687,6 +696,40 @@ pub(crate) fn con_abrir_y_guardar(
 /// **Un boton propio mas, si `si`**: al final de los propios, justo antes
 /// del ⋮ (o, sin el, antes de luna/sol), que siempre es el ultimo de ellos
 /// como en la pastilla de Android (21-nov-2026).
+/// **Un evento de la ventana para lo que va encima**
+/// ([`crate::anotado::Sobrepuesto`]), en coordenadas del escritorio.
+pub(crate) fn para_lo_de_encima(
+    ev: &Ev,
+    (ox, oy): (i32, i32),
+) -> Option<crate::anotado::EventoPlano> {
+    use crate::anotado::EventoPlano as E;
+    // SAFETY: lee el estado de las teclas.
+    let tecla = |vk: i32| unsafe { GetKeyState(vk) } < 0;
+    match *ev {
+        Ev::Mover(x, y) => Some(E::Mover(x + ox, y + oy)),
+        Ev::Bajar(x, y, 0) | Ev::Doble(x, y) => Some(E::Bajar(x + ox, y + oy)),
+        Ev::Subir(x, y, 0) => Some(E::Subir(x + ox, y + oy)),
+        Ev::Tecla(vk) => Some(E::Tecla {
+            vk,
+            shift: tecla(0x10),
+            ctrl: tecla(0x11),
+            alt: tecla(0x12),
+        }),
+        Ev::Caracter(c) => char::from_u32(c).map(E::Caracter),
+        _ => None,
+    }
+}
+
+/// Si es Ctrl+F o F3: buscar, que va por delante de lo que se este haciendo.
+pub(crate) fn es_de_buscar(ev: &Ev) -> bool {
+    match *ev {
+        // SAFETY: lee el estado de la tecla Ctrl.
+        Ev::Tecla(0x46) => (unsafe { GetKeyState(VK_CONTROL.0 as i32) }) < 0,
+        Ev::Tecla(0x72) => true,
+        _ => false,
+    }
+}
+
 pub(crate) fn con_boton(
     botones: Vec<&'static str>,
     boton: &'static str,
@@ -2248,6 +2291,8 @@ const M_ANOTAR: u32 = 11;
 const M_LETRAS: u32 = 12;
 const M_EXPORTAR: u32 = 13;
 const M_MARCADOR: u32 = 14;
+/// La hoja de las teclas del visor.
+const M_TECLAS: u32 = 18;
 /// El fondo de satelite y su velo (Android 0.256+).
 const M_SATELITE: u32 = 16;
 const M_VELO: u32 = 17;
@@ -2567,8 +2612,9 @@ fn menu(
                 poner(M_VELO, &ts.velo, st.velo, false);
             }
         }
+        let _ = AppendMenuW(m, MF_SEPARATOR, 0, PCWSTR::null());
+        poner(M_TECLAS, &t.teclas, false, false);
         if !desde_barra {
-            let _ = AppendMenuW(m, MF_SEPARATOR, 0, PCWSTR::null());
             poner(M_ENCIMA, &t.encima, fijada, false);
             poner(M_CERRAR, &t.cerrar, false, false);
         }
@@ -2667,6 +2713,8 @@ pub struct Acciones {
     /// con esto, el menu las lleva arriba y Ctrl+RePag y Ctrl+AvPag pasan a
     /// la de antes o la de despues (ver [`crate::otras_vistas`]).
     pub otras_vistas: Option<crate::otras_vistas::OtrasVistas>,
+    /// La caja de buscar de la app (ver [`crate::anotado::Sobrepuesto`]).
+    pub sobrepuesto: Option<Box<dyn crate::anotado::Sobrepuesto>>,
     /// Donde nace la ventana (`[x, y, ancho, alto]` en la pantalla), en vez
     /// de en el centro del monitor del raton: la misma de antes al pasar a
     /// otra presentacion.
@@ -2796,6 +2844,7 @@ pub fn ver(
     let abrir_3d = &acciones.abrir_3d;
     // El motor del lienzo para anotar: nace cuando llega el plano.
     let mut hacer_anotador = acciones.anotador.take();
+    let mut sobrepuesto = acciones.sobrepuesto.take();
     // El riel de la derecha: el lapiz (si se puede anotar) y el marco para
     // imprimir, y el que tiene el raton encima.
     // Arriba del todo, el marcador (como en los lectores de PDF).
@@ -3017,6 +3066,9 @@ pub fn ver(
             }
         }
         if anotador.as_mut().is_some_and(|a| a.al_dia()) {
+            sucio = true;
+        }
+        if sobrepuesto.as_mut().is_some_and(|s| s.al_dia()) {
             sucio = true;
         }
         // Llego una tesela del satelite (o sin red toca probar otra vez).
@@ -3255,6 +3307,24 @@ pub fn ver(
             sucio = true;
         }
         for (de, ev) in eventos {
+            // **La caja de buscar**, antes que nadie; anotando, solo si ya
+            // esta abierta o se la llama (lo demas es del lienzo).
+            if de == De::Plano
+                && let (Some(s), Some((m, _))) = (sobrepuesto.as_mut(), &plano)
+                && (!anotando || s.abierto() || es_de_buscar(&ev))
+            {
+                let v = vista_para_el_motor(hwnd, &camara, w, h, e, m, claro);
+                if let Some(evs) = para_lo_de_encima(&ev, v.origen_pantalla)
+                    && s.evento(evs, &v).consumido
+                {
+                    sucio = true;
+                    if matches!(ev, Ev::Bajar(..) | Ev::Doble(..)) {
+                        // SAFETY: suelta la captura que puso el boton.
+                        let _ = unsafe { ReleaseCapture() };
+                    }
+                    continue;
+                }
+            }
             // **La ventanita de los marcos**, encima de sus fichas: un clic en
             // una fila va a ese marco, su papelera lo quita y pulsar y
             // arrastrar lo cambia de sitio (se guarda con la capa).
@@ -3818,6 +3888,11 @@ pub fn ver(
                     M_EXPORTAR => exportar = true,
                     M_SATELITE => cambiar_satelite = Some(None),
                     M_VELO => cambiar_velo = true,
+                    M_TECLAS => {
+                        if let Some(s) = sobrepuesto.as_mut() {
+                            s.teclas();
+                        }
+                    }
                     M_CERRAR => break 'bucle,
                     otro if (M_PRESENTACION
                         ..=M_PRESENTACION + PRESENTACIONES_EN_EL_MENU as u32)
@@ -3846,6 +3921,7 @@ pub fn ver(
                     }
                 },
                 (De::Plano, Ev::TeclaSoltada(_) | Ev::Caracter(_)) => {}
+                (De::Plano, Ev::Marcador(i)) => ir_a_marcador = Some(i),
                 (De::Plano, Ev::Tecla(vk)) => match vk {
                     // Esc deja primero lo que se hace; solo sin nada, cierra.
                     // Con las coordenadas puestas, Esc las quita primero.
@@ -3936,6 +4012,21 @@ pub fn ver(
                     _ => {}
                 },
             }
+        }
+        // Lo que encontro la caja de buscar.
+        if let Some(crate::anotado::Llevar::Plano([x, y, ancho])) =
+            sobrepuesto.as_mut().and_then(|s| s.llevar())
+            && let Some((m, _)) = &plano
+            && ancho > 0.0
+            && x.is_finite()
+            && y.is_finite()
+        {
+            destino = Camara {
+                centro: [x - m.origen[0], y - m.origen[1]],
+                px: ancho / w.max(1) as f64,
+            };
+            inercia = None;
+            sucio = true;
         }
         if encuadrar && let Some((m, _)) = &plano {
             // Primero el dibujo; si hay algo lejos y ya se ve el dibujo, otra
@@ -4847,7 +4938,13 @@ pub fn ver(
                 (Some(a), Some((m, _))) => {
                     let v = vista_para_el_motor(hwnd, &camara, w, h, e, m, claro);
                     a.editando(anotando || acotar.activo);
-                    gpu.dibujar_con(fondo, &capas, &mut |d, t| a.pintar(d, t, &v, anotando))
+                    let origen = m.origen;
+                    gpu.dibujar_con(fondo, &capas, &mut |d, t| {
+                        a.pintar(d, t, &v, anotando);
+                        if let Some(s) = sobrepuesto.as_mut().filter(|s| s.abierto()) {
+                            s.pintar(d, t, &v, origen);
+                        }
+                    })
                 }
                 _ => gpu.dibujar(fondo, &capas),
             };
@@ -4991,6 +5088,8 @@ pub struct TextosUi {
     pub viendo_lo_lejano: String,
     /// La ventanita de los marcos (ir, quitar y ordenar).
     pub lista_marcos: TextosListaMarcos,
+    /// La hoja de las teclas del visor, con su tecla (`?`).
+    pub teclas: String,
 }
 
 impl Default for TextosUi {
@@ -5006,6 +5105,7 @@ impl Default for TextosUi {
             borrar_cotas: "Borrar las cotas\tSupr".into(),
             encima: "Siempre encima\tT".into(),
             cerrar: "Cerrar\tEsc".into(),
+            teclas: "Teclas de este visor\t?".into(),
             tres: "Ver en 3D\t3".into(),
             marcos: "Marcos para imprimir\tI".into(),
             anotar: "Anotar\tA".into(),
