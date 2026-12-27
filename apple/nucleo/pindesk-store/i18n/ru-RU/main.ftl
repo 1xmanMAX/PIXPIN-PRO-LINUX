@@ -645,7 +645,6 @@ chat-recordar-1-hora = Через 1 час
 chat-recordar-3-horas = Через 3 часа
 chat-recordar-esta-tarde = Сегодня вечером (18:00)
 chat-recordar-manana = Завтра (9:00)
-chat-recordatorio-puesto = Напомню { $cuando }
 chat-recordatorio-quitar = Удалить напоминание
 chat-recordatorio-quitado = Напоминание удалено
 chat-recordatorio-titulo = Напоминание
@@ -1496,20 +1495,6 @@ v2menus-adj-captura = Снимок экрана
 v2menus-adj-pagina = Страница проекта
 v2menus-adj-proyecto = Весь проект
 v2menus-adj-movil = Передать с телефона
-v2menus-envio-enviar = Отправить
-v2menus-envio-anadir = Добавить
-v2menus-envio-fotos = { $cuantos ->
-    [one] { $cuantos } фото
-    [few] { $cuantos } фото
-    [many] { $cuantos } фото
-   *[other] { $cuantos } фото
-} · в { $proyecto }
-v2menus-envio-archivos = { $cuantos ->
-    [one] { $cuantos } файл
-    [few] { $cuantos } файла
-    [many] { $cuantos } файлов
-   *[other] { $cuantos } файла
-} · в { $proyecto }
 
 ## v2-ajustes
 ajustes2-titulo = Параметры

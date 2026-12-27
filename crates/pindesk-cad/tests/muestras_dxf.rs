@@ -2,7 +2,7 @@
 //! `lector-cad`, nov-2026): tres DXF pequenos hechos a mano para esto
 //! (`tests/muestras`, los escribe `generar.py`): uno R12 y uno 2000 en ASCII y el mismo
 //! 2000 en binario. Se leen, se convierten como en el visor, por capas como
-//! al exportar, en 3D, sus textos se encuentran y se exportan a DXF R12.
+//! al exportar, en 3D, sus textos se encuentran y se exportan a DXF 2004.
 
 use std::path::{Path, PathBuf};
 
@@ -160,13 +160,22 @@ fn los_textos_se_encuentran_donde_estan() {
 }
 
 #[test]
-fn el_plano_se_exporta_a_dxf_r12_y_se_vuelve_a_abrir() {
+fn el_plano_se_exporta_entero_a_dxf_2004_y_se_vuelve_a_abrir() {
     let dir = std::env::temp_dir().join(format!("pindesk-cad-muestras-{}", std::process::id()));
     std::fs::create_dir_all(&dir).unwrap();
     let salida = dir.join("planta.dxf");
     leer::a_dxf(&muestra("planta-2000.dxf"), &salida).unwrap();
     let d = leer::leer(&salida).unwrap();
-    assert_eq!(d.version, lector_cad::Version::R12);
+    assert_eq!(d.version, lector_cad::Version::R2004);
+    // Entero: releido es el mismo plano, con las cotas, el sombreado y el
+    // MTEXT que en un R12 se quedaban en rayas.
+    let original = leer::leer(&muestra("planta-2000.dxf")).unwrap();
+    assert_eq!(d.cuenta_por_tipo(), original.cuenta_por_tipo());
+    assert_eq!(d.capas.len(), original.capas.len());
+    let tipos: Vec<String> = d.cuenta_por_tipo().into_iter().map(|(t, _)| t).collect();
+    for t in ["DIMENSION", "HATCH", "MTEXT", "SPLINE"] {
+        assert!(tipos.iter().any(|x| x == t), "falta {t} en {tipos:?}");
+    }
     let (m, c) = convertir::convertir_fichero(&salida).unwrap();
     assert!(!m.vacio() && c.entidades > 10);
     let t = convertir::textos_del_fichero(&salida).unwrap();

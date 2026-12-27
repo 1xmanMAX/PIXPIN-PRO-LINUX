@@ -621,7 +621,6 @@ chat-recordar-1-hora = Dalam 1 jam
 chat-recordar-3-horas = Dalam 3 jam
 chat-recordar-esta-tarde = Sore ini (18:00)
 chat-recordar-manana = Besok (9:00)
-chat-recordatorio-puesto = Saya akan mengingatkan Anda pada { $cuando }
 chat-recordatorio-quitar = Hapus pengingat
 chat-recordatorio-quitado = Pengingat dihapus
 chat-recordatorio-titulo = Pengingat
@@ -1466,14 +1465,6 @@ v2menus-adj-captura = Tangkapan layar
 v2menus-adj-pagina = Halaman proyek
 v2menus-adj-proyecto = Seluruh proyek
 v2menus-adj-movil = Ambil dari ponsel
-v2menus-envio-enviar = Kirim
-v2menus-envio-anadir = Tambah
-v2menus-envio-fotos = { $cuantos ->
-   *[other] { $cuantos } foto
-} · ke { $proyecto }
-v2menus-envio-archivos = { $cuantos ->
-   *[other] { $cuantos } file
-} · ke { $proyecto }
 
 ## v2-ajustes
 ajustes2-titulo = Pengaturan

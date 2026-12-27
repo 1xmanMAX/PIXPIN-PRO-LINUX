@@ -7,6 +7,7 @@
 
 use crate::consulta::{Funcion, Modo, SEPARADOR, analizar};
 use crate::datos::{self, Mensaje, Proyecto, Tarea};
+use crate::no_se_buscan;
 use crate::normalizar::{normalizar, puntuar};
 use serde_json::{Value, json};
 use std::cell::RefCell;
@@ -1398,6 +1399,18 @@ fn sugerir_proyectos(
         .collect()
 }
 
+/// El nombre de un archivo del chat para saber que es: el que se ve o, si no
+/// lleva extension («favicon»), con la del fichero de este equipo.
+fn nombre_con_extension(r: &Resultado) -> String {
+    let del_fichero = r.fichero.as_deref().map(no_se_buscan::extension);
+    match del_fichero {
+        Some(e) if !e.is_empty() && no_se_buscan::extension(&r.titulo).is_empty() => {
+            format!("{}.{e}", r.titulo)
+        }
+        _ => r.titulo.clone(),
+    }
+}
+
 /// Buscar en todo (o solo en unos tipos, o en un proyecto).
 fn buscar(
     proyectos: &[Proyecto],
@@ -1406,7 +1419,8 @@ fn buscar(
     tipos: Option<&[Tipo]>,
     ctx: &Contexto,
 ) -> Vec<Resultado> {
-    let q = normalizar(texto.trim());
+    // «*.pdf» es «.pdf».
+    let q = normalizar(&texto.trim().replace("*.", "."));
     let mut cosas = Vec::new();
     if en_proyecto.is_none() {
         for f in Funcion::OFRECIDAS {
@@ -1456,12 +1470,23 @@ fn buscar(
         .into_iter()
         .filter(|c| tipos.is_none_or(|t| t.contains(&c.tipo)))
         .filter_map(|c| {
-            let base = c
+            let mut base = c
                 .nombres
                 .iter()
                 .map(|n| puntuar(&q, n, &c.dentro))
                 .max()
                 .unwrap_or(0);
+            // Los iconos, los temporales y demas que nadie busca, solo si se
+            // piden a proposito («.ico»).
+            if c.tipo == Tipo::Archivo {
+                let nombre = nombre_con_extension(&c.resultado);
+                if no_se_buscan::se_esconde(&nombre) {
+                    if !no_se_buscan::pedido_explicito(texto, &nombre) {
+                        return None;
+                    }
+                    base = base.max(1);
+                }
+            }
             if base == 0 && !q.is_empty() {
                 return None;
             }

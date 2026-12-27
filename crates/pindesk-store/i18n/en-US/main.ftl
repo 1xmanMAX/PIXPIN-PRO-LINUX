@@ -848,7 +848,6 @@ chat-recordar-1-hora = In 1 hour
 chat-recordar-3-horas = In 3 hours
 chat-recordar-esta-tarde = This evening (18:00)
 chat-recordar-manana = Tomorrow (9:00)
-chat-recordatorio-puesto = I will remind you at { $cuando }
 chat-recordatorio-quitar = Remove the reminder
 chat-recordatorio-quitado = Reminder removed
 chat-recordatorio-titulo = Reminder
@@ -1918,16 +1917,6 @@ v2menus-adj-pagina = A project page
 v2menus-adj-proyecto = Whole project
 v2menus-adj-movil = Bring from phone
 v2menus-adj-pegar-copiado = Paste what you copied
-v2menus-envio-enviar = Send
-v2menus-envio-anadir = Add
-v2menus-envio-fotos = { $cuantos ->
-    [one] 1 photo
-   *[other] { $cuantos } photos
-} · to { $proyecto }
-v2menus-envio-archivos = { $cuantos ->
-    [one] 1 file
-   *[other] { $cuantos } files
-} · to { $proyecto }
 ## v2-ajustes
 ajustes2-titulo = Settings
 ajustes2-buscar = Search settings…
@@ -4945,7 +4934,6 @@ estructural-f-materiales = Materials
 
 ## La hoja de elegir día y hora (Android 0.242, ui/fecha). Los huecos van en el orden de cada idioma.
 fecha-titulo = When?
-fecha-titulo-recordar = When should I remind you?
 fecha-titulo-llamada = When should I call you?
 fecha-hoy = Today
 fecha-manana = Tomorrow
@@ -5721,14 +5709,9 @@ tareas6-hora-dia = { $mes } { $numero } { $hora }
 tareas6-hora-dia-anio = { $mes } { $numero }, { $anio } { $hora }
 
 # Tareas 0.280 (Android): como avisar, adjuntos, grupos del Kanban (10-dic-2026)
-aviso-tipo-titulo = How to remind
 aviso-tipo-notificacion = Notification
 aviso-tipo-llamada = Call
 aviso-tipo-voz = My voice
-aviso-tipo-notificacion-desc = A notification with the task text.
-aviso-tipo-llamada-desc = Calls you and reads the text aloud.
-aviso-tipo-voz-desc = Calls you and plays your own recording.
-aviso-tipo-voz-sin-grabacion = “My voice” needs a recording: dictate the task with the microphone before sending it.
 aviso-nivel-4 = Call with my voice
 tareas6-chapa-4 = 🎙 Will call you with your voice { $cuando }
 tareas-adjuntar = Attach photo or file
@@ -7679,3 +7662,231 @@ teclas-abrir-enlace = Open the cell’s link
 teclas-tamano-normal = Normal size
 cad-buscar-sin-texto = This drawing has no text to search
 cad-buscar-solo-modelo = You can’t search in a layout: open “Model”
+
+## Resto de Android (27-dic-2026): el repaso de las lecciones y los programas en el buscador
+repaso-lec-hoy = Review today · { $n }
+repaso-lec-salir = Leave the review
+repaso-lec-lista = Checklist
+repaso-lec-lista-vacia = Nothing under “next time…” yet. Fill it in on each lesson’s card.
+repaso-lec-antes = Before you start, check: { $n } of { $total }
+repaso-lec-va = Today’s review · { $n } of { $total }
+repaso-lec-terminado = Review finished
+repaso-lec-hechas = Lessons reviewed: { $n }. They will come back when due.
+repaso-lec-volver = Back to the lessons
+repaso-lec-paso-piensa = Think
+repaso-lec-paso-mira = Look
+repaso-lec-lo-recordabas = Did you remember it?
+repaso-lec-cuando = When { $que }…
+repaso-lec-recuerda = Remember this lesson
+repaso-lec-veces = times it happened: { $n }
+repaso-lec-que-harias = What would you do? Type it or dictate it
+repaso-lec-piensalo = Think before you look: recalling sticks far better than rereading.
+repaso-lec-mostrar = Show the answer
+repaso-lec-saltar = Skip this one
+repaso-lec-no-se-guarda = Your answer is only for comparing: it is not saved.
+repaso-lec-tu-respuesta = Your answer
+repaso-lec-lo-apuntado = What you wrote down
+repaso-lec-por-que = Why it happened: { $que }
+repaso-lec-abrir = Open the full lesson
+repaso-lec-si = I remembered it
+repaso-lec-a-medias = Partly
+repaso-lec-olvide = I forgot it
+repaso-lec-vuelve = { $n ->
+    [1] Comes back tomorrow
+   *[other] Comes back in { $n } days
+  }
+buscar-todo-pestana-programas = Programs
+buscar-todo-programa = Program
+
+## El chat como en el iPhone (bloque «chat», 27-dic-2026): videos cortos, stickers, elegir, buscar y la ficha
+guia-mensaje-de-video = Video message
+guia-stickers = Stickers
+guia-sticker = Sticker
+guia-circulo = Circle
+guia-cuadrado = Square
+guia-corazon = Heart
+guia-hexagono = Hexagon
+guia-hasta-un-minuto = Up to one minute
+guia-preparando-video = Preparing the video…
+guia-te-vale = Is it good?
+guia-usar = Use
+guia-grabar = Record
+guia-no-se-grabo = The video could not be recorded
+guia-no-se-guardo = The video could not be saved
+guia-leer-lo-que-dice = Read what it says
+guia-ocultar-lo-que-dice = Hide what it says
+guia-de-una-foto = From a photo
+guia-no-se-distingue = Nobody and nothing to cut out stands out in that photo
+guia-crear-sticker = Make a sticker
+guia-elegir-todos = Select all
+guia-ir-a-un-dia = Go to a day
+guia-resultado-anterior = Previous result
+guia-resultado-siguiente = Next result
+guia-ver-en-lista = Show as list
+guia-ver-en-el-chat = See in the chat
+guia-musica = Music
+guia-vacia-musica = The music in the chat will appear here
+guia-stickers-vacio = The stickers you send are kept here. Make one with “From a photo” or with “Make a sticker” in a photo’s menu.
+guia-mensajes = { $n ->
+    [one] { $n } message
+   *[other] { $n } messages
+}
+guia-cuantas-fotos = { $n ->
+    [one] { $n } photo
+   *[other] { $n } photos
+}
+guia-cuantos-videos = { $n ->
+    [one] { $n } video
+   *[other] { $n } videos
+}
+guia-cuantos-archivos = { $n ->
+    [one] { $n } file
+   *[other] { $n } files
+}
+guia-cuantos-audios = { $n ->
+    [one] { $n } track
+   *[other] { $n } tracks
+}
+guia-cuantos-enlaces = { $n ->
+    [one] { $n } link
+   *[other] { $n } links
+}
+guia-cuantas-voces = { $n ->
+    [one] { $n } voice note
+   *[other] { $n } voice notes
+}
+guia-cuantos-dibujos = { $n ->
+    [one] { $n } drawing
+   *[other] { $n } drawings
+}
+guia-cuantos-fijados = { $n ->
+    [one] { $n } pinned
+   *[other] { $n } pinned
+}
+
+## Avisos como en el iPhone: el arco, la hoja de la hora, la caja, la llamada (bloque «avisos», 27-dic-2026)
+gav-10-min-mas = 10 min more
+gav-ayer = yesterday
+gav-cambiar-hora = Change the time
+gav-cerca-recordatorio = Close: a reminder
+gav-clase = Class
+gav-como-foto = Send as photo
+gav-como-sticker = Send as sticker
+gav-corto-15m = 15m
+gav-corto-1h = 1h
+gav-corto-30m = 30m
+gav-corto-3h = 3h
+gav-cuando-y-como = When and how?
+gav-cuenta-atras-ayuda = In the tray panel, the next reminder or call from three hours before, with the time left and its buttons.
+gav-desliza-hasta = Slide to the time
+gav-en-1-hora = in 1 hour
+gav-en-15-min = in 15 min
+gav-en-3-horas = in 3 hours
+gav-en-30-min = in 30 min
+gav-en-chat = In { $x }
+gav-en-dias = { $n ->
+    [one] in 1 day
+   *[other] in { $n } days
+}
+gav-en-h = in { $n } h
+gav-en-h-min = in { $n } h { $m } min
+gav-en-min = in { $n } min
+gav-escuchar-nota = Listen to the voice note
+gav-hablar = Talk
+gav-hecha = Done
+gav-lejos-llamada = Far: a call
+gav-llamada-desc = It rings like a call and reads it to you when you answer.
+gav-manana-temprano = tomorrow morning
+gav-mas-tarde = Later
+gav-no-se-adjunto = Could not attach it
+gav-no-se-envio = Something could not be sent: it is still in the box
+gav-nota-de-voz = Voice note
+gav-notificacion-desc = A notice on the screen.
+gav-otra-hora = another time
+gav-parar = Stop
+gav-permanente-titulo = Countdown to what’s next
+gav-quitar = Remove
+gav-quitar-algo = Remove { $x }
+gav-rechazar = Decline
+gav-recordatorio = Reminder
+gav-repetir = Repeat
+gav-silencio = Mute
+gav-sin-ia = You can’t talk to the AI right now
+gav-sin-texto = This note has not been turned into text yet.
+gav-suelta-para-cancelar = Release to cancel
+gav-suelta-para-elegir = Release to choose the day and time
+gav-tarea-nueva = New task
+gav-tarea-ya-no = The task is no longer there
+gav-te-avisara = It will remind you
+gav-te-avisara-a-las = It will remind you at { $x }
+gav-te-avisara-cuando = It will remind you { $x }
+gav-te-llamara = It will call you
+gav-te-llamara-a-las = It will call you at { $x }
+gav-te-llamara-cuando = It will call you { $x }
+gav-texto = Text
+gav-ver = View
+gav-voz-desc = It rings like a call and you hear your recording when you answer.
+gav-voz-sin-grabacion = To hear your own voice, record the task with the microphone first.
+gav-ya-aviso = already reminded
+gav-ya-llamo = already called
+
+## Los visores y los lienzos como en el iPhone (visores, 27-dic-2026)
+visores-forma-del-numero = Number shape
+visores-da-web = Opens on any phone or computer with nothing to install, and looks just like here.
+visores-da-pdf = To read or print, the same everywhere.
+visores-da-imagen = An image of the chosen page.
+visores-da-pindesk = The whole project, to carry on in another PinDesk.
+visores-da-original = The file as it is, without annotations.
+visores-qr-te-envia = { $aparato } is sending you this file
+visores-qr-descargar = Download
+visores-qr-pista = Point the other device’s camera at it, on the same Wi‑Fi: a page opens to download it.
+visores-qr-como = Point the other device’s camera at it, on the same Wi‑Fi: a page opens to download it.
+visores-qr-descargado = Downloaded in the browser
+visores-qr-titulo = Nearby device
+visores-imprimir = Print
+visores-mostrar-botones = Show the buttons (F9)
+visores-pasar-derecha = Move to the right
+visores-pasar-izquierda = Move to the left
+visores-funciones-rapidas = Quick functions
+visores-dia = Day
+visores-noche = Night
+visores-buscar = Search
+visores-entero = Fit
+visores-medir = Measure
+visores-tres-d = 3D
+visores-planta = Plan
+visores-corte = Section
+visores-capas = Layers
+visores-cerrar-los-demas = Close the others
+visores-capas-de = Layers · { $n } of { $total }
+visores-capas-no = The layers of this drawing could not be read.
+visores-aplicar = Apply
+visores-hojas = Pages
+visores-hojas-elige = Choose pages
+visores-hojas-elegidas = { $n } selected
+visores-listo = Done
+visores-elegir = Select
+visores-deshacer = Undo
+visores-guardando = Saving…
+visores-guardar-pdf-nuevo = Save as a new PDF
+visores-quitar = Remove
+visores-no-imprimir = Don’t print
+visores-si-imprimir = Print
+visores-hojas-original = The original is left untouched.
+visores-hojas-no-se-guardo = It could not be saved. The original document is unchanged.
+visores-reorganizado = rearranged
+visores-hoja-n = Page { $n }
+visores-no-se-imprime-esta = won’t be printed
+visores-paginas-boton = Pages (H)
+visores-qr = QR code
+visores-no-se-imprime = This can’t be printed: it has no PDF or image
+visores-qr-sin-red = This PC isn’t on any network. Connect it to the same Wi‑Fi as the other device and try again.
+visores-limpio = Just the document, no buttons (F9)
+visores-guardar-funciones = Tuck the functions away
+visores-ir-a-abierto = Go to “{ $nombre }”
+visores-capas-menu = Layers…
+visores-capas-filtrar = Type to filter
+visores-hojas-descartar = There are unsaved changes. Press Esc again to discard them.
+visores-hojas-mover = Drag them, or type the page number and press Enter
+visores-hojas-mover-al = Enter: move them to page { $n }
+visores-hojas-ayuda = Click a page to go to it. Drag one to move it; Ctrl or Shift selects several.

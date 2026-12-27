@@ -704,7 +704,7 @@ pub const RELEER_MS: u64 = 1500;
 static NOCHE_VISTA: AtomicU8 = AtomicU8::new(0);
 static VISTA_MS: AtomicU64 = AtomicU64::new(0);
 
-fn noche_de_windows() -> bool {
+pub(crate) fn noche_de_windows() -> bool {
     static ORIGEN: OnceLock<Instant> = OnceLock::new();
     let ahora = ORIGEN.get_or_init(Instant::now).elapsed().as_millis() as u64;
     let vista = NOCHE_VISTA.load(Ordering::Relaxed);
@@ -790,36 +790,20 @@ pub const fn maqueta(a: &Aurora) -> Maqueta {
 }
 
 /// **La del estilo de siempre** (Clasico, que no tiene esquema): los
-/// colores del chat de siempre, los de Telegram de dia y de noche.
+/// colores del iPhone ([`crate::paleta_iphone`]) y la burbuja del chat.
 pub const fn maqueta_clasica(noche: bool) -> Maqueta {
-    if noche {
-        Maqueta {
-            fondo: 0x17212B,
-            borde: 0x2C3847,
-            barra: 0x242F3D,
-            tinta: 0xF5F5F5,
-            tenue: 0x7F91A4,
-            acento: 0x5288C1,
-            sobre_acento: 0xFFFFFF,
-            elegido: 0x2B5278,
-            sobre_elegido: 0xFFFFFF,
-            tarjeta: 0x243447,
-        }
-    } else {
-        Maqueta {
-            fondo: 0xFFFFFF,
-            borde: 0xE0E0E0,
-            barra: 0xF1F1F1,
-            tinta: 0x222222,
-            tenue: 0x707579,
-            // El azul de Telegram un punto mas hondo: con blanco encima,
-            // mas de 3:1 en la miniatura.
-            acento: 0x168ACD,
-            sobre_acento: 0xFFFFFF,
-            elegido: 0x2A7FC0,
-            sobre_elegido: 0xFFFFFF,
-            tarjeta: 0xEFFFDE,
-        }
+    use crate::paleta_iphone as ios;
+    Maqueta {
+        fondo: ios::FONDO.de(noche),
+        borde: ios::CAJA_ELEGIDA.de(noche),
+        barra: ios::TARJETA.de(noche),
+        tinta: ios::TEXTO.de(noche),
+        tenue: ios::GRIS.de(noche),
+        acento: ios::ACENTO.de(noche),
+        sobre_acento: 0xFFFFFF,
+        elegido: ios::CONTENEDOR.de(noche),
+        sobre_elegido: ios::SOBRE_CONTENEDOR.de(noche),
+        tarjeta: crate::burbujas_del_chat::de(noche).mia,
     }
 }
 

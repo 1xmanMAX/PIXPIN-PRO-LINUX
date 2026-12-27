@@ -181,10 +181,13 @@ pub fn decodificar(f: &Flujo, t: usize, reducir: u32, tope: u64, cancelar: &dyn 
     let ncomp = siz.comps.len();
     let ntx = techo_div((siz.x1 - siz.tx0) as u64, siz.tw as u64) as u32;
     let (tq, tv) = (tes.indice % ntx, tes.indice / ntx);
-    let tx0 = (siz.tx0 + tq * siz.tw).max(siz.x0);
-    let ty0 = (siz.ty0 + tv * siz.th).max(siz.y0);
-    let tx1 = (siz.tx0 + (tq + 1) * siz.tw).min(siz.x1);
-    let ty1 = (siz.ty0 + (tv + 1) * siz.th).min(siz.y1);
+    // En u64: con teselas enormes (XTsiz cerca de 2³²) `tx0 + (tq + 1)·tw` no cabe en u32. Acotado a la
+    // imagen (x0..x1, que sí caben), el resultado vuelve a caber.
+    let (tw, th) = (siz.tw as u64, siz.th as u64);
+    let tx0 = (siz.tx0 as u64 + tq as u64 * tw).max(siz.x0 as u64).min(siz.x1 as u64) as u32;
+    let ty0 = (siz.ty0 as u64 + tv as u64 * th).max(siz.y0 as u64).min(siz.y1 as u64) as u32;
+    let tx1 = (siz.tx0 as u64 + (tq as u64 + 1) * tw).min(siz.x1 as u64) as u32;
+    let ty1 = (siz.ty0 as u64 + (tv as u64 + 1) * th).min(siz.y1 as u64) as u32;
     let mut comps: Vec<CompTesela> = Vec::with_capacity(ncomp);
     for c in 0..ncomp {
         let e = p.estilo_c[c].clone().or_else(|| p.estilo.clone()).or_else(|| pr.estilo_c[c].clone()).or_else(|| pr.estilo.clone()).ok_or(Fallo::Formato("sin COD"))?;

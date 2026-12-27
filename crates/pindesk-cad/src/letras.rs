@@ -347,6 +347,23 @@ pub fn convertir_con_letras_y_civil(
     Ok((modelo, civil))
 }
 
+/// Lee con `leer` y las letras del usuario puestas; las que falten van en
+/// `sin_dibujar`.
+pub(crate) fn con_las_letras(
+    carpeta: Option<PathBuf>,
+    leer: impl FnOnce() -> Result<crate::modelo::Modelo, String>,
+) -> Result<crate::modelo::Modelo, String> {
+    poner_carpeta(carpeta);
+    sacar_lo_que_falta();
+    let mut modelo = leer()?;
+    for f in sacar_lo_que_falta() {
+        modelo
+            .sin_dibujar
+            .push((format!("{FUENTE_QUE_FALTA}{f}"), 1));
+    }
+    Ok(modelo)
+}
+
 /// **La presentacion `n` del plano** (Android 0.237, [`crate::presentaciones`])
 /// con las letras del usuario, como [`convertir_con_letras`]: en las
 /// coordenadas del papel y con las presentaciones del plano en

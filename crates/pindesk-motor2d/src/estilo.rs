@@ -196,6 +196,8 @@ pub struct EstiloDibujo {
     /// **Que pone la herramienta Angulo**: con letra griega (de fabrica), la
     /// marca sola o el cuadradito del recto.
     pub modo_angulo: crate::geometria_exacta::ModoAngulo,
+    /// En que figura nacen los numeros de serie (`ItemStyle.formaSerie`).
+    pub forma_serie: crate::serie::FormaDeSerie,
 }
 
 impl Default for EstiloDibujo {
@@ -234,6 +236,7 @@ impl Default for EstiloDibujo {
             arcos_angulo: 1,
             modo_arco: crate::geometria_exacta::ModoArco::Guia,
             modo_angulo: crate::geometria_exacta::ModoAngulo::Griega,
+            forma_serie: crate::serie::FormaDeSerie::Circulo,
         }
     }
 }
@@ -306,6 +309,7 @@ impl EstiloDibujo {
             CambioForma::ArcosAngulo(n) => self.arcos_angulo = n.clamp(1, 3),
             CambioForma::ModoArco(m) => self.modo_arco = m,
             CambioForma::ModoAngulo(m) => self.modo_angulo = m,
+            CambioForma::FormaSerie(f) => self.forma_serie = f,
             // Solo con un foco elegido: el foco nace de una figura con los de
             // fabrica del movil.
             CambioForma::Oscurecer(_) | CambioForma::ZonaFoco(_) => {}
@@ -481,6 +485,8 @@ pub enum CambioForma {
     /// marca elegida, «recto» la pasa al cuadradito y «sola» le quita la
     /// letra; la letra nueva la pone la herramienta, que ve el dibujo entero.
     ModoAngulo(crate::geometria_exacta::ModoAngulo),
+    /// **En que figura va un numero de serie** (`Propiedad.FORMA_SERIE`).
+    FormaSerie(crate::serie::FormaDeSerie),
 }
 
 impl CambioForma {
@@ -543,6 +549,7 @@ impl CambioForma {
                     | Figura::Region { .. }
             ),
             CambioForma::ModoArco(_) => false,
+            CambioForma::FormaSerie(_) => matches!(figura, Figura::Serie { .. }),
         }
     }
 }
@@ -638,6 +645,7 @@ fn cambiaria_forma(e: &crate::elemento::Elemento, cambio: CambioForma) -> bool {
             }
         }),
         (CambioForma::Degradado(t), _) => e.extras.degradado.map(|d| d.tipo) != t,
+        (CambioForma::FormaSerie(f), _) => crate::serie::forma_de(e) != f,
         _ => false,
     }
 }
@@ -825,6 +833,7 @@ fn escribir_forma(e: &mut crate::elemento::Elemento, cambio: CambioForma) {
             });
         }
         CambioForma::ModoArco(_) => {}
+        CambioForma::FormaSerie(f) => e.extras.forma_serie = f.para_guardar(),
         CambioForma::ModoAngulo(m) => {
             use crate::geometria_exacta::ModoAngulo as M;
             if let Some(x) = e.extras.marca_angulo.as_mut() {

@@ -228,6 +228,7 @@ pub fn diagnostico(datos: &[u8]) -> Resultado<Vec<String>> {
             Ok(Leido::Capa(c, _)) => format!("capa {}", c.nombre),
             Ok(Leido::Bloque(b)) => format!("bloque {} ({} ent)", b.nombre, b.entidades.len()),
             Ok(Leido::Estilo(e)) => format!("estilo {}", e.nombre),
+            Ok(Leido::EstiloCota(_, n)) => format!("estilo de cota {n}"),
             Ok(Leido::TipoLinea(t)) => format!("tipo {}", t.nombre),
             Ok(Leido::Presentacion(p, _)) => format!("presentacion {}", p.nombre),
             Ok(Leido::DefImagen(_, x)) => format!("imagen {x}"),
@@ -266,6 +267,7 @@ pub fn leer(datos: &[u8], o: &Opciones) -> Resultado<Dibujo> {
     let mut capas: Vec<(Capa, u64)> = Vec::new();
     let mut tipos: Mapa<u64, String> = Mapa::default();
     let mut estilos: Mapa<u64, String> = Mapa::default();
+    let mut estilos_cota: Mapa<u64, String> = Mapa::default();
     let mut bloques: Vec<BloqueDwg> = Vec::new();
     let mut presentaciones: Vec<(Presentacion, u64)> = Vec::new();
     let mut imagenes: Mapa<u64, String> = Mapa::default();
@@ -307,6 +309,9 @@ pub fn leer(datos: &[u8], o: &Opciones) -> Resultado<Dibujo> {
                 Ok(Leido::Estilo(e)) => {
                     estilos.insert(e.handle, e.nombre.clone());
                     a.d.estilos_texto.push(e);
+                }
+                Ok(Leido::EstiloCota(h, n)) => {
+                    estilos_cota.insert(h, n);
                 }
                 Ok(Leido::Bloque(b)) => bloques.push(b),
                 Ok(Leido::Presentacion(p, h)) => presentaciones.push((p, h)),
@@ -433,6 +438,7 @@ pub fn leer(datos: &[u8], o: &Opciones) -> Resultado<Dibujo> {
         capa_de: &capa_de,
         tipos: &tipos,
         estilos: &estilos,
+        estilos_cota: &estilos_cota,
         bloque_de: &bloque_de,
         imagenes: &imagenes,
         hijos_de: &hijos_de,
@@ -580,6 +586,7 @@ struct Resolver<'r> {
     capa_de: &'r Mapa<u64, u32>,
     tipos: &'r Mapa<u64, String>,
     estilos: &'r Mapa<u64, String>,
+    estilos_cota: &'r Mapa<u64, String>,
     bloque_de: &'r Mapa<u64, String>,
     imagenes: &'r Mapa<u64, String>,
     hijos_de: &'r Mapa<u64, Vec<u64>>,
@@ -670,6 +677,7 @@ impl Resolver<'_> {
         };
         let Some(e) = self.pend.get(i) else { return };
         let referencia = e.referencia;
+        let estilo_cota = e.estilo_cota;
         let flags_polilinea = e.flags_polilinea;
         let malla_mn = e.malla_mn;
         let estilo = |h: u64| {
@@ -698,6 +706,12 @@ impl Resolver<'_> {
             }
             Forma::Cota(k) => {
                 k.bloque = self.bloque_de.get(&referencia).cloned().unwrap_or_default();
+                // El nombre de su estilo de cota (antes quedaba vacio en un DWG).
+                k.estilo = self
+                    .estilos_cota
+                    .get(&estilo_cota)
+                    .cloned()
+                    .unwrap_or_else(|| "Standard".into());
             }
             Forma::LiderM(m) => {
                 if referencia != 0 {

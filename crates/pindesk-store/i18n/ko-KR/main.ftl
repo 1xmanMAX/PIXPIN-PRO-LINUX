@@ -839,7 +839,6 @@ chat-recordar-1-hora = 1시간 후
 chat-recordar-3-horas = 3시간 후
 chat-recordar-esta-tarde = 오늘 저녁(18:00)
 chat-recordar-manana = 내일(9:00)
-chat-recordatorio-puesto = { $cuando }에 알려 드리겠습니다
 chat-recordatorio-quitar = 알림 제거
 chat-recordatorio-quitado = 알림을 제거했습니다
 chat-recordatorio-titulo = 알림
@@ -1901,14 +1900,6 @@ v2menus-adj-pagina = 프로젝트 페이지
 v2menus-adj-proyecto = 프로젝트 전체
 v2menus-adj-movil = 휴대폰에서 가져오기
 v2menus-adj-pegar-copiado = 복사한 항목 붙여넣기
-v2menus-envio-enviar = 보내기
-v2menus-envio-anadir = 추가
-v2menus-envio-fotos = { $cuantos ->
-   *[other] 사진 { $cuantos }장
- } · { $proyecto }(으)로
-v2menus-envio-archivos = { $cuantos ->
-   *[other] 파일 { $cuantos }개
- } · { $proyecto }(으)로
 ## v2-ajustes
 ajustes2-titulo = 설정
 ajustes2-buscar = 설정 검색…
@@ -4865,7 +4856,6 @@ estructural-f-materiales = 재료
 
 ## La hoja de elegir día y hora (Android 0.242, ui/fecha). Los huecos van en el orden de cada idioma.
 fecha-titulo = 언제?
-fecha-titulo-recordar = 언제 알려 드릴까요?
 fecha-titulo-llamada = 언제 전화할까요?
 fecha-hoy = 오늘
 fecha-manana = 내일
@@ -5641,14 +5631,9 @@ tareas6-hora-dia = { $mes } { $numero }일 { $hora }
 tareas6-hora-dia-anio = { $anio }년 { $mes } { $numero }일 { $hora }
 
 # Tareas 0.280 (Android): como avisar, adjuntos, grupos del Kanban (10-dic-2026)
-aviso-tipo-titulo = 알림 방식
 aviso-tipo-notificacion = 알림
 aviso-tipo-llamada = 전화
 aviso-tipo-voz = 내 목소리
-aviso-tipo-notificacion-desc = 할 일 내용으로 알림을 보냅니다.
-aviso-tipo-llamada-desc = 전화를 걸어 내용을 소리 내어 읽습니다.
-aviso-tipo-voz-desc = 전화를 걸어 내 녹음을 들려줍니다.
-aviso-tipo-voz-sin-grabacion = ‘내 목소리’에는 녹음이 필요합니다. 보내기 전에 마이크로 할 일을 받아쓰세요.
 aviso-nivel-4 = 내 목소리로 전화
 tareas6-chapa-4 = 🎙 내 목소리로 전화합니다 { $cuando }
 tareas-adjuntar = 사진 또는 파일 첨부
@@ -7550,3 +7535,221 @@ teclas-abrir-enlace = 셀의 링크 열기
 teclas-tamano-normal = 기본 크기
 cad-buscar-sin-texto = 이 도면에는 검색할 텍스트가 없습니다
 cad-buscar-solo-modelo = 배치에서는 검색할 수 없습니다. ‘모델’을 여세요
+
+## Resto de Android (27-dic-2026): el repaso de las lecciones y los programas en el buscador
+repaso-lec-hoy = 오늘 복습 · { $n }
+repaso-lec-salir = 복습 그만하기
+repaso-lec-lista = 점검 목록
+repaso-lec-lista-vacia = ‘다음에는…’에 아직 내용이 없습니다. 각 교훈의 카드에서 채웁니다.
+repaso-lec-antes = 시작하기 전에 확인: { $total }개 중 { $n }개
+repaso-lec-va = 오늘의 복습 · { $n } / { $total }
+repaso-lec-terminado = 복습 끝
+repaso-lec-hechas = 복습한 교훈: { $n }. 때가 되면 다시 나옵니다.
+repaso-lec-volver = 교훈으로 돌아가기
+repaso-lec-paso-piensa = 생각하기
+repaso-lec-paso-mira = 보기
+repaso-lec-lo-recordabas = 기억하고 있었나요?
+repaso-lec-cuando = { $que }일 때…
+repaso-lec-recuerda = 이 교훈을 떠올려 보세요
+repaso-lec-veces = 일어난 횟수: { $n }
+repaso-lec-que-harias = 어떻게 하시겠어요? 쓰거나 말해 보세요
+repaso-lec-piensalo = 보기 전에 생각해 보세요. 떠올리는 것이 다시 읽는 것보다 훨씬 잘 남습니다.
+repaso-lec-mostrar = 답 보기
+repaso-lec-saltar = 건너뛰기
+repaso-lec-no-se-guarda = 답은 비교용이며 저장되지 않습니다.
+repaso-lec-tu-respuesta = 내 답
+repaso-lec-lo-apuntado = 적어 둔 내용
+repaso-lec-por-que = 일어난 이유: { $que }
+repaso-lec-abrir = 전체 교훈 열기
+repaso-lec-si = 기억했음
+repaso-lec-a-medias = 어느 정도
+repaso-lec-olvide = 잊었음
+repaso-lec-vuelve = { $n ->
+    [1] 내일 다시 나옵니다
+   *[other] { $n }일 뒤 다시 나옵니다
+  }
+buscar-todo-pestana-programas = 프로그램
+buscar-todo-programa = 프로그램
+
+## El chat como en el iPhone (bloque «chat», 27-dic-2026): videos cortos, stickers, elegir, buscar y la ficha
+guia-mensaje-de-video = 영상 메시지
+guia-stickers = 스티커
+guia-sticker = 스티커
+guia-circulo = 원
+guia-cuadrado = 사각형
+guia-corazon = 하트
+guia-hexagono = 육각형
+guia-hasta-un-minuto = 최대 1분
+guia-preparando-video = 동영상 준비 중…
+guia-te-vale = 이대로 괜찮나요?
+guia-usar = 사용
+guia-grabar = 녹화
+guia-no-se-grabo = 동영상을 녹화할 수 없습니다
+guia-no-se-guardo = 동영상을 저장할 수 없습니다
+guia-leer-lo-que-dice = 말한 내용 읽기
+guia-ocultar-lo-que-dice = 말한 내용 숨기기
+guia-de-una-foto = 사진에서
+guia-no-se-distingue = 그 사진에서는 오려낼 사람이나 사물을 구분할 수 없습니다
+guia-crear-sticker = 스티커 만들기
+guia-elegir-todos = 모두 선택
+guia-ir-a-un-dia = 날짜로 이동
+guia-resultado-anterior = 이전 결과
+guia-resultado-siguiente = 다음 결과
+guia-ver-en-lista = 목록으로 보기
+guia-ver-en-el-chat = 채팅에서 보기
+guia-musica = 음악
+guia-vacia-musica = 채팅의 음악이 여기에 표시됩니다
+guia-stickers-vacio = 보낸 스티커가 여기에 보관됩니다. ‘사진에서’ 또는 사진 메뉴의 ‘스티커 만들기’(으)로 만들어 보세요.
+guia-mensajes = { $n ->
+   *[other] 메시지 { $n }개
+}
+guia-cuantas-fotos = { $n ->
+   *[other] 사진 { $n }장
+}
+guia-cuantos-videos = { $n ->
+   *[other] 동영상 { $n }개
+}
+guia-cuantos-archivos = { $n ->
+   *[other] 파일 { $n }개
+}
+guia-cuantos-audios = { $n ->
+   *[other] { $n }곡
+}
+guia-cuantos-enlaces = { $n ->
+   *[other] 링크 { $n }개
+}
+guia-cuantas-voces = { $n ->
+   *[other] 음성 메모 { $n }개
+}
+guia-cuantos-dibujos = { $n ->
+   *[other] 그림 { $n }개
+}
+guia-cuantos-fijados = { $n ->
+   *[other] 고정 { $n }개
+}
+
+## Avisos como en el iPhone: el arco, la hoja de la hora, la caja, la llamada (bloque «avisos», 27-dic-2026)
+gav-10-min-mas = 10분 더
+gav-ayer = 어제
+gav-cambiar-hora = 시간 변경
+gav-cerca-recordatorio = 가까이: 알림
+gav-clase = 수업
+gav-como-foto = 사진으로 보내기
+gav-como-sticker = 스티커로 보내기
+gav-corto-15m = 15분
+gav-corto-1h = 1시간
+gav-corto-30m = 30분
+gav-corto-3h = 3시간
+gav-cuando-y-como = 언제, 어떻게?
+gav-cuenta-atras-ayuda = 트레이 패널에 다음 알림이나 전화를 3시간 전부터 남은 시간과 버튼과 함께 표시합니다.
+gav-desliza-hasta = 시간까지 밀기
+gav-en-1-hora = 1시간 후
+gav-en-15-min = 15분 후
+gav-en-3-horas = 3시간 후
+gav-en-30-min = 30분 후
+gav-en-chat = { $x }
+gav-en-dias = { $n ->
+   *[other] { $n }일 후
+}
+gav-en-h = { $n }시간 후
+gav-en-h-min = { $n }시간 { $m }분 후
+gav-en-min = { $n }분 후
+gav-escuchar-nota = 음성 메모 듣기
+gav-hablar = 말하기
+gav-hecha = 완료
+gav-lejos-llamada = 멀리: 전화
+gav-llamada-desc = 전화처럼 울리고 받으면 읽어 줍니다.
+gav-manana-temprano = 내일 아침
+gav-mas-tarde = 나중에
+gav-no-se-adjunto = 첨부할 수 없습니다
+gav-no-se-envio = 보내지 못한 것이 입력창에 남아 있습니다
+gav-nota-de-voz = 음성 메모
+gav-notificacion-desc = 화면에 알림이 뜹니다.
+gav-otra-hora = 다른 시간
+gav-parar = 정지
+gav-permanente-titulo = 다음 알림 카운트다운
+gav-quitar = 빼기
+gav-quitar-algo = { $x } 빼기
+gav-rechazar = 거절
+gav-recordatorio = 알림
+gav-repetir = 다시
+gav-silencio = 음소거
+gav-sin-ia = 지금은 AI와 대화할 수 없습니다
+gav-sin-texto = 이 메모는 아직 텍스트로 변환되지 않았습니다.
+gav-suelta-para-cancelar = 놓으면 취소
+gav-suelta-para-elegir = 놓으면 날짜와 시간을 고릅니다
+gav-tarea-nueva = 새 할 일
+gav-tarea-ya-no = 할 일이 더 이상 없습니다
+gav-te-avisara = 알려 줍니다
+gav-te-avisara-a-las = { $x }에 알려 줍니다
+gav-te-avisara-cuando = { $x } 알려 줍니다
+gav-te-llamara = 전화합니다
+gav-te-llamara-a-las = { $x }에 전화합니다
+gav-te-llamara-cuando = { $x } 전화합니다
+gav-texto = 텍스트
+gav-ver = 보기
+gav-voz-desc = 전화처럼 울리고 받으면 녹음이 들립니다.
+gav-voz-sin-grabacion = 내 목소리가 나오게 하려면 먼저 마이크로 할 일을 녹음하세요.
+gav-ya-aviso = 알림 보냄
+gav-ya-llamo = 전화함
+
+## Los visores y los lienzos como en el iPhone (visores, 27-dic-2026)
+visores-forma-del-numero = 번호 모양
+visores-da-web = 어떤 휴대폰이나 컴퓨터에서도 설치 없이 열리고 여기와 똑같이 보입니다.
+visores-da-pdf = 읽거나 인쇄하기 좋고, 어디서나 똑같습니다.
+visores-da-imagen = 선택한 페이지의 이미지입니다.
+visores-da-pindesk = 다른 PinDesk에서 이어 갈 수 있는 프로젝트 전체입니다.
+visores-da-original = 메모 없이 파일 그대로입니다.
+visores-qr-te-envia = { $aparato }에서 이 파일을 보냅니다
+visores-qr-descargar = 다운로드
+visores-qr-pista = 같은 Wi‑Fi에 연결된 다른 기기의 카메라를 비추면 다운로드 페이지가 열립니다.
+visores-qr-como = 같은 Wi‑Fi에 연결된 다른 기기의 카메라를 비추면 다운로드 페이지가 열립니다.
+visores-qr-descargado = 브라우저에서 다운로드됨
+visores-qr-titulo = 가까운 기기
+visores-imprimir = 인쇄
+visores-mostrar-botones = 버튼 표시 (F9)
+visores-pasar-derecha = 오른쪽으로 옮기기
+visores-pasar-izquierda = 왼쪽으로 옮기기
+visores-funciones-rapidas = 빠른 기능
+visores-dia = 주간
+visores-noche = 야간
+visores-buscar = 검색
+visores-entero = 전체
+visores-medir = 측정
+visores-tres-d = 3D
+visores-planta = 평면
+visores-corte = 단면
+visores-capas = 레이어
+visores-cerrar-los-demas = 나머지 닫기
+visores-capas-de = 레이어 · { $n } / { $total }
+visores-capas-no = 이 도면의 레이어를 읽지 못했습니다.
+visores-aplicar = 적용
+visores-hojas = 페이지 목록
+visores-hojas-elige = 페이지를 고르세요
+visores-hojas-elegidas = { $n }개 선택
+visores-listo = 완료
+visores-elegir = 선택
+visores-deshacer = 실행 취소
+visores-guardando = 저장 중…
+visores-guardar-pdf-nuevo = 새 PDF로 저장
+visores-quitar = 빼기
+visores-no-imprimir = 인쇄 안 함
+visores-si-imprimir = 인쇄
+visores-hojas-original = 원본은 그대로 둡니다.
+visores-hojas-no-se-guardo = 저장하지 못했습니다. 원본은 그대로입니다.
+visores-reorganizado = 재정렬
+visores-hoja-n = { $n }페이지
+visores-no-se-imprime-esta = 인쇄되지 않음
+visores-paginas-boton = 페이지 (H)
+visores-qr = QR 코드
+visores-no-se-imprime = 인쇄할 수 없습니다: PDF나 이미지가 없습니다
+visores-qr-sin-red = 이 PC는 네트워크에 연결되어 있지 않습니다. 다른 기기와 같은 Wi‑Fi에 연결한 뒤 다시 시도하세요.
+visores-limpio = 문서만, 버튼 없이 (F9)
+visores-guardar-funciones = 기능 접기
+visores-ir-a-abierto = “{ $nombre }”(으)로 이동
+visores-capas-menu = 레이어…
+visores-capas-filtrar = 입력하여 거르기
+visores-hojas-descartar = 저장하지 않은 변경 사항이 있습니다. Esc를 다시 누르면 버립니다.
+visores-hojas-mover = 끌어서 옮기거나 쪽 번호를 입력하고 Enter를 누르세요
+visores-hojas-mover-al = Enter: { $n }쪽으로 옮기기
+visores-hojas-ayuda = 클릭하면 해당 쪽으로 이동합니다. 끌면 옮기고, Ctrl이나 Shift로 여러 쪽을 고릅니다.

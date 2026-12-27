@@ -16,6 +16,8 @@ pub mod filtros;
 pub mod gif;
 pub mod imagen;
 pub mod portapapeles;
+pub mod sticker;
+pub mod sujeto;
 pub mod vista;
 pub mod wic;
 

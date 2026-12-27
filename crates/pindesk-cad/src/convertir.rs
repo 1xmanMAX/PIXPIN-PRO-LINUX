@@ -278,6 +278,9 @@ pub struct Convertidor<'d> {
     /// en la ventana grafica que se esta dibujando (Android 0.237, ver
     /// [`crate::presentaciones`]).
     capas_fuera: HashSet<u32>,
+    /// Solo estas capas, esten encendidas o no en el plano
+    /// ([`crate::capas`]); `None`, las que el plano trae encendidas.
+    solo_capas: Option<HashSet<u32>>,
 }
 
 /// **Los bloques por nombre**, sin distinguir mayusculas (el primero si
@@ -362,7 +365,26 @@ impl<'d> Convertidor<'d> {
             fuente_de_estilo: HashMap::new(),
             familias: HashMap::new(),
             capas_fuera: HashSet::new(),
+            solo_capas: None,
         }
+    }
+
+    /// **Con solo las capas de `nombres`** (encendidas o no en el plano) y el
+    /// origen y la caja del entero.
+    pub fn con_solo_capas(
+        mut self,
+        nombres: &HashSet<String>,
+        marco: crate::modelo::Marco,
+    ) -> Self {
+        self.solo_capas = Some(
+            (0u32..)
+                .zip(&self.doc.capas)
+                .filter(|(_, c)| nombres.contains(&c.nombre))
+                .map(|(i, _)| i)
+                .collect(),
+        );
+        self.c.marco = Some(marco);
+        self
     }
 
     /// Para [`Convertidor::convertir_por_capas`]: tambien lo de las capas
@@ -633,6 +655,9 @@ impl<'d> Convertidor<'d> {
     }
 
     fn capa_visible(&self, capa: u32) -> bool {
+        if let Some(s) = &self.solo_capas {
+            return s.contains(&capa) && !self.capas_fuera.contains(&capa);
+        }
         // Por capas va todo: en la pagina las apagadas se pueden encender.
         (self.por_capas.is_some() || self.capa(capa).visible()) && !self.capas_fuera.contains(&capa)
     }

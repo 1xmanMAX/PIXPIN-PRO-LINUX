@@ -95,6 +95,7 @@ pub mod medidas;
 pub mod mensajes;
 pub mod mezcla;
 pub mod nube;
+pub mod pagina_cerca;
 pub mod para_el_par;
 pub mod paradero;
 pub mod prioridad;

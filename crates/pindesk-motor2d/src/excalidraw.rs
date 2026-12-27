@@ -1147,6 +1147,11 @@ fn extras_desde(v: &Value) -> Extras {
             .get("dureza")
             .and_then(Value::as_str)
             .and_then(crate::tinta::grafito::Dureza::desde_rotulo),
+        // En que figura va el numero: la palabra tal cual, se conozca o no.
+        forma_serie: v
+            .get("formaSerie")
+            .and_then(Value::as_str)
+            .map(str::to_string),
         cierre: crate::geometria_exacta::cierre_desde(v),
         marca_angulo: crate::geometria_exacta::marca_desde(v),
         degradado: crate::geometria_exacta::degradado_desde(v),
@@ -1894,6 +1899,15 @@ fn elemento_hacia(e: &Elemento, original: &Value, objetos: bool) -> Value {
         Figura::Serie { numero } => {
             mapa.insert("type".into(), Value::String("pixpin-serial".to_string()));
             mapa.insert("text".into(), Value::String(numero.to_string()));
+            // El circulo no se escribe (`explicitNulls = false` del movil).
+            match &e.extras.forma_serie {
+                Some(f) => {
+                    mapa.insert("formaSerie".into(), Value::String(f.clone()));
+                }
+                None => {
+                    mapa.remove("formaSerie");
+                }
+            }
         }
         Figura::Region { contorno, huecos } => {
             mapa.insert("type".into(), Value::String("pixpin-region".to_string()));
@@ -2909,6 +2923,33 @@ mod pruebas {
         let vuelta: Value = serde_json::from_str(&escribir(&sin)).unwrap();
         assert!(vuelta["elements"][0].get("textAlign").is_none());
         assert!(vuelta["elements"][0].get("verticalAlign").is_none());
+    }
+
+    /// **La figura de un numero de serie va y vuelve con el movil**
+    /// (`formaSerie`), y una palabra de una version futura no se pierde.
+    #[test]
+    fn la_figura_del_numero_va_y_vuelve() {
+        use crate::serie::{FormaDeSerie, forma_de};
+        let con = |f: &str| {
+            leer(&format!(
+                r#"{{"elements":[{{"id":"n","type":"pixpin-serial","x":0,"y":0,
+                    "width":36,"height":36,"text":"3"{f}}}]}}"#
+            ))
+            .unwrap()
+        };
+        let vuelta = |l: &mut Lienzo| -> Value {
+            movido(l);
+            let v: Value = serde_json::from_str(&escribir(l)).unwrap();
+            v["elements"][0].clone()
+        };
+        let mut l = con(r#","formaSerie":"triangulo""#);
+        assert_eq!(forma_de(&l.elementos()[0]), FormaDeSerie::Triangulo);
+        assert_eq!(vuelta(&mut l)["formaSerie"], "triangulo");
+        let mut futura = con(r#","formaSerie":"estrella""#);
+        assert_eq!(forma_de(&futura.elementos()[0]), FormaDeSerie::Circulo);
+        assert_eq!(vuelta(&mut futura)["formaSerie"], "estrella");
+        // El circulo no escribe la clave.
+        assert!(vuelta(&mut con("")).get("formaSerie").is_none());
     }
 
     /// **`fontFamily` ni se leia ni se escribia.**

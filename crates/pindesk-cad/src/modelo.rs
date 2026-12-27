@@ -318,6 +318,16 @@ pub struct Constructor {
     /// presentaciones, [`crate::presentaciones`]): con el, lo que se pone se
     /// recorta antes de guardarse. Ver [`crate::recorte`].
     pub recorte: Option<Box<crate::recorte::Recorte>>,
+    /// **El origen y la caja del plano entero** al leer solo unas capas
+    /// ([`crate::capas`]): lo anotado, las cotas y la vista no se mueven.
+    pub marco: Option<Marco>,
+}
+
+/// El origen de las coordenadas de un plano leido y su caja respecto a el.
+#[derive(Debug, Clone, Copy, PartialEq, serde::Serialize, serde::Deserialize)]
+pub struct Marco {
+    pub origen: [f64; 2],
+    pub caja: [f32; 4],
 }
 
 fn nivel_de(tamano: f64) -> i32 {
@@ -831,13 +841,22 @@ impl Constructor {
         testigos(&mut self.piezas_t);
         testigos(&mut self.piezas_ar);
         let Some(caja) = self.caja else {
+            let marco = self.marco.unwrap_or(Marco {
+                origen: [0.0; 2],
+                caja: [0.0; 4],
+            });
             return Modelo {
+                origen: marco.origen,
+                caja: marco.caja,
                 sin_dibujar: self.sin_dibujar.into_iter().collect(),
                 ..Default::default()
             };
         };
         let util = self.caja_util(caja);
-        let origen = [(util[0] + util[2]) / 2.0, (util[1] + util[3]) / 2.0];
+        let origen = self.marco.map_or(
+            [(util[0] + util[2]) / 2.0, (util[1] + util[3]) / 2.0],
+            |m| m.origen,
+        );
         let rel = |c: [f64; 4]| -> [f32; 4] {
             [
                 (c[0] - origen[0]) as f32,
@@ -1007,7 +1026,7 @@ impl Constructor {
             .collect();
         Modelo {
             origen,
-            caja: rel(caja),
+            caja: self.marco.map_or(rel(caja), |m| m.caja),
             vertices,
             lineas,
             triangulos,

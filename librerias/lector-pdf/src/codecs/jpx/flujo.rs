@@ -273,7 +273,15 @@ pub fn leer(d: &[u8]) -> Result<Flujo, Fallo> {
                     ty0: u32be(seg, 30)?,
                     comps,
                 };
-                if s.x1 <= s.x0 || s.y1 <= s.y0 || s.tw == 0 || s.th == 0 || s.comps.is_empty() || s.comps.len() > 16384 {
+                // Lo que pide la norma (A.5.1, A-1): la tesela 0 empieza en o antes del origen de la imagen y lo
+                // alcanza (XTOsiz ≤ XOsiz < XTOsiz + XTsiz), y cada componente tiene de 1 a 38 bits. Sin esto,
+                // `x1 - tx0` y el corrimiento a 16 bits de mod.rs se desbordaban con un archivo roto.
+                let fuera_de_norma = (s.tx0 as u64) > (s.x0 as u64)
+                    || (s.ty0 as u64) > (s.y0 as u64)
+                    || s.tx0 as u64 + s.tw as u64 <= s.x0 as u64
+                    || s.ty0 as u64 + s.th as u64 <= s.y0 as u64
+                    || s.comps.iter().any(|k| k.bits > 38);
+                if s.x1 <= s.x0 || s.y1 <= s.y0 || s.tw == 0 || s.th == 0 || s.comps.is_empty() || s.comps.len() > 16384 || fuera_de_norma {
                     return Err(Fallo::Formato("SIZ"));
                 }
                 principal.estilo_c = vec![None; s.comps.len()];

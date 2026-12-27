@@ -288,8 +288,16 @@ fn write_real(out: &mut Vec<u8>, r: f32) {
         write!(out, "{}", r as i64).unwrap();
         return;
     }
-    let s = format!("{:.5}", r);
-    let s = s.trim_end_matches('0').trim_end_matches('.');
+    // Era `format!("{:.5}", r)`: con 5 decimales una /Matrix de 0.001845 quedaba en .00184 y la página se
+    // pintaba distinta, también en el perfil sin pérdida (lo vio Universal Editor comparando píxel a píxel).
+    // `{}` da el decimal más corto que vuelve al mismo f32, sin exponente, y casi siempre es igual de corto.
+    // Ver PORTAR-AL-PC.md («Los números reales al escribir»).
+    let s = format!("{}", r);
+    let s = if s.contains('.') {
+        s.trim_end_matches('0').trim_end_matches('.')
+    } else {
+        &s
+    };
     // "-0" and "0.x" → ".x" are both legal but keep it readable: only drop leading zero.
     let s = if let Some(rest) = s.strip_prefix("0.") {
         format!(".{}", rest)

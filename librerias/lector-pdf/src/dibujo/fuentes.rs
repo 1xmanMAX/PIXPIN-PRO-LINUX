@@ -234,8 +234,9 @@ fn dingbats_a_unicode(c: u8) -> Option<u32> {
     })
 }
 
-/// Los sustitutos incrustados, inflados una vez.
-fn incrustada(i: usize) -> Option<Arc<Vec<u8>>> {
+/// Los sustitutos incrustados, inflados una vez. [Universal Editor] pública: 0–3 sans, 4–7 serif, 8–11 mono (normal,
+/// negrita, cursiva, negrita cursiva), 12 símbolos; con las métricas de Helvetica, Times y Courier.
+pub fn incrustada(i: usize) -> Option<Arc<Vec<u8>>> {
     static DATOS: [&[u8]; 13] = [
         include_bytes!("fuentes/sans-regular.ttf.z"),
         include_bytes!("fuentes/sans-bold.ttf.z"),

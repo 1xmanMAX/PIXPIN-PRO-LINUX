@@ -848,7 +848,6 @@ chat-recordar-1-hora = 1 घंटे में
 chat-recordar-3-horas = 3 घंटे में
 chat-recordar-esta-tarde = आज शाम (18:00)
 chat-recordar-manana = कल (9:00)
-chat-recordatorio-puesto = मैं आपको { $cuando } पर याद दिलाऊँगा
 chat-recordatorio-quitar = रिमाइंडर हटाएँ
 chat-recordatorio-quitado = रिमाइंडर हटाया गया
 chat-recordatorio-titulo = रिमाइंडर
@@ -1918,16 +1917,6 @@ v2menus-adj-pagina = प्रोजेक्ट का एक पेज
 v2menus-adj-proyecto = पूरा प्रोजेक्ट
 v2menus-adj-movil = फ़ोन से लाएँ
 v2menus-adj-pegar-copiado = कॉपी किया हुआ चिपकाएँ
-v2menus-envio-enviar = भेजें
-v2menus-envio-anadir = जोड़ें
-v2menus-envio-fotos = { $cuantos ->
-    [one] 1 फ़ोटो
-   *[other] { $cuantos } फ़ोटो
- } · { $proyecto } में
-v2menus-envio-archivos = { $cuantos ->
-    [one] 1 फ़ाइल
-   *[other] { $cuantos } फ़ाइलें
- } · { $proyecto } में
 ## v2-ajustes
 ajustes2-titulo = सेटिंग्स
 ajustes2-buscar = सेटिंग्स खोजें…
@@ -4924,7 +4913,6 @@ estructural-f-materiales = सामग्रियाँ
 
 ## La hoja de elegir día y hora (Android 0.242, ui/fecha). Los huecos van en el orden de cada idioma.
 fecha-titulo = कब?
-fecha-titulo-recordar = मैं आपको कब याद दिलाऊँ?
 fecha-titulo-llamada = मैं आपको कब कॉल करूँ?
 fecha-hoy = आज
 fecha-manana = कल
@@ -5700,14 +5688,9 @@ tareas6-hora-dia = { $numero } { $mes } { $hora }
 tareas6-hora-dia-anio = { $numero } { $mes } { $anio } { $hora }
 
 # Tareas 0.280 (Android): como avisar, adjuntos, grupos del Kanban (10-dic-2026)
-aviso-tipo-titulo = कैसे याद दिलाएँ
 aviso-tipo-notificacion = सूचना
 aviso-tipo-llamada = कॉल
 aviso-tipo-voz = मेरी आवाज़
-aviso-tipo-notificacion-desc = कार्य के पाठ के साथ एक सूचना।
-aviso-tipo-llamada-desc = आपको कॉल करता है और पाठ ज़ोर से पढ़ता है।
-aviso-tipo-voz-desc = आपको कॉल करता है और आप अपनी रिकॉर्डिंग सुनते हैं।
-aviso-tipo-voz-sin-grabacion = “मेरी आवाज़” के लिए रिकॉर्डिंग चाहिए: भेजने से पहले माइक्रोफ़ोन से कार्य बोलें।
 aviso-nivel-4 = मेरी आवाज़ में कॉल
 tareas6-chapa-4 = 🎙 आपकी आवाज़ में कॉल करेगा { $cuando }
 tareas-adjuntar = फ़ोटो या फ़ाइल जोड़ें
@@ -7655,3 +7638,231 @@ teclas-abrir-enlace = सेल का लिंक खोलें
 teclas-tamano-normal = सामान्य आकार
 cad-buscar-sin-texto = इस ड्रॉइंग में खोजने के लिए कोई टेक्स्ट नहीं है
 cad-buscar-solo-modelo = लेआउट में खोज नहीं हो सकती: “मॉडल” खोलें
+
+## Resto de Android (27-dic-2026): el repaso de las lecciones y los programas en el buscador
+repaso-lec-hoy = आज दोहराएँ · { $n }
+repaso-lec-salir = दोहराना छोड़ें
+repaso-lec-lista = जाँच सूची
+repaso-lec-lista-vacia = “अगली बार…” में अभी कुछ नहीं है। इसे हर सबक के कार्ड में भरा जाता है।
+repaso-lec-antes = शुरू करने से पहले जाँचें: { $total } में से { $n }
+repaso-lec-va = आज का दोहराव · { $total } में से { $n }
+repaso-lec-terminado = दोहराव पूरा हुआ
+repaso-lec-hechas = दोहराए गए सबक: { $n }। समय आने पर ये फिर आएँगे।
+repaso-lec-volver = सबक पर वापस जाएँ
+repaso-lec-paso-piensa = सोचें
+repaso-lec-paso-mira = देखें
+repaso-lec-lo-recordabas = क्या आपको याद था?
+repaso-lec-cuando = जब { $que }…
+repaso-lec-recuerda = यह सबक याद करें
+repaso-lec-veces = कितनी बार हुआ: { $n }
+repaso-lec-que-harias = आप क्या करते? लिखें या बोलें
+repaso-lec-piensalo = देखने से पहले सोचें: याद करना दोबारा पढ़ने से कहीं ज़्यादा पक्का करता है।
+repaso-lec-mostrar = उत्तर दिखाएँ
+repaso-lec-saltar = इसे छोड़ें
+repaso-lec-no-se-guarda = आपका उत्तर केवल तुलना के लिए है: यह सहेजा नहीं जाता।
+repaso-lec-tu-respuesta = आपका उत्तर
+repaso-lec-lo-apuntado = आपने जो लिखा था
+repaso-lec-por-que = ऐसा क्यों हुआ: { $que }
+repaso-lec-abrir = पूरा सबक खोलें
+repaso-lec-si = याद था
+repaso-lec-a-medias = थोड़ा-बहुत
+repaso-lec-olvide = भूल गया था
+repaso-lec-vuelve = { $n ->
+    [1] कल फिर आएगा
+   *[other] { $n } दिन में फिर आएगा
+  }
+buscar-todo-pestana-programas = प्रोग्राम
+buscar-todo-programa = प्रोग्राम
+
+## El chat como en el iPhone (bloque «chat», 27-dic-2026): videos cortos, stickers, elegir, buscar y la ficha
+guia-mensaje-de-video = वीडियो संदेश
+guia-stickers = स्टिकर
+guia-sticker = स्टिकर
+guia-circulo = वृत्त
+guia-cuadrado = वर्ग
+guia-corazon = दिल
+guia-hexagono = षट्भुज
+guia-hasta-un-minuto = एक मिनट तक
+guia-preparando-video = वीडियो तैयार हो रहा है…
+guia-te-vale = क्या यह ठीक है?
+guia-usar = उपयोग करें
+guia-grabar = रिकॉर्ड करें
+guia-no-se-grabo = वीडियो रिकॉर्ड नहीं हो सका
+guia-no-se-guardo = वीडियो सहेजा नहीं जा सका
+guia-leer-lo-que-dice = जो कहा गया है उसे पढ़ें
+guia-ocultar-lo-que-dice = जो कहा गया है उसे छिपाएँ
+guia-de-una-foto = फ़ोटो से
+guia-no-se-distingue = उस फ़ोटो में काटने लायक कोई व्यक्ति या चीज़ अलग नहीं दिखती
+guia-crear-sticker = स्टिकर बनाएँ
+guia-elegir-todos = सभी चुनें
+guia-ir-a-un-dia = किसी दिन पर जाएँ
+guia-resultado-anterior = पिछला परिणाम
+guia-resultado-siguiente = अगला परिणाम
+guia-ver-en-lista = सूची में देखें
+guia-ver-en-el-chat = चैट में देखें
+guia-musica = संगीत
+guia-vacia-musica = चैट का संगीत यहाँ दिखेगा
+guia-stickers-vacio = आपके भेजे स्टिकर यहाँ रहते हैं। “फ़ोटो से” से या किसी फ़ोटो के मेन्यू में “स्टिकर बनाएँ” से नया बनाएँ।
+guia-mensajes = { $n ->
+    [one] { $n } संदेश
+   *[other] { $n } संदेश
+}
+guia-cuantas-fotos = { $n ->
+    [one] { $n } फ़ोटो
+   *[other] { $n } फ़ोटो
+}
+guia-cuantos-videos = { $n ->
+    [one] { $n } वीडियो
+   *[other] { $n } वीडियो
+}
+guia-cuantos-archivos = { $n ->
+    [one] { $n } फ़ाइल
+   *[other] { $n } फ़ाइलें
+}
+guia-cuantos-audios = { $n ->
+    [one] { $n } गाना
+   *[other] { $n } गाने
+}
+guia-cuantos-enlaces = { $n ->
+    [one] { $n } लिंक
+   *[other] { $n } लिंक
+}
+guia-cuantas-voces = { $n ->
+    [one] { $n } वॉइस नोट
+   *[other] { $n } वॉइस नोट
+}
+guia-cuantos-dibujos = { $n ->
+    [one] { $n } चित्र
+   *[other] { $n } चित्र
+}
+guia-cuantos-fijados = { $n ->
+    [one] { $n } पिन किया गया
+   *[other] { $n } पिन किए गए
+}
+
+## Avisos como en el iPhone: el arco, la hoja de la hora, la caja, la llamada (bloque «avisos», 27-dic-2026)
+gav-10-min-mas = 10 मिनट और
+gav-ayer = कल
+gav-cambiar-hora = समय बदलें
+gav-cerca-recordatorio = पास: रिमाइंडर
+gav-clase = कक्षा
+gav-como-foto = फ़ोटो के रूप में भेजें
+gav-como-sticker = स्टिकर के रूप में भेजें
+gav-corto-15m = 15मि
+gav-corto-1h = 1घं
+gav-corto-30m = 30मि
+gav-corto-3h = 3घं
+gav-cuando-y-como = कब और कैसे?
+gav-cuenta-atras-ayuda = ट्रे पैनल में, अगला रिमाइंडर या कॉल तीन घंटे पहले से, बचे समय और उसके बटनों के साथ।
+gav-desliza-hasta = समय तक स्लाइड करें
+gav-en-1-hora = 1 घंटे में
+gav-en-15-min = 15 मिनट में
+gav-en-3-horas = 3 घंटे में
+gav-en-30-min = 30 मिनट में
+gav-en-chat = { $x } में
+gav-en-dias = { $n ->
+    [one] { $n } दिन में
+   *[other] { $n } दिन में
+}
+gav-en-h = { $n } घंटे में
+gav-en-h-min = { $n } घंटे { $m } मिनट में
+gav-en-min = { $n } मिनट में
+gav-escuchar-nota = वॉइस नोट सुनें
+gav-hablar = बात करें
+gav-hecha = हो गया
+gav-lejos-llamada = दूर: कॉल
+gav-llamada-desc = कॉल की तरह बजता है और उठाने पर पढ़कर सुनाता है।
+gav-manana-temprano = कल सुबह
+gav-mas-tarde = बाद में
+gav-no-se-adjunto = जोड़ा नहीं जा सका
+gav-no-se-envio = कुछ भेजा नहीं जा सका: वह अभी भी बॉक्स में है
+gav-nota-de-voz = वॉइस नोट
+gav-notificacion-desc = स्क्रीन पर एक सूचना।
+gav-otra-hora = कोई और समय
+gav-parar = रोकें
+gav-permanente-titulo = आने वाले रिमाइंडर की उलटी गिनती
+gav-quitar = हटाएँ
+gav-quitar-algo = { $x } हटाएँ
+gav-rechazar = अस्वीकार करें
+gav-recordatorio = रिमाइंडर
+gav-repetir = दोहराएँ
+gav-silencio = म्यूट
+gav-sin-ia = अभी AI से बात नहीं हो सकती
+gav-sin-texto = यह नोट अभी तक टेक्स्ट में नहीं बदला गया है।
+gav-suelta-para-cancelar = रद्द करने के लिए छोड़ें
+gav-suelta-para-elegir = दिन और समय चुनने के लिए छोड़ें
+gav-tarea-nueva = नया कार्य
+gav-tarea-ya-no = कार्य अब नहीं है
+gav-te-avisara = आपको याद दिलाएगा
+gav-te-avisara-a-las = { $x } बजे याद दिलाएगा
+gav-te-avisara-cuando = आपको याद दिलाएगा: { $x }
+gav-te-llamara = आपको कॉल करेगा
+gav-te-llamara-a-las = { $x } बजे कॉल करेगा
+gav-te-llamara-cuando = आपको कॉल करेगा: { $x }
+gav-texto = टेक्स्ट
+gav-ver = देखें
+gav-voz-desc = कॉल की तरह बजता है और उठाने पर आपकी रिकॉर्डिंग सुनाई देती है।
+gav-voz-sin-grabacion = अपनी आवाज़ सुनने के लिए पहले माइक्रोफ़ोन से कार्य रिकॉर्ड करें।
+gav-ya-aviso = याद दिलाया जा चुका
+gav-ya-llamo = कॉल आ चुकी
+
+## Los visores y los lienzos como en el iPhone (visores, 27-dic-2026)
+visores-forma-del-numero = संख्या की आकृति
+visores-da-web = किसी भी फ़ोन या कंप्यूटर पर बिना कुछ इंस्टॉल किए खुलता है और यहीं जैसा दिखता है।
+visores-da-pdf = पढ़ने या प्रिंट करने के लिए, हर जगह एक जैसा।
+visores-da-imagen = चुने गए पेज का चित्र।
+visores-da-pindesk = पूरा प्रोजेक्ट, किसी दूसरे PinDesk में जारी रखने के लिए।
+visores-da-original = फ़ाइल जैसी है वैसी, बिना टिप्पणियों के।
+visores-qr-te-envia = { $aparato } आपको यह फ़ाइल भेज रहा है
+visores-qr-descargar = डाउनलोड करें
+visores-qr-pista = दूसरे डिवाइस का कैमरा इस पर रखें, उसी वाई‑फ़ाई पर: डाउनलोड के लिए एक पेज खुलेगा।
+visores-qr-como = दूसरे डिवाइस का कैमरा इस पर रखें, उसी वाई‑फ़ाई पर: डाउनलोड के लिए एक पेज खुलेगा।
+visores-qr-descargado = ब्राउज़र में डाउनलोड हुआ
+visores-qr-titulo = पास का डिवाइस
+visores-imprimir = प्रिंट करें
+visores-mostrar-botones = बटन दिखाएँ (F9)
+visores-pasar-derecha = दाईं ओर ले जाएँ
+visores-pasar-izquierda = बाईं ओर ले जाएँ
+visores-funciones-rapidas = त्वरित फ़ंक्शन
+visores-dia = दिन
+visores-noche = रात
+visores-buscar = खोजें
+visores-entero = पूरा
+visores-medir = मापें
+visores-tres-d = 3D
+visores-planta = प्लान
+visores-corte = काट
+visores-capas = परतें
+visores-cerrar-los-demas = बाकी बंद करें
+visores-capas-de = परतें · { $total } में से { $n }
+visores-capas-no = इस नक्शे की परतें पढ़ी नहीं जा सकीं।
+visores-aplicar = लागू करें
+visores-hojas = पन्ने
+visores-hojas-elige = पन्ने चुनें
+visores-hojas-elegidas = { $n } चुने गए
+visores-listo = हो गया
+visores-elegir = चुनें
+visores-deshacer = वापस लें
+visores-guardando = सहेजा जा रहा है…
+visores-guardar-pdf-nuevo = नई PDF के रूप में सहेजें
+visores-quitar = हटाएँ
+visores-no-imprimir = प्रिंट न करें
+visores-si-imprimir = प्रिंट करें
+visores-hojas-original = मूल फ़ाइल नहीं बदलती।
+visores-hojas-no-se-guardo = सहेजा नहीं जा सका। मूल दस्तावेज़ वैसा ही है।
+visores-reorganizado = पुनर्व्यवस्थित
+visores-hoja-n = पन्ना { $n }
+visores-no-se-imprime-esta = प्रिंट नहीं होगा
+visores-paginas-boton = पेज (H)
+visores-qr = QR कोड
+visores-no-se-imprime = इसे प्रिंट नहीं किया जा सकता: इसका कोई PDF या छवि नहीं है
+visores-qr-sin-red = यह पीसी किसी नेटवर्क पर नहीं है। इसे दूसरे डिवाइस वाले ही Wi‑Fi से जोड़ें और फिर कोशिश करें।
+visores-limpio = सिर्फ़ दस्तावेज़, बिना बटन (F9)
+visores-guardar-funciones = फ़ंक्शन समेटें
+visores-ir-a-abierto = “{ $nombre }” पर जाएँ
+visores-capas-menu = परतें…
+visores-capas-filtrar = छाँटने के लिए लिखें
+visores-hojas-descartar = बदलाव सहेजे नहीं गए हैं। छोड़ने के लिए फिर Esc दबाएँ।
+visores-hojas-mover = इन्हें खींचें, या पृष्ठ संख्या लिखकर Enter दबाएँ
+visores-hojas-mover-al = Enter: इन्हें पृष्ठ { $n } पर ले जाएँ
+visores-hojas-ayuda = पृष्ठ पर जाने के लिए क्लिक करें। हटाने-बढ़ाने के लिए खींचें; कई चुनने के लिए Ctrl या Shift।

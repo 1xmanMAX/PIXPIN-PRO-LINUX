@@ -944,7 +944,8 @@ pub(crate) fn cerrar_tras_fallo(controlador: &ICoreWebView2Controller, e: &Error
     controlador_cerrado();
 }
 
-/// Escape y F11, tambien con el foco DENTRO de la pagina.
+/// Escape, F9 (el documento limpio) y F11, tambien con el foco DENTRO de la
+/// pagina.
 ///
 /// `add_AcceleratorKeyPressed` es del CONTROLADOR y no de la vista: llega
 /// antes de que la pagina vea la tecla, que es lo unico que funciona aqui.
@@ -960,6 +961,7 @@ fn conectar_teclas(
     use webview2_com::Microsoft::Web::WebView2::Win32::COREWEBVIEW2_KEY_EVENT_KIND_KEY_DOWN;
 
     const VK_ESCAPE: u32 = 0x1B;
+    const VK_F9: u32 = 0x78;
     const VK_F11: u32 = 0x7A;
     let mut token = 0i64;
     let manejador = AcceleratorKeyPressedEventHandler::create(Box::new(move |_c, args| {
@@ -971,7 +973,8 @@ fn conectar_teclas(
             args.KeyEventKind(&mut clase)?;
             args.VirtualKey(&mut tecla)?;
         }
-        if clase == COREWEBVIEW2_KEY_EVENT_KIND_KEY_DOWN && (tecla == VK_ESCAPE || tecla == VK_F11)
+        if clase == COREWEBVIEW2_KEY_EVENT_KIND_KEY_DOWN
+            && matches!(tecla, VK_ESCAPE | VK_F9 | VK_F11)
         {
             // Tragada: la pagina no tiene por que enterarse de que se cierra
             // su visor, y si la usara para otra cosa haria las dos.

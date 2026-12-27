@@ -1064,6 +1064,9 @@ pub struct Barra3d {
     pub textos: TextosMarcos3d,
     /// El globo de los botones de la barra (ver [`Globo`]); sin el, no sale.
     pub globo: Option<Globo>,
+    /// **El boton que deja el visor limpio** ([`crate::limpio`]); sin el, no
+    /// sale (ni F9 hace nada).
+    pub limpio: Option<Box<dyn crate::limpio::Limpio>>,
     /// **«Guardar» en un chat** lo abierto de paso (la ventana del visor):
     /// con el, la barra lleva su boton, como la del plano.
     #[allow(clippy::type_complexity)]
@@ -1338,6 +1341,7 @@ pub fn ver_con_barra(
         imprimir: al_imprimir,
         textos: tm,
         globo: globo_barra,
+        mut limpio,
         guardar: al_guardar,
         abrir_con: al_abrir_con,
         procedencia,
@@ -1388,6 +1392,8 @@ pub fn ver_con_barra(
     let reloj_al_mover = Instant::now();
     let mut cargado_al_mover = false;
     let mut raton_dentro: Option<(i32, i32)> = None;
+    // Lo pulsado en el boton de limpio, para la vuelta siguiente.
+    let mut del_limpio: Option<&'static str> = None;
     // **Los marcadores y los marcos** (19-oct-2026), con todo el estado.
     let mut guardados = crate::marcadores::Guardados::de(fichero_marcadores.as_deref());
     let mut punto_encima: Option<usize> = None;
@@ -1560,6 +1566,12 @@ pub fn ver_con_barra(
                 let espera = al_mover
                     .proxima_ms(reloj_al_mover.elapsed().as_millis() as u64)
                     .map_or(espera, |t| espera.min(t as u32));
+                // El boton de limpio se va solo al salir el raton.
+                let espera = match &limpio {
+                    _ if del_limpio.is_some() => 0,
+                    Some(l) if l.a_la_vista() => espera.min(50),
+                    _ => espera,
+                };
                 let _ = MsgWaitForMultipleObjectsEx(None, espera, QS_ALLINPUT, MWMO_INPUTAVAILABLE);
             }
             let mut m = MSG::default();
@@ -1720,6 +1732,15 @@ pub fn ver_con_barra(
         );
         if sobrepuesto.as_mut().is_some_and(|s| s.al_dia()) {
             sucio = true;
+        }
+        match del_limpio.take() {
+            Some("tema") => cambiar_tema = true,
+            Some("corte") => cambiar_corte = true,
+            Some("medir") => cambiar_medir = true,
+            Some("planta") => planta = true,
+            Some("todo") => encuadrar = true,
+            Some(crate::limpio::CERRAR) => break 'bucle,
+            _ => {}
         }
         for (de, ev) in eventos {
             // **La caja de buscar**, antes que nadie (como en el plano).
@@ -1910,6 +1931,14 @@ pub fn ver_con_barra(
                     }
                     _ => {}
                 }
+            }
+            // F9: el modelo solo, sin barra ni riel, o de vuelta.
+            if let (De::Plano, Ev::Tecla(crate::limpio::VK_F9)) = (de, ev)
+                && anotando.is_none()
+                && let Some(l) = &mut limpio
+            {
+                l.alternar();
+                continue;
             }
             // F11 y Esc a pantalla completa, como en los demas visores (Esc,
             // salvo si el motor del lienzo lo quiere para lo que escribe).
@@ -3208,6 +3237,36 @@ pub fn ver_con_barra(
                 retener: dentro_barra || panel || riel_encima.is_some() || punto_encima.is_some(),
             },
         );
+        // **El boton de limpio**: como esta el visor, y lo que se pulso en
+        // el (se hace en la vuelta siguiente, con los botones de la barra).
+        if let Some(l) = &mut limpio {
+            let mut r = RECT::default();
+            // SAFETY: ventana propia; estructura local.
+            let _ = unsafe { GetWindowRect(hwnd, &mut r) };
+            del_limpio = l.al_dia(&crate::limpio::Situacion {
+                ventana: hwnd.0 as isize,
+                area: [r.left, r.top, r.right - r.left, r.bottom - r.top],
+                e,
+                a_la_vista: modelo.is_some()
+                    && (dentro_plano || dentro_barra)
+                    && arrastre.is_none(),
+                se_mueve: al_mover.se_mueve(ms_al_mover),
+                mirando: anotando.is_none()
+                    && !marcando
+                    && !midiendo
+                    && !editando
+                    && imprimiendo.is_none(),
+                fijada,
+                funciones: vec![
+                    ("planta", false),
+                    ("corte", corte.corta()),
+                    ("medir", midiendo),
+                    ("todo", false),
+                    ("tema", false),
+                ],
+            });
+            al_mover.poner_limpio(ms_al_mover, l.limpio());
+        }
         let apartadas = al_mover.apartadas(ms_al_mover);
         // La barra, como en los planos.
         let quiere = dentro_plano || dentro_barra || arrastre.is_some();

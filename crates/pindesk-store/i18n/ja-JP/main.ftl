@@ -839,7 +839,6 @@ chat-recordar-1-hora = 1 時間後
 chat-recordar-3-horas = 3 時間後
 chat-recordar-esta-tarde = 今晩（18:00）
 chat-recordar-manana = 明日（9:00）
-chat-recordatorio-puesto = { $cuando } にお知らせします
 chat-recordatorio-quitar = リマインダーを削除
 chat-recordatorio-quitado = リマインダーを削除しました
 chat-recordatorio-titulo = リマインダー
@@ -1901,14 +1900,6 @@ v2menus-adj-pagina = プロジェクトのページ
 v2menus-adj-proyecto = プロジェクト全体
 v2menus-adj-movil = スマートフォンから取り込む
 v2menus-adj-pegar-copiado = コピーしたものを貼り付け
-v2menus-envio-enviar = 送信
-v2menus-envio-anadir = 追加
-v2menus-envio-fotos = { $cuantos ->
-   *[other] 写真 { $cuantos } 枚
-} · { $proyecto } へ
-v2menus-envio-archivos = { $cuantos ->
-   *[other] ファイル { $cuantos } 個
-} · { $proyecto } へ
 ## v2-ajustes
 ajustes2-titulo = 設定
 ajustes2-buscar = 設定を検索…
@@ -4865,7 +4856,6 @@ estructural-f-materiales = マテリアル
 
 ## La hoja de elegir día y hora (Android 0.242, ui/fecha). Los huecos van en el orden de cada idioma.
 fecha-titulo = いつ？
-fecha-titulo-recordar = いつリマインドしますか？
 fecha-titulo-llamada = いつ電話しますか？
 fecha-hoy = 今日
 fecha-manana = 明日
@@ -5641,14 +5631,9 @@ tareas6-hora-dia = { $mes }{ $numero }日 { $hora }
 tareas6-hora-dia-anio = { $anio }年{ $mes }{ $numero }日 { $hora }
 
 # Tareas 0.280 (Android): como avisar, adjuntos, grupos del Kanban (10-dic-2026)
-aviso-tipo-titulo = 通知方法
 aviso-tipo-notificacion = 通知
 aviso-tipo-llamada = 電話
 aviso-tipo-voz = 自分の声
-aviso-tipo-notificacion-desc = タスクの文章を通知します。
-aviso-tipo-llamada-desc = 電話をかけて文章を読み上げます。
-aviso-tipo-voz-desc = 電話をかけて自分の録音を再生します。
-aviso-tipo-voz-sin-grabacion = 「自分の声」には録音が必要です。送信前にマイクでタスクを音声入力してください。
 aviso-nivel-4 = 自分の声で電話
 tareas6-chapa-4 = 🎙 あなたの声で電話します { $cuando }
 tareas-adjuntar = 写真やファイルを添付
@@ -7550,3 +7535,221 @@ teclas-abrir-enlace = セルのリンクを開く
 teclas-tamano-normal = 標準サイズ
 cad-buscar-sin-texto = この図面には検索できるテキストがありません
 cad-buscar-solo-modelo = レイアウトでは検索できません。「モデル」を開いてください
+
+## Resto de Android (27-dic-2026): el repaso de las lecciones y los programas en el buscador
+repaso-lec-hoy = 今日の復習 · { $n }
+repaso-lec-salir = 復習をやめる
+repaso-lec-lista = チェックリスト
+repaso-lec-lista-vacia = 「次回は…」はまだありません。各教訓のカードで入力します。
+repaso-lec-antes = 始める前に確認: { $total } 件中 { $n } 件
+repaso-lec-va = 今日の復習 · { $n } / { $total }
+repaso-lec-terminado = 復習が終わりました
+repaso-lec-hechas = 復習した教訓: { $n }。時期が来たらまた出ます。
+repaso-lec-volver = 教訓に戻る
+repaso-lec-paso-piensa = 考える
+repaso-lec-paso-mira = 見る
+repaso-lec-lo-recordabas = 覚えていましたか?
+repaso-lec-cuando = { $que } のとき…
+repaso-lec-recuerda = この教訓を思い出してください
+repaso-lec-veces = 起きた回数: { $n }
+repaso-lec-que-harias = どうしますか? 入力するか話してください
+repaso-lec-piensalo = 見る前に考えましょう。思い出すほうが読み返すよりずっと身につきます。
+repaso-lec-mostrar = 答えを表示
+repaso-lec-saltar = これをとばす
+repaso-lec-no-se-guarda = 答えは比べるためのもので、保存されません。
+repaso-lec-tu-respuesta = あなたの答え
+repaso-lec-lo-apuntado = 書き留めたこと
+repaso-lec-por-que = 起きた理由: { $que }
+repaso-lec-abrir = 教訓をすべて開く
+repaso-lec-si = 覚えていた
+repaso-lec-a-medias = 半分くらい
+repaso-lec-olvide = 忘れていた
+repaso-lec-vuelve = { $n ->
+    [1] 明日また出ます
+   *[other] { $n } 日後にまた出ます
+  }
+buscar-todo-pestana-programas = プログラム
+buscar-todo-programa = プログラム
+
+## El chat como en el iPhone (bloque «chat», 27-dic-2026): videos cortos, stickers, elegir, buscar y la ficha
+guia-mensaje-de-video = ビデオメッセージ
+guia-stickers = ステッカー
+guia-sticker = ステッカー
+guia-circulo = 円
+guia-cuadrado = 四角
+guia-corazon = ハート
+guia-hexagono = 六角形
+guia-hasta-un-minuto = 最長1分
+guia-preparando-video = 動画を準備しています…
+guia-te-vale = これでよいですか？
+guia-usar = 使う
+guia-grabar = 録画
+guia-no-se-grabo = 動画を録画できませんでした
+guia-no-se-guardo = 動画を保存できませんでした
+guia-leer-lo-que-dice = 話した内容を読む
+guia-ocultar-lo-que-dice = 話した内容を隠す
+guia-de-una-foto = 写真から
+guia-no-se-distingue = その写真では切り抜ける人や物を見分けられません
+guia-crear-sticker = ステッカーを作る
+guia-elegir-todos = すべて選択
+guia-ir-a-un-dia = 日付へ移動
+guia-resultado-anterior = 前の結果
+guia-resultado-siguiente = 次の結果
+guia-ver-en-lista = リストで表示
+guia-ver-en-el-chat = チャットで表示
+guia-musica = 音楽
+guia-vacia-musica = チャットの音楽がここに表示されます
+guia-stickers-vacio = 送信したステッカーはここに保存されます。「写真から」または写真のメニューの「ステッカーを作る」で作成できます。
+guia-mensajes = { $n ->
+   *[other] メッセージ { $n } 件
+}
+guia-cuantas-fotos = { $n ->
+   *[other] 写真 { $n } 枚
+}
+guia-cuantos-videos = { $n ->
+   *[other] 動画 { $n } 本
+}
+guia-cuantos-archivos = { $n ->
+   *[other] ファイル { $n } 件
+}
+guia-cuantos-audios = { $n ->
+   *[other] { $n } 曲
+}
+guia-cuantos-enlaces = { $n ->
+   *[other] リンク { $n } 件
+}
+guia-cuantas-voces = { $n ->
+   *[other] ボイスメモ { $n } 件
+}
+guia-cuantos-dibujos = { $n ->
+   *[other] 絵 { $n } 枚
+}
+guia-cuantos-fijados = { $n ->
+   *[other] 固定 { $n } 件
+}
+
+## Avisos como en el iPhone: el arco, la hoja de la hora, la caja, la llamada (bloque «avisos», 27-dic-2026)
+gav-10-min-mas = あと10分
+gav-ayer = 昨日
+gav-cambiar-hora = 時刻を変更
+gav-cerca-recordatorio = 近く：リマインダー
+gav-clase = 授業
+gav-como-foto = 写真として送信
+gav-como-sticker = ステッカーとして送信
+gav-corto-15m = 15分
+gav-corto-1h = 1時間
+gav-corto-30m = 30分
+gav-corto-3h = 3時間
+gav-cuando-y-como = いつ、どうやって？
+gav-cuenta-atras-ayuda = トレイのパネルに、次のリマインダーや電話を3時間前から、残り時間とボタン付きで表示します。
+gav-desliza-hasta = 時刻までスライド
+gav-en-1-hora = 1時間後
+gav-en-15-min = 15分後
+gav-en-3-horas = 3時間後
+gav-en-30-min = 30分後
+gav-en-chat = { $x }
+gav-en-dias = { $n ->
+   *[other] { $n }日後
+}
+gav-en-h = { $n }時間後
+gav-en-h-min = { $n }時間{ $m }分後
+gav-en-min = { $n }分後
+gav-escuchar-nota = ボイスメモを聞く
+gav-hablar = 話す
+gav-hecha = 完了
+gav-lejos-llamada = 遠く：電話
+gav-llamada-desc = 電話のように鳴り、出ると読み上げます。
+gav-manana-temprano = 明日の朝
+gav-mas-tarde = あとで
+gav-no-se-adjunto = 添付できませんでした
+gav-no-se-envio = 送信できなかったものは入力欄に残っています
+gav-nota-de-voz = ボイスメモ
+gav-notificacion-desc = 画面にお知らせします。
+gav-otra-hora = 別の時刻
+gav-parar = 停止
+gav-permanente-titulo = 次のお知らせのカウントダウン
+gav-quitar = 外す
+gav-quitar-algo = { $x }を外す
+gav-rechazar = 拒否
+gav-recordatorio = リマインダー
+gav-repetir = もう一度
+gav-silencio = ミュート
+gav-sin-ia = 今はAIと話せません
+gav-sin-texto = このメモはまだ文字起こしされていません。
+gav-suelta-para-cancelar = 離すとキャンセル
+gav-suelta-para-elegir = 離すと日時を選べます
+gav-tarea-nueva = 新しいタスク
+gav-tarea-ya-no = タスクはもうありません
+gav-te-avisara = お知らせします
+gav-te-avisara-a-las = { $x }にお知らせします
+gav-te-avisara-cuando = { $x }にお知らせします
+gav-te-llamara = 電話します
+gav-te-llamara-a-las = { $x }に電話します
+gav-te-llamara-cuando = { $x }に電話します
+gav-texto = テキスト
+gav-ver = 表示
+gav-voz-desc = 電話のように鳴り、出ると録音が流れます。
+gav-voz-sin-grabacion = 自分の声を流すには、先にマイクでタスクを録音してください。
+gav-ya-aviso = 通知済み
+gav-ya-llamo = 電話済み
+
+## Los visores y los lienzos como en el iPhone (visores, 27-dic-2026)
+visores-forma-del-numero = 番号の形
+visores-da-web = どのスマホやパソコンでも、何も入れずに、ここと同じ見た目で開けます。
+visores-da-pdf = 読む・印刷するために。どこでも同じ見た目です。
+visores-da-imagen = 選んだページの画像です。
+visores-da-pindesk = 別の PinDesk で続けるための、プロジェクト全体です。
+visores-da-original = 書き込みなしの、元のままのファイルです。
+visores-qr-te-envia = { $aparato } がこのファイルを送信しています
+visores-qr-descargar = ダウンロード
+visores-qr-pista = 同じ Wi‑Fi につないだもう一方の端末のカメラを向けると、ダウンロード用のページが開きます。
+visores-qr-como = 同じ Wi‑Fi につないだもう一方の端末のカメラを向けると、ダウンロード用のページが開きます。
+visores-qr-descargado = ブラウザでダウンロードされました
+visores-qr-titulo = 近くの端末
+visores-imprimir = 印刷
+visores-mostrar-botones = ボタンを表示 (F9)
+visores-pasar-derecha = 右へ移動
+visores-pasar-izquierda = 左へ移動
+visores-funciones-rapidas = クイック機能
+visores-dia = 昼
+visores-noche = 夜
+visores-buscar = 検索
+visores-entero = 全体
+visores-medir = 計測
+visores-tres-d = 3D
+visores-planta = 平面
+visores-corte = 断面
+visores-capas = レイヤー
+visores-cerrar-los-demas = ほかを閉じる
+visores-capas-de = レイヤー · { $n } / { $total }
+visores-capas-no = この図面のレイヤーを読み取れませんでした。
+visores-aplicar = 適用
+visores-hojas = ページ一覧
+visores-hojas-elige = ページを選択
+visores-hojas-elegidas = { $n } 件選択
+visores-listo = 完了
+visores-elegir = 選択
+visores-deshacer = 元に戻す
+visores-guardando = 保存中…
+visores-guardar-pdf-nuevo = 新しい PDF として保存
+visores-quitar = 削除
+visores-no-imprimir = 印刷しない
+visores-si-imprimir = 印刷する
+visores-hojas-original = 元のファイルは変わりません。
+visores-hojas-no-se-guardo = 保存できませんでした。元の文書はそのままです。
+visores-reorganizado = 並べ替え
+visores-hoja-n = { $n } ページ
+visores-no-se-imprime-esta = 印刷されません
+visores-paginas-boton = ページ (H)
+visores-qr = QRコード
+visores-no-se-imprime = 印刷できません: PDFも画像もありません
+visores-qr-sin-red = このPCはネットワークに接続されていません。相手の端末と同じWi‑Fiに接続して、もう一度試してください。
+visores-limpio = 文書だけ、ボタンなし (F9)
+visores-guardar-funciones = 機能をしまう
+visores-ir-a-abierto = 「{ $nombre }」へ移動
+visores-capas-menu = 画層…
+visores-capas-filtrar = 入力して絞り込む
+visores-hojas-descartar = 保存していない変更があります。もう一度Escを押すと破棄します。
+visores-hojas-mover = ドラッグするか、ページ番号を入力してEnterを押します
+visores-hojas-mover-al = Enter: { $n }ページへ移動
+visores-hojas-ayuda = クリックでそのページへ。ドラッグで移動、CtrlまたはShiftで複数選択。

@@ -41,7 +41,11 @@ pub struct Cache {
     pub(crate) patrones: Mutex<HashMap<(u32, [u64; 6]), lista::PatronUsado>>,
     listas: Mutex<Listas>,
     haciendo: Mutex<HashMap<usize, Arc<OnceLock<Result<Arc<Lista>, Error>>>>>,
-    capas: OnceLock<interprete::Capas>,
+    /// [Universal Editor] Qué capas se ven: las del documento o las que eligió quien mira ([Documento::poner_capas]).
+    capas: Mutex<Option<Arc<interprete::Capas>>>,
+    /// [Universal Editor] Los campos de formulario que se rellenan encima (texto, opciones, casillas) no se pintan:
+    /// la app pone sus controles en su sitio ([Documento::dibujo_campos_aparte]).
+    pub(crate) campos_aparte: std::sync::atomic::AtomicBool,
     tope: AtomicUsize,
     /// Topes de una página al interpretarla: milisegundos y bytes de lista.
     tope_ms: std::sync::atomic::AtomicU64,
@@ -62,7 +66,8 @@ impl Default for Cache {
             patrones: Mutex::new(HashMap::new()),
             listas: Mutex::new(Listas { orden: Vec::new(), mapa: HashMap::new() }),
             haciendo: Mutex::new(HashMap::new()),
-            capas: OnceLock::new(),
+            capas: Mutex::new(None),
+            campos_aparte: std::sync::atomic::AtomicBool::new(false),
             tope: AtomicUsize::new(48 << 20),
             tope_ms: std::sync::atomic::AtomicU64::new(30_000),
             tope_lista: AtomicUsize::new(256 << 20),
@@ -132,6 +137,18 @@ impl Cache {
         }
     }
 
+    /// [Universal Editor] Olvida las listas de las páginas (no las fuentes ni los glifos): lo que se ve cambió.
+    fn olvidar_listas(&self) {
+        let mut l = self.listas.lock().unwrap();
+        l.orden.clear();
+        l.mapa.clear();
+    }
+
+    /// [Universal Editor] Las capas que se ven ahora.
+    fn capas_de(&self, doc: &Documento) -> Arc<interprete::Capas> {
+        self.capas.lock().unwrap().get_or_insert_with(|| Arc::new(interprete::Capas::leer(doc))).clone()
+    }
+
     fn tocar(&self, i: usize) -> Option<Arc<Lista>> {
         let mut g = self.listas.lock().unwrap();
         let l = g.mapa.get(&i).cloned()?;
@@ -142,6 +159,20 @@ impl Cache {
 }
 
 impl Documento {
+    /// [Universal Editor] La lista de la página `i` sin anotaciones y con el origen de cada orden (para editar el
+    /// contenido): se interpreta aparte y no se guarda en la caché.
+    pub fn lista_con_origenes(&self, i: usize) -> Resultado<Lista> {
+        let c = &self.dibujo;
+        let p = self.pagina(i).ok_or(Error::Formato("no existe esa página".into()))?;
+        if self.necesita_clave {
+            return Err(Error::Clave);
+        }
+        let capas = c.capas_de(self);
+        let mut it = interprete::Interprete::nuevo(self, c, &capas).con_origenes();
+        it.pagina(p, false)?;
+        Ok(it.lista)
+    }
+
     /// La lista de dibujo de la página `i` (de la caché, o interpretándola).
     pub fn lista_de_dibujo(&self, i: usize) -> Resultado<Arc<Lista>> {
         let c = &self.dibujo;
@@ -155,8 +186,8 @@ impl Documento {
                 if self.necesita_clave {
                     return Err(Error::Clave);
                 }
-                let capas = c.capas.get_or_init(|| interprete::Capas::leer(self));
-                let mut it = interprete::Interprete::nuevo(self, c, capas);
+                let capas = c.capas_de(self);
+                let mut it = interprete::Interprete::nuevo(self, c, &capas);
                 it.pagina(p, true)?;
                 Ok(Arc::new(it.lista))
             })
@@ -178,6 +209,37 @@ impl Documento {
 
     pub fn dibujo_memoria(&self) -> usize {
         self.dibujo.memoria()
+    }
+
+    /// [Universal Editor] Vacía todo lo guardado del dibujo (listas, imágenes, glifos, fuentes): para soltar memoria
+    /// cuando la app deja de ver el documento un rato.
+    pub fn dibujo_vaciar(&self) {
+        self.dibujo.vaciar();
+    }
+
+    /// [Universal Editor] **Campos aparte**: con `true`, los widgets de los campos que se rellenan (texto, lista,
+    /// casilla y botón de opción que no son de solo lectura) no se pintan, porque la app pone encima sus propios
+    /// controles con el valor (como hace un visor con su capa de formularios). Los de solo lectura, los pulsadores y los
+    /// de firma se pintan siempre.
+    pub fn dibujo_campos_aparte(&self, si: bool) {
+        if self.dibujo.campos_aparte.swap(si, Ordering::Relaxed) != si {
+            self.dibujo.olvidar_listas();
+        }
+    }
+
+    /// [Universal Editor] **Las capas (OCG) del documento**, en el orden de `/D /Order` (las que no están ahí, al final),
+    /// con su nombre y si se ven ahora.
+    pub fn capas(&self) -> Vec<interprete::Capa> {
+        interprete::Capas::lista(self, &self.dibujo.capas_de(self))
+    }
+
+    /// [Universal Editor] Enciende o apaga capas (por número de objeto del OCG); lo demás sigue como estaba. Solo cambia
+    /// lo que se pinta, no el archivo.
+    pub fn poner_capas(&self, cambios: &[(u32, bool)]) {
+        let actual = self.dibujo.capas_de(self);
+        let nuevas = actual.con(cambios);
+        *self.dibujo.capas.lock().unwrap() = Some(Arc::new(nuevas));
+        self.dibujo.olvidar_listas();
     }
 }
 

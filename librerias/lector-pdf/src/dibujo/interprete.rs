@@ -49,6 +49,8 @@ struct Estado {
     th: f64,
     tl: f64,
     fuente: Option<Arc<FuenteDib>>,
+    /// [Universal Editor] el nombre del recurso de la fuente (de `Tf`; `None` si vino de un ExtGState).
+    fuente_nombre: Option<Box<[u8]>>,
     tfs: f64,
     tr: i64,
     ts: f64,
@@ -85,6 +87,7 @@ impl Estado {
             th: 1.0,
             tl: 0.0,
             fuente: None,
+            fuente_nombre: None,
             tfs: 0.0,
             tr: 0,
             ts: 0.0,
@@ -94,7 +97,18 @@ impl Estado {
     }
 }
 
+/// [Universal Editor] Una capa (OCG) para la lista de capas de la app.
+#[derive(Clone, Debug)]
+pub struct Capa {
+    pub num: u32,
+    pub nombre: String,
+    pub visible: bool,
+    /// Su nivel en el árbol de `/Order` (0: arriba).
+    pub nivel: usize,
+}
+
 /// Qué capas (OCG) se ven, según la configuración por defecto del documento (8.11.4.3).
+#[derive(Clone)]
 pub struct Capas {
     apagadas: HashSet<u32>,
     base_apagada: bool,
@@ -112,6 +126,74 @@ impl Capas {
         c.apagadas = refs(b"OFF");
         c.encendidas = refs(b"ON");
         c
+    }
+
+    /// [Universal Editor] Las mismas capas con unas encendidas o apagadas.
+    pub fn con(&self, cambios: &[(u32, bool)]) -> Capas {
+        let mut c = self.clone();
+        for &(n, v) in cambios {
+            if c.base_apagada {
+                if v {
+                    c.encendidas.insert(n);
+                } else {
+                    c.encendidas.remove(&n);
+                }
+            } else if v {
+                c.apagadas.remove(&n);
+            } else {
+                c.apagadas.insert(n);
+            }
+        }
+        c
+    }
+
+    /// [Universal Editor] Las capas del documento (`/OCProperties /OCGs`), en el orden de `/D /Order`.
+    pub fn lista(doc: &Documento, actual: &Capas) -> Vec<Capa> {
+        let mut out: Vec<Capa> = Vec::new();
+        let Some(cat) = doc.catalogo() else { return out };
+        let Some(ocp) = cat.como_dicc().and_then(|d| doc.get(d, b"OCProperties")).and_then(|o| o.como_dicc().cloned()) else { return out };
+        let nombre = |n: u32| -> String {
+            doc.objeto(n).and_then(|o| o.como_dicc().and_then(|d| doc.get(d, b"Name")).and_then(|x| x.como_cadena().map(crate::texto::codificaciones::texto_pdf))).unwrap_or_default()
+        };
+        let mut vistos = HashSet::new();
+        fn orden(doc: &Documento, o: &Obj, nivel: usize, out: &mut Vec<(u32, usize)>, vistos: &mut HashSet<u32>) {
+            if nivel > 16 || out.len() > 10_000 {
+                return;
+            }
+            let v = doc.resolver(o);
+            let Some(l) = v.como_lista() else { return };
+            for x in l {
+                if let Some(r) = x.como_ref() {
+                    let es_lista = doc.resolver(x).como_lista().is_some();
+                    if es_lista {
+                        orden(doc, x, nivel + 1, out, vistos);
+                    } else if vistos.insert(r.num) {
+                        out.push((r.num, nivel));
+                    }
+                } else if x.como_lista().is_some() {
+                    orden(doc, x, nivel + 1, out, vistos);
+                }
+            }
+        }
+        let mut en_orden = Vec::new();
+        if let Some(d) = doc.get(&ocp, b"D").and_then(|o| o.como_dicc().cloned()) {
+            if let Some(o) = d.get(b"Order") {
+                orden(doc, o, 0, &mut en_orden, &mut vistos);
+            }
+        }
+        if let Some(l) = doc.get(&ocp, b"OCGs").and_then(|o| o.como_lista().map(|l| l.to_vec())) {
+            for x in l {
+                if let Some(r) = x.como_ref() {
+                    if vistos.insert(r.num) {
+                        en_orden.push((r.num, 0));
+                    }
+                }
+            }
+        }
+        for (n, nivel) in en_orden {
+            out.push(Capa { num: n, nombre: nombre(n), visible: actual.ocg(n), nivel });
+        }
+        out
     }
 
     fn ocg(&self, n: u32) -> bool {
@@ -170,10 +252,17 @@ pub struct Interprete<'a> {
     capas: &'a Capas,
     /// Topes duros de la página (ver [Cache::poner_topes_de_pagina]): al pasarlos se para con lo que haya y se avisa
     /// (`aviso::LIMITE`) en vez de colgar el teléfono o quedarse sin memoria.
-    inicio: std::time::Instant,
+    /// [Universal Editor] `None` en WebAssembly (allí `Instant::now` no existe: no hay tope de tiempo).
+    inicio: Option<std::time::Instant>,
     excedido: std::cell::Cell<bool>,
     /// El último estilo de trazo usado (se comparte mientras no cambie).
     ultimo_trazo: Option<Arc<Trazo>>,
+    /// [Universal Editor] Los orígenes de las órdenes (si se pidieron con [Interprete::con_origenes]), el operador en
+    /// curso, si se está dentro de una sublista (máscara, patrón) y si dentro de un glifo Type 3 (no cuentan).
+    org: Option<Box<Origenes>>,
+    cur: Origen,
+    sub: u32,
+    congelado: u32,
 }
 
 fn nums(ops: &[Obj], k: usize) -> Option<[f64; 6]> {
@@ -240,7 +329,18 @@ fn caja_trayecto(p: &Path, ctm: &M) -> [f64; 4] {
 
 impl<'a> Interprete<'a> {
     pub fn nuevo(doc: &'a Documento, cache: &'a Cache, capas: &'a Capas) -> Self {
-        Interprete { doc, cache, lista: Lista::default(), en_curso: HashSet::new(), prof: 0, capas, inicio: std::time::Instant::now(), excedido: std::cell::Cell::new(false), ultimo_trazo: None }
+        Interprete { doc, cache, lista: Lista::default(), en_curso: HashSet::new(), prof: 0, capas, inicio: if cfg!(target_arch = "wasm32") { None } else { Some(std::time::Instant::now()) }, excedido: std::cell::Cell::new(false), ultimo_trazo: None, org: None, cur: Origen { flujo: 0, op: [0, 0], trayecto: 0, texto: SIN, glifo: SIN }, sub: 0, congelado: 0 }
+    }
+
+    /// [Universal Editor] Que apunte de qué operador sale cada orden (ver [Origenes]); la lista lo lleva en `origenes`.
+    pub fn con_origenes(mut self) -> Self {
+        self.org = Some(Box::default());
+        self
+    }
+
+    /// [Universal Editor] ¿Se apuntan ahora los orígenes?
+    fn siguiendo(&self) -> bool {
+        self.org.is_some() && self.sub == 0 && self.congelado == 0
     }
 
     fn parar(&self) -> bool {
@@ -250,7 +350,7 @@ impl<'a> Interprete<'a> {
         // El tiempo y la memoria, cada tanto (mirar el reloj en cada operador costaría).
         if self.lista.operaciones & 1023 == 0 {
             let (ms, bytes) = self.cache.topes_de_pagina();
-            if self.inicio.elapsed().as_millis() as u64 > ms || self.lista.memoria > bytes {
+            if self.inicio.map(|t| t.elapsed().as_millis() as u64 > ms).unwrap_or(false) || self.lista.memoria > bytes {
                 self.excedido.set(true);
                 return true;
             }
@@ -266,7 +366,14 @@ impl<'a> Interprete<'a> {
         let caja = [0.0, 0.0, w, h];
         let recursos = p.recursos.as_deref().and_then(|r| self.doc.resolver(r).como_dicc().cloned());
         let mut st = Estado::nuevo(base, caja);
+        if let Some(o) = self.org.as_mut() {
+            // [Universal Editor] el flujo 0: el contenido de la página
+            o.flujos.push(FlujoOrigen { obj: None, padre: SIN, llamada: [0, 0], nombre: Box::default() });
+        }
         self.ejecutar(&contenido, recursos.as_ref(), &mut st, base);
+        if let Some(o) = self.org.take() {
+            self.lista.origenes = Some(o); // [Universal Editor]
+        }
         if anotaciones {
             self.anotaciones(p, base, caja);
         }
@@ -304,6 +411,10 @@ impl<'a> Interprete<'a> {
                 }
             }
             let Some(r) = d.get(b"Rect").map(|o| doc.resolver(o)).and_then(|o| crate::objeto::rectangulo(&o)) else { continue };
+            // [Universal Editor] los campos que la app rellena encima no se pintan (ver `Documento::dibujo_campos_aparte`)
+            if self.cache.campos_aparte.load(std::sync::atomic::Ordering::Relaxed) && crate::formularios::se_rellena_encima(doc, d) {
+                continue;
+            }
             let ap = doc.get(d, b"AP").and_then(|o| o.como_dicc().cloned());
             // Sin apariencia (o un campo de texto con /NeedAppearances): la que pondría un visor (ver `apariencias`).
             let es_widget = d.nombre(b"Subtype") == Some(b"Widget");
@@ -359,7 +470,9 @@ impl<'a> Interprete<'a> {
         let ops_antes = self.lista.operaciones;
         let vieja = std::mem::take(&mut self.lista);
         self.lista.operaciones = ops_antes;
+        self.sub += 1; // [Universal Editor]
         self.ejecutar(datos, recursos, &mut st, base);
+        self.sub -= 1; // [Universal Editor]
         let mut nueva = std::mem::replace(&mut self.lista, vieja);
         self.lista.operaciones = nueva.operaciones;
         self.lista.avisos |= nueva.avisos;
@@ -370,6 +483,11 @@ impl<'a> Interprete<'a> {
     fn empujar(&mut self, o: Orden) {
         self.lista.memoria += 96;
         self.lista.ordenes.push(o);
+        if self.sub == 0 {
+            if let Some(org) = self.org.as_mut() {
+                org.ordenes.push(self.cur); // [Universal Editor]
+            }
+        }
     }
 
     fn comun(&self, st: &Estado) -> Comun {
@@ -578,7 +696,9 @@ impl<'a> Interprete<'a> {
         self.lista.operaciones = ops_antes;
         self.lista.recortes = recortes;
         let mut st = st;
+        self.sub += 1; // [Universal Editor]
         self.ejecutar(datos, recursos, &mut st, base);
+        self.sub -= 1; // [Universal Editor]
         let mut nueva = std::mem::replace(&mut self.lista, vieja);
         self.lista.operaciones = nueva.operaciones;
         self.lista.avisos |= nueva.avisos;
@@ -622,6 +742,7 @@ impl<'a> Interprete<'a> {
                     if let Some(l) = val.como_lista() {
                         if let Some(f) = l.first().and_then(|x| self.fuente_de(x)) {
                             st.fuente = Some(f);
+                            st.fuente_nombre = None; // [Universal Editor]
                         }
                         st.tfs = l.get(1).and_then(|x| x.como_num()).unwrap_or(st.tfs);
                     }
@@ -817,7 +938,16 @@ impl<'a> Interprete<'a> {
             }
             Some(b"Form") | None => {
                 let f = f.clone();
+                // [Universal Editor] lo de dentro sale de otro flujo: el del formulario, pintado por este `Do`
+                let antes = self.cur;
+                if self.siguiendo() {
+                    if let Some(org) = self.org.as_mut() {
+                        org.flujos.push(FlujoOrigen { obj: r.map(|r| r.num), padre: antes.flujo, llamada: antes.op, nombre: nombre.into() });
+                        self.cur.flujo = (org.flujos.len() - 1) as u32;
+                    }
+                }
                 self.formulario(&f, r, recursos, st, false);
+                self.cur = antes;
             }
             _ => {}
         }
@@ -892,6 +1022,9 @@ impl<'a> Interprete<'a> {
             }
         }
         l.pos = p.min(b.len());
+        if self.siguiendo() {
+            self.cur.op[1] = l.pos as u32; // [Universal Editor] la imagen en línea entera, de `BI` a `EI`
+        }
         let _ = doc;
         let f = Flujo { dicc: d, datos: Datos::Propios(datos), de: None };
         self.imagen(f, recursos, st);
@@ -907,12 +1040,17 @@ impl<'a> Interprete<'a> {
         let traza = matches!(modo, 1 | 2 | 5 | 6);
         let recorta = modo >= 4;
         let nombre_fuente: Arc<str> = Arc::from(fuente.metricas.nombre.as_str());
+        // [Universal Editor] ¿se apuntan sus códigos? (en el operador de texto en curso)
+        let apuntar = self.siguiendo() && self.cur.texto != SIN;
         for mut g in glifos {
             let desde = self.lista.ordenes.len();
             if self.parar() {
                 return;
             }
             g.avance = fuente.avance(&g);
+            if apuntar {
+                self.cur.glifo = self.org.as_ref().map(|o| o.textos[self.cur.texto as usize].codigos.len() as u32).unwrap_or(SIN);
+            }
             let trm = mul(&[st.tfs * st.th, 0.0, 0.0, st.tfs, 0.0, st.ts], tm);
             let trm_ctm = mul(&trm, &st.ctm);
             let espacio = if g.bytes == 1 && g.codigo == 32 { st.tw } else { 0.0 };
@@ -934,7 +1072,9 @@ impl<'a> Interprete<'a> {
                                 self.prof += 1;
                                 let rec = t3.recursos.clone();
                                 let base = s2.ctm;
+                                self.congelado += 1; // [Universal Editor] lo que pinte el glifo sale de este operador
                                 self.ejecutar(&d.datos, rec.as_ref().or(recursos), &mut s2, base);
+                                self.congelado -= 1;
                                 self.prof -= 1;
                                 if let Some(r) = r {
                                     self.en_curso.remove(&r.num);
@@ -989,14 +1129,39 @@ impl<'a> Interprete<'a> {
                 let (_, _, w1y) = fuente.metricas.vertical_de(g.cid, (g.avance * 1000.0) as f32);
                 let ty = w1y as f64 * 0.001 * st.tfs - st.tc - espacio;
                 *tm = mul(&[1.0, 0.0, 0.0, 1.0, 0.0, ty], tm);
+                if apuntar {
+                    self.apuntar_codigo(&g, ty, trm_ctm);
+                }
             } else {
                 let tx = (g.avance * st.tfs + st.tc + espacio) * st.th;
                 *tm = mul(&[1.0, 0.0, 0.0, 1.0, tx, 0.0], tm);
+                if apuntar {
+                    self.apuntar_codigo(&g, -(g.avance * st.tfs + st.tc + espacio), trm_ctm);
+                }
+            }
+        }
+    }
+
+    /// [Universal Editor] Apunta un código del operador de texto en curso: `d` es lo que avanza (sin `Th`) en el
+    /// sentido en que suma un número de `TJ` (hacia la izquierda o hacia arriba, positivo).
+    fn apuntar_codigo(&mut self, g: &crate::texto::fuentes::Glifo, d: f64, trm: M) {
+        if let Some(org) = self.org.as_mut() {
+            if let Some(t) = org.textos.get_mut(self.cur.texto as usize) {
+                let tfs = t.tfs as f64;
+                let ajuste = if tfs.abs() > 1e-9 { (d * 1000.0 / tfs) as f32 } else { f32::NAN };
+                t.codigos.push(CodigoOrigen { largo: g.bytes.min(255) as u8, codigo: g.codigo, avance: (g.avance * 1000.0) as f32, ajuste, trm });
             }
         }
     }
 
     fn ejecutar(&mut self, datos: &[u8], recursos: Option<&Dicc>, st: &mut Estado, base: M) {
+        // [Universal Editor] el operador en curso del flujo de fuera sigue siendo el suyo al volver
+        let antes = self.cur;
+        self.ejecutar0(datos, recursos, st, base);
+        self.cur = antes;
+    }
+
+    fn ejecutar0(&mut self, datos: &[u8], recursos: Option<&Dicc>, st: &mut Estado, base: M) {
         let doc = self.doc;
         let mut l = Lexico::contenido(datos);
         let mut ops: Vec<Obj> = Vec::with_capacity(8);
@@ -1009,7 +1174,14 @@ impl<'a> Interprete<'a> {
         // Profundidad de marcas con contenido opcional oculto (y cuántas marcas hay abiertas).
         let mut marcas: Vec<bool> = Vec::new();
         let mut ocultas = 0usize;
-        while let Some(t) = l.token() {
+        // [Universal Editor] dónde empieza el operador en curso (su primer operando) y el trayecto en construcción
+        let mut ini_op = 0usize;
+        let mut ini_tray: Option<usize> = None;
+        loop {
+            if ops.is_empty() {
+                ini_op = l.pos;
+            }
+            let Some(t) = l.token() else { break };
             let op = match t {
                 Tok::Obj(o) => {
                     if ops.len() < 64 {
@@ -1019,6 +1191,31 @@ impl<'a> Interprete<'a> {
                 }
                 Tok::Op(op) => op,
             };
+            if self.siguiendo() {
+                // [Universal Editor]
+                self.cur.op = [ini_op as u32, l.pos as u32];
+                self.cur.trayecto = ini_op as u32;
+                self.cur.texto = SIN;
+                self.cur.glifo = SIN;
+                match op {
+                    b"m" | b"l" | b"c" | b"v" | b"y" | b"re" | b"h" => {
+                        ini_tray.get_or_insert(ini_op);
+                    }
+                    b"S" | b"s" | b"f" | b"F" | b"f*" | b"B" | b"B*" | b"b" | b"b*" | b"n" => {
+                        if let Some(t) = ini_tray.take() {
+                            self.cur.trayecto = t as u32;
+                        }
+                    }
+                    b"Tj" | b"TJ" | b"'" | b"\"" => {
+                        let cur = self.cur;
+                        if let Some(org) = self.org.as_mut() {
+                            org.textos.push(TextoOrigen { flujo: cur.flujo, op: cur.op, fuente: st.fuente_nombre.clone(), tfs: st.tfs as f32, th: st.th as f32, codigos: Vec::new() });
+                            self.cur.texto = (org.textos.len() - 1) as u32;
+                        }
+                    }
+                    _ => {}
+                }
+            }
             self.lista.operaciones += 1;
             if self.lista.operaciones % 4096 == 0 && self.parar() {
                 return;
@@ -1232,6 +1429,7 @@ impl<'a> Interprete<'a> {
                 b"Tf" => {
                     if let Some(n) = ops.first().and_then(|o| o.como_nombre()) {
                         let n = n.to_vec();
+                        st.fuente_nombre = Some(n.clone().into()); // [Universal Editor]
                         st.fuente = self.fuente(recursos, &n);
                         if st.fuente.as_ref().map(|f| f.falta).unwrap_or(false) {
                             self.lista.avisos |= aviso::FUENTE;

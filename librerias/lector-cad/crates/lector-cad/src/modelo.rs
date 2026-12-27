@@ -834,6 +834,11 @@ pub struct Cota {
     /// Giro de la cota lineal (50).
     pub giro: f64,
     pub normal: P3,
+    /// 16 (OCS): por donde pasa el arco de la cota angular de dos lineas
+    /// (tipo 2). En las demas, [0, 0, 0].
+    pub p16: P3,
+    /// 70 & 64 de la cota de ordenada (tipo 6): mide la X (si no, la Y).
+    pub ordenada_x: bool,
 }
 
 /// Una MLEADER (lo basico: sus lineas y su texto o bloque).

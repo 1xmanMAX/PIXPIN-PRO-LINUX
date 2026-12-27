@@ -25,6 +25,7 @@ pub mod dibujo;
 pub mod documento;
 pub mod error;
 pub mod filtros;
+pub mod formularios;
 pub mod json;
 pub mod lexico;
 pub mod navegacion;

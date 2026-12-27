@@ -83,9 +83,20 @@ pub enum Seccion {
     /// `www.`), como «Enlaces» de Telegram.
     Enlaces,
     Voz,
+    /// Las canciones, aparte de las notas de voz (27-dic-2026, Android
+    /// `Pestana.MUSICA`): solo en la ficha del chat. Fuera de ella la musica
+    /// sigue contando como «Voz».
+    Musica,
     Dibujos,
     Fijados,
     Buzon,
+}
+
+/// Si un mensaje es musica: una nota de voz cuyo texto es la letra de una
+/// cancion (`Mensaje.esMusica` del movil).
+pub fn es_musica(m: &Mensaje) -> bool {
+    m.clase == Some(Clase::Voz)
+        && m.resto.get("estadoDelTexto").and_then(|v| v.as_str()) == Some("letra")
 }
 
 /// Las extensiones de video: las mismas que la familia «video» de los
@@ -171,7 +182,7 @@ fn contiene_www(texto: &str) -> bool {
 }
 
 impl Seccion {
-    pub const TODAS: [Seccion; 10] = [
+    pub const TODAS: [Seccion; 11] = [
         Seccion::Galeria,
         Seccion::Todo,
         Seccion::Fotos,
@@ -179,6 +190,7 @@ impl Seccion {
         Seccion::Archivos,
         Seccion::Enlaces,
         Seccion::Voz,
+        Seccion::Musica,
         Seccion::Dibujos,
         Seccion::Fijados,
         Seccion::Buzon,
@@ -194,6 +206,7 @@ impl Seccion {
             Seccion::Archivos => "info-archivos",
             Seccion::Enlaces => "info-enlaces",
             Seccion::Voz => "info-voz",
+            Seccion::Musica => "guia-musica",
             Seccion::Dibujos => "info-dibujos",
             Seccion::Fijados => "info-fijados",
             Seccion::Buzon => "info-buzon",
@@ -1133,6 +1146,7 @@ pub fn esta_en_seccion(m: &Mensaje, seccion: Seccion) -> bool {
             ) && !es_video(m)
         }
         Seccion::Voz => m.clase == Some(Clase::Voz),
+        Seccion::Musica => es_musica(m),
         Seccion::Dibujos => m.clase == Some(Clase::Dibujo),
     }
 }

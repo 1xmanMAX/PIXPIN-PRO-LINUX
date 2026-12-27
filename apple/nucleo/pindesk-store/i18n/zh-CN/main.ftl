@@ -621,7 +621,6 @@ chat-recordar-1-hora = 1 小时后
 chat-recordar-3-horas = 3 小时后
 chat-recordar-esta-tarde = 今晚（18:00）
 chat-recordar-manana = 明天（9:00）
-chat-recordatorio-puesto = 我会在 { $cuando } 提醒你
 chat-recordatorio-quitar = 移除提醒
 chat-recordatorio-quitado = 提醒已移除
 chat-recordatorio-titulo = 提醒
@@ -1466,14 +1465,6 @@ v2menus-adj-captura = 截图
 v2menus-adj-pagina = 项目页面
 v2menus-adj-proyecto = 整个项目
 v2menus-adj-movil = 从手机获取
-v2menus-envio-enviar = 发送
-v2menus-envio-anadir = 添加
-v2menus-envio-fotos = { $cuantos ->
-   *[other] { $cuantos } 张照片
-} · 发送到 { $proyecto }
-v2menus-envio-archivos = { $cuantos ->
-   *[other] { $cuantos } 个文件
-} · 发送到 { $proyecto }
 
 ## v2-ajustes
 ajustes2-titulo = 设置

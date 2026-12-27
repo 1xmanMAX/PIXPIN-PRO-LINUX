@@ -178,4 +178,14 @@ Código propio, sin dependencias nuevas:
 Las topologías de `docs/procesadores.md` son datos públicos de los fabricantes. No se miró código de ningún lector de PDF
 ni de ningún planificador.
 
+## Desbordamientos de JPEG 2000 (8-dic-2026)
+
+Los encontró Universal Editor, que lleva una copia de esta librería, al pasar `jpx_mutaciones_sin_panico` en depuración
+(con comprobación de desbordamiento): un SIZ con la tesela 0 después del origen (`x1 - tx0` en `codecs/jpx/flujo.rs`) y
+un componente de más de 38 bits (corrimiento de más de 63 en `codecs/jpx/mod.rs`). Arreglados con lo que pide ITU-T
+T.800 A.5.1 (XTOsiz ≤ XOsiz < XTOsiz + XTsiz, lo mismo en Y, y de 1 a 38 bits por componente; si no, el archivo es
+erróneo), los bordes de tesela de `codecs/jpx/teselas.rs` en u64 y el máximo de un componente sin acotarlo a 31 bits.
+Código propio, sin dependencias nuevas; prueba `jpx_siz_fuera_de_norma_es_error` y `CODECS_SEMILLA` para buscar con
+otras semillas en `tests/codecs.rs`. Ahora `cargo test` pasa también sin `--release`.
+
 Propietaria, todos los derechos reservados.

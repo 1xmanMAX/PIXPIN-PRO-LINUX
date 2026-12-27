@@ -120,3 +120,20 @@ También se pueden usar solos (`pixpinpdf::codecs`), sin PDF:
   número de núcleos.
 - PdfRenderer (la red de seguridad del teléfono) no existe en el PC: si una página avisa `LIMITE`, se puede subir el
   tope (`dibujo_topes_de_pagina`) o pintarla igual con lo que dio.
+
+## Formularios y capas sin pdfium (13-dic-2026, de Universal Editor)
+
+Lo que hizo Universal Editor para su visor de PDF propio (marcado `[Universal Editor]` en el código), devuelto aquí
+tal cual (Rust puro, sin dependencias nuevas; pruebas en `tests/formularios.rs`):
+
+- `Documento::campos_de_pagina(i)` (`src/formularios.rs`): cada widget de la página con su campo (`Widget`: rectángulo,
+  `/FT`, nombre completo, `/TU`, `/Ff`, `/F`, valor, `/AS`, opciones, `/MaxLen`, `/DA`, `/Q`, firma), lo heredable
+  buscado por `/Parent` (`heredado`); `Widget::se_rellena_encima` dice qué controles pone encima la app.
+- `Documento::dibujo_campos_aparte(true)`: las anotaciones no pintan esos widgets (la app pone los suyos).
+- `Documento::capas()` (`Capa { num, nombre, visible, nivel }`, en el orden de `/D /Order`) y
+  `Documento::poner_capas(&[(num, visible)])`, que repinta con las capas elegidas.
+- `Documento::dibujo_vaciar()` y `olvidar_listas()`: soltar la memoria del dibujo.
+- Además: la lista de dibujo puede apuntar de qué operador sale cada orden (`Documento::lista_con_origenes`,
+  `tomar::elementos_con_origenes`; apagado de fábrica: no cambia nada) y `dibujo::fuentes::incrustada` es pública.
+
+El puente JNI de la app no cambia (aún no los usa: el visor de formularios y la lista de capas siguen por pdfium).

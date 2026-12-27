@@ -48,14 +48,16 @@ pub const CLAVE: &str = "editado";
 /// `.dxf`, un `.mpp` como XML) porque Universal Editor no los escribe; en el
 /// PC los abre su programa (Paint o Fotos, Acrobat, AutoCAD, MS Project,
 /// Primavera, ETABS…), que guarda encima en el mismo formato, asi que todos
-/// vuelven al mismo archivo.
+/// vuelven al mismo archivo. Tambien los de Revit, que alli vuelven como una
+/// copia `.ifc`.
 pub const EXTENSIONES: &[&str] = &[
     // Documentos, hojas y presentaciones.
     "docx", "xlsx", "xlsm", "pptx", "doc", "xls", "ppt", "odt", "ods", "odp", "rtf", "md",
     "markdown", "txt", "csv", "tsv", "html", "htm", // Fotos.
     "jpg", "jpeg", "jpe", "jfif", "png", "webp", "gif", "bmp", "tif", "tiff", "heic", "heif",
     // PDF y planos.
-    "pdf", "dxf", "dwg", "ifc", "ifczip", // Cronogramas y presupuestos.
+    "pdf", "dxf", "dwg", "ifc", "ifczip", // Revit (Android cb138876).
+    "rvt", "rfa", "rte", "rft", // Cronogramas y presupuestos.
     "mpp", "mpt", "mpx", "xml", "xer", "bc3", // Modelos estructurales en texto.
     "e2k", "$et", "s2k", "$2k", "f2k", "$sf", "b2k", "$br", "std",
 ];
@@ -487,6 +489,8 @@ mod pruebas {
             "Planta.dwg",
             "Planta.dxf",
             "Edificio.ifc",
+            "Torre.rvt",
+            "Puerta.RFA",
             "Plan.mpp",
             "Obra.xer",
             "Presupuesto.bc3",

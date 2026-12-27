@@ -111,6 +111,8 @@ pub struct BarrasAlMover {
     /// Apartadas por bajar la pagina ([`Self::al_desplazar`]): no vuelven
     /// solas al parar, sino al subir (o al retenerlas).
     hasta_subir: bool,
+    /// **El documento limpio** (`boton_de_limpio`): fuera hasta que se pida.
+    limpio: bool,
 }
 
 impl Default for BarrasAlMover {
@@ -137,7 +139,28 @@ impl BarrasAlMover {
             pulsado: false,
             movida_pulsando: false,
             hasta_subir: false,
+            limpio: false,
         }
+    }
+
+    /// **Deja el documento limpio** (`si`) o trae otra vez las barras. Limpio,
+    /// ni parar ni el raton encima las traen.
+    pub fn poner_limpio(&mut self, ahora: u64, si: bool) {
+        if si == self.limpio {
+            return;
+        }
+        self.vencer(ahora);
+        self.limpio = si;
+        if si != self.fuera {
+            self.cambiar(ahora, si);
+        }
+    }
+
+    /// **Si la vista se mueve ahora** (o acaba de parar): mientras, tampoco
+    /// se ve el boton de limpio.
+    pub fn se_mueve(&self, ahora: u64) -> bool {
+        (self.pulsado && self.movida_pulsando)
+            || (self.movida > 0 && ahora < self.movida.saturating_add(ESPERA_MS))
     }
 
     /// **La vuelta de una pagina que se desplaza** (el navegador del agente,
@@ -208,6 +231,9 @@ impl BarrasAlMover {
 
     /// **Que vuelvan ya** (un clic sin mover, pasar a editar...).
     pub fn traer(&mut self, ahora: u64) {
+        if self.limpio {
+            return;
+        }
         self.vencer(ahora);
         self.hasta_subir = false;
         if self.fuera {
@@ -220,6 +246,7 @@ impl BarrasAlMover {
     fn vencer(&mut self, ahora: u64) {
         let vuelta = self.movida.saturating_add(ESPERA_MS);
         if self.fuera
+            && !self.limpio
             && !self.hasta_subir
             && !(self.pulsado && self.movida_pulsando)
             && ahora >= vuelta
@@ -285,6 +312,10 @@ impl BarrasAlMover {
             return Some(FOTOGRAMA_MS);
         }
         let c = self.visto(ahora);
+        // Limpio solo hay que volver a pintar el boton, al parar.
+        if c.limpio && !c.se_mueve(ahora) {
+            return None;
+        }
         (c.fuera && !c.hasta_subir && !(c.pulsado && c.movida_pulsando)).then(|| {
             c.movida
                 .saturating_add(ESPERA_MS)
@@ -303,6 +334,34 @@ mod pruebas {
             vista: [v, 0.0, 1.0],
             ..Entrada::default()
         }
+    }
+
+    /// **El documento limpio**: ni parar, ni un clic, ni el raton encima
+    /// traen las barras; pedirlo, si.
+    #[test]
+    fn limpio_no_vuelve_nada_hasta_que_se_pide() {
+        let mut b = BarrasAlMover::nuevo();
+        b.al_dia(1000, quieta(0.0));
+        b.poner_limpio(1000, true);
+        assert!(b.apartadas(1000));
+        assert_eq!(b.opacidad(1000 + IDA_MS), 0.0);
+        assert!(!b.se_mueve(1200));
+        b.al_dia(2000, quieta(9.0));
+        assert!(b.se_mueve(2100) && b.proxima_ms(2100).is_some());
+        let tarde = 2000 + 5 * ESPERA_MS;
+        assert!(!b.se_mueve(tarde) && b.apartadas(tarde));
+        assert_eq!(b.proxima_ms(tarde), None);
+        b.al_dia(
+            tarde,
+            Entrada {
+                retener: true,
+                ..quieta(9.0)
+            },
+        );
+        assert!(b.apartadas(tarde), "el raton encima no las trae");
+        b.poner_limpio(tarde + 10, false);
+        assert!(!b.apartadas(tarde + 10));
+        assert_eq!(b.opacidad(tarde + 10 + VUELTA_MS), 1.0);
     }
 
     /// **Como la barra de Chrome** (el navegador): bajar las aparta y no

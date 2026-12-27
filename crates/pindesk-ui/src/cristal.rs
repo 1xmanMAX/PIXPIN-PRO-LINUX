@@ -21,7 +21,8 @@ use crate::aurora::{contraste, mezclar};
 /// 0,55; sin el, lo de detras se ve nitido y hace falta mas velo).
 pub const ALFA_MINIMO: f32 = 0.8;
 
-/// Contraste minimo de WCAG AA: texto normal y piezas graficas (iconos).
+/// Contraste minimo de WCAG AA: el texto principal, y las piezas graficas y lo
+/// que acompana (iconos, el acento, el rojo de borrar y el gris).
 pub const CONTRASTE_TEXTO: f64 = 4.5;
 pub const CONTRASTE_ICONO: f64 = 3.0;
 
@@ -83,6 +84,29 @@ mod pruebas {
         let a = alfa_del_velo(0xffffff, &[(0x202020, CONTRASTE_TEXTO)], ALFA_MINIMO);
         assert!(a < 1.0);
         assert!(peor_contraste(0xffffff, a, 0x202020) >= CONTRASTE_TEXTO);
+    }
+
+    /// Los colores del iPhone no llegan a 4,5 sobre las barras ni opacas:
+    /// al acento, al rojo y al gris se les pide 3 (Android `aa8a463c9`), o el
+    /// velo saldria opaco y se perderia el cristal.
+    #[test]
+    fn con_los_colores_del_iphone_el_cristal_se_ve() {
+        use crate::paleta_iphone as ios;
+        for noche in [false, true] {
+            let de = |p: ios::Par| p.de(noche);
+            let velo = de(ios::TARJETA);
+            let tintas = |pide| {
+                let mut v = vec![(de(ios::TEXTO), CONTRASTE_TEXTO)];
+                v.extend([ios::ACENTO, ios::ROJO, ios::GRIS].map(|p| (de(p), pide)));
+                v
+            };
+            let a = alfa_del_velo(velo, &tintas(CONTRASTE_ICONO), ALFA_MINIMO);
+            assert!(a < 1.0, "noche={noche}: {a}");
+            assert_eq!(
+                alfa_del_velo(velo, &tintas(CONTRASTE_TEXTO), ALFA_MINIMO),
+                1.0
+            );
+        }
     }
 
     #[test]

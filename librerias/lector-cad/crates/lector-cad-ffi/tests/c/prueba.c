@@ -133,6 +133,15 @@ int main(int argc, char **argv) {
     COMPROBAR(lc_info(p2, &info2) == 1 && info2.version == 12);
     lc_free(p2);
     lc_string_free(r12);
+    /* Y a DXF 2004. */
+    char *d2004 = lc_to_dxf2004(p);
+    COMPROBAR(d2004 != NULL && strstr(d2004, "AC1018") != NULL);
+    p2 = lc_open_bytes((const uint8_t *)d2004, strlen(d2004), &err);
+    COMPROBAR(p2 != NULL);
+    COMPROBAR(lc_block_index(p2, "puerta") >= 0);
+    lc_free(p2);
+    lc_string_free(d2004);
+    COMPROBAR(lc_to_dxf2004(NULL) == NULL);
 
     /* Teselado: con la capa apagada no sale la LINE de MUROS. */
     LcMesh *m = lc_tessellate(p, NULL, &err);

@@ -255,3 +255,32 @@ fn el_foco_elegido_cambia_cuanto_oscurece_y_su_zona_sin_mover_el_marco() {
         CambioForma::Oscurecer(65)
     ));
 }
+
+/// **La figura del numero**: la elegida en el panel es la de los siguientes,
+/// y se cambia la de los ya puestos (Android `FormaDeSerie`).
+#[test]
+fn los_numeros_nacen_en_la_figura_elegida_y_se_les_cambia() {
+    use pindesk_motor2d::serie::{FormaDeSerie, forma_de};
+    let mut escena = Escena::nueva();
+    let sel = elegido(
+        &mut escena,
+        Elemento {
+            figura: Figura::Serie { numero: 4 },
+            ancho: 36.0,
+            alto: 36.0,
+            ..Default::default()
+        },
+    );
+    let rombo = CambioForma::FormaSerie(FormaDeSerie::Rombo);
+    assert!(aplicar_forma(&mut escena, &sel, rombo));
+    assert!(!aplicar_forma(&mut escena, &sel, rombo), "ya lo es");
+    assert_eq!(
+        forma_de(escena.visibles().next().unwrap()),
+        FormaDeSerie::Rombo
+    );
+    let circulo = CambioForma::FormaSerie(FormaDeSerie::Circulo);
+    assert!(aplicar_forma(&mut escena, &sel, circulo));
+    assert_eq!(escena.visibles().next().unwrap().extras.forma_serie, None);
+    // Un rectangulo no la admite.
+    assert!(!rombo.admite(&Figura::Rectangulo));
+}

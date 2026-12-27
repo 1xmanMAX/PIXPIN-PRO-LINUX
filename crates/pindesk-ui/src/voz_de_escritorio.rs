@@ -36,8 +36,11 @@ pub const AVISO: (u32, u32) = (380, 76);
 /// **La llamada entrante** (logico), sin y con la fila de «Más tarde».
 pub const ENTRANTE: (u32, u32) = (380, 136);
 pub const ENTRANTE_CON_MAS_TARDE: (u32, u32) = (380, 184);
-/// **La barra de una llamada en curso** (logico).
-pub const BARRA: (u32, u32) = (460, 64);
+/// **La barra de una llamada en curso** (logico): quien llama y, debajo, sus
+/// botones con su rotulo, como en el iPhone (Android `507a55f32`).
+pub const BARRA: (u32, u32) = (440, 150);
+/// Donde empieza la fila de los botones de [`BARRA`] (logico).
+pub const BOTONES_DE_LA_BARRA: u32 = 80;
 /// Lo que crece la barra con lo hablado a la vista (logico).
 pub const PANEL_HABLADO: u32 = 196;
 /// Lo que crece la barra con la fila de «Más tarde» (logico).
@@ -133,6 +136,7 @@ pub const VK_ESPACIO: u32 = 0x20;
 pub const VK_ESCAPE: u32 = 0x1B;
 pub const VK_A: u32 = 0x41;
 pub const VK_M: u32 = 0x4D;
+pub const VK_R: u32 = 0x52;
 pub const VK_T: u32 = 0x54;
 
 /// Lo que hace una tecla en la llamada.
@@ -143,11 +147,12 @@ pub enum TeclaDeLlamada {
     Silenciar,
     Altavoz,
     Hablado,
+    Repetir,
 }
 
 /// **Las teclas de la llamada**: sonando, Intro o Espacio contestan y Esc
-/// cuelga; en curso, Esc cuelga, M silencia el microfono, A pasa al altavoz
-/// y T ensena u oculta lo hablado.
+/// cuelga; en curso, Esc cuelga, M silencia el microfono, A pasa al altavoz,
+/// T ensena u oculta lo que dice (o lo hablado) y R lo repite.
 pub fn tecla_de_llamada(vk: u32, sonando: bool) -> Option<TeclaDeLlamada> {
     match (vk, sonando) {
         (VK_INTRO | VK_ESPACIO, true) => Some(TeclaDeLlamada::Contestar),
@@ -155,6 +160,7 @@ pub fn tecla_de_llamada(vk: u32, sonando: bool) -> Option<TeclaDeLlamada> {
         (VK_M, false) => Some(TeclaDeLlamada::Silenciar),
         (VK_A, false) => Some(TeclaDeLlamada::Altavoz),
         (VK_T, false) => Some(TeclaDeLlamada::Hablado),
+        (VK_R, false) => Some(TeclaDeLlamada::Repetir),
         _ => None,
     }
 }
@@ -286,12 +292,12 @@ mod pruebas {
     #[test]
     fn la_barra_va_abajo_a_la_derecha_junto_a_la_bandeja() {
         let r = en_la_esquina(AREA, 100, BARRA, None);
-        assert_eq!((r.ancho, r.alto), (460, 64));
+        assert_eq!((r.ancho, r.alto), BARRA);
         assert_eq!(r.derecha(), 1920 - 16);
         assert_eq!(r.abajo(), 1040 - 16);
         // Con escala 150 % todo crece igual.
         let r = en_la_esquina(AREA, 150, BARRA, None);
-        assert_eq!((r.ancho, r.alto), (690, 96));
+        assert_eq!((r.ancho, r.alto), (660, 225));
         assert_eq!(r.abajo(), 1040 - 24);
     }
 
@@ -300,13 +306,13 @@ mod pruebas {
         let antes = Rect {
             x: 300,
             y: 500,
-            ancho: 460,
-            alto: 64,
+            ancho: BARRA.0,
+            alto: BARRA.1,
         };
         let r = en_la_esquina(AREA, 100, tamano_de_la_barra(true, false), Some(antes));
         assert_eq!(r.derecha(), antes.derecha());
         assert_eq!(r.abajo(), antes.abajo());
-        assert_eq!(r.alto, 64 + PANEL_HABLADO);
+        assert_eq!(r.alto, BARRA.1 + PANEL_HABLADO);
         // Pegada arriba: no se sale, baja lo que haga falta.
         let arriba = Rect { y: 0, ..antes };
         let r = en_la_esquina(AREA, 100, tamano_de_la_barra(true, true), Some(arriba));

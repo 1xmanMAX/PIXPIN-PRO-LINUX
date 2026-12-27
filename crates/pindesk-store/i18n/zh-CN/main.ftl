@@ -839,7 +839,6 @@ chat-recordar-1-hora = 1 小时后
 chat-recordar-3-horas = 3 小时后
 chat-recordar-esta-tarde = 今晚（18:00）
 chat-recordar-manana = 明天（9:00）
-chat-recordatorio-puesto = 我会在 { $cuando } 提醒你
 chat-recordatorio-quitar = 移除提醒
 chat-recordatorio-quitado = 提醒已移除
 chat-recordatorio-titulo = 提醒
@@ -1901,14 +1900,6 @@ v2menus-adj-pagina = 项目页面
 v2menus-adj-proyecto = 整个项目
 v2menus-adj-movil = 从手机获取
 v2menus-adj-pegar-copiado = 粘贴已复制的内容
-v2menus-envio-enviar = 发送
-v2menus-envio-anadir = 添加
-v2menus-envio-fotos = { $cuantos ->
-   *[other] { $cuantos } 张照片
-} · 发送到 { $proyecto }
-v2menus-envio-archivos = { $cuantos ->
-   *[other] { $cuantos } 个文件
-} · 发送到 { $proyecto }
 ## v2-ajustes
 ajustes2-titulo = 设置
 ajustes2-buscar = 搜索设置…
@@ -4865,7 +4856,6 @@ estructural-f-materiales = 材质
 
 ## La hoja de elegir día y hora (Android 0.242, ui/fecha). Los huecos van en el orden de cada idioma.
 fecha-titulo = 什么时候？
-fecha-titulo-recordar = 什么时候提醒你？
 fecha-titulo-llamada = 什么时候给你打电话？
 fecha-hoy = 今天
 fecha-manana = 明天
@@ -5641,14 +5631,9 @@ tareas6-hora-dia = { $mes }{ $numero }日 { $hora }
 tareas6-hora-dia-anio = { $anio }年{ $mes }{ $numero }日 { $hora }
 
 # Tareas 0.280 (Android): como avisar, adjuntos, grupos del Kanban (10-dic-2026)
-aviso-tipo-titulo = 提醒方式
 aviso-tipo-notificacion = 通知
 aviso-tipo-llamada = 电话
 aviso-tipo-voz = 我的声音
-aviso-tipo-notificacion-desc = 用任务文字发通知。
-aviso-tipo-llamada-desc = 给你打电话并朗读文字。
-aviso-tipo-voz-desc = 给你打电话并播放你自己的录音。
-aviso-tipo-voz-sin-grabacion = “我的声音”需要录音：发送前先用麦克风口述任务。
 aviso-nivel-4 = 用我的声音来电
 tareas6-chapa-4 = 🎙 将用你的声音来电 { $cuando }
 tareas-adjuntar = 附加照片或文件
@@ -7550,3 +7535,221 @@ teclas-abrir-enlace = 打开单元格中的链接
 teclas-tamano-normal = 正常大小
 cad-buscar-sin-texto = 此图纸没有可搜索的文字
 cad-buscar-solo-modelo = 布局中无法搜索：请打开“模型”
+
+## Resto de Android (27-dic-2026): el repaso de las lecciones y los programas en el buscador
+repaso-lec-hoy = 今天复习 · { $n }
+repaso-lec-salir = 退出复习
+repaso-lec-lista = 检查清单
+repaso-lec-lista-vacia = “下次……”还没有内容。可在每条心得的卡片中填写。
+repaso-lec-antes = 开始前先检查：{ $n } / { $total }
+repaso-lec-va = 今日复习 · { $n } / { $total }
+repaso-lec-terminado = 复习完成
+repaso-lec-hechas = 已复习的心得：{ $n }。到时会再次出现。
+repaso-lec-volver = 返回心得
+repaso-lec-paso-piensa = 思考
+repaso-lec-paso-mira = 查看
+repaso-lec-lo-recordabas = 您还记得吗？
+repaso-lec-cuando = 当 { $que } 时……
+repaso-lec-recuerda = 回想这条心得
+repaso-lec-veces = 发生次数：{ $n }
+repaso-lec-que-harias = 您会怎么做？写下来或口述
+repaso-lec-piensalo = 先想再看：回忆比重读记得更牢。
+repaso-lec-mostrar = 显示答案
+repaso-lec-saltar = 跳过这条
+repaso-lec-no-se-guarda = 您的回答仅用于对比，不会保存。
+repaso-lec-tu-respuesta = 您的回答
+repaso-lec-lo-apuntado = 您记下的内容
+repaso-lec-por-que = 发生的原因：{ $que }
+repaso-lec-abrir = 打开完整心得
+repaso-lec-si = 记得
+repaso-lec-a-medias = 记得一部分
+repaso-lec-olvide = 忘了
+repaso-lec-vuelve = { $n ->
+    [1] 明天再出现
+   *[other] { $n } 天后再出现
+  }
+buscar-todo-pestana-programas = 程序
+buscar-todo-programa = 程序
+
+## El chat como en el iPhone (bloque «chat», 27-dic-2026): videos cortos, stickers, elegir, buscar y la ficha
+guia-mensaje-de-video = 视频留言
+guia-stickers = 贴纸
+guia-sticker = 贴纸
+guia-circulo = 圆形
+guia-cuadrado = 方形
+guia-corazon = 心形
+guia-hexagono = 六边形
+guia-hasta-un-minuto = 最长一分钟
+guia-preparando-video = 正在准备视频…
+guia-te-vale = 这样可以吗？
+guia-usar = 使用
+guia-grabar = 录制
+guia-no-se-grabo = 无法录制视频
+guia-no-se-guardo = 无法保存视频
+guia-leer-lo-que-dice = 查看所说内容
+guia-ocultar-lo-que-dice = 隐藏所说内容
+guia-de-una-foto = 从照片
+guia-no-se-distingue = 无法在这张照片中分辨出可抠取的人或物
+guia-crear-sticker = 制作贴纸
+guia-elegir-todos = 全选
+guia-ir-a-un-dia = 跳转到某天
+guia-resultado-anterior = 上一个结果
+guia-resultado-siguiente = 下一个结果
+guia-ver-en-lista = 以列表查看
+guia-ver-en-el-chat = 在聊天中查看
+guia-musica = 音乐
+guia-vacia-musica = 聊天中的音乐会显示在这里
+guia-stickers-vacio = 你发送的贴纸会保存在这里。用“从照片”或照片菜单中的“制作贴纸”来制作一个。
+guia-mensajes = { $n ->
+   *[other] { $n } 条消息
+}
+guia-cuantas-fotos = { $n ->
+   *[other] { $n } 张照片
+}
+guia-cuantos-videos = { $n ->
+   *[other] { $n } 个视频
+}
+guia-cuantos-archivos = { $n ->
+   *[other] { $n } 个文件
+}
+guia-cuantos-audios = { $n ->
+   *[other] { $n } 首
+}
+guia-cuantos-enlaces = { $n ->
+   *[other] { $n } 个链接
+}
+guia-cuantas-voces = { $n ->
+   *[other] { $n } 条语音
+}
+guia-cuantos-dibujos = { $n ->
+   *[other] { $n } 幅绘图
+}
+guia-cuantos-fijados = { $n ->
+   *[other] { $n } 条置顶
+}
+
+## Avisos como en el iPhone: el arco, la hoja de la hora, la caja, la llamada (bloque «avisos», 27-dic-2026)
+gav-10-min-mas = 再等 10 分钟
+gav-ayer = 昨天
+gav-cambiar-hora = 更改时间
+gav-cerca-recordatorio = 近处：提醒
+gav-clase = 课程
+gav-como-foto = 以照片发送
+gav-como-sticker = 以贴纸发送
+gav-corto-15m = 15分
+gav-corto-1h = 1时
+gav-corto-30m = 30分
+gav-corto-3h = 3时
+gav-cuando-y-como = 何时、怎样？
+gav-cuenta-atras-ayuda = 在托盘面板中，提前三小时显示下一个提醒或来电，带剩余时间和按钮。
+gav-desliza-hasta = 滑到想要的时间
+gav-en-1-hora = 1 小时后
+gav-en-15-min = 15 分钟后
+gav-en-3-horas = 3 小时后
+gav-en-30-min = 30 分钟后
+gav-en-chat = 在 { $x }
+gav-en-dias = { $n ->
+   *[other] { $n } 天后
+}
+gav-en-h = { $n } 小时后
+gav-en-h-min = { $n } 小时 { $m } 分钟后
+gav-en-min = { $n } 分钟后
+gav-escuchar-nota = 听语音留言
+gav-hablar = 对话
+gav-hecha = 完成
+gav-lejos-llamada = 远处：来电
+gav-llamada-desc = 像来电一样响铃，接听后读给你听。
+gav-manana-temprano = 明天早上
+gav-mas-tarde = 稍后
+gav-no-se-adjunto = 无法添加
+gav-no-se-envio = 有内容未能发送：仍在输入框中
+gav-nota-de-voz = 语音留言
+gav-notificacion-desc = 在屏幕上显示提醒。
+gav-otra-hora = 其他时间
+gav-parar = 停止
+gav-permanente-titulo = 即将提醒的倒计时
+gav-quitar = 移除
+gav-quitar-algo = 移除 { $x }
+gav-rechazar = 拒绝
+gav-recordatorio = 提醒
+gav-repetir = 重播
+gav-silencio = 静音
+gav-sin-ia = 现在无法与 AI 对话
+gav-sin-texto = 这条语音还没有转成文字。
+gav-suelta-para-cancelar = 松开取消
+gav-suelta-para-elegir = 松开以选择日期和时间
+gav-tarea-nueva = 新任务
+gav-tarea-ya-no = 该任务已不存在
+gav-te-avisara = 将提醒你
+gav-te-avisara-a-las = 将在 { $x } 提醒你
+gav-te-avisara-cuando = 将在{ $x }提醒你
+gav-te-llamara = 将打给你
+gav-te-llamara-a-las = 将在 { $x } 打给你
+gav-te-llamara-cuando = 将在{ $x }打给你
+gav-texto = 文字
+gav-ver = 查看
+gav-voz-desc = 像来电一样响铃，接听后听到你的录音。
+gav-voz-sin-grabacion = 想用自己的声音，请先用麦克风录下任务。
+gav-ya-aviso = 已提醒
+gav-ya-llamo = 已来电
+
+## Los visores y los lienzos como en el iPhone (visores, 27-dic-2026)
+visores-forma-del-numero = 编号形状
+visores-da-web = 无需安装任何东西，在任何手机或电脑上都能打开，效果与此处一致。
+visores-da-pdf = 用于阅读或打印，在哪里都一样。
+visores-da-imagen = 所选页面的图片。
+visores-da-pindesk = 整个项目，可在另一个 PinDesk 中继续。
+visores-da-original = 原样文件，不含批注。
+visores-qr-te-envia = { $aparato } 给你发送了此文件
+visores-qr-descargar = 下载
+visores-qr-pista = 让同一 Wi‑Fi 下的另一台设备用相机扫描，会打开下载页面。
+visores-qr-como = 让同一 Wi‑Fi 下的另一台设备用相机扫描，会打开下载页面。
+visores-qr-descargado = 已在浏览器中下载
+visores-qr-titulo = 附近设备
+visores-imprimir = 打印
+visores-mostrar-botones = 显示按钮 (F9)
+visores-pasar-derecha = 移到右侧
+visores-pasar-izquierda = 移到左侧
+visores-funciones-rapidas = 快捷功能
+visores-dia = 日间
+visores-noche = 夜间
+visores-buscar = 搜索
+visores-entero = 全图
+visores-medir = 测量
+visores-tres-d = 3D
+visores-planta = 平面
+visores-corte = 剖切
+visores-capas = 图层
+visores-cerrar-los-demas = 关闭其他
+visores-capas-de = 图层 · { $n } / { $total }
+visores-capas-no = 无法读取此图纸的图层。
+visores-aplicar = 应用
+visores-hojas = 页面缩略图
+visores-hojas-elige = 选择页面
+visores-hojas-elegidas = 已选 { $n }
+visores-listo = 完成
+visores-elegir = 选择
+visores-deshacer = 撤销
+visores-guardando = 正在保存…
+visores-guardar-pdf-nuevo = 另存为新 PDF
+visores-quitar = 移除
+visores-no-imprimir = 不打印
+visores-si-imprimir = 打印
+visores-hojas-original = 原文件不会改动。
+visores-hojas-no-se-guardo = 无法保存。原文档保持不变。
+visores-reorganizado = 已重排
+visores-hoja-n = 第 { $n } 页
+visores-no-se-imprime-esta = 不会打印
+visores-paginas-boton = 页面 (H)
+visores-qr = 二维码
+visores-no-se-imprime = 无法打印：没有 PDF 或图片
+visores-qr-sin-red = 这台电脑没有连接任何网络。请连接到与另一台设备相同的 Wi‑Fi，然后重试。
+visores-limpio = 只看文档，隐藏按钮 (F9)
+visores-guardar-funciones = 收起功能
+visores-ir-a-abierto = 转到“{ $nombre }”
+visores-capas-menu = 图层…
+visores-capas-filtrar = 输入以筛选
+visores-hojas-descartar = 有未保存的更改。再按一次 Esc 即可放弃。
+visores-hojas-mover = 拖动它们，或输入页码后按回车键
+visores-hojas-mover-al = 回车键：移到第 { $n } 页
+visores-hojas-ayuda = 单击页面即可跳转。拖动可移动；按 Ctrl 或 Shift 可多选。

@@ -331,6 +331,8 @@ pub enum Seccion {
     /// Que pone la herramienta Angulo: letra griega, la marca sola o el
     /// cuadradito de 90.
     ModoAngulo,
+    /// En que figura va el numero de serie (`Propiedad.FORMA_SERIE`).
+    FormaSerie,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq)]
@@ -566,6 +568,8 @@ pub struct Mandos {
     pub modo_arco: Mando<pindesk_motor2d::geometria_exacta::ModoArco>,
     pub arcos_angulo: Mando<u8>,
     pub modo_angulo: Mando<pindesk_motor2d::geometria_exacta::ModoAngulo>,
+    /// La figura del numero de serie: circulo, cuadrado, rombo o triangulo.
+    pub forma_serie: Mando<pindesk_motor2d::serie::FormaDeSerie>,
 }
 
 /// Que modo de la herramienta Angulo dejaria una marca asi: el cuadradito es
@@ -727,6 +731,7 @@ impl Mandos {
             modo_arco: si(h == Herramienta::Arco, estilo.modo_arco),
             arcos_angulo: si(h == Herramienta::Angulo, estilo.arcos_angulo),
             modo_angulo: si(h == Herramienta::Angulo, estilo.modo_angulo),
+            forma_serie: si(h == Herramienta::Serie, estilo.forma_serie),
             ..Mandos::default()
         }
     }
@@ -792,6 +797,7 @@ impl Mandos {
                         None => Mando::Mixto,
                     };
                     if let Figura::Serie { .. } = f {
+                        m.forma_serie = m.forma_serie.juntar(pindesk_motor2d::serie::forma_de(e));
                         m.tamano = m.tamano.juntar(
                             (e.ancho.min(e.alto) / (2.0 * pindesk_motor2d::serie::RADIO_POR_LETRA))
                                 .round(),
@@ -1764,6 +1770,16 @@ impl PanelLateral {
                 )
             };
             c.fila(&[s(None), s(Some(C::Sector)), s(Some(C::Segmento))]);
+            c.separar();
+        }
+        if m.forma_serie.sale() {
+            c.titulo(Seccion::FormaSerie);
+            c.fila(&pindesk_motor2d::serie::FormaDeSerie::TODAS.map(|f| {
+                (
+                    AccionPanel::Forma(CambioForma::FormaSerie(f)),
+                    m.forma_serie.valor() == Some(f),
+                )
+            }));
             c.separar();
         }
         if m.modo_arco.sale() {

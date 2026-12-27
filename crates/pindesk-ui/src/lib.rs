@@ -12,6 +12,8 @@ pub mod ahorro;
 pub mod ajustes;
 /// Los ajustes dentro de la ventana del chat, como Telegram: sus entradas, el buscador y donde cae todo (8-dic-2026).
 pub mod ajustes_en_el_chat;
+/// El arco de la hora: mantener «Enviar» y deslizar (Android 507a55f32).
+pub mod arco_de_aviso;
 /// Atenuar un pin: los escalones del menu, Mayus + rueda y el titulo con cuanto (6-dic-2026).
 pub mod atenuar_pin;
 /// El estilo de color «Aurora» (Android 0.220): sus colores de dia y de noche, y si esta puesto.
@@ -24,6 +26,7 @@ pub mod barra_inferior;
 pub mod barra_marcar;
 /// Las barras se apartan mientras se mueve la vista, mirando (Android `aLaVista`).
 pub mod barras_al_mover;
+pub mod boton_de_limpio;
 /// Las burbujas del chat del estilo de siempre (el de Telegram), de dia y de
 /// noche: fondo, tinta y hora, con su contraste vigilado.
 pub mod burbujas_del_chat;
@@ -33,6 +36,8 @@ pub mod buscador_ajustes;
 pub mod buscar_capturas;
 /// Buscar dentro de todos los chats desde el buscador de la lista.
 pub mod buscar_en_chats;
+/// Buscar en un chat saltando de un resultado a otro: por cual se va, ir a un dia, las etiquetas y el pie.
+pub mod buscar_en_el_chat;
 /// Lo ya analizado del Markdown del chat, por mensaje y texto (LRU por peso).
 pub mod cache_de_markdown;
 pub mod caja_herramientas;
@@ -46,6 +51,7 @@ pub mod confirmar;
 pub mod conversacion;
 /// El velo translucido de la barra de lo que suena y del menu, leible con lo peor detras.
 pub mod cristal;
+pub mod cromo_visor;
 /// «Iniciar sesión» o la cuenta en la barra de titulo del chat: cuando se ve y donde va.
 pub mod cuenta_en_la_barra;
 /// Un cupo de memoria por bytes que suelta lo menos usado (LRU).
@@ -64,6 +70,8 @@ pub mod dialogo;
 pub mod dibujos_de_tomar;
 /// Donde se dejo cada chat y lo que queda sin ver debajo (el «↓»).
 pub mod donde_se_dejo;
+/// Elegir varios mensajes de un tiron: lo de en medio, y lo que corre la conversacion en los bordes.
+pub mod elegir_en_el_chat;
 /// El selector del papel del cuaderno: las 28 pautas, el tamano, la orientacion y el color.
 pub mod elegir_papel;
 /// Acercar y mover una imagen en su caja, como en un lienzo.
@@ -76,10 +84,16 @@ pub mod estado_ia;
 pub mod evento_anotador;
 /// La hoja de elegir dia y hora: atajos, calendario, ruedas y resumen (Android 0.242).
 pub mod fecha_y_hora;
+/// El fondo de color de una llamada, segun el nombre (Android 507a55f32).
+pub mod fondo_de_llamada;
 /// El fondo de cada chat: el degradado de cuatro colores y sus dibujos.
 pub mod fondo_del_chat;
+/// La forma de un mensaje de video corto (circulo, cuadrado, corazon, hexagono): su nombre y su contorno.
+pub mod forma_de_video;
 /// La foto del chat: los fondos, los emojis y el recorte de una imagen.
 pub mod foto_del_chat;
+/// La foto entera en su burbuja, y lo que mide un sticker.
+pub mod foto_en_la_burbuja;
 /// La franja de los subtitulos en vivo de cualquier programa.
 pub mod franja_de_subtitulos;
 pub mod funciones;
@@ -97,7 +111,10 @@ pub mod gif_animado;
 pub mod giro;
 pub mod historial;
 pub mod hoja_compartir;
+pub mod hojas_del_documento;
 pub mod hojita;
+/// El aviso de un mensaje: su color y lo que falta (Android 507a55f32).
+pub mod hora_del_mensaje;
 /// Un `.ico` de Windows con varias medidas (los iconos de los formatos).
 pub mod icono_ico;
 pub mod info;
@@ -133,6 +150,8 @@ pub mod modo_de_paso;
 /// La nota del chat como un Markdown pequeno: bloques y album de fotos.
 pub mod nota_rica;
 pub mod overlay;
+/// Los colores del iPhone, los del estilo de siempre (Android 505b3660e).
+pub mod paleta_iphone;
 /// La paleta de las ventanas de las funciones: dia o noche y el color del tema, como el chat.
 pub mod paleta_ventanas;
 pub mod panel;

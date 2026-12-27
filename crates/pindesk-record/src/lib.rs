@@ -5,13 +5,19 @@
 //!
 //! - [`escala`]: las cuentas del video en vivo (tamano, encoger, tiempos),
 //!   puras y probadas en cualquier maquina.
+//! - [`cuadrado`] y [`duracion`]: el fotograma de un video corto y lo que dura
+//!   un MP4, tambien puras; `fotograma`, el primero de un video (Windows).
 //! - `mp4` y `mp4_vivo`: lo que toca Media Foundation, solo en Windows.
 //!   `mp4` es la exportacion de GIF a MP4; `mp4_vivo` (BGRA por la CPU y
 //!   codificador por software) es el ultimo recurso del motor de video
 //!   (`pindesk-motor-video`, ver docs/motor-de-video.md).
 #![deny(clippy::undocumented_unsafe_blocks)]
 
+pub mod cuadrado;
+pub mod duracion;
 pub mod escala;
+#[cfg(windows)]
+pub mod fotograma;
 #[cfg(windows)]
 mod mp4;
 #[cfg(windows)]

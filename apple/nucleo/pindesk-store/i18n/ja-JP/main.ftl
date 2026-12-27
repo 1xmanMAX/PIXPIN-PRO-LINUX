@@ -621,7 +621,6 @@ chat-recordar-1-hora = 1 時間後
 chat-recordar-3-horas = 3 時間後
 chat-recordar-esta-tarde = 今晩（18:00）
 chat-recordar-manana = 明日（9:00）
-chat-recordatorio-puesto = { $cuando } にお知らせします
 chat-recordatorio-quitar = リマインダーを削除
 chat-recordatorio-quitado = リマインダーを削除しました
 chat-recordatorio-titulo = リマインダー
@@ -1466,14 +1465,6 @@ v2menus-adj-captura = スクリーンショット
 v2menus-adj-pagina = プロジェクトのページ
 v2menus-adj-proyecto = プロジェクト全体
 v2menus-adj-movil = スマートフォンから取り込む
-v2menus-envio-enviar = 送信
-v2menus-envio-anadir = 追加
-v2menus-envio-fotos = { $cuantos ->
-   *[other] 写真 { $cuantos } 枚
-} · { $proyecto } へ
-v2menus-envio-archivos = { $cuantos ->
-   *[other] ファイル { $cuantos } 個
-} · { $proyecto } へ
 
 ## v2-ajustes
 ajustes2-titulo = 設定

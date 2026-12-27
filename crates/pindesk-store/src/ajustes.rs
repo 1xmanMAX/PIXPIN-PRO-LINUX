@@ -784,6 +784,9 @@ pub struct Avisos {
     /// Que la tarjeta suene bajito (unas pocas veces, con tope) mientras
     /// pide atencion. Con «No molestar», nunca.
     pub sonido: bool,
+    /// **La cuenta atras de lo proximo** en el panel de la bandeja, desde
+    /// tres horas antes (la notificacion permanente del movil).
+    pub cuenta_atras: bool,
 }
 
 impl Default for Avisos {
@@ -793,6 +796,7 @@ impl Default for Avisos {
             antelaciones: pindesk_frase::avisos::ANTELACIONES.to_vec(),
             sonar_con_no_molestar: false,
             sonido: true,
+            cuenta_atras: true,
         }
     }
 }

@@ -687,7 +687,23 @@ pub unsafe extern "C" fn lc_to_dxf(p: *const LcDrawing) -> *mut c_char {
     })
 }
 
-/// Libera una cadena de lc_to_json, lc_entity_json o lc_to_dxf.
+/// El plano entero como DXF 2004 (AC1018, ASCII en la pagina ANSI_1252):
+/// capas, tipos de linea, estilos, bloques con atributos, cotas,
+/// sombreados, presentaciones... sin bajarlo a R12 (ver
+/// `lector_cad::escribir2004`). Liberar con lc_string_free.
+#[no_mangle]
+pub unsafe extern "C" fn lc_to_dxf2004(p: *const LcDrawing) -> *mut c_char {
+    proteger(std::ptr::null_mut(), std::ptr::null_mut(), || {
+        let Some(x) = (unsafe { plano(p) }) else {
+            return std::ptr::null_mut();
+        };
+        let mut b = nucleo::escribir2004::escribir(&x.d).bytes;
+        b.retain(|&c| c != 0);
+        CString::new(b).unwrap_or_default().into_raw()
+    })
+}
+
+/// Libera una cadena de lc_to_json, lc_entity_json, lc_to_dxf o lc_to_dxf2004.
 #[no_mangle]
 pub unsafe extern "C" fn lc_string_free(s: *mut c_char) {
     if !s.is_null() {

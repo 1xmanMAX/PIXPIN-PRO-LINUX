@@ -863,7 +863,6 @@ chat-recordar-1-hora = Через 1 час
 chat-recordar-3-horas = Через 3 часа
 chat-recordar-esta-tarde = Сегодня вечером (18:00)
 chat-recordar-manana = Завтра (9:00)
-chat-recordatorio-puesto = Напомню { $cuando }
 chat-recordatorio-quitar = Удалить напоминание
 chat-recordatorio-quitado = Напоминание удалено
 chat-recordatorio-titulo = Напоминание
@@ -1939,20 +1938,6 @@ v2menus-adj-pagina = Страница проекта
 v2menus-adj-proyecto = Весь проект
 v2menus-adj-movil = Передать с телефона
 v2menus-adj-pegar-copiado = Вставить скопированное
-v2menus-envio-enviar = Отправить
-v2menus-envio-anadir = Добавить
-v2menus-envio-fotos = { $cuantos ->
-    [one] { $cuantos } фото
-    [few] { $cuantos } фото
-    [many] { $cuantos } фото
-   *[other] { $cuantos } фото
-} · в { $proyecto }
-v2menus-envio-archivos = { $cuantos ->
-    [one] { $cuantos } файл
-    [few] { $cuantos } файла
-    [many] { $cuantos } файлов
-   *[other] { $cuantos } файла
-} · в { $proyecto }
 ## v2-ajustes
 ajustes2-titulo = Параметры
 ajustes2-buscar = Поиск параметров…
@@ -4993,7 +4978,6 @@ estructural-f-materiales = Материалы
 
 ## La hoja de elegir día y hora (Android 0.242, ui/fecha). Los huecos van en el orden de cada idioma.
 fecha-titulo = Когда?
-fecha-titulo-recordar = Когда напомнить?
 fecha-titulo-llamada = Когда позвонить?
 fecha-hoy = Сегодня
 fecha-manana = Завтра
@@ -5769,14 +5753,9 @@ tareas6-hora-dia = { $numero } { $mes } { $hora }
 tareas6-hora-dia-anio = { $numero } { $mes } { $anio } { $hora }
 
 # Tareas 0.280 (Android): como avisar, adjuntos, grupos del Kanban (10-dic-2026)
-aviso-tipo-titulo = Как напомнить
 aviso-tipo-notificacion = Уведомление
 aviso-tipo-llamada = Звонок
 aviso-tipo-voz = Мой голос
-aviso-tipo-notificacion-desc = Уведомление с текстом задачи.
-aviso-tipo-llamada-desc = Позвонит и прочитает текст вслух.
-aviso-tipo-voz-desc = Позвонит, и вы услышите свою запись.
-aviso-tipo-voz-sin-grabacion = Для «Мой голос» нужна запись: продиктуйте задачу в микрофон перед отправкой.
 aviso-nivel-4 = Звонок моим голосом
 tareas6-chapa-4 = 🎙 Позвонит вашим голосом { $cuando }
 tareas-adjuntar = Прикрепить фото или файл
@@ -7816,3 +7795,251 @@ teclas-abrir-enlace = Открыть ссылку в ячейке
 teclas-tamano-normal = Обычный размер
 cad-buscar-sin-texto = В этом чертеже нет текста для поиска
 cad-buscar-solo-modelo = На листе искать нельзя: откройте «Модель»
+
+## Resto de Android (27-dic-2026): el repaso de las lecciones y los programas en el buscador
+repaso-lec-hoy = Повторить сегодня · { $n }
+repaso-lec-salir = Закончить повторение
+repaso-lec-lista = Контрольный список
+repaso-lec-lista-vacia = В «в следующий раз…» пока пусто. Это заполняется в карточке каждого урока.
+repaso-lec-antes = Перед началом проверьте: { $n } из { $total }
+repaso-lec-va = Повторение на сегодня · { $n } из { $total }
+repaso-lec-terminado = Повторение завершено
+repaso-lec-hechas = Повторено уроков: { $n }. Они вернутся в нужный день.
+repaso-lec-volver = Назад к урокам
+repaso-lec-paso-piensa = Подумайте
+repaso-lec-paso-mira = Посмотрите
+repaso-lec-lo-recordabas = Вы это помнили?
+repaso-lec-cuando = Когда { $que }…
+repaso-lec-recuerda = Вспомните этот урок
+repaso-lec-veces = сколько раз случилось: { $n }
+repaso-lec-que-harias = Что бы вы сделали? Напишите или продиктуйте
+repaso-lec-piensalo = Сначала подумайте: вспоминать полезнее, чем перечитывать.
+repaso-lec-mostrar = Показать ответ
+repaso-lec-saltar = Пропустить
+repaso-lec-no-se-guarda = Ваш ответ нужен для сравнения: он не сохраняется.
+repaso-lec-tu-respuesta = Ваш ответ
+repaso-lec-lo-apuntado = Что вы записали
+repaso-lec-por-que = Почему это случилось: { $que }
+repaso-lec-abrir = Открыть урок целиком
+repaso-lec-si = Помню
+repaso-lec-a-medias = Частично
+repaso-lec-olvide = Забыто
+repaso-lec-vuelve = { $n ->
+    [1] Вернётся завтра
+   *[other] Вернётся через { $n } дн.
+  }
+buscar-todo-pestana-programas = Программы
+buscar-todo-programa = Программа
+
+## El chat como en el iPhone (bloque «chat», 27-dic-2026): videos cortos, stickers, elegir, buscar y la ficha
+guia-mensaje-de-video = Видеосообщение
+guia-stickers = Стикеры
+guia-sticker = Стикер
+guia-circulo = Круг
+guia-cuadrado = Квадрат
+guia-corazon = Сердце
+guia-hexagono = Шестиугольник
+guia-hasta-un-minuto = До одной минуты
+guia-preparando-video = Готовим видео…
+guia-te-vale = Подходит?
+guia-usar = Использовать
+guia-grabar = Записать
+guia-no-se-grabo = Не удалось записать видео
+guia-no-se-guardo = Не удалось сохранить видео
+guia-leer-lo-que-dice = Прочитать, что сказано
+guia-ocultar-lo-que-dice = Скрыть, что сказано
+guia-de-una-foto = Из фото
+guia-no-se-distingue = На этом фото не различить, кого или что вырезать
+guia-crear-sticker = Создать стикер
+guia-elegir-todos = Выбрать все
+guia-ir-a-un-dia = Перейти к дню
+guia-resultado-anterior = Предыдущий результат
+guia-resultado-siguiente = Следующий результат
+guia-ver-en-lista = Списком
+guia-ver-en-el-chat = Показать в чате
+guia-musica = Музыка
+guia-vacia-musica = Здесь появится музыка чата
+guia-stickers-vacio = Здесь хранятся стикеры, которые вы отправляете. Создайте свой с помощью «Из фото» или «Создать стикер» в меню фотографии.
+guia-mensajes = { $n ->
+    [one] { $n } сообщение
+    [few] { $n } сообщения
+    [many] { $n } сообщений
+   *[other] { $n } сообщения
+}
+guia-cuantas-fotos = { $n ->
+    [one] { $n } фото
+    [few] { $n } фото
+    [many] { $n } фото
+   *[other] { $n } фото
+}
+guia-cuantos-videos = { $n ->
+    [one] { $n } видео
+    [few] { $n } видео
+    [many] { $n } видео
+   *[other] { $n } видео
+}
+guia-cuantos-archivos = { $n ->
+    [one] { $n } файл
+    [few] { $n } файла
+    [many] { $n } файлов
+   *[other] { $n } файла
+}
+guia-cuantos-audios = { $n ->
+    [one] { $n } трек
+    [few] { $n } трека
+    [many] { $n } треков
+   *[other] { $n } трека
+}
+guia-cuantos-enlaces = { $n ->
+    [one] { $n } ссылка
+    [few] { $n } ссылки
+    [many] { $n } ссылок
+   *[other] { $n } ссылки
+}
+guia-cuantas-voces = { $n ->
+    [one] { $n } голосовая заметка
+    [few] { $n } голосовые заметки
+    [many] { $n } голосовых заметок
+   *[other] { $n } голосовой заметки
+}
+guia-cuantos-dibujos = { $n ->
+    [one] { $n } рисунок
+    [few] { $n } рисунка
+    [many] { $n } рисунков
+   *[other] { $n } рисунка
+}
+guia-cuantos-fijados = { $n ->
+    [one] { $n } закреплено
+    [few] { $n } закреплено
+    [many] { $n } закреплено
+   *[other] { $n } закреплено
+}
+
+## Avisos como en el iPhone: el arco, la hoja de la hora, la caja, la llamada (bloque «avisos», 27-dic-2026)
+gav-10-min-mas = Ещё 10 мин
+gav-ayer = вчера
+gav-cambiar-hora = Изменить время
+gav-cerca-recordatorio = Ближе — напоминание
+gav-clase = Занятие
+gav-como-foto = Отправить как фото
+gav-como-sticker = Отправить как стикер
+gav-corto-15m = 15м
+gav-corto-1h = 1ч
+gav-corto-30m = 30м
+gav-corto-3h = 3ч
+gav-cuando-y-como = Когда и как?
+gav-cuenta-atras-ayuda = На панели в трее — ближайшее напоминание или звонок за три часа, с оставшимся временем и кнопками.
+gav-desliza-hasta = Проведите до нужного времени
+gav-en-1-hora = через 1 час
+gav-en-15-min = через 15 мин
+gav-en-3-horas = через 3 часа
+gav-en-30-min = через 30 мин
+gav-en-chat = В «{ $x }»
+gav-en-dias = { $n ->
+    [one] через { $n } день
+    [few] через { $n } дня
+    [many] через { $n } дней
+   *[other] через { $n } дня
+}
+gav-en-h = через { $n } ч
+gav-en-h-min = через { $n } ч { $m } мин
+gav-en-min = через { $n } мин
+gav-escuchar-nota = Прослушать голосовую заметку
+gav-hablar = Говорить
+gav-hecha = Готово
+gav-lejos-llamada = Дальше — звонок
+gav-llamada-desc = Звонит как телефон и зачитывает, когда вы ответите.
+gav-manana-temprano = завтра утром
+gav-mas-tarde = Позже
+gav-no-se-adjunto = Не удалось прикрепить
+gav-no-se-envio = Что-то не отправилось: оно осталось в поле
+gav-nota-de-voz = Голосовая заметка
+gav-notificacion-desc = Уведомление на экране.
+gav-otra-hora = другое время
+gav-parar = Стоп
+gav-permanente-titulo = Обратный отсчёт до ближайших напоминаний
+gav-quitar = Убрать
+gav-quitar-algo = Убрать: { $x }
+gav-rechazar = Отклонить
+gav-recordatorio = Напоминание
+gav-repetir = Повторить
+gav-silencio = Без звука
+gav-sin-ia = Сейчас нельзя поговорить с ИИ
+gav-sin-texto = Эта заметка ещё не переведена в текст.
+gav-suelta-para-cancelar = Отпустите для отмены
+gav-suelta-para-elegir = Отпустите, чтобы выбрать день и время
+gav-tarea-nueva = Новая задача
+gav-tarea-ya-no = Этой задачи больше нет
+gav-te-avisara = Напомнит
+gav-te-avisara-a-las = Напомнит в { $x }
+gav-te-avisara-cuando = Напомнит { $x }
+gav-te-llamara = Позвонит
+gav-te-llamara-a-las = Позвонит в { $x }
+gav-te-llamara-cuando = Позвонит { $x }
+gav-texto = Текст
+gav-ver = Открыть
+gav-voz-desc = Звонит как телефон, а при ответе вы слышите свою запись.
+gav-voz-sin-grabacion = Чтобы звучал ваш голос, сначала запишите задачу микрофоном.
+gav-ya-aviso = уже напомнил
+gav-ya-llamo = уже звонил
+
+## Los visores y los lienzos como en el iPhone (visores, 27-dic-2026)
+visores-forma-del-numero = Форма номера
+visores-da-web = Открывается на любом телефоне или компьютере без установки и выглядит так же, как здесь.
+visores-da-pdf = Для чтения и печати, везде одинаково.
+visores-da-imagen = Изображение выбранной страницы.
+visores-da-pindesk = Весь проект, чтобы продолжить в другом PinDesk.
+visores-da-original = Файл как есть, без пометок.
+visores-qr-te-envia = { $aparato } отправляет вам этот файл
+visores-qr-descargar = Скачать
+visores-qr-pista = Наведите камеру другого устройства в той же сети Wi‑Fi: откроется страница для загрузки.
+visores-qr-como = Наведите камеру другого устройства в той же сети Wi‑Fi: откроется страница для загрузки.
+visores-qr-descargado = Скачано в браузере
+visores-qr-titulo = Устройство рядом
+visores-imprimir = Печать
+visores-mostrar-botones = Показать кнопки (F9)
+visores-pasar-derecha = Переместить вправо
+visores-pasar-izquierda = Переместить влево
+visores-funciones-rapidas = Быстрые функции
+visores-dia = День
+visores-noche = Ночь
+visores-buscar = Поиск
+visores-entero = Целиком
+visores-medir = Измерить
+visores-tres-d = 3D
+visores-planta = План
+visores-corte = Разрез
+visores-capas = Слои
+visores-cerrar-los-demas = Закрыть остальные
+visores-capas-de = Слои · { $n } из { $total }
+visores-capas-no = Не удалось прочитать слои этого чертежа.
+visores-aplicar = Применить
+visores-hojas = Листы
+visores-hojas-elige = Выберите листы
+visores-hojas-elegidas = Выбрано: { $n }
+visores-listo = Готово
+visores-elegir = Выбрать
+visores-deshacer = Отменить действие
+visores-guardando = Сохранение…
+visores-guardar-pdf-nuevo = Сохранить как новый PDF
+visores-quitar = Убрать
+visores-no-imprimir = Не печатать
+visores-si-imprimir = Печатать
+visores-hojas-original = Оригинал не изменится.
+visores-hojas-no-se-guardo = Не удалось сохранить. Оригинал не изменён.
+visores-reorganizado = переставленный
+visores-hoja-n = Лист { $n }
+visores-no-se-imprime-esta = не печатается
+visores-paginas-boton = Листы (H)
+visores-qr = QR-код
+visores-no-se-imprime = Это нельзя напечатать: нет ни PDF, ни изображения
+visores-qr-sin-red = Этот компьютер не подключён к сети. Подключите его к той же сети Wi‑Fi, что и другое устройство, и попробуйте снова.
+visores-limpio = Только документ, без кнопок (F9)
+visores-guardar-funciones = Убрать функции
+visores-ir-a-abierto = Перейти к «{ $nombre }»
+visores-capas-menu = Слои…
+visores-capas-filtrar = Введите для фильтра
+visores-hojas-descartar = Есть несохранённые изменения. Нажмите Esc ещё раз, чтобы отменить их.
+visores-hojas-mover = Перетащите их или введите номер страницы и нажмите Enter
+visores-hojas-mover-al = Enter: переместить на страницу { $n }
+visores-hojas-ayuda = Щелчок открывает страницу. Перетащите, чтобы переместить; Ctrl или Shift — выбрать несколько.

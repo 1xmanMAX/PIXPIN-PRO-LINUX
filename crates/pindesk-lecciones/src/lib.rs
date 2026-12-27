@@ -12,6 +12,8 @@
 //!   proponen solas (`Etiquetador.kt`).
 //! - [`buscador`]: buscar, «se parece a una que ya tienes», relacionadas y el
 //!   aviso por contexto (`Buscador.kt`).
+//! - [`cola`]: el repaso de hoy de una en una y la lista de comprobacion
+//!   (`ColaDeRepaso`, `ListaDeComprobacion`).
 //! - [`dictado`]: una frase dicha de corrido, repartida en sus campos
 //!   (`Dictado.kt`).
 //! - [`rapida`]: **lo que el PC anade (v2)**: la barra «¿Que aprendiste?»
@@ -27,6 +29,7 @@
 #![forbid(unsafe_code)]
 
 pub mod buscador;
+pub mod cola;
 pub mod dictado;
 pub mod etiquetador;
 pub mod fusion;

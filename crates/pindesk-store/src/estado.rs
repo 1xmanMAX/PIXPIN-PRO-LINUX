@@ -92,6 +92,11 @@ pub struct Estado {
     /// `ListasDelVisor` del movil). Una vez para toda la aplicacion, cada
     /// lista la suya. Solo se guardan las escondidas; de fabrica, a la vista.
     pub listas_ocultas: Vec<String>,
+    /// **El boton que deja el documento limpio** (`pindesk_ui::
+    /// boton_de_limpio`): en el canto izquierdo, y a que altura se dejo (en
+    /// milesimas del alto del visor). Uno para todos los visores.
+    pub limpio_izquierda: bool,
+    pub limpio_altura: Option<u16>,
     /// **La ultima vez que se pregunto «¿Abrir todos tus archivos con
     /// PinDesk?»** al arrancar, en segundos desde 1970
     /// (`pindesk_sistema::predeterminada::toca_preguntar`). `None`: nunca.
@@ -103,6 +108,12 @@ pub struct Estado {
     /// uno; `None`, el de fabrica; `""`, vacio a proposito.
     pub barra_hueco1: Option<String>,
     pub barra_hueco2: Option<String>,
+    /// **La ultima forma de los videos cortos** («circulo», «corazon»…,
+    /// `pindesk_ui::forma_de_video`). `None`: el circulo.
+    pub forma_de_video: Option<String>,
+    /// **Los stickers quitados de la coleccion** en este equipo, por su
+    /// nombre (en los chats siguen, y volver a usarlo lo devuelve).
+    pub stickers_quitados: Vec<String>,
 }
 
 impl Estado {
@@ -215,10 +226,14 @@ mod pruebas {
             hojas_sin_paneles: vec!["C:\\Obra\\cronograma.xlsx".into()],
             paneles_quitados: vec!["pdf".into()],
             listas_ocultas: vec!["marcos".into()],
+            limpio_izquierda: true,
+            limpio_altura: Some(530),
             predeterminada_preguntada: Some(1_765_000_000),
             predeterminada_nunca: true,
             barra_hueco1: Some("canciones".into()),
             barra_hueco2: Some(String::new()),
+            forma_de_video: Some("corazon".into()),
+            stickers_quitados: vec!["sticker-aa.png".into()],
         };
         guardar(&u, &e).unwrap();
         assert_eq!(cargar(&u), e);

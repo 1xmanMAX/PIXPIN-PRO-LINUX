@@ -1971,7 +1971,9 @@ impl Gesto {
             // clic y del tamano de la letra del pincel (radio `fontSize` x
             // 0,9), y el siguiente clic pone el que sigue.
             if self.herramienta == Herramienta::Serie {
-                let s = crate::serie::nuevo(&escena.elementos, p, self.tam_letra_de_lo_nuevo(), &e);
+                let mut s =
+                    crate::serie::nuevo(&escena.elementos, p, self.tam_letra_de_lo_nuevo(), &e);
+                s.extras.forma_serie = self.estilo.forma_serie.para_guardar();
                 escena.anadir(s);
                 self.trazo.clear();
                 self.estado = Estado::Reposo;

@@ -1452,10 +1452,20 @@ impl Pintor<'_> {
             Some(d) if d[0] != 0.0 || d[1] != 0.0 => d[1].atan2(d[0]),
             _ => t.giro,
         };
+        // Un MTEXT con alto 0 (no vale en el DXF, pero hay planos asi) se
+        // dibuja con el de la cabecera ($TEXTSIZE), como el que se escribe en
+        // la exportacion a DXF 2004: si no, no se veia.
+        let alto = if t.alto > 0.0 {
+            t.alto
+        } else if self.d.cabecera.textsize > 0.0 {
+            self.d.cabecera.textsize
+        } else {
+            2.5
+        };
         self.colocar(
             texto_plano_mtext(&t.texto),
             t.pos,
-            t.alto,
+            alto,
             giro,
             1.0,
             &t.estilo,

@@ -143,28 +143,45 @@ pub struct Paleta {
 }
 
 impl Paleta {
-    /// **El oscuro de siempre** (el de las ventanitas de PinDesk), para
-    /// cuando no esta puesto Aurora.
-    pub const CLASICA: Paleta = Paleta {
-        noche: true,
-        tarjeta: 0x1C1D22,
-        filete: 0x34353D,
-        texto: 0xE4E2E6,
-        tenue: 0xA3A3AB,
-        invitacion: 0x8A8A93,
-        campo: 0x141518,
-        campo_borde: 0x6E6F7A,
-        chip: 0x26272D,
-        acento: 0x1A73E8,
-        sobre_acento: 0xFFFFFF,
-        foco: 0x4C8DF6,
-        halo: 0x1D3354,
-        sobre_halo: 0x8AB4F8,
-        error: 0xF28B82,
-        aviso: 0xE8C06A,
-        seleccion: 0x264F78,
-        interruptor_apagado: 0x6A6B75,
-    };
+    /// **La de siempre de noche**, con los colores del iPhone
+    /// ([`crate::paleta_iphone`]), para cuando no esta puesto Aurora.
+    pub const CLASICA: Paleta = Paleta::clasica(true);
+    /// Y la de dia.
+    pub const CLASICA_DIA: Paleta = Paleta::clasica(false);
+
+    const fn clasica(noche: bool) -> Paleta {
+        use crate::paleta_iphone as ios;
+        Paleta {
+            noche,
+            tarjeta: if noche {
+                ios::FONDO.noche
+            } else {
+                ios::TARJETA.dia
+            },
+            filete: ios::CAJA_ELEGIDA.de(noche),
+            texto: ios::TEXTO.de(noche),
+            tenue: ios::GRIS.de(noche),
+            invitacion: ios::GRIS.de(noche),
+            campo: if noche { 0x141416 } else { ios::FONDO.dia },
+            campo_borde: 0x7C7C80,
+            chip: ios::CAJA.de(noche),
+            acento: ios::ACENTO.de(noche),
+            sobre_acento: 0xFFFFFF,
+            foco: ios::ACENTO.de(noche),
+            halo: ios::CONTENEDOR.de(noche),
+            sobre_halo: ios::SOBRE_CONTENEDOR.de(noche),
+            // El rojo de iOS no se lee como letra pequena: el suyo de mas
+            // contraste.
+            error: if noche { 0xFF8A80 } else { 0xD70015 },
+            aviso: if noche {
+                ios::NARANJA.noche
+            } else {
+                ios::TERCIARIO.dia
+            },
+            seleccion: if noche { 0x1D3A5C } else { 0xB3D7FF },
+            interruptor_apagado: 0x7C7C80,
+        }
+    }
 
     /// La de Aurora de dia o de noche.
     pub const fn de_aurora(a: &Aurora) -> Paleta {
@@ -216,11 +233,12 @@ impl Paleta {
     }
 
     /// **La de ahora**: Aurora (dia o noche segun Windows) si esta puesto; si
-    /// no, la clasica.
+    /// no, la de siempre, tambien de dia o de noche.
     pub fn actual() -> Paleta {
         match aurora::actual() {
             Some(a) => Paleta::de_aurora(a),
-            None => Paleta::CLASICA,
+            None if aurora::noche_de_windows() => Paleta::CLASICA,
+            None => Paleta::CLASICA_DIA,
         }
     }
 
@@ -419,16 +437,17 @@ pub fn giro_de_espera(ms: u128) -> (f32, f32) {
 mod pruebas {
     use super::*;
 
-    fn todas() -> [(&'static str, Paleta); 3] {
+    fn todas() -> [(&'static str, Paleta); 4] {
         [
             ("clasica", Paleta::CLASICA),
+            ("clasica dia", Paleta::CLASICA_DIA),
             ("aurora dia", Paleta::de_aurora(&aurora::DIA)),
             ("aurora noche", Paleta::de_aurora(&aurora::NOCHE)),
         ]
     }
 
     #[test]
-    fn todo_texto_se_lee_y_todo_borde_se_ve_en_las_tres_paletas() {
+    fn todo_texto_se_lee_y_todo_borde_se_ve_en_todas_las_paletas() {
         for (nombre, p) in todas() {
             let par = |que: &str, a: u32, b: u32, min: f64| {
                 let c = aurora::contraste(a, b);
@@ -438,8 +457,18 @@ mod pruebas {
             par("tenue/tarjeta", p.tenue, p.tarjeta, 4.5);
             par("texto/campo", p.texto, p.campo, 4.5);
             par("invitacion/campo", p.invitacion, p.campo, 4.5);
-            par("tenue/ficha", p.tenue, p.chip, 4.5);
-            par("tinta/acento", p.sobre_acento, p.acento, 4.5);
+            // Los de iOS tal cual (`paleta_iphone`).
+            let ios = nombre.starts_with("clasica");
+            let (gris, lleno) = if ios {
+                (
+                    crate::paleta_iphone::MINIMO_GRIS,
+                    crate::paleta_iphone::MINIMO_ACENTO,
+                )
+            } else {
+                (4.5, 4.5)
+            };
+            par("tenue/ficha", p.tenue, p.chip, gris);
+            par("tinta/acento", p.sobre_acento, p.acento, lleno);
             par("error/tarjeta", p.error, p.tarjeta, 4.5);
             par("aviso/tarjeta", p.aviso, p.tarjeta, 4.5);
             par("borde del campo", p.campo_borde, p.campo, 3.0);

@@ -1232,23 +1232,28 @@ pub fn ordenes(e: &Elemento) -> Vec<Orden> {
             if radio > 0.0 {
                 let (cx, cy) = (e.x + e.ancho / 2.0, e.y + e.alto / 2.0);
                 let mut lisa = Azar::nuevo(e.semilla);
-                let disco = formas::elipse(
-                    cx - radio,
-                    cy - radio,
-                    radio * 2.0,
-                    radio * 2.0,
-                    0.0,
-                    &mut lisa,
-                )
-                .into_iter()
-                .next()
-                .unwrap_or_default();
+                // En su figura (`formaSerie`): el disco, un cuadrado, un rombo
+                // o un triangulo.
+                let forma = crate::serie::forma_de(e);
+                let disco = forma.contorno(cx, cy, radio).unwrap_or_else(|| {
+                    formas::elipse(
+                        cx - radio,
+                        cy - radio,
+                        radio * 2.0,
+                        radio * 2.0,
+                        0.0,
+                        &mut lisa,
+                    )
+                    .into_iter()
+                    .next()
+                    .unwrap_or_default()
+                });
                 salida.push(Orden::Relleno {
                     puntos: disco,
                     color,
                 });
                 let texto = numero.to_string();
-                let tam = radio * crate::serie::TEXTO_POR_RADIO;
+                let tam = radio * crate::serie::TEXTO_POR_RADIO * forma.letra();
                 let familia = crate::serie::familia_de(e);
                 let negrita = crate::texto::EstiloDeTexto {
                     negrita: true,
@@ -1258,7 +1263,7 @@ pub fn ordenes(e: &Elemento) -> Vec<Orden> {
                 salida.push(Orden::Texto {
                     texto,
                     x: cx - ancho / 2.0,
-                    y: cy - alto / 2.0,
+                    y: cy + forma.baja() * radio - alto / 2.0,
                     tam,
                     familia,
                     color: crate::serie::tinta_sobre(color),

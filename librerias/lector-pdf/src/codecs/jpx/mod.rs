@@ -234,7 +234,9 @@ pub fn decodificar(d: &[u8], op: &Opciones) -> Result<Imagen, Fallo> {
         for (c, (x0, y0, w, h, v)) in sal.comps.into_iter().enumerate() {
             let k = &s.comps[c];
             let (px0, py0, pw, ph, ref mut pl) = planos[c];
-            let maxv = if k.con_signo { ((1i64 << (k.bits - 1).min(30)) - 1) as f32 } else { ((1i64 << k.bits.min(31)) - 1) as f32 };
+            // `bits` va de 1 a 38 (lo comprueba el SIZ, ver flujo.rs): el máximo cabe en i64 y el corrimiento a 16
+            // bits es como mucho de 22. Antes se acotaba a 31 bits y un componente de más de 31 salía oscuro.
+            let maxv = if k.con_signo { ((1i64 << (k.bits - 1)) - 1) as f32 } else { ((1i64 << k.bits) - 1) as f32 };
             let minv = if k.con_signo { -maxv - 1.0 } else { 0.0 };
             let corrimiento = k.bits.saturating_sub(16);
             for yy in 0..h {

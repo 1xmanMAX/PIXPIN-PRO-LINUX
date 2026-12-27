@@ -630,7 +630,6 @@ chat-recordar-1-hora = 1 saat sonra
 chat-recordar-3-horas = 3 saat sonra
 chat-recordar-esta-tarde = Bu akşam (18:00)
 chat-recordar-manana = Yarın (9:00)
-chat-recordatorio-puesto = Size { $cuando } hatırlatacağım
 chat-recordatorio-quitar = Hatırlatıcıyı kaldır
 chat-recordatorio-quitado = Hatırlatıcı kaldırıldı
 chat-recordatorio-titulo = Hatırlatıcı
@@ -1477,16 +1476,6 @@ v2menus-adj-captura = Ekran görüntüsü
 v2menus-adj-pagina = Bir proje sayfası
 v2menus-adj-proyecto = Bütün proje
 v2menus-adj-movil = Telefondan getir
-v2menus-envio-enviar = Gönder
-v2menus-envio-anadir = Ekle
-v2menus-envio-fotos = { $cuantos ->
-    [one] 1 fotoğraf
-   *[other] { $cuantos } fotoğraf
-} · { $proyecto } projesine
-v2menus-envio-archivos = { $cuantos ->
-    [one] 1 dosya
-   *[other] { $cuantos } dosya
-} · { $proyecto } projesine
 
 ## v2-ajustes
 ajustes2-titulo = Ayarlar

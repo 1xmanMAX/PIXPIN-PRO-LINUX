@@ -354,6 +354,8 @@ pub(crate) fn entidad(tipo: &str, buf: &[Par], a: &mut Armador, _pend: &mut Pend
                 p15: g.p3(15),
                 giro: rad(g.f(50, 0.0)),
                 normal: g.normal(),
+                p16: if tipo_cota == 2 { g.p3(16) } else { [0.0; 3] },
+                ordenada_x: tipo_cota == 6 && g.i(70, 0) & 64 != 0,
             }))
         }
         "HATCH" | "MPOLYGON" => Forma::Sombreado(Box::new(sombreado(buf))),

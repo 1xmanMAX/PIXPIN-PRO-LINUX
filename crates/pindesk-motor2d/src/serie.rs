@@ -82,6 +82,88 @@ pub fn nuevo(
 /// El numero mide el radio por esto (`SERIAL_TEXT_RATIO = 1.25`).
 pub const TEXTO_POR_RADIO: f32 = 1.25;
 
+/// **En que figura va metido el numero** (26-dic-2026, `FormaDeSerie.kt`): el
+/// circulo de siempre, un cuadrado, un rombo o un triangulo. En el fichero es
+/// `formaSerie`, con estas palabras; sin la clave, el circulo.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
+pub enum FormaDeSerie {
+    #[default]
+    Circulo,
+    Cuadrado,
+    Rombo,
+    Triangulo,
+}
+
+impl FormaDeSerie {
+    pub const TODAS: [FormaDeSerie; 4] = [
+        FormaDeSerie::Circulo,
+        FormaDeSerie::Cuadrado,
+        FormaDeSerie::Rombo,
+        FormaDeSerie::Triangulo,
+    ];
+
+    pub fn palabra(self) -> &'static str {
+        match self {
+            FormaDeSerie::Circulo => "circulo",
+            FormaDeSerie::Cuadrado => "cuadrado",
+            FormaDeSerie::Rombo => "rombo",
+            FormaDeSerie::Triangulo => "triangulo",
+        }
+    }
+
+    /// Una palabra que no se conoce (de una version futura) se pinta como
+    /// circulo; en el fichero se queda como estaba.
+    pub fn de(palabra: Option<&str>) -> FormaDeSerie {
+        Self::TODAS
+            .into_iter()
+            .find(|f| Some(f.palabra()) == palabra)
+            .unwrap_or_default()
+    }
+
+    /// Lo que se guarda en el elemento: nada para el circulo, como el movil.
+    pub fn para_guardar(self) -> Option<String> {
+        (self != FormaDeSerie::Circulo).then(|| self.palabra().to_string())
+    }
+
+    /// El contorno alrededor de `(cx, cy)`, sin repetir el primer punto;
+    /// `None` en el circulo. A la vista todas ocupan lo mismo.
+    pub fn contorno(self, cx: f32, cy: f32, radio: f32) -> Option<Vec<Punto2>> {
+        let p = |x: f32, y: f32| Punto2::nuevo(cx + x * radio, cy + y * radio);
+        match self {
+            FormaDeSerie::Circulo => None,
+            FormaDeSerie::Cuadrado => {
+                Some(vec![p(-0.9, -0.9), p(0.9, -0.9), p(0.9, 0.9), p(-0.9, 0.9)])
+            }
+            FormaDeSerie::Rombo => Some(vec![p(0.0, -1.2), p(1.2, 0.0), p(0.0, 1.2), p(-1.2, 0.0)]),
+            FormaDeSerie::Triangulo => Some(vec![p(0.0, -1.2), p(1.2, 0.9), p(-1.2, 0.9)]),
+        }
+    }
+
+    /// Lo que baja el numero, en veces el radio: en el triangulo el sitio
+    /// esta abajo.
+    pub fn baja(self) -> f32 {
+        if self == FormaDeSerie::Triangulo {
+            0.3
+        } else {
+            0.0
+        }
+    }
+
+    /// A cuanto se queda la letra.
+    pub fn letra(self) -> f32 {
+        if self == FormaDeSerie::Triangulo {
+            0.8
+        } else {
+            1.0
+        }
+    }
+}
+
+/// La figura del numero `e`.
+pub fn forma_de(e: &Elemento) -> FormaDeSerie {
+    FormaDeSerie::de(e.extras.forma_serie.as_deref())
+}
+
 /// La letra del numero: la elegida en el panel (`fontFamily`, en los
 /// extras) o, sin elegir, la del sistema en negrita, que es lo que pinta el
 /// movil (`paint.reset()` deja la de Android).
@@ -130,6 +212,23 @@ mod pruebas {
             figura: Figura::Serie { numero },
             ..Default::default()
         }
+    }
+
+    /// Los mismos contornos que el movil (`FormaDeSerie.kt`) y su palabra.
+    #[test]
+    fn las_figuras_del_numero_son_las_del_movil() {
+        use FormaDeSerie as F;
+        assert_eq!(F::Circulo.contorno(0.0, 0.0, 10.0), None);
+        assert_eq!(F::Cuadrado.contorno(0.0, 0.0, 10.0).unwrap().len(), 4);
+        let rombo = F::Rombo.contorno(0.0, 0.0, 10.0).unwrap();
+        assert!((rombo[0].y + 12.0).abs() < 1e-4);
+        assert_eq!(F::Triangulo.contorno(5.0, 5.0, 10.0).unwrap().len(), 3);
+        for f in F::TODAS {
+            assert_eq!(F::de(Some(f.palabra())), f);
+        }
+        assert_eq!(F::de(Some("estrella")), F::Circulo);
+        assert_eq!(F::de(None).para_guardar(), None);
+        assert_eq!(F::Rombo.para_guardar().as_deref(), Some("rombo"));
     }
 
     #[test]

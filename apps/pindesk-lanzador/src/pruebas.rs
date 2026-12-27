@@ -3703,3 +3703,37 @@ fn los_datos_de_pindesk_de_la_tienda_se_encuentran_desde_fuera() {
     assert_eq!(crate::datos::appdata_de_la_tienda(&local), Some(roaming));
     let _ = std::fs::remove_dir_all(&local);
 }
+
+/// Android `FormatosQueNoSeBuscan`: los iconos y los temporales no salen
+/// buscando, salvo que se pidan.
+#[test]
+fn los_archivos_que_nadie_busca_solo_salen_si_se_piden() {
+    let r = raiz("no-se-buscan");
+    let g1 = r.join("proyectos/G1/guardados.jsonl");
+    let mut t = fs::read_to_string(&g1).unwrap();
+    for (id, nombre) in [
+        ("e1", "Logo obra.ico"),
+        ("e2", "Logo obra.pdf"),
+        ("e3", "Logo obra.pdf.tmp"),
+    ] {
+        t.push_str(&json!({ "id": id, "cuando": 60, "clase": "ARCHIVO", "nombre": nombre, "ruta": format!("archivos/{nombre}") }).to_string());
+        t.push('\n');
+    }
+    // El nombre no dice la extension, pero el fichero de aqui si.
+    t.push_str(&json!({ "id": "e4", "cuando": 61, "clase": "ARCHIVO", "nombre": "Logo suelto", "ruta": "pixpin:files/guardados/x.ico" }).to_string());
+    t.push('\n');
+    fs::write(&g1, t).unwrap();
+    fs::write(r.join("proyectos/G1/android/guardados/x.ico"), b"ico").unwrap();
+    let del_logo = |q: &str| -> Vec<String> {
+        titulos(&buscar(&r, q))
+            .into_iter()
+            .filter(|t| t.starts_with("Logo"))
+            .map(str::to_string)
+            .collect()
+    };
+    assert_eq!(del_logo("logo"), ["Logo obra.pdf"]);
+    let mut pedidos = del_logo("*.ico");
+    pedidos.sort();
+    assert_eq!(pedidos, ["Logo obra.ico", "Logo suelto"]);
+    assert_eq!(del_logo("logo obra.pdf.tmp"), ["Logo obra.pdf.tmp"]);
+}

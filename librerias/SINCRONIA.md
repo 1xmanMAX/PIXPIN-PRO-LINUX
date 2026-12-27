@@ -689,3 +689,26 @@ se ve que ya pintaba el motor propio para las hojas sin teselas. Ver `docs/nivel
 ### Lo que tiene que copiar Android
 
 Nada de la libreria: es la suya, sin tocar.
+
+## lector-cad y lector-pdf de Android `61f2d507` (27-dic-2026, rama `porte/ip-resto`)
+
+Android `61f2d507` es la rama `ccr-36040296-2ynkpy` (13-dic-2026: lo que hizo Universal Editor, devuelto a las
+librerias), que **aun no esta en su `main`**. Windows estaba en `6baced82`. Se trae todo lo de `librerias/`:
+
+- **lector-cad** (`2b9aaa08`): `escribir2004`, el plano **entero** como DXF 2004 (capas, tipos de linea, estilos,
+  bloques con atributos, cotas, sombreados, splines, presentaciones), con lo que no pasa tal cual en
+  `Salida::perdidas`; en C, `lc_to_dxf2004`. Y en la lectura: las cotas de un DWG llevan el nombre de su estilo,
+  `Cota::ordenada_x`, `Cota::p16`, y un MTEXT de alto 0 se dibuja con `$TEXTSIZE` (antes no se veia).
+- **lector-pdf** (`0fa668f3`): `Documento::campos_de_pagina` (formularios), `dibujo_campos_aparte`, `capas` y
+  `poner_capas`, `dibujo_vaciar`, y la lista con origenes. **Nada de esto se usa todavia**, ni en Android ni aqui.
+- **lector-pdf** (`f8ac1c6c`, 8-dic-2026, este si en `main`): el JPEG 2000 con un SIZ fuera de norma ya no se
+  desborda. Se habia quedado sin traer.
+
+Comprobado: `diff -rq` con las de `61f2d507`, iguales byte a byte salvo lo de siempre (el `rustfmt.toml` de Windows en
+`lector-pdf` y los `PROCEDENCIA.md` y `docs` de otras librerias, que solo estan en Android).
+
+En Windows: «DXF» al exportar un plano (`pindesk_cad::leer::a_dxf`) escribe ya el DXF 2004; antes, un R12.
+
+### Lo que tiene que copiar Android
+
+Nada de las librerias: son las suyas. Para tenerlas en su `main` le falta unir su rama.

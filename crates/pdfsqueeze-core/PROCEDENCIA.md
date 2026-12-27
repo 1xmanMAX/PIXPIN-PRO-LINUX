@@ -64,8 +64,16 @@ Hechos en PinDesk para Android (`herramientas/pdfsqueeze-android/pc/`, commit 42
 tal cual el mismo día** (`src/`, `tests/` y `examples/banco.rs`); **todavía no en Thesis**: remuestreo propio idéntico byte a byte al de `image`, referencia SSIM y luma compartidas entre la
 carrera y el MRC, `segment`/`masked_box` sin trabajo repetido, placements sin analizar páginas sin
 XObjects, minificar con muestra, Flate final eligiendo entre los niveles 8 y 9 de zlib-rs, cancelar dentro
-de cada imagen y contadores por fase. Lista por archivo, medidas y lo descartado: `PORTAR-AL-PC.md` (copiado de Android con
-su nombre de allí). Sin dependencias nuevas.
+de cada imagen y contadores por fase. Lista por archivo, medidas y lo descartado: `PORTAR-AL-PC.md`. Sin
+dependencias nuevas.
+
+### Arreglo de Universal Editor (2026-12-08): los numeros reales al escribir
+
+`src/writer.rs` (`write_real`) escribia los reales con 5 decimales y cambiaba
+paginas tambien sin perdida (una `/Matrix` de 0.001845 quedaba en .00184).
+Ahora escribe el decimal mas corto que vuelve al mismo `f32`. Lo encontro
+Universal Editor en su copia de este nucleo; prueba en `tests/numeros_reales.rs`.
+**Traido aqui tal cual el 27-dic-2026** (Android f90c02c9); todavia no en Thesis: ver `PORTAR-AL-PC.md`.
 
 En PixPin solo lo enlaza su propio ejecutable, `pindesk-aligerar.exe`
 (`apps/pindesk-aligerar`), que `pixpinmax.exe` lanza como proceso desde

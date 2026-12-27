@@ -34,6 +34,7 @@ mod dwg;
 mod dxf;
 pub mod error;
 pub mod escribir;
+pub mod escribir2004;
 pub mod geom;
 pub(crate) mod hash;
 pub mod modelo;

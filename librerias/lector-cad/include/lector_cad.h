@@ -276,6 +276,9 @@ char *lc_entity_json(const LcDrawing *p, size_t block, size_t i);
 char *lc_to_json(const LcDrawing *p);
 /* El plano como DXF R12 (ASCII), el que abre cualquier programa de CAD. Liberar con lc_string_free. */
 char *lc_to_dxf(const LcDrawing *p);
+/* El plano entero como DXF 2004 (AC1018, ASCII en ANSI_1252): capas, bloques, cotas, sombreados, presentaciones...
+   sin bajarlo a R12. Liberar con lc_string_free. */
+char *lc_to_dxf2004(const LcDrawing *p);
 void lc_string_free(char *s);
 
 /* ── teselado: polilineas listas para pintar ── */

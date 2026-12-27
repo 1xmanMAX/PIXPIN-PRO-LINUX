@@ -494,6 +494,11 @@ pub struct Extras {
     /// de fabrica no la estrena. Ver `tinta::grafito::Dureza`.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub dureza: Option<crate::tinta::grafito::Dureza>,
+    /// **En que figura va un numero de serie** (`formaSerie`): la palabra del
+    /// fichero tal cual, para conservar una que aqui no se conozca. `None`, el
+    /// circulo. Ver `serie::FormaDeSerie`.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub forma_serie: Option<String>,
     /// **La fuente rica de un texto** (`textoRico`, 15-oct-2026): tramos de
     /// color, negrita, formulas en linea `$...$`... (`texto_rico`). `None`: un
     /// texto de los de siempre. Cuando la lleva, `Figura::Texto::texto` es su
@@ -705,6 +710,8 @@ impl Extras {
             tam_letra: None,
             // Ni la dureza: viaja en su propia clave (`dureza`).
             dureza: None,
+            // Ni la figura del numero: viaja en la suya (`formaSerie`).
+            forma_serie: None,
             // Ni la fuente rica: viaja en su propia clave (`textoRico`).
             rico: None,
             // Ni lo de las laminas de geometria: cada uno en su clave

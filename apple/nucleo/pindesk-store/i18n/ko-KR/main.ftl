@@ -621,7 +621,6 @@ chat-recordar-1-hora = 1시간 후
 chat-recordar-3-horas = 3시간 후
 chat-recordar-esta-tarde = 오늘 저녁(18:00)
 chat-recordar-manana = 내일(9:00)
-chat-recordatorio-puesto = { $cuando }에 알려 드리겠습니다
 chat-recordatorio-quitar = 알림 제거
 chat-recordatorio-quitado = 알림을 제거했습니다
 chat-recordatorio-titulo = 알림
@@ -1466,14 +1465,6 @@ v2menus-adj-captura = 스크린샷
 v2menus-adj-pagina = 프로젝트 페이지
 v2menus-adj-proyecto = 프로젝트 전체
 v2menus-adj-movil = 휴대폰에서 가져오기
-v2menus-envio-enviar = 보내기
-v2menus-envio-anadir = 추가
-v2menus-envio-fotos = { $cuantos ->
-   *[other] 사진 { $cuantos }장
- } · { $proyecto }(으)로
-v2menus-envio-archivos = { $cuantos ->
-   *[other] 파일 { $cuantos }개
- } · { $proyecto }(으)로
 
 ## v2-ajustes
 ajustes2-titulo = 설정

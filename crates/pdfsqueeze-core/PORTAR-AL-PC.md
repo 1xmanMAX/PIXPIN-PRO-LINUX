@@ -23,6 +23,21 @@ borraría esto.
 | `examples/banco.rs` | `generar-android` (escaneo, plano vectorial denso, texto largo, mezcla con fotos de móvil), fases, pico de memoria (`VmHWM`) y CPU por ejecución, `BANCO_DETALLE`, y `deflate` con los niveles 6–9 y con `BANCO_IMAGENES`. | — |
 | `tests/pipeline.rs` | `cancelar_no_espera_a_que_acabe_la_imagen`, `la_muestra_decide_si_minificar_un_flujo_grande`. | — |
 
+## Los números reales al escribir (8-dic-2026, de Universal Editor): también hay que subirlo al PC y a Thesis
+
+Es un arreglo, no velocidad, y vale para todas las plataformas. Lo encontró Universal Editor, que lleva una copia de
+este núcleo para «Compactar» en el navegador (su `crates/pdfsqueeze-core`, arreglo 3 de su `COPIADO-DE-PINDESK.md`),
+comparando píxel a píxel las páginas de antes y de después con `toc.pdf` y `tracemonkey.pdf`.
+
+| Archivo | Cambio | ¿Cambia la salida? |
+|---|---|---|
+| `src/writer.rs` (`write_real`) | Los reales se escribían con `format!("{:.5}", r)`: una `/Matrix` o un `cm` de `0.001845` (un formulario escalado, habitual en planos y escaneos) quedaba en `.00184` y la página se pintaba distinta **también en el perfil sin pérdida**, porque la minificación del contenido (`same_operand` de `src/lossless.rs`, tolerancia de 1e-4) lo daba por igual. Ahora `format!("{}", r)`: el decimal más corto que vuelve al mismo `f32`, sin exponente; los ceros de la derecha solo se quitan si hay punto. | Sí, a propósito: los reales que no cabían en 5 decimales se escriben enteros (unos bytes más en esos pocos números) y la página es la del original. Los demás, igual byte a byte. |
+| `tests/numeros_reales.rs` (nuevo) | `los_numeros_reales_no_pierden_precision_al_escribirse` (lo escrito), `cada_real_escrito_se_lee_como_el_mismo_f32` (20 000 valores de ~1e-8 a ~5e5, leídos con lopdf: el mismo `f32` bit a bit) y `sin_perdida_el_contenido_conserva_sus_reales` (contenido con `cm` de 0.001845 y una `/Matrix` de formulario, comprimido sin pérdida: los mismos números). Las tres fallan con el `write_real` de antes. | — |
+
+Sigue un límite de lopdf: lee los reales como `f32`, así que un número con más de ~7 cifras significativas cambia en
+la octava (igual que antes de esto). Para portarlo basta con `src/writer.rs` y el archivo de pruebas nuevo; en el PC,
+`cargo test -p pdfsqueeze-core --release`; en Thesis, lo mismo en `crates/core`.
+
 ## Medido
 
 Ver la tabla de `docs/compresion.md` §6 (mismo banco, mismo PC, núcleo de antes y de ahora). En resumen:

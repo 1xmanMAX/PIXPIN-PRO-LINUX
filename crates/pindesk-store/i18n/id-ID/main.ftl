@@ -839,7 +839,6 @@ chat-recordar-1-hora = Dalam 1 jam
 chat-recordar-3-horas = Dalam 3 jam
 chat-recordar-esta-tarde = Sore ini (18:00)
 chat-recordar-manana = Besok (9:00)
-chat-recordatorio-puesto = Saya akan mengingatkan Anda pada { $cuando }
 chat-recordatorio-quitar = Hapus pengingat
 chat-recordatorio-quitado = Pengingat dihapus
 chat-recordatorio-titulo = Pengingat
@@ -1907,14 +1906,6 @@ v2menus-adj-pagina = Halaman proyek
 v2menus-adj-proyecto = Seluruh proyek
 v2menus-adj-movil = Ambil dari ponsel
 v2menus-adj-pegar-copiado = Tempel yang disalin
-v2menus-envio-enviar = Kirim
-v2menus-envio-anadir = Tambah
-v2menus-envio-fotos = { $cuantos ->
-   *[other] { $cuantos } foto
-} · ke { $proyecto }
-v2menus-envio-archivos = { $cuantos ->
-   *[other] { $cuantos } file
-} · ke { $proyecto }
 ## v2-ajustes
 ajustes2-titulo = Pengaturan
 ajustes2-buscar = Cari pengaturan…
@@ -4858,7 +4849,6 @@ estructural-f-materiales = Material
 
 ## La hoja de elegir día y hora (Android 0.242, ui/fecha). Los huecos van en el orden de cada idioma.
 fecha-titulo = Kapan?
-fecha-titulo-recordar = Kapan aku ingatkan?
 fecha-titulo-llamada = Kapan aku telepon?
 fecha-hoy = Hari ini
 fecha-manana = Besok
@@ -5634,14 +5624,9 @@ tareas6-hora-dia = { $numero } { $mes } { $hora }
 tareas6-hora-dia-anio = { $numero } { $mes } { $anio } { $hora }
 
 # Tareas 0.280 (Android): como avisar, adjuntos, grupos del Kanban (10-dic-2026)
-aviso-tipo-titulo = Cara mengingatkan
 aviso-tipo-notificacion = Notifikasi
 aviso-tipo-llamada = Panggilan
 aviso-tipo-voz = Suara saya
-aviso-tipo-notificacion-desc = Notifikasi dengan teks tugas.
-aviso-tipo-llamada-desc = Menelepon Anda dan membacakan teksnya.
-aviso-tipo-voz-desc = Menelepon Anda dan memutar rekaman Anda sendiri.
-aviso-tipo-voz-sin-grabacion = “Suara saya” memerlukan rekaman: diktekan tugas dengan mikrofon sebelum mengirim.
 aviso-nivel-4 = Panggilan dengan suara saya
 tareas6-chapa-4 = 🎙 Akan menelepon dengan suara Anda { $cuando }
 tareas-adjuntar = Lampirkan foto atau file
@@ -7543,3 +7528,221 @@ teclas-abrir-enlace = Buka tautan sel
 teclas-tamano-normal = Ukuran normal
 cad-buscar-sin-texto = Gambar ini tidak memiliki teks untuk dicari
 cad-buscar-solo-modelo = Tidak bisa mencari di layout: buka “Model”
+
+## Resto de Android (27-dic-2026): el repaso de las lecciones y los programas en el buscador
+repaso-lec-hoy = Ulangi hari ini · { $n }
+repaso-lec-salir = Keluar dari pengulangan
+repaso-lec-lista = Daftar periksa
+repaso-lec-lista-vacia = Belum ada isi untuk “lain kali…”. Isilah di kartu setiap pelajaran.
+repaso-lec-antes = Sebelum mulai, periksa: { $n } dari { $total }
+repaso-lec-va = Pengulangan hari ini · { $n } dari { $total }
+repaso-lec-terminado = Pengulangan selesai
+repaso-lec-hechas = Pelajaran yang diulang: { $n }. Akan kembali pada waktunya.
+repaso-lec-volver = Kembali ke pelajaran
+repaso-lec-paso-piensa = Pikirkan
+repaso-lec-paso-mira = Lihat
+repaso-lec-lo-recordabas = Apakah Anda ingat?
+repaso-lec-cuando = Ketika { $que }…
+repaso-lec-recuerda = Ingat pelajaran ini
+repaso-lec-veces = berapa kali terjadi: { $n }
+repaso-lec-que-harias = Apa yang akan Anda lakukan? Tulis atau diktekan
+repaso-lec-piensalo = Pikirkan sebelum melihat: mengingat jauh lebih melekat daripada membaca ulang.
+repaso-lec-mostrar = Tampilkan jawaban
+repaso-lec-saltar = Lewati yang ini
+repaso-lec-no-se-guarda = Jawaban Anda hanya untuk perbandingan: tidak disimpan.
+repaso-lec-tu-respuesta = Jawaban Anda
+repaso-lec-lo-apuntado = Yang Anda catat
+repaso-lec-por-que = Mengapa terjadi: { $que }
+repaso-lec-abrir = Buka pelajaran lengkap
+repaso-lec-si = Saya ingat
+repaso-lec-a-medias = Sebagian
+repaso-lec-olvide = Saya lupa
+repaso-lec-vuelve = { $n ->
+    [1] Kembali besok
+   *[other] Kembali dalam { $n } hari
+  }
+buscar-todo-pestana-programas = Program
+buscar-todo-programa = Program
+
+## El chat como en el iPhone (bloque «chat», 27-dic-2026): videos cortos, stickers, elegir, buscar y la ficha
+guia-mensaje-de-video = Pesan video
+guia-stickers = Stiker
+guia-sticker = Stiker
+guia-circulo = Lingkaran
+guia-cuadrado = Persegi
+guia-corazon = Hati
+guia-hexagono = Segi enam
+guia-hasta-un-minuto = Hingga satu menit
+guia-preparando-video = Menyiapkan video…
+guia-te-vale = Sudah pas?
+guia-usar = Gunakan
+guia-grabar = Rekam
+guia-no-se-grabo = Video tidak dapat direkam
+guia-no-se-guardo = Video tidak dapat disimpan
+guia-leer-lo-que-dice = Baca yang diucapkan
+guia-ocultar-lo-que-dice = Sembunyikan yang diucapkan
+guia-de-una-foto = Dari foto
+guia-no-se-distingue = Tidak ada orang atau benda yang bisa digunting dari foto itu
+guia-crear-sticker = Buat stiker
+guia-elegir-todos = Pilih semua
+guia-ir-a-un-dia = Buka tanggal
+guia-resultado-anterior = Hasil sebelumnya
+guia-resultado-siguiente = Hasil berikutnya
+guia-ver-en-lista = Lihat daftar
+guia-ver-en-el-chat = Lihat di chat
+guia-musica = Musik
+guia-vacia-musica = Musik di obrolan akan muncul di sini
+guia-stickers-vacio = Stiker yang Anda kirim disimpan di sini. Buat satu dengan “Dari foto” atau dengan “Buat stiker” di menu sebuah foto.
+guia-mensajes = { $n ->
+   *[other] { $n } pesan
+}
+guia-cuantas-fotos = { $n ->
+   *[other] { $n } foto
+}
+guia-cuantos-videos = { $n ->
+   *[other] { $n } video
+}
+guia-cuantos-archivos = { $n ->
+   *[other] { $n } berkas
+}
+guia-cuantos-audios = { $n ->
+   *[other] { $n } lagu
+}
+guia-cuantos-enlaces = { $n ->
+   *[other] { $n } tautan
+}
+guia-cuantas-voces = { $n ->
+   *[other] { $n } catatan suara
+}
+guia-cuantos-dibujos = { $n ->
+   *[other] { $n } gambar
+}
+guia-cuantos-fijados = { $n ->
+   *[other] { $n } disematkan
+}
+
+## Avisos como en el iPhone: el arco, la hoja de la hora, la caja, la llamada (bloque «avisos», 27-dic-2026)
+gav-10-min-mas = 10 mnt lagi
+gav-ayer = kemarin
+gav-cambiar-hora = Ubah jam
+gav-cerca-recordatorio = Dekat: pengingat
+gav-clase = Kelas
+gav-como-foto = Kirim sebagai foto
+gav-como-sticker = Kirim sebagai stiker
+gav-corto-15m = 15m
+gav-corto-1h = 1j
+gav-corto-30m = 30m
+gav-corto-3h = 3j
+gav-cuando-y-como = Kapan dan bagaimana?
+gav-cuenta-atras-ayuda = Di panel baki, pengingat atau panggilan berikutnya sejak tiga jam sebelumnya, dengan sisa waktu dan tombolnya.
+gav-desliza-hasta = Geser ke jamnya
+gav-en-1-hora = 1 jam lagi
+gav-en-15-min = 15 mnt lagi
+gav-en-3-horas = 3 jam lagi
+gav-en-30-min = 30 mnt lagi
+gav-en-chat = Di { $x }
+gav-en-dias = { $n ->
+   *[other] { $n } hari lagi
+}
+gav-en-h = { $n } jam lagi
+gav-en-h-min = { $n } jam { $m } mnt lagi
+gav-en-min = { $n } mnt lagi
+gav-escuchar-nota = Dengarkan catatan suara
+gav-hablar = Bicara
+gav-hecha = Selesai
+gav-lejos-llamada = Jauh: panggilan
+gav-llamada-desc = Berdering seperti panggilan dan dibacakan saat dijawab.
+gav-manana-temprano = besok pagi
+gav-mas-tarde = Nanti
+gav-no-se-adjunto = Tidak bisa dilampirkan
+gav-no-se-envio = Ada yang gagal dikirim: masih di kotak
+gav-nota-de-voz = Catatan suara
+gav-notificacion-desc = Pemberitahuan di layar.
+gav-otra-hora = waktu lain
+gav-parar = Berhenti
+gav-permanente-titulo = Hitung mundur pengingat berikutnya
+gav-quitar = Hapus
+gav-quitar-algo = Hapus { $x }
+gav-rechazar = Tolak
+gav-recordatorio = Pengingat
+gav-repetir = Ulangi
+gav-silencio = Bisukan
+gav-sin-ia = Saat ini tidak bisa berbicara dengan AI
+gav-sin-texto = Catatan ini belum diubah menjadi teks.
+gav-suelta-para-cancelar = Lepaskan untuk batal
+gav-suelta-para-elegir = Lepaskan untuk memilih hari dan jam
+gav-tarea-nueva = Tugas baru
+gav-tarea-ya-no = Tugasnya sudah tidak ada
+gav-te-avisara = Akan mengingatkan
+gav-te-avisara-a-las = Akan mengingatkan pukul { $x }
+gav-te-avisara-cuando = Akan mengingatkan { $x }
+gav-te-llamara = Akan menelepon
+gav-te-llamara-a-las = Akan menelepon pukul { $x }
+gav-te-llamara-cuando = Akan menelepon { $x }
+gav-texto = Teks
+gav-ver = Lihat
+gav-voz-desc = Berdering seperti panggilan dan saat dijawab terdengar rekamanmu.
+gav-voz-sin-grabacion = Agar suaramu terdengar, rekam dulu tugas dengan mikrofon.
+gav-ya-aviso = sudah diingatkan
+gav-ya-llamo = sudah menelepon
+
+## Los visores y los lienzos como en el iPhone (visores, 27-dic-2026)
+visores-forma-del-numero = Bentuk angka
+visores-da-web = Terbuka di ponsel atau komputer apa pun tanpa memasang apa-apa, dan terlihat sama seperti di sini.
+visores-da-pdf = Untuk dibaca atau dicetak, sama di mana saja.
+visores-da-imagen = Gambar dari halaman yang dipilih.
+visores-da-pindesk = Seluruh proyek, untuk dilanjutkan di PinDesk lain.
+visores-da-original = Berkas apa adanya, tanpa anotasi.
+visores-qr-te-envia = { $aparato } mengirimi Anda file ini
+visores-qr-descargar = Unduh
+visores-qr-pista = Arahkan kamera perangkat lain, di Wi‑Fi yang sama: halaman untuk mengunduhnya akan terbuka.
+visores-qr-como = Arahkan kamera perangkat lain, di Wi‑Fi yang sama: halaman untuk mengunduhnya akan terbuka.
+visores-qr-descargado = Diunduh di peramban
+visores-qr-titulo = Perangkat terdekat
+visores-imprimir = Cetak
+visores-mostrar-botones = Tampilkan tombol (F9)
+visores-pasar-derecha = Pindah ke kanan
+visores-pasar-izquierda = Pindah ke kiri
+visores-funciones-rapidas = Fungsi cepat
+visores-dia = Siang
+visores-noche = Malam
+visores-buscar = Cari
+visores-entero = Utuh
+visores-medir = Ukur
+visores-tres-d = 3D
+visores-planta = Denah
+visores-corte = Potongan
+visores-capas = Lapisan
+visores-cerrar-los-demas = Tutup yang lain
+visores-capas-de = Lapisan · { $n } dari { $total }
+visores-capas-no = Lapisan gambar ini tidak bisa dibaca.
+visores-aplicar = Terapkan
+visores-hojas = Lembar
+visores-hojas-elige = Pilih lembar
+visores-hojas-elegidas = { $n } dipilih
+visores-listo = Selesai
+visores-elegir = Pilih
+visores-deshacer = Urungkan
+visores-guardando = Menyimpan…
+visores-guardar-pdf-nuevo = Simpan sebagai PDF baru
+visores-quitar = Hapus
+visores-no-imprimir = Jangan cetak
+visores-si-imprimir = Cetak
+visores-hojas-original = Berkas asli tidak diubah.
+visores-hojas-no-se-guardo = Tidak bisa disimpan. Dokumen asli tetap sama.
+visores-reorganizado = ditata ulang
+visores-hoja-n = Lembar { $n }
+visores-no-se-imprime-esta = tidak dicetak
+visores-paginas-boton = Halaman (H)
+visores-qr = Kode QR
+visores-no-se-imprime = Tidak bisa dicetak: tidak ada PDF atau gambar
+visores-qr-sin-red = PC ini tidak terhubung ke jaringan. Sambungkan ke Wi‑Fi yang sama dengan perangkat lain, lalu coba lagi.
+visores-limpio = Hanya dokumen, tanpa tombol (F9)
+visores-guardar-funciones = Sembunyikan fungsi
+visores-ir-a-abierto = Buka “{ $nombre }”
+visores-capas-menu = Lapisan…
+visores-capas-filtrar = Ketik untuk menyaring
+visores-hojas-descartar = Ada perubahan yang belum disimpan. Tekan Esc lagi untuk membuangnya.
+visores-hojas-mover = Seret, atau ketik nomor halaman lalu tekan Enter
+visores-hojas-mover-al = Enter: pindahkan ke halaman { $n }
+visores-hojas-ayuda = Klik untuk membuka halaman. Seret untuk memindahkan; Ctrl atau Shift memilih beberapa.

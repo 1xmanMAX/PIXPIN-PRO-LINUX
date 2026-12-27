@@ -211,6 +211,8 @@ pub struct Lista {
     indices: std::sync::Mutex<std::collections::HashMap<usize, Arc<std::sync::OnceLock<Option<Indice>>>>>,
     /// Dónde están sus imágenes (para juntar sus avisos sin recorrer toda la lista en cada tesela).
     imagenes: std::sync::OnceLock<Vec<u32>>,
+    /// [Universal Editor] De qué operador del contenido sale cada orden (solo si se pidió: ver [Origenes]).
+    pub origenes: Option<Box<Origenes>>,
 }
 
 /// Desde cuántas órdenes un tramo se pinta con índice espacial (con menos, recorrerlo entero es más barato).
@@ -401,4 +403,66 @@ pub struct ColorActual {
 pub enum PatronUsado {
     Mosaico(Arc<Mosaico>),
     Sombreado(Arc<Sombreado>, M),
+}
+
+// ---------------------------------------------------------------------------------------------------------------
+// [Universal Editor] De dónde sale cada orden (para editar el contenido de la página)
+
+/// [Universal Editor] Sin texto (en [Origen::texto]) o sin padre (en [FlujoOrigen::padre]).
+pub const SIN: u32 = u32::MAX;
+
+/// [Universal Editor] El operador del que sale una orden: en qué flujo y en qué bytes (desde su primer operando
+/// hasta el final del operador, con el blanco de delante), y, si es un trayecto, dónde empieza su construcción.
+#[derive(Clone, Copy, Debug)]
+pub struct Origen {
+    /// Índice en [Origenes::flujos].
+    pub flujo: u32,
+    pub op: [u32; 2],
+    /// Dónde empieza el trayecto (su primer `m`/`re`/...) si la orden es un trayecto; si no, `op[0]`.
+    pub trayecto: u32,
+    /// Si es un glifo: índice en [Origenes::textos] y cuál es dentro del operador. Si no, [SIN].
+    pub texto: u32,
+    pub glifo: u32,
+}
+
+/// [Universal Editor] Un flujo de contenido: el de la página (`obj: None`, los `/Contents` uno tras otro como los lee
+/// `texto::interprete::contenido_de`) o un XObject de formulario, con el `Do` de su padre que lo pinta.
+#[derive(Clone, Debug)]
+pub struct FlujoOrigen {
+    pub obj: Option<u32>,
+    pub padre: u32,
+    pub llamada: [u32; 2],
+    /// El nombre del recurso en el `Do` del padre.
+    pub nombre: Box<[u8]>,
+}
+
+/// [Universal Editor] Un operador de texto (`Tj`, `TJ`, `'`, `"`): su fuente (nombre del recurso de `Tf`), su cuerpo y,
+/// por cada código que pinta (se vea o no), su largo en bytes, su avance sin espaciados (en milésimas del cuerpo) y el
+/// número de `TJ` que avanza lo mismo que él (con `Tc` y `Tw`): lo que lo sustituye al borrarlo sin mover lo demás.
+#[derive(Clone, Debug)]
+pub struct TextoOrigen {
+    pub flujo: u32,
+    pub op: [u32; 2],
+    pub fuente: Option<Box<[u8]>>,
+    pub tfs: f32,
+    pub th: f32,
+    pub codigos: Vec<CodigoOrigen>,
+}
+
+#[derive(Clone, Copy, Debug)]
+pub struct CodigoOrigen {
+    pub largo: u8,
+    pub codigo: u32,
+    pub avance: f32,
+    pub ajuste: f32,
+    /// La matriz del texto en la vista (`Trm` × CTM, con el cuerpo, `Tz` y `Ts`): el glifo, a cuerpo 1, va con ella.
+    pub trm: M,
+}
+
+/// [Universal Editor] Los orígenes de una lista (paralelos a `Lista::ordenes`).
+#[derive(Clone, Debug, Default)]
+pub struct Origenes {
+    pub ordenes: Vec<Origen>,
+    pub flujos: Vec<FlujoOrigen>,
+    pub textos: Vec<TextoOrigen>,
 }

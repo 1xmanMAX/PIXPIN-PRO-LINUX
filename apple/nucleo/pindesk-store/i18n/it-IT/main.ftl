@@ -630,7 +630,6 @@ chat-recordar-1-hora = Tra 1 ora
 chat-recordar-3-horas = Tra 3 ore
 chat-recordar-esta-tarde = Oggi pomeriggio (18:00)
 chat-recordar-manana = Domani (9:00)
-chat-recordatorio-puesto = Ti avviso alle { $cuando }
 chat-recordatorio-quitar = Rimuovi il promemoria
 chat-recordatorio-quitado = Promemoria rimosso
 chat-recordatorio-titulo = Promemoria
@@ -1477,16 +1476,6 @@ v2menus-adj-captura = Cattura
 v2menus-adj-pagina = Pagina di un progetto
 v2menus-adj-proyecto = Progetto intero
 v2menus-adj-movil = Prendi dal telefono
-v2menus-envio-enviar = Invia
-v2menus-envio-anadir = Aggiungi
-v2menus-envio-fotos = { $cuantos ->
-    [one] 1 foto
-   *[other] { $cuantos } foto
-} · a { $proyecto }
-v2menus-envio-archivos = { $cuantos ->
-    [one] 1 file
-   *[other] { $cuantos } file
-} · a { $proyecto }
 
 ## v2-ajustes
 ajustes2-titulo = Impostazioni

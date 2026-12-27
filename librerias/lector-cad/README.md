@@ -8,7 +8,7 @@ los derechos reservados (ver `LICENSE`).
 
 ```
 crates/lector-cad       el nucleo: lector_cad::leer(bytes, &opciones) -> Dibujo; cajas, teselado, niveles de detalle,
-                        formato de MTEXT y exportar a DXF R12
+                        formato de MTEXT y exportar a DXF R12 o a DXF 2004 (el plano entero)
 crates/lector-cad-ffi   la API en C (cdylib + staticlib «lector_cad») y, con la feature `jni`, el puente Android
 crates/lcad-dump        herramienta de linea de comandos (volcado, comparacion con un oraculo, tiempos, memoria)
 include/lector_cad.h    la cabecera C (a mano; una prueba la compila y compara los sizeof con Rust)
@@ -47,6 +47,21 @@ rellenas unidas en inglete; los tipos de linea a rayas si se pide; los solidos y
 `teselar::Niveles` + `teselar::Detalle` (versiones mas ligeras y que pintar segun el tamano en pixeles, quieto o
 mientras se arrastra, como `CalidadDelPlano` de Android v0.186). `mtext::parrafos` da los trozos con formato de un
 MTEXT y `escribir::a_dxf_r12` el plano como DXF R12.
+
+**Exportar a DXF 2004** (13-dic-2026, de Universal Editor: `crates/ue-cad/src/dxf2004.rs` allí, donde es la copia
+`.dxf` de un DWG editado): `escribir2004::escribir(&dibujo)` da el plano **entero** en DXF 2004 (AC1018, ASCII en
+ANSI_1252), sin bajarlo a R12: capas con su estado, tipos de linea, estilos de texto, bloques con atributos, cotas con
+su bloque y su estilo, sombreados, splines, presentaciones con sus ventanas, color verdadero, grosor y unidades; los
+handles del original se conservan. Lo que no pasa tal cual se cuenta en `Salida::perdidas` (y `escribir2004::perdidas`
+sin escribir). `escribir2004::verificar::diferencias` compara el original con lo releido; el ejemplo
+`cargo run --release -p lector-cad --example a_dxf2004 -- <salida> <planos...>` lo hace con una carpeta. En C:
+`lc_to_dxf2004`. Pruebas: `tests/dxf2004.rs` (con los planos propios de `tests/datos`).
+
+Con ella se arreglo en la lectura: las cotas de un DWG llevan el nombre de su estilo (DIMSTYLE; antes, vacio), la
+cota de ordenada sabe si mide la X (`Cota::ordenada_x`, el 64 del 70) y la angular de dos lineas guarda el punto de su
+arco (`Cota::p16`), en DWG y en DXF; y un MTEXT de alto 0 se dibuja con `$TEXTSIZE` (antes no se veia). Comprobado
+contra los DXF que AutoCAD guardo de los mismos planos (prueba `las_cotas_del_dwg_son_las_del_dxf`, con
+`LECTOR_CAD_EJEMPLOS`).
 
 **En 3D** hay una sola implementacion, `tres_d` (la otra, `solidos` con su bufer «LCM3», de la rama
 `claude/lector-cad-3d`, se retiro en nov-2026 tras comparar las dos: ver `verificacion/README.md`).
@@ -89,7 +104,7 @@ Todo esta en `include/lector_cad.h`. En resumen:
 | `lc_info(p, &out)` | formato, version, `$INSUNITS`, extension, cuentas, el indice del espacio modelo |
 | `lc_layer_get`, `lc_linetype_get`, `lc_style_get`, `lc_block_get`, `lc_block_index`, `lc_layout_get`, `lc_warning` | tablas, bloques, presentaciones y avisos |
 | `lc_entity_get(p, bloque, i, &out)`, `lc_entity_json(p, bloque, i)` | tipo, handle, capa, color, grosor y caja de cada entidad; su geometria completa en JSON |
-| `lc_to_json(p)`, `lc_to_dxf(p)` + `lc_string_free(s)` | todo el modelo en JSON (claves en espanol); el plano como DXF R12 |
+| `lc_to_json(p)`, `lc_to_dxf(p)`, `lc_to_dxf2004(p)` + `lc_string_free(s)` | todo el modelo en JSON (claves en espanol); el plano como DXF R12; el plano entero como DXF 2004 |
 | `lc_tessellate(p, &opts, &err)`, `lc_mesh_free(m)` | el teselado (opciones: tolerancia, presentacion, capas ocultas, rayar patrones, tipos de linea a rayas, sin alambre 3D, sin unir trazos, tope de puntos) |
 | `lc_mesh_polyline_count/get`, `lc_mesh_text_count/get`, `lc_mesh_bounds`, `lc_mesh_point_count`, `lc_mesh_tolerance` | las polilineas (capa, color, grosor, clase, cerrada, rellena, puntos x,y) y los textos colocados |
 | `lc_mesh_simplified(m, tol)` | nivel de detalle: otra version mas ligera |

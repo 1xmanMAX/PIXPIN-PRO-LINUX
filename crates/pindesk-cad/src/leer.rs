@@ -75,11 +75,18 @@ fn avisar(ruta: &Path, d: &Dibujo) {
 }
 
 /// **El plano como DXF** (para exportar un DWG a algo que abre cualquier
-/// programa de CAD): un DXF R12, el que abre todo programa (lo que R12 no
-/// tiene se baja a polilineas, TEXT e INSERT). Proceso aparte, como al abrir.
+/// programa de CAD): un DXF 2004 con el plano **entero** —capas, bloques con
+/// atributos, cotas con su estilo, sombreados, presentaciones—, el escritor
+/// que Android trajo de Universal Editor (2b9aaa08). Antes era un R12, que
+/// bajaba a rayas lo que R12 no tiene. Lo poco que no pasa tal cual va al
+/// registro. Proceso aparte, como al abrir.
 pub fn a_dxf(entrada: &Path, salida: &Path) -> Result<(), String> {
     let doc = leer(entrada)?;
-    std::fs::write(salida, lector_cad::escribir::a_dxf_r12(&doc)).map_err(|e| e.to_string())
+    let hecho = lector_cad::escribir2004::escribir(&doc);
+    for (tipo, cuantos, que) in &hecho.perdidas {
+        tracing::info!(%tipo, cuantos, %que, "exportar a DXF: no pasa tal cual");
+    }
+    std::fs::write(salida, hecho.bytes).map_err(|e| e.to_string())
 }
 
 #[cfg(test)]

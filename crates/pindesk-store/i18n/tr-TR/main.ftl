@@ -848,7 +848,6 @@ chat-recordar-1-hora = 1 saat sonra
 chat-recordar-3-horas = 3 saat sonra
 chat-recordar-esta-tarde = Bu akşam (18:00)
 chat-recordar-manana = Yarın (9:00)
-chat-recordatorio-puesto = Size { $cuando } hatırlatacağım
 chat-recordatorio-quitar = Hatırlatıcıyı kaldır
 chat-recordatorio-quitado = Hatırlatıcı kaldırıldı
 chat-recordatorio-titulo = Hatırlatıcı
@@ -1917,16 +1916,6 @@ v2menus-adj-pagina = Bir proje sayfası
 v2menus-adj-proyecto = Bütün proje
 v2menus-adj-movil = Telefondan getir
 v2menus-adj-pegar-copiado = Kopyalananı yapıştır
-v2menus-envio-enviar = Gönder
-v2menus-envio-anadir = Ekle
-v2menus-envio-fotos = { $cuantos ->
-    [one] 1 fotoğraf
-   *[other] { $cuantos } fotoğraf
-} · { $proyecto } projesine
-v2menus-envio-archivos = { $cuantos ->
-    [one] 1 dosya
-   *[other] { $cuantos } dosya
-} · { $proyecto } projesine
 ## v2-ajustes
 ajustes2-titulo = Ayarlar
 ajustes2-buscar = Ayarlarda ara…
@@ -4922,7 +4911,6 @@ estructural-f-materiales = Malzemeler
 
 ## La hoja de elegir día y hora (Android 0.242, ui/fecha). Los huecos van en el orden de cada idioma.
 fecha-titulo = Ne zaman?
-fecha-titulo-recordar = Sana ne zaman hatırlatayım?
 fecha-titulo-llamada = Seni ne zaman arayayım?
 fecha-hoy = Bugün
 fecha-manana = Yarın
@@ -5698,14 +5686,9 @@ tareas6-hora-dia = { $numero } { $mes } { $hora }
 tareas6-hora-dia-anio = { $numero } { $mes } { $anio } { $hora }
 
 # Tareas 0.280 (Android): como avisar, adjuntos, grupos del Kanban (10-dic-2026)
-aviso-tipo-titulo = Nasıl hatırlatılsın
 aviso-tipo-notificacion = Bildirim
 aviso-tipo-llamada = Arama
 aviso-tipo-voz = Kendi sesim
-aviso-tipo-notificacion-desc = Görev metniyle bir bildirim.
-aviso-tipo-llamada-desc = Seni arar ve metni yüksek sesle okur.
-aviso-tipo-voz-desc = Seni arar ve kendi kaydını dinlersin.
-aviso-tipo-voz-sin-grabacion = “Kendi sesim” için kayıt gerekir: göndermeden önce görevi mikrofonla dikte et.
 aviso-nivel-4 = Kendi sesimle arama
 tareas6-chapa-4 = 🎙 Seni kendi sesinle arayacak { $cuando }
 tareas-adjuntar = Fotoğraf veya dosya ekle
@@ -7653,3 +7636,231 @@ teclas-abrir-enlace = Hücredeki bağlantıyı aç
 teclas-tamano-normal = Normal boyut
 cad-buscar-sin-texto = Bu çizimde aranacak metin yok
 cad-buscar-solo-modelo = Düzende arama yapılamaz: “Model”i açın
+
+## Resto de Android (27-dic-2026): el repaso de las lecciones y los programas en el buscador
+repaso-lec-hoy = Bugün tekrar et · { $n }
+repaso-lec-salir = Tekrardan çık
+repaso-lec-lista = Kontrol listesi
+repaso-lec-lista-vacia = “Bir dahaki sefere…” için henüz bir şey yok. Her dersin kartında doldurulur.
+repaso-lec-antes = Başlamadan önce kontrol edin: { $total } içinden { $n }
+repaso-lec-va = Bugünkü tekrar · { $n } / { $total }
+repaso-lec-terminado = Tekrar bitti
+repaso-lec-hechas = Tekrar edilen ders: { $n }. Zamanı gelince geri gelirler.
+repaso-lec-volver = Derslere dön
+repaso-lec-paso-piensa = Düşünün
+repaso-lec-paso-mira = Bakın
+repaso-lec-lo-recordabas = Hatırlıyor muydunuz?
+repaso-lec-cuando = { $que } olduğunda…
+repaso-lec-recuerda = Bu dersi hatırlayın
+repaso-lec-veces = kaç kez oldu: { $n }
+repaso-lec-que-harias = Ne yapardınız? Yazın ya da söyleyin
+repaso-lec-piensalo = Bakmadan önce düşünün: hatırlamak, yeniden okumaktan çok daha kalıcıdır.
+repaso-lec-mostrar = Yanıtı göster
+repaso-lec-saltar = Bunu atla
+repaso-lec-no-se-guarda = Yanıtınız yalnızca karşılaştırmak içindir: kaydedilmez.
+repaso-lec-tu-respuesta = Yanıtınız
+repaso-lec-lo-apuntado = Not ettiğiniz
+repaso-lec-por-que = Neden oldu: { $que }
+repaso-lec-abrir = Dersin tamamını aç
+repaso-lec-si = Hatırlıyordum
+repaso-lec-a-medias = Kısmen
+repaso-lec-olvide = Unutmuşum
+repaso-lec-vuelve = { $n ->
+    [1] Yarın geri gelir
+   *[other] { $n } gün sonra geri gelir
+  }
+buscar-todo-pestana-programas = Programlar
+buscar-todo-programa = Program
+
+## El chat como en el iPhone (bloque «chat», 27-dic-2026): videos cortos, stickers, elegir, buscar y la ficha
+guia-mensaje-de-video = Video mesajı
+guia-stickers = Çıkartmalar
+guia-sticker = Çıkartma
+guia-circulo = Daire
+guia-cuadrado = Kare
+guia-corazon = Kalp
+guia-hexagono = Altıgen
+guia-hasta-un-minuto = En fazla bir dakika
+guia-preparando-video = Video hazırlanıyor…
+guia-te-vale = Böyle iyi mi?
+guia-usar = Kullan
+guia-grabar = Kaydet
+guia-no-se-grabo = Video kaydedilemedi
+guia-no-se-guardo = Video saklanamadı
+guia-leer-lo-que-dice = Söyleneni oku
+guia-ocultar-lo-que-dice = Söyleneni gizle
+guia-de-una-foto = Fotoğraftan
+guia-no-se-distingue = O fotoğrafta kesilecek kimse ya da bir şey ayırt edilemiyor
+guia-crear-sticker = Çıkartma yap
+guia-elegir-todos = Tümünü seç
+guia-ir-a-un-dia = Bir güne git
+guia-resultado-anterior = Önceki sonuç
+guia-resultado-siguiente = Sonraki sonuç
+guia-ver-en-lista = Liste olarak
+guia-ver-en-el-chat = Sohbette gör
+guia-musica = Müzik
+guia-vacia-musica = Sohbetteki müzikler burada görünür
+guia-stickers-vacio = Gönderdiğiniz çıkartmalar burada saklanır. “Fotoğraftan” ile ya da bir fotoğrafın menüsündeki “Çıkartma yap” ile bir tane yapın.
+guia-mensajes = { $n ->
+    [one] { $n } ileti
+   *[other] { $n } ileti
+}
+guia-cuantas-fotos = { $n ->
+    [one] { $n } fotoğraf
+   *[other] { $n } fotoğraf
+}
+guia-cuantos-videos = { $n ->
+    [one] { $n } video
+   *[other] { $n } video
+}
+guia-cuantos-archivos = { $n ->
+    [one] { $n } dosya
+   *[other] { $n } dosya
+}
+guia-cuantos-audios = { $n ->
+    [one] { $n } parça
+   *[other] { $n } parça
+}
+guia-cuantos-enlaces = { $n ->
+    [one] { $n } bağlantı
+   *[other] { $n } bağlantı
+}
+guia-cuantas-voces = { $n ->
+    [one] { $n } sesli not
+   *[other] { $n } sesli not
+}
+guia-cuantos-dibujos = { $n ->
+    [one] { $n } çizim
+   *[other] { $n } çizim
+}
+guia-cuantos-fijados = { $n ->
+    [one] { $n } sabitlendi
+   *[other] { $n } sabitlendi
+}
+
+## Avisos como en el iPhone: el arco, la hoja de la hora, la caja, la llamada (bloque «avisos», 27-dic-2026)
+gav-10-min-mas = 10 dk daha
+gav-ayer = dün
+gav-cambiar-hora = Saati değiştir
+gav-cerca-recordatorio = Yakın: hatırlatıcı
+gav-clase = Ders
+gav-como-foto = Fotoğraf olarak gönder
+gav-como-sticker = Çıkartma olarak gönder
+gav-corto-15m = 15dk
+gav-corto-1h = 1sa
+gav-corto-30m = 30dk
+gav-corto-3h = 3sa
+gav-cuando-y-como = Ne zaman ve nasıl?
+gav-cuenta-atras-ayuda = Tepsi panelinde, sonraki hatırlatma veya arama üç saat öncesinden, kalan süre ve düğmeleriyle.
+gav-desliza-hasta = Saate kadar kaydır
+gav-en-1-hora = 1 saat sonra
+gav-en-15-min = 15 dk sonra
+gav-en-3-horas = 3 saat sonra
+gav-en-30-min = 30 dk sonra
+gav-en-chat = { $x } içinde
+gav-en-dias = { $n ->
+    [one] 1 gün sonra
+   *[other] { $n } gün sonra
+}
+gav-en-h = { $n } sa sonra
+gav-en-h-min = { $n } sa { $m } dk sonra
+gav-en-min = { $n } dk sonra
+gav-escuchar-nota = Sesli notu dinle
+gav-hablar = Konuş
+gav-hecha = Tamam
+gav-lejos-llamada = Uzak: arama
+gav-llamada-desc = Arama gibi çalar ve yanıtlayınca okur.
+gav-manana-temprano = yarın sabah
+gav-mas-tarde = Sonra
+gav-no-se-adjunto = Eklenemedi
+gav-no-se-envio = Bir şey gönderilemedi: hâlâ kutuda
+gav-nota-de-voz = Sesli not
+gav-notificacion-desc = Ekranda bir bildirim.
+gav-otra-hora = başka bir saat
+gav-parar = Durdur
+gav-permanente-titulo = Yaklaşanlar için geri sayım
+gav-quitar = Kaldır
+gav-quitar-algo = Kaldır: { $x }
+gav-rechazar = Reddet
+gav-recordatorio = Hatırlatıcı
+gav-repetir = Tekrarla
+gav-silencio = Sessize al
+gav-sin-ia = Şu anda yapay zekâyla konuşulamıyor
+gav-sin-texto = Bu not henüz metne dönüştürülmedi.
+gav-suelta-para-cancelar = İptal etmek için bırak
+gav-suelta-para-elegir = Gün ve saati seçmek için bırak
+gav-tarea-nueva = Yeni görev
+gav-tarea-ya-no = Görev artık yok
+gav-te-avisara = Sana hatırlatacak
+gav-te-avisara-a-las = Sana hatırlatacak: { $x }
+gav-te-avisara-cuando = Sana hatırlatacak: { $x }
+gav-te-llamara = Seni arayacak
+gav-te-llamara-a-las = Seni arayacak: { $x }
+gav-te-llamara-cuando = Seni arayacak: { $x }
+gav-texto = Metin
+gav-ver = Gör
+gav-voz-desc = Arama gibi çalar ve yanıtlayınca kaydını duyarsın.
+gav-voz-sin-grabacion = Kendi sesin çalsın diye önce görevi mikrofonla kaydet.
+gav-ya-aviso = hatırlattı
+gav-ya-llamo = aradı
+
+## Los visores y los lienzos como en el iPhone (visores, 27-dic-2026)
+visores-forma-del-numero = Numara şekli
+visores-da-web = Hiçbir şey kurmadan her telefonda ve bilgisayarda açılır, buradaki gibi görünür.
+visores-da-pdf = Okumak veya yazdırmak için, her yerde aynı.
+visores-da-imagen = Seçilen sayfanın görseli.
+visores-da-pindesk = Başka bir PinDesk’te sürdürmek için projenin tamamı.
+visores-da-original = Dosya olduğu gibi, notlar olmadan.
+visores-qr-te-envia = { $aparato } size bu dosyayı gönderiyor
+visores-qr-descargar = İndir
+visores-qr-pista = Aynı Wi‑Fi’deki diğer cihazın kamerasını tutun: indirmek için bir sayfa açılır.
+visores-qr-como = Aynı Wi‑Fi’deki diğer cihazın kamerasını tutun: indirmek için bir sayfa açılır.
+visores-qr-descargado = Tarayıcıda indirildi
+visores-qr-titulo = Yakındaki cihaz
+visores-imprimir = Yazdır
+visores-mostrar-botones = Düğmeleri göster (F9)
+visores-pasar-derecha = Sağa taşı
+visores-pasar-izquierda = Sola taşı
+visores-funciones-rapidas = Hızlı işlevler
+visores-dia = Gündüz
+visores-noche = Gece
+visores-buscar = Ara
+visores-entero = Tümü
+visores-medir = Ölç
+visores-tres-d = 3D
+visores-planta = Plan
+visores-corte = Kesit
+visores-capas = Katmanlar
+visores-cerrar-los-demas = Diğerlerini kapat
+visores-capas-de = Katmanlar · { $n } / { $total }
+visores-capas-no = Bu çizimin katmanları okunamadı.
+visores-aplicar = Uygula
+visores-hojas = Sayfalar
+visores-hojas-elige = Sayfa seçin
+visores-hojas-elegidas = { $n } seçili
+visores-listo = Bitti
+visores-elegir = Seç
+visores-deshacer = Geri al
+visores-guardando = Kaydediliyor…
+visores-guardar-pdf-nuevo = Yeni PDF olarak kaydet
+visores-quitar = Kaldır
+visores-no-imprimir = Yazdırma
+visores-si-imprimir = Yazdır
+visores-hojas-original = Özgün dosyaya dokunulmaz.
+visores-hojas-no-se-guardo = Kaydedilemedi. Özgün belge olduğu gibi duruyor.
+visores-reorganizado = yeniden düzenlenmiş
+visores-hoja-n = Sayfa { $n }
+visores-no-se-imprime-esta = yazdırılmaz
+visores-paginas-boton = Sayfalar (H)
+visores-qr = Kare kod
+visores-no-se-imprime = Bu yazdırılamaz: PDF’si ya da görseli yok
+visores-qr-sin-red = Bu bilgisayar hiçbir ağa bağlı değil. Diğer cihazla aynı Wi‑Fi’ye bağlayıp yeniden deneyin.
+visores-limpio = Yalnızca belge, düğmeler yok (F9)
+visores-guardar-funciones = İşlevleri gizle
+visores-ir-a-abierto = “{ $nombre }” belgesine git
+visores-capas-menu = Katmanlar…
+visores-capas-filtrar = Filtrelemek için yazın
+visores-hojas-descartar = Kaydedilmemiş değişiklikler var. Vazgeçmek için Esc’ye yeniden basın.
+visores-hojas-mover = Sürükleyin ya da sayfa numarasını yazıp Enter’a basın
+visores-hojas-mover-al = Enter: { $n }. sayfaya taşı
+visores-hojas-ayuda = Tıklayınca sayfaya gider. Taşımak için sürükleyin; Ctrl ya da Shift birkaçını seçer.

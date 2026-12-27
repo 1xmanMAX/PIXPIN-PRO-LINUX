@@ -118,26 +118,26 @@ pub const MARGEN_DERECHO: u32 = 10;
 /// texto hasta un tope; pasado ese tope se desplaza por dentro, que si no
 /// una nota larga se comeria el historial entero.
 ///
-/// Es la ISLA del movil (`BarraDeEscribir` de `MensajesActivity.kt`): una
-/// pastilla flotando a 7 de los lados y 9 del borde de abajo, con 4 de aire
-/// por dentro; dentro, el campo es otra pastilla de radio 22 y fila minima
-/// de 44, con el clip dentro a la derecha, y el microfono (o enviar) fuera
-/// del campo, en su hueco de 48.
+/// **Una sola pildora** (`CajaDeEscribir.kt`, Android `507a55f32`, como en
+/// el iPhone): flota a 7 de los lados y 9 del borde de abajo; el clip a la
+/// izquierda, lo escrito en medio y, a la derecha, el microfono o enviar.
+/// Encima, dentro de la misma pildora, lo que espera
+/// ([`Disposicion::adjuntos`]).
 pub const ISLA_MARGEN_X: u32 = 7;
 pub const ISLA_BAJO: u32 = 9;
 /// El aire de encima de la isla: el historial no se le pega.
 pub const ISLA_ARRIBA: u32 = 6;
-pub const ISLA_RELLENO_X: u32 = 6;
-pub const ISLA_RELLENO_Y: u32 = 4;
-pub const ISLA_RADIO: u32 = 22;
-/// Lo alto de una fila del campo, y lo que mide el clip.
-pub const CAMPO_FILA: u32 = 44;
-/// El hueco del microfono o de enviar: la fila mas cuatro.
-pub const BOTON_VOZ: u32 = CAMPO_FILA + 4;
+pub const ISLA_RELLENO_X: u32 = 3;
+pub const ISLA_RELLENO_Y: u32 = 1;
+pub const ISLA_RADIO: u32 = 24;
+/// Lo alto de una fila del campo, y lo que miden el clip y el boton de la
+/// derecha.
+pub const CAMPO_FILA: u32 = 46;
+pub const BOTON_VOZ: u32 = CAMPO_FILA;
 /// Donde empieza el texto dentro del campo, y su aire arriba y abajo.
-pub const CAMPO_TEXTO_X: u32 = 14;
-pub const CAMPO_TEXTO_ARRIBA: u32 = 9;
-pub const CAMPO_TEXTO_ABAJO: u32 = 10;
+pub const CAMPO_TEXTO_X: u32 = 2;
+pub const CAMPO_TEXTO_ARRIBA: u32 = 13;
+pub const CAMPO_TEXTO_ABAJO: u32 = 13;
 pub const REDACCION_MINIMA: u32 = ISLA_ARRIBA + ISLA_BAJO + 2 * ISLA_RELLENO_Y + CAMPO_FILA;
 pub const REDACCION_MAXIMA: u32 = 224;
 /// La letra del campo. El movil usa 18 sobre burbujas de 15; aqui las
@@ -285,6 +285,10 @@ pub struct Disposicion {
     /// la barra de «a quien se contesta». Cero si no hay nada. Lo pone quien
     /// pinta; el historial se aparta lo que mida.
     pub encima_de_la_isla: u32,
+    /// **Lo que espera en la caja** (lo grabado, las fotos y los archivos
+    /// por enviar): lo que ocupa a lo alto dentro de la isla, encima de lo
+    /// escrito, en px fisicos. Lo pone quien pinta.
+    pub adjuntos: u32,
     /// **La franja de la barra inferior** (Android 0.284): lo que la lista
     /// le deja abajo, en px fisicos (0: sin barra). La pone
     /// [`Disposicion::poner_barra_inferior`]; con ella, sincronizar y los
@@ -411,6 +415,7 @@ impl Disposicion {
                 plegada,
                 una_columna,
                 encima_de_la_isla: 0,
+                adjuntos: 0,
                 pie_lista: 0,
             };
         }
@@ -439,6 +444,7 @@ impl Disposicion {
             plegada,
             una_columna,
             encima_de_la_isla: 0,
+            adjuntos: 0,
             pie_lista: 0,
         }
     }
@@ -533,7 +539,8 @@ impl Disposicion {
         let fijo =
             ISLA_ARRIBA + ISLA_BAJO + 2 * ISLA_RELLENO_Y + CAMPO_TEXTO_ARRIBA + CAMPO_TEXTO_ABAJO;
         ((alto_texto + e(fijo)).clamp(e(REDACCION_MINIMA), e(REDACCION_MAXIMA))
-            + self.encima_de_la_isla)
+            + self.encima_de_la_isla
+            + self.adjuntos)
             // Y nunca mas de media columna, por estrecha que sea la ventana.
             .min((self.chat.alto / 2).max(1))
     }
@@ -776,37 +783,47 @@ impl Disposicion {
         }
     }
 
-    /// El campo donde se escribe: la pastilla de dentro de la isla, que deja
-    /// a su derecha el hueco del microfono.
-    pub fn campo(&self, alto_texto: u32, escala_por_cien: u32) -> Rect {
-        let e = |v: u32| v * escala_por_cien / 100;
+    /// Lo que espera, dentro de la isla y encima de lo escrito. Vacio si no
+    /// hay nada.
+    pub fn zona_adjuntos(&self, alto_texto: u32, escala_por_cien: u32) -> Rect {
         let isla = self.isla(alto_texto, escala_por_cien);
-        let izquierda = isla.x + e(ISLA_RELLENO_X) as i32;
-        let derecha = self.boton_enviar(alto_texto, escala_por_cien).x;
         Rect {
-            x: izquierda,
-            y: isla.y + e(ISLA_RELLENO_Y) as i32,
-            ancho: (derecha - izquierda).max(0) as u32,
-            alto: isla.alto.saturating_sub(2 * e(ISLA_RELLENO_Y)),
+            alto: self.adjuntos.min(isla.alto),
+            ..isla
         }
     }
 
-    /// El clip: DENTRO del campo, a su derecha y apoyado abajo, como en el
-    /// movil (y no a la izquierda de la barra, como en Telegram).
+    /// El campo donde se escribe: entre el clip y el boton de la derecha,
+    /// debajo de lo que espera.
+    pub fn campo(&self, alto_texto: u32, escala_por_cien: u32) -> Rect {
+        let e = |v: u32| v * escala_por_cien / 100;
+        let isla = self.isla(alto_texto, escala_por_cien);
+        let izquierda = self.boton_adjuntar(alto_texto, escala_por_cien).derecha();
+        let derecha = self.boton_enviar(alto_texto, escala_por_cien).x;
+        let adjuntos = self.adjuntos.min(isla.alto);
+        Rect {
+            x: izquierda,
+            y: isla.y + (e(ISLA_RELLENO_Y) + adjuntos) as i32,
+            ancho: (derecha - izquierda).max(0) as u32,
+            alto: isla.alto.saturating_sub(2 * e(ISLA_RELLENO_Y) + adjuntos),
+        }
+    }
+
+    /// El clip: a la izquierda de la isla y apoyado abajo.
     pub fn boton_adjuntar(&self, alto_texto: u32, escala_por_cien: u32) -> Rect {
         let e = |v: u32| v * escala_por_cien / 100;
-        let campo = self.campo(alto_texto, escala_por_cien);
-        let lado = e(CAMPO_FILA).min(campo.ancho).min(campo.alto);
+        let isla = self.isla(alto_texto, escala_por_cien);
+        let lado = e(CAMPO_FILA).min(isla.ancho).min(isla.alto);
         Rect {
-            x: campo.derecha() - lado as i32,
-            y: campo.abajo() - lado as i32,
+            x: isla.x + e(ISLA_RELLENO_X) as i32,
+            y: isla.abajo() - e(ISLA_RELLENO_Y) as i32 - lado as i32,
             ancho: lado,
             alto: lado,
         }
     }
 
-    /// El microfono, o enviar si hay algo escrito: el mismo sitio con dos
-    /// caras, fuera del campo y a la derecha de la isla.
+    /// El microfono, o enviar si hay algo que mandar: el mismo sitio con dos
+    /// caras, a la derecha de la isla y apoyado abajo.
     pub fn boton_enviar(&self, alto_texto: u32, escala_por_cien: u32) -> Rect {
         let e = |v: u32| v * escala_por_cien / 100;
         let isla = self.isla(alto_texto, escala_por_cien);
@@ -819,12 +836,12 @@ impl Disposicion {
         }
     }
 
-    /// Lo que queda para el texto dentro del campo, sin el clip.
+    /// Lo que queda para el texto dentro del campo.
     pub fn texto_redaccion(&self, alto_texto: u32, escala_por_cien: u32) -> Rect {
         let e = |v: u32| v * escala_por_cien / 100;
         let campo = self.campo(alto_texto, escala_por_cien);
         let izquierda = campo.x + e(CAMPO_TEXTO_X) as i32;
-        let derecha = self.boton_adjuntar(alto_texto, escala_por_cien).x;
+        let derecha = campo.derecha() - e(CAMPO_TEXTO_X) as i32;
         Rect {
             x: izquierda,
             y: campo.y + e(CAMPO_TEXTO_ARRIBA) as i32,
@@ -2797,7 +2814,7 @@ mod pruebas_movil {
     }
 
     #[test]
-    fn la_isla_de_escribir_lleva_el_clip_dentro_y_el_microfono_fuera() {
+    fn la_isla_de_escribir_es_una_sola_pildora_con_el_clip_y_el_boton() {
         let d = disposicion();
         let isla = d.isla(18, 100);
         let campo = d.campo(18, 100);
@@ -2806,18 +2823,28 @@ mod pruebas_movil {
         let caja = d.redaccion(18, 100);
         assert_eq!(isla.x - caja.x, ISLA_MARGEN_X as i32);
         assert_eq!(caja.abajo() - isla.abajo(), ISLA_BAJO as i32);
-        assert!(campo.x >= isla.x && campo.derecha() <= voz.x);
-        assert!(
-            clip.x >= campo.x && clip.derecha() == campo.derecha(),
-            "el clip, dentro del campo"
-        );
-        assert!(voz.x >= campo.derecha() && voz.derecha() <= isla.derecha());
-        assert_eq!(campo.alto, CAMPO_FILA, "vacia, una fila de 44");
+        assert!(clip.x > isla.x && clip.derecha() == campo.x);
+        assert!(campo.derecha() == voz.x && voz.derecha() < isla.derecha());
+        assert_eq!(campo.alto, CAMPO_FILA, "vacia, una fila");
+        assert_eq!(isla.alto, 2 * ISLA_RADIO, "y la isla, redonda del todo");
         let texto = d.texto_redaccion(18, 100);
-        assert!(
-            texto.derecha() <= clip.x,
-            "el texto no se mete bajo el clip"
-        );
+        assert!(texto.x >= clip.derecha() && texto.derecha() <= voz.x);
+    }
+
+    #[test]
+    fn lo_que_espera_va_dentro_de_la_pildora_encima_de_lo_escrito() {
+        let sin = disposicion();
+        let mut con = disposicion();
+        con.adjuntos = 80;
+        let isla = con.isla(18, 100);
+        assert_eq!(isla.alto, sin.isla(18, 100).alto + 80);
+        let zona = con.zona_adjuntos(18, 100);
+        assert_eq!((zona.y, zona.alto), (isla.y, 80));
+        assert!(zona.abajo() <= con.campo(18, 100).y);
+        // Lo de abajo no se mueve.
+        assert_eq!(con.campo(18, 100), sin.campo(18, 100));
+        assert_eq!(con.boton_enviar(18, 100), sin.boton_enviar(18, 100));
+        assert_eq!(sin.zona_adjuntos(18, 100).alto, 0);
     }
 
     #[test]
@@ -2866,8 +2893,8 @@ pub const CHIP_AIRE: u32 = 6;
 /// El margen de la fila de chips, a los lados y arriba y abajo.
 pub const CHIP_MARGEN_X: u32 = 8;
 pub const CHIP_MARGEN_Y: u32 = 4;
-/// Lo ancho de un chip de un solo emoji: redondo y comodo de pulsar.
-pub const CHIP_ANCHO: u32 = 44;
+/// Lo ancho de un chip: su emoji y cuantos mensajes lo llevan.
+pub const CHIP_ANCHO: u32 = 64;
 
 /// Lo que ocupa la fila de chips, o nada si no hay ninguno.
 ///
@@ -2942,7 +2969,7 @@ mod pruebas_chips {
         let sitio = Rect {
             x: 0,
             y: 0,
-            ancho: 8 + 44 + 6 + 44 + 8,
+            ancho: 8 + 2 * CHIP_ANCHO + 6 + 8,
             alto: 46,
         };
         assert_eq!(fila_de_chips(sitio, 2, 100).len(), 2);

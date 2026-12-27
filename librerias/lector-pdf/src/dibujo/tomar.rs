@@ -127,7 +127,18 @@ fn solido(p: &Pintura) -> Option<[f32; 4]> {
 
 /// Los elementos de la página `i` (interpretándola si hace falta).
 pub fn elementos(doc: &Documento, i: usize) -> Resultado<Pagina> {
-    let lista = doc.lista_de_dibujo(i)?;
+    elementos_de(doc, i, doc.lista_de_dibujo(i)?)
+}
+
+/// [Universal Editor] Como [elementos], pero sin las anotaciones y con el origen de cada orden en el contenido
+/// (`lista.origenes`, ver [super::lista::Origenes]): interpretada aparte, sin pasar por la caché. Los índices de las
+/// órdenes son los mismos que los de [elementos] (las anotaciones van detrás de todo lo de la página).
+pub fn elementos_con_origenes(doc: &Documento, i: usize) -> Resultado<Pagina> {
+    elementos_de(doc, i, Arc::new(doc.lista_con_origenes(i)?))
+}
+
+/// [Universal Editor] Los elementos de una lista ya hecha (el cuerpo de [elementos], tal cual).
+pub fn elementos_de(doc: &Documento, i: usize, lista: Arc<Lista>) -> Resultado<Pagina> {
     let (ancho, alto) = doc.pagina(i).ok_or(Error::Formato("no existe esa página".into()))?.tamano();
     let mut glifo_de = vec![u32::MAX; lista.ordenes.len()];
     for (k, g) in lista.glifos.iter().enumerate() {

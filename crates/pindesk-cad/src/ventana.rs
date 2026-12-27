@@ -730,6 +730,14 @@ pub(crate) fn es_de_buscar(ev: &Ev) -> bool {
     }
 }
 
+/// Lo que abre la caja de buscar, como con el teclado.
+pub(crate) const CTRL_F: crate::anotado::EventoPlano = crate::anotado::EventoPlano::Tecla {
+    vk: 0x46,
+    shift: false,
+    ctrl: true,
+    alt: false,
+};
+
 pub(crate) fn con_boton(
     botones: Vec<&'static str>,
     boton: &'static str,
@@ -2289,6 +2297,7 @@ const M_TRES: u32 = 7;
 const M_MARCOS: u32 = 8;
 const M_ANOTAR: u32 = 11;
 const M_LETRAS: u32 = 12;
+const M_CAPAS: u32 = 19;
 const M_EXPORTAR: u32 = 13;
 const M_MARCADOR: u32 = 14;
 /// La hoja de las teclas del visor.
@@ -2464,6 +2473,7 @@ fn menu(
     fijada: bool,
     marcando: bool,
     con_3d: bool,
+    con_capas: bool,
     civil: Option<(
         &crate::ventana_civil::EstadoCivil,
         &crate::ventana_civil::TextosCivil,
@@ -2589,6 +2599,9 @@ fn menu(
         }
         // Las letras del plano: sin boton en la barra (12-dic-2026), aqui y
         // con la L; es donde se dicen las que faltan y se añaden las propias.
+        if con_capas {
+            poner(M_CAPAS, &t.capas, false, false);
+        }
         poner(M_LETRAS, &t.letras, false, false);
         // Sin «Imprimir…» (Ctrl+P, el de todos los visores) ni «Borrar los
         // marcos» (cada uno tiene su papelera en la lista de los marcos), 12-
@@ -2674,6 +2687,11 @@ pub struct Acciones {
     pub anotador: Option<Box<dyn FnOnce(&Modelo) -> Box<dyn crate::anotado::Anotador>>>,
     /// El boton «Aa»: las letras del usuario (ver [`crate::letras`]).
     pub letras: Option<Letras>,
+    /// **Las capas** ([`crate::capas`]): abre su lista (la ventana del
+    /// visor); con esto, el menu lleva «Capas…» y la C la saca.
+    pub capas: Option<Box<dyn Fn(isize)>>,
+    /// Lo pone la lista de las capas al aplicarla: a releer ya.
+    pub releer: Option<std::sync::Arc<std::sync::atomic::AtomicBool>>,
     /// Exportar (HTML, PDF, PNG, DXF...): lo mismo que imprimir recibe.
     #[allow(clippy::type_complexity)]
     pub exportar: Option<Box<dyn Fn(isize, &Modelo, &[[f64; 4]], &[Vec<[f64; 2]>])>>,
@@ -2688,6 +2706,9 @@ pub struct Acciones {
     pub marcadores: Option<std::path::PathBuf>,
     /// El globo de los botones de la barra (ver [`Globo`]); sin el, no sale.
     pub globo: Option<Globo>,
+    /// **El boton que deja el visor limpio** ([`crate::limpio`]); sin el, no
+    /// sale (ni F9 hace nada).
+    pub limpio: Option<Box<dyn crate::limpio::Limpio>>,
     /// **«Guardar» en un chat** lo abierto de paso (la ventana del visor):
     /// con el, la barra lleva su boton.
     pub guardar: Option<Box<dyn Fn(isize)>>,
@@ -2845,6 +2866,9 @@ pub fn ver(
     // El motor del lienzo para anotar: nace cuando llega el plano.
     let mut hacer_anotador = acciones.anotador.take();
     let mut sobrepuesto = acciones.sobrepuesto.take();
+    let mut limpio = acciones.limpio.take();
+    // Lo pulsado en el boton de limpio, para la vuelta siguiente.
+    let mut del_limpio: Option<&'static str> = None;
     // El riel de la derecha: el lapiz (si se puede anotar) y el marco para
     // imprimir, y el que tiene el raton encima.
     // Arriba del todo, el marcador (como en los lectores de PDF).
@@ -3057,6 +3081,12 @@ pub fn ver(
                 let espera = al_mover
                     .proxima_ms(reloj_al_mover.elapsed().as_millis() as u64)
                     .map_or(espera, |t| espera.min(t as u32));
+                // El boton de limpio se va solo al salir el raton.
+                let espera = match &limpio {
+                    _ if del_limpio.is_some() => 0,
+                    Some(l) if l.a_la_vista() => espera.min(50),
+                    _ => espera,
+                };
                 let _ = MsgWaitForMultipleObjectsEx(None, espera, QS_ALLINPUT, MWMO_INPUTAVAILABLE);
             }
             let mut m = MSG::default();
@@ -3258,6 +3288,7 @@ pub fn ver(
         let mut de_donde = false;
         let mut cambiar_nube = false;
         let mut ver_letras = false;
+        let mut ver_capas = false;
         // El menu (el del clic derecho): junto al raton o colgando del ⋮.
         let mut abrir_menu: Option<Option<POINT>> = None;
         let mut cambiar_coordenadas = false;
@@ -3305,6 +3336,22 @@ pub fn ver(
             lista_marcos.olvidar();
         } else if lista_marcos.caducar(reloj_al_mover.elapsed().as_millis() as u64) {
             sucio = true;
+        }
+        match del_limpio.take() {
+            Some("tema") => cambiar_tema = true,
+            Some("acotar") => cambiar_acotar = true,
+            Some("tres") => ver_en_3d = true,
+            Some("todo") => encuadrar = true,
+            Some("capas") => ver_capas = true,
+            Some("buscar") => {
+                if let (Some(s), Some((m, _))) = (sobrepuesto.as_mut(), &plano) {
+                    let v = vista_para_el_motor(hwnd, &camara, w, h, e, m, claro);
+                    s.evento(CTRL_F, &v);
+                    sucio = true;
+                }
+            }
+            Some(crate::limpio::CERRAR) => break 'bucle,
+            _ => {}
         }
         for (de, ev) in eventos {
             // **La caja de buscar**, antes que nadie; anotando, solo si ya
@@ -3496,6 +3543,14 @@ pub fn ver(
                     }
                     _ => {}
                 }
+            }
+            // F9: el plano solo, sin barra ni riel, o de vuelta.
+            if let (De::Plano, Ev::Tecla(crate::limpio::VK_F9)) = (de, ev)
+                && !anotando
+                && let Some(l) = &mut limpio
+            {
+                l.alternar();
+                continue;
             }
             // F11 y Esc a pantalla completa, como en los demas visores, antes
             // que nada (Esc, salvo si el motor lo quiere para lo que escribe).
@@ -3885,6 +3940,7 @@ pub fn ver(
                     M_ANOTAR => cambiar_anotar = true,
                     M_MARCADOR => poner_marcador = true,
                     M_LETRAS => ver_letras = true,
+                    M_CAPAS => ver_capas = true,
                     M_EXPORTAR => exportar = true,
                     M_SATELITE => cambiar_satelite = Some(None),
                     M_VELO => cambiar_velo = true,
@@ -3985,6 +4041,13 @@ pub fn ver(
                     // SAFETY: lee el estado de la tecla Ctrl.
                     0x45 if unsafe { GetKeyState(VK_CONTROL.0 as i32) } < 0 => exportar = true,
                     0x4C => ver_letras = true,
+                    // C: las capas (Ctrl+C es de las coordenadas).
+                    // SAFETY: lee el estado de la tecla Ctrl.
+                    0x43 if acciones.capas.is_some()
+                        && unsafe { GetKeyState(VK_CONTROL.0 as i32) } >= 0 =>
+                    {
+                        ver_capas = true
+                    }
                     // G: las coordenadas (y Ctrl+C las copia).
                     0x47 if civil_visor.is_some() => cambiar_coordenadas = true,
                     // S: el fondo de satelite.
@@ -4273,6 +4336,7 @@ pub fn ver(
                 fijada,
                 marcando,
                 con_3d > 0 && abrir_3d.is_some(),
+                acciones.capas.is_some(),
                 civil_visor.as_ref().map(|cv| (&civil, &cv.textos)),
                 satelite_visor.as_ref().map(|sv| (&satelite, &sv.textos)),
                 presentaciones.as_ref().map(|p| {
@@ -4437,12 +4501,28 @@ pub fn ver(
                 sucio = true;
             }
         }
+        if ver_capas
+            && plano.is_some()
+            && let Some(f) = &acciones.capas
+        {
+            f(hwnd.0 as isize);
+        }
+        let releer_ya = acciones
+            .releer
+            .as_ref()
+            .is_some_and(|r| r.load(std::sync::atomic::Ordering::SeqCst))
+            && plano.is_some()
+            && !releyendo;
+        if releer_ya && let Some(r) = &acciones.releer {
+            r.store(false, std::sync::atomic::Ordering::SeqCst);
+        }
         // **Letras que llegaron de otro aparato propio** (la sincronizacion
         // las deja en la misma carpeta): mirar de vez en cuando su huella
         // (leer una carpeta pequeña) y, si cambio, releer como con «Aa».
         if plano.is_some()
             && !releyendo
-            && letras_miradas.elapsed() >= Duration::from_millis(MIRAR_LETRAS_CADA_MS as u64)
+            && (releer_ya
+                || letras_miradas.elapsed() >= Duration::from_millis(MIRAR_LETRAS_CADA_MS as u64))
             && let (Some(l), Some(antes)) = (&acciones.letras, &huella_leida)
         {
             letras_miradas = Instant::now();
@@ -4451,7 +4531,11 @@ pub fn ver(
                 cargando = (l.releer)();
                 releyendo = true;
                 huella_leida = Some(ahora);
-                mensaje = textos_ui.releyendo.clone();
+                mensaje = if releer_ya {
+                    textos_ui.abriendo.clone()
+                } else {
+                    textos_ui.releyendo.clone()
+                };
                 aviso_ui = None;
                 aviso_letras_hasta = None;
                 sucio = true;
@@ -4504,6 +4588,39 @@ pub fn ver(
                 retener: dentro_barra || riel_encima.is_some() || punto_encima.is_some(),
             },
         );
+        // **El boton de limpio**: como esta el visor, y lo que se pulso en
+        // el (se hace en la vuelta siguiente, con los botones de la barra).
+        if let Some(l) = &mut limpio {
+            let mut r = RECT::default();
+            // SAFETY: ventana propia; estructura local.
+            let _ = unsafe { GetWindowRect(hwnd, &mut r) };
+            del_limpio = l.al_dia(&crate::limpio::Situacion {
+                ventana: hwnd.0 as isize,
+                area: [r.left, r.top, r.right - r.left, r.bottom - r.top],
+                e,
+                a_la_vista: plano.is_some() && (dentro_plano || dentro_barra) && arrastre.is_none(),
+                se_mueve: al_mover.se_mueve(ms_al_mover),
+                mirando: !anotando && !marcando && !acotar.activo && !civil.activo,
+                fijada,
+                funciones: [
+                    ("buscar", sobrepuesto.as_ref().is_some_and(|s| s.abierto())),
+                    ("capas", false),
+                    ("acotar", acotar.activo),
+                    ("todo", false),
+                    ("tres", false),
+                    ("tema", false),
+                ]
+                .into_iter()
+                .filter(|(q, _)| match *q {
+                    "buscar" => sobrepuesto.is_some(),
+                    "tres" => botones.contains(&"tres"),
+                    "capas" => acciones.capas.is_some(),
+                    _ => true,
+                })
+                .collect(),
+            });
+            al_mover.poner_limpio(ms_al_mover, l.limpio());
+        }
         let apartadas = al_mover.apartadas(ms_al_mover);
         let quiere = dentro_plano || dentro_barra || arrastre.is_some();
         if quiere {
@@ -5090,6 +5207,8 @@ pub struct TextosUi {
     pub lista_marcos: TextosListaMarcos,
     /// La hoja de las teclas del visor, con su tecla (`?`).
     pub teclas: String,
+    /// La lista de las capas, con su tecla.
+    pub capas: String,
 }
 
 impl Default for TextosUi {
@@ -5106,6 +5225,7 @@ impl Default for TextosUi {
             encima: "Siempre encima\tT".into(),
             cerrar: "Cerrar\tEsc".into(),
             teclas: "Teclas de este visor\t?".into(),
+            capas: "Capas…\tC".into(),
             tres: "Ver en 3D\t3".into(),
             marcos: "Marcos para imprimir\tI".into(),
             anotar: "Anotar\tA".into(),

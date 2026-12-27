@@ -85,26 +85,26 @@ impl Formato {
 /// «en todo compartir de toda la aplicacion siempre tienen que estar las
 /// mismas opciones que en las demas... de forma entendible siempre». Quien
 /// abre la hoja solo dice **que** formatos hay (por su id); el orden y el
-/// nombre se deciden aqui, una vez para toda la app: la imagen (PNG, JPG,
-/// SVG), el PDF, la pagina web, Word, Markdown, el texto, la tabla en CSV,
-/// lo propio de ese contenido (el DXF de un plano), el `.pindesk`, el
-/// original, Anki y, al final, la Wi-Fi a mis aparatos (que en el PC es un
-/// boton del pie, no un redondel).
+/// nombre se deciden aqui, una vez para toda la app, **como en el iPhone**
+/// (26-dic-2026, Android fa4ba5dd): la pagina web, el PDF, la imagen (PNG,
+/// JPG, SVG), el texto, el `.pindesk` y el original; detras Word, Markdown,
+/// la tabla en CSV, lo propio de ese contenido (el DXF de un plano), Anki y
+/// la Wi-Fi a mis aparatos (que en el PC es un boton del pie).
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash)]
 pub enum ClaseDeFormato {
+    Web,
+    Pdf,
     Png,
     Jpg,
     Svg,
-    Pdf,
-    Web,
+    Texto,
+    Pindesk,
+    Original,
     Word,
     Markdown,
-    Texto,
     Csv,
     /// Lo propio de un contenido (el DXF de un plano): con su nombre.
     Otro,
-    Pindesk,
-    Original,
     Anki,
     Wifi,
 }
@@ -114,18 +114,18 @@ pub enum ClaseDeFormato {
 /// PNG», «Pagina web (HTML)», «PinDesk (.pindesk)»...). [`ClaseDeFormato::Otro`]
 /// no tiene: lleva el nombre que le da quien lo ofrece.
 pub const FORMATOS_EN_ORDEN: [(ClaseDeFormato, Option<&str>); 14] = [
+    (ClaseDeFormato::Web, Some("compartir-web")),
+    (ClaseDeFormato::Pdf, Some("compartir-pdf")),
     (ClaseDeFormato::Png, Some("compartir-png")),
     (ClaseDeFormato::Jpg, Some("compartir-jpg")),
     (ClaseDeFormato::Svg, Some("compartir-svg")),
-    (ClaseDeFormato::Pdf, Some("compartir-pdf")),
-    (ClaseDeFormato::Web, Some("compartir-web")),
-    (ClaseDeFormato::Word, Some("compartir-word")),
-    (ClaseDeFormato::Markdown, Some("compartir-md")),
     (ClaseDeFormato::Texto, Some("compartir-texto")),
-    (ClaseDeFormato::Csv, Some("compartir-csv")),
-    (ClaseDeFormato::Otro, None),
     (ClaseDeFormato::Pindesk, Some("compartir-pindesk")),
     (ClaseDeFormato::Original, Some("compartir-original")),
+    (ClaseDeFormato::Word, Some("compartir-word")),
+    (ClaseDeFormato::Markdown, Some("compartir-md")),
+    (ClaseDeFormato::Csv, Some("compartir-csv")),
+    (ClaseDeFormato::Otro, None),
     (ClaseDeFormato::Anki, Some("compartir-anki")),
     (ClaseDeFormato::Wifi, Some("compartir-wifi")),
 ];
@@ -160,6 +160,19 @@ impl ClaseDeFormato {
             .iter()
             .find(|(c, _)| *c == self)
             .and_then(|(_, k)| *k)
+    }
+
+    /// **Que da el formato**, para quien no lo conoce (`queDa` del movil):
+    /// la clave de su renglon, o `None` si el nombre ya lo dice.
+    pub fn que_da(self) -> Option<&'static str> {
+        Some(match self {
+            ClaseDeFormato::Web => "visores-da-web",
+            ClaseDeFormato::Pdf => "visores-da-pdf",
+            ClaseDeFormato::Png | ClaseDeFormato::Jpg => "visores-da-imagen",
+            ClaseDeFormato::Pindesk => "visores-da-pindesk",
+            ClaseDeFormato::Original => "visores-da-original",
+            _ => return None,
+        })
     }
 }
 
@@ -326,6 +339,26 @@ impl Estado {
         }
     }
 
+    /// **El PDF de lo mismo, para imprimir** lo que no se imprime solo (una
+    /// pagina web, un texto): el formato PDF de la hoja y sus paginas.
+    /// `None` si no lo hay o no queda ninguna pagina que darle.
+    pub fn pdf_para_imprimir(&self, c: &Compartible) -> Option<(String, Vec<String>)> {
+        let f = c
+            .formatos
+            .iter()
+            .find(|f| ClaseDeFormato::de_id(&f.id) == ClaseDeFormato::Pdf)?;
+        if f.cuantas == Cuantas::Ninguna || c.paginas.is_empty() {
+            return Some((f.id.clone(), Vec::new()));
+        }
+        let paginas: Vec<String> = c
+            .paginas
+            .iter()
+            .filter(|p| self.marcadas.contains(&p.clave) && f.admite(&p.clave))
+            .map(|p| p.clave.clone())
+            .collect();
+        (!paginas.is_empty()).then(|| (f.id.clone(), paginas))
+    }
+
     pub fn todas(&mut self, c: &Compartible) {
         self.marcadas = c.paginas.iter().map(|p| p.clave.clone()).collect();
     }
@@ -377,6 +410,11 @@ pub enum Salida {
     /// «Enlace» del movil, 8-oct-2026). Hubo un «Arrastrar» aqui: se quito,
     /// porque compartir ya acaba en la Salida, que es donde se arrastra.
     Enlace,
+    /// **A un aparato cercano con un codigo QR** (26-dic-2026): apunta con su
+    /// camara y se le abre una pagina para descargarlo, sin PinDesk.
+    Qr,
+    /// Imprimir lo elegido.
+    Imprimir,
 }
 
 /// Lo que hay bajo un punto de la hoja.
@@ -395,13 +433,15 @@ pub enum Destino {
 }
 
 // Medidas en pixeles logicos, las del movil donde las hay (dp).
-pub const ANCHO_MINIMO: f32 = 760.0;
+pub const ANCHO_MINIMO: f32 = 830.0;
 pub const MARGEN: f32 = 20.0;
 pub const CABECERA: f32 = 56.0;
 /// Cada formato: el redondel de 56 y su nombre debajo, en 78 de ancho.
 pub const ANCHO_FORMATO: f32 = 78.0;
 pub const DIAMETRO: f32 = 56.0;
 pub const ALTO_FORMATOS: f32 = 104.0;
+/// El renglon que dice que da el formato puesto.
+pub const ALTO_QUE_DA: f32 = 26.0;
 /// **La franja de las paginas** (22-nov-2026): una linea con el rotulo,
 /// «Todas» y «Ninguna», y debajo una tira de fichas que se corre de lado.
 /// Antes era una lista de hasta siete filas y la hoja de un PDF crecia
@@ -418,7 +458,9 @@ pub const ANCHO_FICHA_MAXIMO: f32 = 176.0;
 pub const HUECO_FICHA: f32 = 6.0;
 /// Las flechas de los lados de la tira, cuando no caben todas.
 pub const ANCHO_FLECHA: f32 = 28.0;
-pub const ALTO_PIE: f32 = 68.0;
+/// El pie: lo que pesa (y el interruptor) en un renglon y las salidas en otro.
+pub const ALTO_PIE: f32 = 100.0;
+const ALTO_PESO: f32 = 38.0;
 const ANCHO_BOTON_PRINCIPAL: f32 = 124.0;
 const ANCHO_BOTON: f32 = 112.0;
 const ANCHO_BOTON_CORTO: f32 = 96.0;
@@ -434,6 +476,8 @@ pub struct Disposicion {
     pub titulo: Caja,
     /// `(formato, caja del redondel, caja del nombre)`, solo los visibles.
     pub formatos: Vec<(usize, Caja, Caja)>,
+    /// El renglon de que da el formato puesto.
+    pub que_da: Caja,
     /// La franja de las paginas (siempre esta: sin paginas, dice que va
     /// entero).
     pub paginas: Option<Caja>,
@@ -474,7 +518,10 @@ pub fn tamano_con(formatos: usize, escala: f32) -> (f32, f32) {
 
 fn tamano_logico(formatos: usize) -> (f32, f32) {
     let ancho = ANCHO_MINIMO.max(formatos as f32 * ANCHO_FORMATO + 2.0 * MARGEN);
-    (ancho, CABECERA + ALTO_FORMATOS + ALTO_PAGINAS + ALTO_PIE)
+    (
+        ancho,
+        CABECERA + ALTO_FORMATOS + ALTO_QUE_DA + ALTO_PAGINAS + ALTO_PIE,
+    )
 }
 
 /// El ancho de la ficha de una pagina, en puntos: estimado por sus letras,
@@ -578,7 +625,13 @@ pub fn disponer(c: &Compartible, e: &Estado, escala: f32) -> Disposicion {
         .collect();
 
     // Las paginas: el rotulo con «Todas» y «Ninguna», y la tira.
-    let mut y = y0 + ALTO_FORMATOS * k;
+    let que_da = Caja {
+        x: MARGEN * k,
+        y: y0 + ALTO_FORMATOS * k,
+        ancho: ancho - 2.0 * MARGEN * k,
+        alto: ALTO_QUE_DA * k,
+    };
+    let mut y = que_da.y + que_da.alto;
     let mut todas = None;
     let mut ninguna = None;
     let mut filas = Vec::new();
@@ -651,9 +704,9 @@ pub fn disponer(c: &Compartible, e: &Estado, escala: f32) -> Disposicion {
     }
     y += franja.alto;
 
-    // El pie: el peso a la izquierda y las salidas a la derecha, la
-    // principal la ultima, que es donde se busca en Windows.
-    let by = y + (ALTO_PIE - ALTO_BOTON) / 2.0 * k;
+    // El pie: arriba el peso y debajo las salidas, la principal la ultima,
+    // que es donde se busca en Windows.
+    let by = y + ALTO_PESO * k;
     let mut bx = ancho - MARGEN * k;
     let mut salidas = Vec::new();
     for (s, w) in [
@@ -664,6 +717,8 @@ pub fn disponer(c: &Compartible, e: &Estado, escala: f32) -> Disposicion {
         (Salida::Copiar, ANCHO_BOTON_CORTO),
         (Salida::Wifi, ANCHO_BOTON_CORTO),
         (Salida::Enlace, ANCHO_BOTON_CORTO),
+        (Salida::Qr, ANCHO_BOTON_CORTO),
+        (Salida::Imprimir, ANCHO_BOTON_CORTO),
     ] {
         bx -= w * k;
         salidas.push((
@@ -680,21 +735,20 @@ pub fn disponer(c: &Compartible, e: &Estado, escala: f32) -> Disposicion {
     let mut peso = Caja {
         x: MARGEN * k,
         y,
-        ancho: (bx - MARGEN * k).max(0.0),
-        alto: ALTO_PIE * k,
+        ancho: (ancho - 2.0 * MARGEN * k).max(0.0),
+        alto: ALTO_PESO * k,
     };
-    // Con interruptor el pie se parte: el interruptor arriba y el peso
-    // debajo. La ventana no cambia de tamano.
+    // Con interruptor el renglon se parte: el interruptor a la derecha. La
+    // ventana no cambia de tamano.
     let interruptor = e.interruptor(c).map(|_| {
-        let arriba = Caja {
-            x: peso.x,
-            y: y + 6.0 * k,
-            ancho: peso.ancho,
+        let w = (250.0 * k).min(peso.ancho / 2.0);
+        peso.ancho -= w + 12.0 * k;
+        Caja {
+            x: ancho - MARGEN * k - w,
+            y: y + 5.0 * k,
+            ancho: w,
             alto: 28.0 * k,
-        };
-        peso.y = y + 34.0 * k;
-        peso.alto = (ALTO_PIE - 34.0) * k;
-        arriba
+        }
     });
     Disposicion {
         ancho,
@@ -702,6 +756,7 @@ pub fn disponer(c: &Compartible, e: &Estado, escala: f32) -> Disposicion {
         cerrar,
         titulo,
         formatos,
+        que_da,
         paginas,
         rotulo_paginas,
         todas,
@@ -819,7 +874,7 @@ mod pruebas {
             destino_en(&d, caja.x + 10.0, caja.y + 10.0),
             Destino::Interruptor
         );
-        assert!(d.peso.y >= caja.y + caja.alto, "el peso va debajo");
+        assert!(d.peso.x + d.peso.ancho <= caja.x, "el peso va al lado");
         e.alternar_interruptor(&c);
         assert_eq!(e.id_a_generar(&c).as_deref(), Some("pdf-limpio"));
         e.alternar_interruptor(&c);
@@ -851,7 +906,7 @@ mod pruebas {
     fn la_tabla_va_en_el_orden_del_movil_y_cada_clase_sale_una_vez() {
         let clases: Vec<ClaseDeFormato> = FORMATOS_EN_ORDEN.iter().map(|(c, _)| *c).collect();
         assert!(clases.windows(2).all(|w| w[0] < w[1]), "{clases:?}");
-        assert_eq!(clases.first(), Some(&ClaseDeFormato::Png));
+        assert_eq!(clases.first(), Some(&ClaseDeFormato::Web));
         assert_eq!(clases.last(), Some(&ClaseDeFormato::Wifi));
         // Todas con su nombre del catalogo, menos lo propio.
         for (c, k) in FORMATOS_EN_ORDEN {
@@ -908,7 +963,7 @@ mod pruebas {
         assert_eq!(
             ids,
             [
-                "png", "jpg", "svg", "pdf", "web", "texto", "dxf", "pindesk", "original", "anki"
+                "web", "pdf", "png", "jpg", "svg", "texto", "pindesk", "original", "dxf", "anki"
             ]
         );
         assert_eq!(ids[inicial], "original", "se abre con lo que dio primero");
@@ -1083,7 +1138,7 @@ mod pruebas {
         assert!(d.filas.is_empty() && d.todas.is_none());
         assert_eq!(
             tamano(&c, 1.0).1,
-            CABECERA + ALTO_FORMATOS + ALTO_PAGINAS + ALTO_PIE
+            CABECERA + ALTO_FORMATOS + ALTO_QUE_DA + ALTO_PAGINAS + ALTO_PIE
         );
     }
 
@@ -1096,6 +1151,22 @@ mod pruebas {
         assert!(d.filas.is_empty() && d.todas.is_none() && d.ninguna.is_none());
         // Pero la ventana no cambia de tamano.
         assert_eq!(d.alto, tamano(&c, 1.0).1);
+    }
+
+    #[test]
+    fn se_imprime_el_pdf_de_lo_marcado() {
+        let c = compartible(3);
+        let mut e = Estado::nuevo(&c);
+        e.tocar_pagina(&c, "p2");
+        assert_eq!(
+            e.pdf_para_imprimir(&c),
+            Some(("pdf".to_string(), vec!["p2".to_string()]))
+        );
+        e.ninguna();
+        assert_eq!(e.pdf_para_imprimir(&c), None, "sin paginas, nada");
+        let mut sin = c.clone();
+        sin.formatos.retain(|f| f.id != "pdf");
+        assert_eq!(Estado::nuevo(&sin).pdf_para_imprimir(&sin), None);
     }
 
     #[test]

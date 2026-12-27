@@ -26,6 +26,7 @@
 //! fondo y **3:1** a los iconos y bordes que tienen que verse.
 
 use crate::aurora::Aurora;
+use crate::paleta_iphone as ios;
 
 /// Los colores de una ventana de funcion, como `0xRRGGBB` opacos.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -96,19 +97,21 @@ struct Significado {
 
 /// Los del sistema v2 de siempre (los de Apple de noche).
 const SIGNIFICADO_NOCHE: Significado = Significado {
-    rojo: 0xFF453A,
+    rojo: ios::ROJO.noche,
     rojo_texto: 0xFF8A80,
-    verde: 0x30D158,
+    verde: ios::VERDE.noche,
     verde_texto: 0x30D158,
-    naranja: 0xFF9F0A,
+    naranja: ios::NARANJA.noche,
     naranja_texto: 0xFFB340,
     amarillo: 0xFFD60A,
     amarillo_texto: 0xFFD60A,
 };
 
-/// Los mismos tintes, mas hondos, para leerse sobre papel claro.
+/// Los mismos tintes de dia. El rojo, el del iPhone; el verde y el naranja,
+/// mas hondos: muchas ventanas los usan de letra y los de iOS no se leen
+/// sobre blanco (2,2 a 1).
 const SIGNIFICADO_DIA: Significado = Significado {
-    rojo: 0xD70015,
+    rojo: ios::ROJO.dia,
     rojo_texto: 0xB3000F,
     verde: 0x248A3D,
     verde_texto: 0x1B6E31,
@@ -135,26 +138,26 @@ const fn con_significado(mut p: Paleta, s: Significado) -> Paleta {
 pub const CLASICA_NOCHE: Paleta = con_significado(
     Paleta {
         noche: true,
-        fondo: 0x1C1C1E,
+        fondo: ios::FONDO.noche,
         panel: 0x232326,
-        tarjeta: 0x2A2A2D,
-        tarjeta_encima: 0x313134,
+        tarjeta: ios::TARJETA.noche,
+        tarjeta_encima: ios::TARJETA_ENCIMA.noche,
         tarjeta_hecha: 0x222225,
-        caja: 0x2C2C2E,
-        caja_encima: 0x3A3A3C,
+        caja: ios::CAJA.noche,
+        caja_encima: ios::CAJA_ELEGIDA.noche,
         dialogo: 0x2C2C2E,
         borde: 0x3A3A3D,
         contorno: 0x8E8E93,
-        texto: 0xF5F5F7,
+        texto: ios::TEXTO.noche,
         cuerpo: 0xD1D1D6,
         suave: 0xC7C7CC,
-        gris: 0x98989D,
+        gris: ios::GRIS.noche,
         tinta: 0xFFFFFF,
-        acento: 0x0A84FF,
-        relleno: 0x0060DF,
+        acento: ios::ACENTO.noche,
+        relleno: ios::ACENTO.noche,
         sobre_relleno: 0xFFFFFF,
-        contenedor: 0x1D3A5C,
-        sobre_contenedor: 0xCDE4FF,
+        contenedor: ios::CONTENEDOR.noche,
+        sobre_contenedor: ios::SOBRE_CONTENEDOR.noche,
         enlace: 0x64D2FF,
         rojo: 0,
         rojo_texto: 0,
@@ -169,31 +172,31 @@ pub const CLASICA_NOCHE: Paleta = con_significado(
 );
 
 /// **La de siempre de dia**: los mismos papeles en claro (los grises claros
-/// de Apple que ya usaba Buscar todo de dia), el azul un poco mas hondo para
-/// leerse como letra.
+/// de Apple que ya usaba Buscar todo de dia), el azul de iOS como acento y uno
+/// mas hondo para los enlaces.
 pub const CLASICA_DIA: Paleta = con_significado(
     Paleta {
         noche: false,
-        fondo: 0xF2F2F7,
+        fondo: ios::FONDO.dia,
         panel: 0xFFFFFF,
-        tarjeta: 0xFFFFFF,
-        tarjeta_encima: 0xEBEBF0,
-        tarjeta_hecha: 0xE9E9EE,
-        caja: 0xE5E5EA,
-        caja_encima: 0xD8D8DD,
+        tarjeta: ios::TARJETA.dia,
+        tarjeta_encima: ios::TARJETA_ENCIMA.dia,
+        tarjeta_hecha: ios::TARJETA_ENCIMA.dia,
+        caja: ios::CAJA.dia,
+        caja_encima: ios::CAJA_ELEGIDA.dia,
         dialogo: 0xFFFFFF,
         borde: 0xC7C7CC,
         contorno: 0x7C7C80,
-        texto: 0x1C1C1E,
+        texto: ios::TEXTO.dia,
         cuerpo: 0x2C2C2E,
         suave: 0x48484A,
-        gris: 0x5F5F64,
+        gris: ios::GRIS.dia,
         tinta: 0x000000,
-        acento: 0x0062CC,
-        relleno: 0x0060DF,
+        acento: ios::ACENTO.dia,
+        relleno: ios::ACENTO.dia,
         sobre_relleno: 0xFFFFFF,
-        contenedor: 0xD6E8FF,
-        sobre_contenedor: 0x003A80,
+        contenedor: ios::CONTENEDOR.dia,
+        sobre_contenedor: ios::SOBRE_CONTENEDOR.dia,
         enlace: 0x0062CC,
         rojo: 0,
         rojo_texto: 0,
@@ -320,7 +323,16 @@ pub fn de(juego: Option<&Aurora>, noche: bool) -> Paleta {
 
 /// **Los pares que tienen que leerse**: el nombre, la tinta, el fondo y el
 /// minimo (4,5 un texto, 3 un icono, un anillo o un borde fuerte).
+///
+/// Con la de siempre, el acento con blanco encima y el gris sobre las cajas
+/// son los de iOS tal cual ([`ios::MINIMO_ACENTO`], [`ios::MINIMO_GRIS`]).
 pub fn pares(p: &Paleta) -> Vec<(&'static str, u32, u32, f64)> {
+    let de_siempre = p.relleno == ios::ACENTO.de(p.noche);
+    let (gris, lleno) = if de_siempre {
+        (ios::MINIMO_GRIS, ios::MINIMO_ACENTO)
+    } else {
+        (4.5, 4.5)
+    };
     let mut v = Vec::new();
     for f in [
         p.fondo,
@@ -334,7 +346,7 @@ pub fn pares(p: &Paleta) -> Vec<(&'static str, u32, u32, f64)> {
         v.push(("texto", p.texto, f, 4.5));
         v.push(("cuerpo", p.cuerpo, f, 4.5));
         v.push(("suave", p.suave, f, 4.5));
-        v.push(("gris", p.gris, f, 4.5));
+        v.push(("gris", p.gris, f, gris));
     }
     for f in [p.fondo, p.tarjeta] {
         v.push(("enlace", p.enlace, f, 4.5));
@@ -345,7 +357,7 @@ pub fn pares(p: &Paleta) -> Vec<(&'static str, u32, u32, f64)> {
         v.push(("acento", p.acento, f, 3.0));
         v.push(("contorno", p.contorno, f, 3.0));
     }
-    v.push(("sobre_relleno", p.sobre_relleno, p.relleno, 4.5));
+    v.push(("sobre_relleno", p.sobre_relleno, p.relleno, lleno));
     v.push(("sobre_contenedor", p.sobre_contenedor, p.contenedor, 4.5));
     v.push(("texto_contenedor", p.texto, p.contenedor, 4.5));
     v

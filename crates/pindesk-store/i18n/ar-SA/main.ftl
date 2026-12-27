@@ -884,7 +884,6 @@ chat-recordar-1-hora = بعد ساعة
 chat-recordar-3-horas = بعد 3 ساعات
 chat-recordar-esta-tarde = هذا المساء (18:00)
 chat-recordar-manana = غدًا (9:00)
-chat-recordatorio-puesto = سأذكّرك في { $cuando }
 chat-recordatorio-quitar = إزالة التذكير
 chat-recordatorio-quitado = أُزيل التذكير
 chat-recordatorio-titulo = تذكير
@@ -1960,24 +1959,6 @@ v2menus-adj-pagina = صفحة من مشروع
 v2menus-adj-proyecto = المشروع كاملًا
 v2menus-adj-movil = جلب من الهاتف
 v2menus-adj-pegar-copiado = لصق ما نسخته
-v2menus-envio-enviar = إرسال
-v2menus-envio-anadir = إضافة
-v2menus-envio-fotos = { $cuantos ->
-    [zero] لا صور
-    [one] صورة واحدة
-    [two] صورتان
-    [few] { $cuantos } صور
-    [many] { $cuantos } صورة
-   *[other] { $cuantos } صورة
-} · إلى { $proyecto }
-v2menus-envio-archivos = { $cuantos ->
-    [zero] لا ملفات
-    [one] ملف واحد
-    [two] ملفان
-    [few] { $cuantos } ملفات
-    [many] { $cuantos } ملفًا
-   *[other] { $cuantos } ملف
-} · إلى { $proyecto }
 ## v2-ajustes
 ajustes2-titulo = الإعدادات
 ajustes2-buscar = البحث في الإعدادات…
@@ -5137,7 +5118,6 @@ estructural-f-materiales = المواد
 
 ## La hoja de elegir día y hora (Android 0.242, ui/fecha). Los huecos van en el orden de cada idioma.
 fecha-titulo = متى؟
-fecha-titulo-recordar = متى أذكّرك؟
 fecha-titulo-llamada = متى أتصل بك؟
 fecha-hoy = اليوم
 fecha-manana = غدًا
@@ -5913,14 +5893,9 @@ tareas6-hora-dia = { $numero } { $mes } { $hora }
 tareas6-hora-dia-anio = { $numero } { $mes } { $anio } { $hora }
 
 # Tareas 0.280 (Android): como avisar, adjuntos, grupos del Kanban (10-dic-2026)
-aviso-tipo-titulo = طريقة التذكير
 aviso-tipo-notificacion = إشعار
 aviso-tipo-llamada = مكالمة
 aviso-tipo-voz = بصوتي
-aviso-tipo-notificacion-desc = إشعار بنص المهمة.
-aviso-tipo-llamada-desc = يتصل بك ويقرأ النص بصوت عالٍ.
-aviso-tipo-voz-desc = يتصل بك وتسمع تسجيلك الخاص.
-aviso-tipo-voz-sin-grabacion = «بصوتي» يحتاج إلى تسجيل: أملِ المهمة بالميكروفون قبل إرسالها.
 aviso-nivel-4 = مكالمة بصوتي
 tareas6-chapa-4 = 🎙 سيتصل بك بصوتك { $cuando }
 tareas-adjuntar = إرفاق صورة أو ملف
@@ -8052,3 +8027,271 @@ teclas-abrir-enlace = فتح رابط الخلية
 teclas-tamano-normal = الحجم العادي
 cad-buscar-sin-texto = لا يحتوي هذا المخطط على نصوص للبحث
 cad-buscar-solo-modelo = لا يمكن البحث في تخطيط: افتح «النموذج»
+
+## Resto de Android (27-dic-2026): el repaso de las lecciones y los programas en el buscador
+repaso-lec-hoy = مراجعة اليوم · { $n }
+repaso-lec-salir = إنهاء المراجعة
+repaso-lec-lista = قائمة التحقق
+repaso-lec-lista-vacia = لا يوجد شيء بعد في «المرة القادمة…». يُملأ في بطاقة كل درس.
+repaso-lec-antes = قبل أن تبدأ، راجع: { $n } من { $total }
+repaso-lec-va = مراجعة اليوم · { $n } من { $total }
+repaso-lec-terminado = انتهت المراجعة
+repaso-lec-hechas = الدروس التي راجعتها: { $n }. ستعود في موعدها.
+repaso-lec-volver = العودة إلى الدروس
+repaso-lec-paso-piensa = فكّر
+repaso-lec-paso-mira = انظر
+repaso-lec-lo-recordabas = هل كنت تتذكره؟
+repaso-lec-cuando = عند { $que }…
+repaso-lec-recuerda = تذكّر هذا الدرس
+repaso-lec-veces = عدد مرات الحدوث: { $n }
+repaso-lec-que-harias = ماذا كنت ستفعل؟ اكتبه أو أمله
+repaso-lec-piensalo = فكّر قبل أن تنظر: التذكّر يثبّت أكثر بكثير من إعادة القراءة.
+repaso-lec-mostrar = إظهار الإجابة
+repaso-lec-saltar = تخطي هذا
+repaso-lec-no-se-guarda = إجابتك للمقارنة فقط: لا تُحفظ.
+repaso-lec-tu-respuesta = إجابتك
+repaso-lec-lo-apuntado = ما دوّنته
+repaso-lec-por-que = سبب الحدوث: { $que }
+repaso-lec-abrir = فتح الدرس كاملًا
+repaso-lec-si = كنت أتذكره
+repaso-lec-a-medias = جزئيًا
+repaso-lec-olvide = نسيته
+repaso-lec-vuelve = { $n ->
+    [1] يعود غدًا
+   *[other] يعود بعد ({ $n }) يوم
+  }
+buscar-todo-pestana-programas = البرامج
+buscar-todo-programa = برنامج
+
+## El chat como en el iPhone (bloque «chat», 27-dic-2026): videos cortos, stickers, elegir, buscar y la ficha
+guia-mensaje-de-video = رسالة فيديو
+guia-stickers = ملصقات
+guia-sticker = ملصق
+guia-circulo = دائرة
+guia-cuadrado = مربع
+guia-corazon = قلب
+guia-hexagono = سداسي
+guia-hasta-un-minuto = حتى دقيقة واحدة
+guia-preparando-video = جارٍ تجهيز الفيديو…
+guia-te-vale = هل يناسبك؟
+guia-usar = استخدام
+guia-grabar = تسجيل
+guia-no-se-grabo = تعذّر تسجيل الفيديو
+guia-no-se-guardo = تعذّر حفظ الفيديو
+guia-leer-lo-que-dice = قراءة ما يُقال
+guia-ocultar-lo-que-dice = إخفاء ما يُقال
+guia-de-una-foto = من صورة
+guia-no-se-distingue = لا يظهر في هذه الصورة شخص أو شيء يمكن قصه
+guia-crear-sticker = إنشاء ملصق
+guia-elegir-todos = تحديد الكل
+guia-ir-a-un-dia = الانتقال إلى يوم
+guia-resultado-anterior = النتيجة السابقة
+guia-resultado-siguiente = النتيجة التالية
+guia-ver-en-lista = عرض كقائمة
+guia-ver-en-el-chat = عرض في الدردشة
+guia-musica = موسيقى
+guia-vacia-musica = ستظهر هنا موسيقى الدردشة
+guia-stickers-vacio = تُحفظ هنا الملصقات التي ترسلها. أنشئ واحدًا عبر «من صورة» أو عبر «إنشاء ملصق» في قائمة أي صورة.
+guia-mensajes = { $n ->
+    [zero] لا رسائل
+    [one] رسالة واحدة
+    [two] رسالتان
+    [few] { $n } رسائل
+    [many] { $n } رسالة
+   *[other] { $n } رسالة
+}
+guia-cuantas-fotos = { $n ->
+    [zero] لا صور
+    [one] صورة واحدة
+    [two] صورتان
+    [few] { $n } صور
+    [many] { $n } صورة
+   *[other] { $n } صورة
+}
+guia-cuantos-videos = { $n ->
+    [zero] لا فيديوهات
+    [one] فيديو واحد
+    [two] فيديوهان
+    [few] { $n } فيديوهات
+    [many] { $n } فيديو
+   *[other] { $n } فيديو
+}
+guia-cuantos-archivos = { $n ->
+    [zero] لا ملفات
+    [one] ملف واحد
+    [two] ملفان
+    [few] { $n } ملفات
+    [many] { $n } ملفًا
+   *[other] { $n } ملف
+}
+guia-cuantos-audios = { $n ->
+    [zero] لا مقاطع
+    [one] مقطع واحد
+    [two] مقطعان
+    [few] { $n } مقاطع
+    [many] { $n } مقطعًا
+   *[other] { $n } مقطع
+}
+guia-cuantos-enlaces = { $n ->
+    [zero] لا روابط
+    [one] رابط واحد
+    [two] رابطان
+    [few] { $n } روابط
+    [many] { $n } رابطًا
+   *[other] { $n } رابط
+}
+guia-cuantas-voces = { $n ->
+    [zero] لا ملاحظات صوتية
+    [one] ملاحظة صوتية واحدة
+    [two] ملاحظتان صوتيتان
+    [few] { $n } ملاحظات صوتية
+    [many] { $n } ملاحظة صوتية
+   *[other] { $n } ملاحظة صوتية
+}
+guia-cuantos-dibujos = { $n ->
+    [zero] لا رسومات
+    [one] رسم واحد
+    [two] رسمان
+    [few] { $n } رسومات
+    [many] { $n } رسمًا
+   *[other] { $n } رسم
+}
+guia-cuantos-fijados = { $n ->
+    [zero] لا مثبَّت
+    [one] مثبَّت واحد
+    [two] مثبَّتان
+    [few] { $n } مثبَّتة
+    [many] { $n } مثبَّتًا
+   *[other] { $n } مثبَّت
+}
+
+## Avisos como en el iPhone: el arco, la hoja de la hora, la caja, la llamada (bloque «avisos», 27-dic-2026)
+gav-10-min-mas = 10 دقائق أخرى
+gav-ayer = أمس
+gav-cambiar-hora = تغيير الوقت
+gav-cerca-recordatorio = القريب: تذكير
+gav-clase = حصة
+gav-como-foto = إرسال كصورة
+gav-como-sticker = إرسال كملصق
+gav-corto-15m = 15د
+gav-corto-1h = 1س
+gav-corto-30m = 30د
+gav-corto-3h = 3س
+gav-cuando-y-como = متى وكيف؟
+gav-cuenta-atras-ayuda = في لوحة شريط النظام، التذكير أو المكالمة التالية قبل ثلاث ساعات، مع الوقت المتبقي وأزراره.
+gav-desliza-hasta = اسحب إلى الوقت
+gav-en-1-hora = بعد ساعة
+gav-en-15-min = بعد 15 دقيقة
+gav-en-3-horas = بعد 3 ساعات
+gav-en-30-min = بعد 30 دقيقة
+gav-en-chat = في { $x }
+gav-en-dias = { $n ->
+    [zero] بعد { $n } يوم
+    [one] بعد يوم
+    [two] بعد يومين
+    [few] بعد { $n } أيام
+    [many] بعد { $n } يومًا
+   *[other] بعد { $n } يوم
+}
+gav-en-h = بعد { $n } س
+gav-en-h-min = بعد { $n } س { $m } د
+gav-en-min = بعد { $n } د
+gav-escuchar-nota = الاستماع إلى الملاحظة الصوتية
+gav-hablar = تحدّث
+gav-hecha = تمت
+gav-lejos-llamada = البعيد: مكالمة
+gav-llamada-desc = يرنّ كمكالمة ويقرؤه لك عند الرد.
+gav-manana-temprano = صباح الغد
+gav-mas-tarde = لاحقًا
+gav-no-se-adjunto = تعذّر الإرفاق
+gav-no-se-envio = تعذّر إرسال شيء: ما زال في المربع
+gav-nota-de-voz = ملاحظة صوتية
+gav-notificacion-desc = إشعار على الشاشة.
+gav-otra-hora = وقت آخر
+gav-parar = إيقاف
+gav-permanente-titulo = العد التنازلي للتذكيرات القادمة
+gav-quitar = إزالة
+gav-quitar-algo = إزالة { $x }
+gav-rechazar = رفض
+gav-recordatorio = تذكير
+gav-repetir = إعادة
+gav-silencio = كتم
+gav-sin-ia = لا يمكن التحدث مع الذكاء الاصطناعي الآن
+gav-sin-texto = لم تُحوَّل هذه الملاحظة إلى نص بعد.
+gav-suelta-para-cancelar = ارفع إصبعك للإلغاء
+gav-suelta-para-elegir = ارفع إصبعك لاختيار اليوم والوقت
+gav-tarea-nueva = مهمة جديدة
+gav-tarea-ya-no = لم تعد المهمة موجودة
+gav-te-avisara = سيذكّرك
+gav-te-avisara-a-las = سيذكّرك في { $x }
+gav-te-avisara-cuando = سيذكّرك { $x }
+gav-te-llamara = سيتصل بك
+gav-te-llamara-a-las = سيتصل بك في { $x }
+gav-te-llamara-cuando = سيتصل بك { $x }
+gav-texto = النص
+gav-ver = عرض
+gav-voz-desc = يرنّ كمكالمة وتسمع تسجيلك عند الرد.
+gav-voz-sin-grabacion = لتسمع صوتك، سجّل المهمة أولًا بالميكروفون.
+gav-ya-aviso = تم التذكير
+gav-ya-llamo = تم الاتصال
+
+## Los visores y los lienzos como en el iPhone (visores, 27-dic-2026)
+visores-forma-del-numero = شكل الرقم
+visores-da-web = تفتح على أي هاتف أو كمبيوتر دون تثبيت شيء، وتظهر كما هنا.
+visores-da-pdf = للقراءة أو الطباعة، بالشكل نفسه في كل مكان.
+visores-da-imagen = صورة للصفحة المختارة.
+visores-da-pindesk = المشروع كاملًا، للمتابعة في PinDesk آخر.
+visores-da-original = الملف كما هو، دون التعليقات.
+visores-qr-te-envia = يرسل إليك { $aparato } هذا الملف
+visores-qr-descargar = تنزيل
+visores-qr-pista = وجّه كاميرا الجهاز الآخر إليه على شبكة Wi‑Fi نفسها: ستُفتح صفحة لتنزيله.
+visores-qr-como = وجّه كاميرا الجهاز الآخر إليه على شبكة Wi‑Fi نفسها: ستُفتح صفحة لتنزيله.
+visores-qr-descargado = نُزِّل في المتصفح
+visores-qr-titulo = جهاز قريب
+visores-imprimir = طباعة
+visores-mostrar-botones = إظهار الأزرار (F9)
+visores-pasar-derecha = نقل إلى اليمين
+visores-pasar-izquierda = نقل إلى اليسار
+visores-funciones-rapidas = وظائف سريعة
+visores-dia = نهاري
+visores-noche = ليلي
+visores-buscar = بحث
+visores-entero = كامل
+visores-medir = قياس
+visores-tres-d = 3D
+visores-planta = مسقط
+visores-corte = مقطع
+visores-capas = الطبقات
+visores-cerrar-los-demas = إغلاق الباقي
+visores-capas-de = الطبقات · { $n } من { $total }
+visores-capas-no = تعذرت قراءة طبقات هذا المخطط.
+visores-aplicar = تطبيق
+visores-hojas = الصفحات
+visores-hojas-elige = اختر الصفحات
+visores-hojas-elegidas = تم تحديد { $n }
+visores-listo = تم
+visores-elegir = تحديد
+visores-deshacer = تراجع
+visores-guardando = جارٍ الحفظ…
+visores-guardar-pdf-nuevo = حفظ كملف PDF جديد
+visores-quitar = إزالة
+visores-no-imprimir = عدم الطباعة
+visores-si-imprimir = طباعة
+visores-hojas-original = لن يتغير الملف الأصلي.
+visores-hojas-no-se-guardo = تعذر الحفظ. المستند الأصلي كما هو.
+visores-reorganizado = معاد ترتيبه
+visores-hoja-n = الصفحة { $n }
+visores-no-se-imprime-esta = لن تُطبع
+visores-paginas-boton = الصفحات (H)
+visores-qr = رمز QR
+visores-no-se-imprime = لا يمكن طباعة هذا: ليس له PDF أو صورة
+visores-qr-sin-red = هذا الحاسوب غير متصل بأي شبكة. صِله بشبكة Wi‑Fi نفسها التي يتصل بها الجهاز الآخر ثم أعد المحاولة.
+visores-limpio = المستند فقط من دون أزرار (F9)
+visores-guardar-funciones = إخفاء الوظائف
+visores-ir-a-abierto = الانتقال إلى «{ $nombre }»
+visores-capas-menu = الطبقات…
+visores-capas-filtrar = اكتب للتصفية
+visores-hojas-descartar = هناك تغييرات غير محفوظة. اضغط Esc مرة أخرى لتجاهلها.
+visores-hojas-mover = اسحبها، أو اكتب رقم الصفحة واضغط Enter
+visores-hojas-mover-al = Enter: نقلها إلى الصفحة { $n }
+visores-hojas-ayuda = انقر صفحة للانتقال إليها. اسحبها لنقلها، وCtrl أو Shift لاختيار عدة صفحات.

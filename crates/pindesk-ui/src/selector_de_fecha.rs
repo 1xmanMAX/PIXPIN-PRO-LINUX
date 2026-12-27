@@ -113,6 +113,9 @@ pub struct Opciones {
     /// La fila «Cómo avisar» (notificacion, llamada, llamada con mi voz);
     /// `None`, sin ella (Android 0.280, `OpcionesDelSelector.aviso`).
     pub aviso: Option<AvisoDelSelector>,
+    /// Con `permitir_pasado`, cuantos dias atras se puede ir como poco
+    /// (`None`, [`DIAS_ATRAS`]): un chat puede empezar hace años.
+    pub dias_atras: Option<i64>,
 }
 
 /// **Como avisa lo elegido** (Android 0.280, `TipoDeAviso`, 9-dic-2026, el
@@ -146,9 +149,25 @@ impl TipoDeAviso {
     /// La clave de lo que hace, debajo de los chips.
     pub fn clave_de_lo_que_hace(self) -> &'static str {
         match self {
-            TipoDeAviso::Notificacion => "aviso-tipo-notificacion-desc",
-            TipoDeAviso::Llamada => "aviso-tipo-llamada-desc",
-            TipoDeAviso::Voz => "aviso-tipo-voz-desc",
+            TipoDeAviso::Notificacion => "gav-notificacion-desc",
+            TipoDeAviso::Llamada => "gav-llamada-desc",
+            TipoDeAviso::Voz => "gav-voz-desc",
+        }
+    }
+
+    /// Si suena como una llamada (con el texto o con mi voz).
+    pub fn llama(self) -> bool {
+        self != TipoDeAviso::Notificacion
+    }
+
+    /// **Su color** (`ColoresDeAviso`): naranja, verde y morado.
+    pub fn color(self, noche: bool) -> u32 {
+        use crate::paleta_iphone as ios;
+        match self {
+            TipoDeAviso::Notificacion => ios::NARANJA.de(noche),
+            TipoDeAviso::Llamada => ios::VERDE.de(noche),
+            TipoDeAviso::Voz if noche => 0xBF5AF2,
+            TipoDeAviso::Voz => 0xAF52DE,
         }
     }
 }
@@ -162,6 +181,9 @@ impl TipoDeAviso {
 pub struct AvisoDelSelector {
     pub inicial: TipoDeAviso,
     pub hay_grabacion: bool,
+    /// **Sin «Con mi voz»**: en un mensaje del chat no tiene sentido (la
+    /// nota de voz ya es la voz), y ni sale.
+    pub sin_voz: bool,
 }
 
 impl AvisoDelSelector {
@@ -169,7 +191,7 @@ impl AvisoDelSelector {
     /// grabacion, que no se puede elegir (pasa a la llamada que lee el texto,
     /// lo mas parecido).
     pub fn tipo_inicial(self) -> TipoDeAviso {
-        if self.inicial == TipoDeAviso::Voz && !self.hay_grabacion {
+        if !self.se_puede(self.inicial) {
             TipoDeAviso::Llamada
         } else {
             self.inicial
@@ -178,7 +200,27 @@ impl AvisoDelSelector {
 
     /// Si `tipo` se puede elegir: todos, menos «Con mi voz» sin grabacion.
     pub fn se_puede(self, tipo: TipoDeAviso) -> bool {
-        tipo != TipoDeAviso::Voz || self.hay_grabacion
+        tipo != TipoDeAviso::Voz || (self.hay_grabacion && !self.sin_voz)
+    }
+
+    /// Las formas que se ensenan, en su orden.
+    pub fn a_la_vista(self) -> impl Iterator<Item = TipoDeAviso> {
+        TipoDeAviso::TODOS
+            .into_iter()
+            .filter(move |t| *t != TipoDeAviso::Voz || !self.sin_voz)
+    }
+
+    /// **Lo que se explica debajo** (claves): lo que hace la elegida y, sin
+    /// grabacion, como tenerla. Con «solo avisar», lo de avisar ya se
+    /// entiende: se dice solo lo de la voz.
+    pub fn notas(self, elegida: TipoDeAviso) -> Vec<&'static str> {
+        const SIN: &str = "gav-voz-sin-grabacion";
+        let falta = !self.sin_voz && !self.hay_grabacion;
+        match elegida {
+            TipoDeAviso::Notificacion if falta => vec![SIN],
+            TipoDeAviso::Llamada if falta => vec![elegida.clave_de_lo_que_hace(), SIN],
+            _ => vec![elegida.clave_de_lo_que_hace()],
+        }
     }
 }
 
@@ -273,8 +315,13 @@ impl Dias {
 /// Desde hoy (o un año antes, si se deja el pasado) hasta dos años despues;
 /// siempre con `elegido` dentro.
 pub fn dias(hoy: i64, elegido: i64, permitir_pasado: bool) -> Dias {
+    dias_con(hoy, elegido, permitir_pasado, None)
+}
+
+/// [`dias`] con cuantos dias atras se puede ir (`Opciones::dias_atras`).
+pub fn dias_con(hoy: i64, elegido: i64, permitir_pasado: bool, atras: Option<i64>) -> Dias {
     let desde = if permitir_pasado {
-        hoy - DIAS_ATRAS
+        hoy - atras.unwrap_or(DIAS_ATRAS).max(DIAS_ATRAS)
     } else {
         hoy
     };
@@ -589,7 +636,12 @@ impl Selector {
             elegido,
             repeticion: opciones.repeticion,
             hoy,
-            dias: dias(hoy, fy::dia_del(elegido), opciones.permitir_pasado),
+            dias: dias_con(
+                hoy,
+                fy::dia_del(elegido),
+                opciones.permitir_pasado,
+                opciones.dias_atras,
+            ),
             foco: Foco::Columna(cols[0]),
             repetir_abierta: false,
             tipo: opciones.aviso.map(AvisoDelSelector::tipo_inicial),
@@ -698,7 +750,12 @@ impl Selector {
         self.elegido = fy::minuto(momento);
         let d = fy::dia_del(self.elegido);
         if d < self.dias.primero || d >= self.dias.primero + self.dias.cuantos {
-            self.dias = dias(self.hoy, d, self.opciones.permitir_pasado);
+            self.dias = dias_con(
+                self.hoy,
+                d,
+                self.opciones.permitir_pasado,
+                self.opciones.dias_atras,
+            );
         }
     }
 
@@ -994,6 +1051,11 @@ mod pruebas {
         assert_eq!(d.dia(2), dia_de(2026, 12, 17));
         assert_eq!(d.cuantos, DIAS_ADELANTE + 1);
         assert_eq!(dias(hoy(), hoy(), true).primero, hoy() - DIAS_ATRAS);
+        // Un chat que empezo hace tres años llega hasta alli.
+        assert_eq!(
+            dias_con(hoy(), hoy(), true, Some(1_100)).primero,
+            hoy() - 1_100
+        );
         let lejos = dia_de(2030, 1, 1);
         let l = dias(hoy(), lejos, false);
         assert_eq!(l.dia(l.cuantos - 1), lejos);
@@ -1065,6 +1127,7 @@ mod pruebas {
             aviso: Some(AvisoDelSelector {
                 inicial: TipoDeAviso::Voz,
                 hay_grabacion: false,
+                sin_voz: false,
             }),
             ..Opciones::default()
         };
@@ -1088,6 +1151,7 @@ mod pruebas {
             aviso: Some(AvisoDelSelector {
                 inicial: TipoDeAviso::Notificacion,
                 hay_grabacion: true,
+                sin_voz: false,
             }),
             ..Opciones::default()
         };

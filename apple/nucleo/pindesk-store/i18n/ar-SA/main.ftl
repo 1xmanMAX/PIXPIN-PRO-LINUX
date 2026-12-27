@@ -666,7 +666,6 @@ chat-recordar-1-hora = بعد ساعة
 chat-recordar-3-horas = بعد 3 ساعات
 chat-recordar-esta-tarde = هذا المساء (18:00)
 chat-recordar-manana = غدًا (9:00)
-chat-recordatorio-puesto = سأذكّرك في { $cuando }
 chat-recordatorio-quitar = إزالة التذكير
 chat-recordatorio-quitado = أُزيل التذكير
 chat-recordatorio-titulo = تذكير
@@ -1521,24 +1520,6 @@ v2menus-adj-captura = لقطة شاشة
 v2menus-adj-pagina = صفحة من مشروع
 v2menus-adj-proyecto = المشروع كاملًا
 v2menus-adj-movil = جلب من الهاتف
-v2menus-envio-enviar = إرسال
-v2menus-envio-anadir = إضافة
-v2menus-envio-fotos = { $cuantos ->
-    [zero] لا صور
-    [one] صورة واحدة
-    [two] صورتان
-    [few] { $cuantos } صور
-    [many] { $cuantos } صورة
-   *[other] { $cuantos } صورة
-} · إلى { $proyecto }
-v2menus-envio-archivos = { $cuantos ->
-    [zero] لا ملفات
-    [one] ملف واحد
-    [two] ملفان
-    [few] { $cuantos } ملفات
-    [many] { $cuantos } ملفًا
-   *[other] { $cuantos } ملف
-} · إلى { $proyecto }
 
 ## v2-ajustes
 ajustes2-titulo = الإعدادات

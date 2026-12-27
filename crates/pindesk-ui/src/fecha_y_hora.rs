@@ -279,6 +279,20 @@ pub fn atajos(ahora: i64) -> Vec<(Atajo, i64)> {
         .collect()
 }
 
+/// **Los de la hoja de la hora** (Android `445e75a67`): delante, los cuatro
+/// del iPhone; detras, los demas.
+pub fn atajos_de_la_hoja(ahora: i64) -> Vec<(Atajo, i64)> {
+    const DELANTE: [Atajo; 4] = [
+        Atajo::En10Min,
+        Atajo::En1Hora,
+        Atajo::EstaTarde,
+        Atajo::Manana,
+    ];
+    let mut v = atajos(ahora);
+    v.sort_by_key(|(a, _)| !DELANTE.contains(a));
+    v
+}
+
 /// **Donde empieza la hoja**: en la hora que ya tenia si aun no paso; si no,
 /// en la proxima hora en punto (nadie pide un recordatorio para ahora mismo).
 pub fn inicio(inicial: Option<i64>, ahora: i64) -> i64 {

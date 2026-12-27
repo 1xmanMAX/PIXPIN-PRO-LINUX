@@ -37,11 +37,27 @@ use windows::core::HSTRING;
 /// la proporcion del original (`SIIGBF_BIGGERSIZEOK` permite que venga mas
 /// grande antes que reescalada a peor).
 pub fn miniatura_de(ruta: &Path, lado: u32) -> Option<ImagenRgba> {
+    imagen_de_la_shell(ruta, lado, false)
+}
+
+/// El icono de `ruta` a `lado` pixeles, el del menu Inicio. Vale tambien
+/// para lo que no es un fichero: un programa de `shell:AppsFolder`.
+pub fn icono_grande_de(ruta: &Path, lado: u32) -> Option<ImagenRgba> {
+    imagen_de_la_shell(ruta, lado, true)
+}
+
+fn imagen_de_la_shell(ruta: &Path, lado: u32, solo_icono: bool) -> Option<ImagenRgba> {
     use windows::Win32::Foundation::SIZE;
     use windows::Win32::System::Com::{COINIT_APARTMENTTHREADED, CoInitializeEx, CoUninitialize};
     use windows::Win32::UI::Shell::{
-        IShellItemImageFactory, SHCreateItemFromParsingName, SIIGBF_BIGGERSIZEOK,
+        IShellItemImageFactory, SHCreateItemFromParsingName, SIIGBF_BIGGERSIZEOK, SIIGBF_ICONONLY,
         SIIGBF_THUMBNAILONLY,
+    };
+
+    let que = if solo_icono {
+        SIIGBF_ICONONLY
+    } else {
+        SIIGBF_THUMBNAILONLY
     };
 
     let texto = HSTRING::from(ruta.as_os_str());
@@ -57,7 +73,7 @@ pub fn miniatura_de(ruta: &Path, lado: u32) -> Option<ImagenRgba> {
                         cx: lado as i32,
                         cy: lado as i32,
                     },
-                    SIIGBF_THUMBNAILONLY | SIIGBF_BIGGERSIZEOK,
+                    que | SIIGBF_BIGGERSIZEOK,
                 )
                 .ok()?;
             let imagen = hbitmap_a_rgba(hbitmap);

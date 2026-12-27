@@ -62,6 +62,8 @@ pub struct EntDwg {
     pub tipo_linea: Option<u64>,
     /// Estilo de texto, bloque, definicion de imagen... segun la forma.
     pub referencia: u64,
+    /// El estilo de cota (DIMSTYLE) de una cota; 0 en lo demas.
+    pub estilo_cota: u64,
     /// Lo que posee (ATTRIB de un INSERT, VERTEX de una POLYLINE), 2004+.
     pub hijos: Vec<u64>,
     pub forma: Forma,
@@ -90,6 +92,8 @@ pub struct Pendiente {
     pub capa: u64,
     pub tipo_linea: Option<u64>,
     pub referencia: u64,
+    /// El estilo de cota (DIMSTYLE) de una cota; 0 en lo demas.
+    pub estilo_cota: u64,
     pub hijos: Vec<u64>,
     pub vertice: Option<Box<VerticeDwg>>,
     pub flags_polilinea: i32,
@@ -116,6 +120,7 @@ impl EntDwg {
             capa,
             tipo_linea,
             referencia,
+            estilo_cota,
             hijos,
             forma,
             vertice,
@@ -145,6 +150,7 @@ impl EntDwg {
                 capa,
                 tipo_linea,
                 referencia,
+                estilo_cota,
                 hijos,
                 vertice: vertice.map(Box::new),
                 flags_polilinea,
@@ -181,6 +187,8 @@ pub enum Leido {
     /// La capa y el handle de su tipo de linea.
     Capa(Capa, u64),
     Estilo(EstiloTexto),
+    /// Un estilo de cota (DIMSTYLE): su handle y su nombre.
+    EstiloCota(u64, String),
     TipoLinea(TipoLinea),
     Bloque(BloqueDwg),
     /// La presentacion y el handle de su BLOCK_RECORD.
@@ -498,6 +506,7 @@ pub fn leer(
         capa,
         tipo_linea,
         referencia: 0,
+        estilo_cota: 0,
         hijos: Vec::new(),
         forma: Forma::Desconocida {
             tipo: String::new(),
@@ -617,6 +626,12 @@ fn leer_objeto(o: &mut Obj, clase: Option<&str>) -> Resultado<Leido> {
                 es_forma,
                 handle: o.handle,
             }))
+        }
+        (0x45, _) => {
+            // DIMSTYLE: solo su nombre, para el estilo de las cotas.
+            o.comun_objeto()?;
+            let nombre = nombre_tabla(&mut o.f)?;
+            Ok(Leido::EstiloCota(o.handle, nombre))
         }
         (0x39, _) => {
             o.comun_objeto()?;
@@ -1163,7 +1178,7 @@ fn entidad(o: &mut Obj, e: &mut EntDwg, clase: &str, max_v: usize) -> Resultado<
         }
         (0x14..=0x1A, _) | (_, "ARC_DIMENSION") | (_, "LARGE_RADIAL_DIMENSION") => {
             let c = cota(f, o.tipo, clase)?;
-            f.h()?; // estilo de cota
+            e.estilo_cota = f.h()?.1; // estilo de cota
             e.referencia = f.h()?.1;
             Forma::Cota(Box::new(c))
         }
@@ -1495,6 +1510,8 @@ fn cota(f: &mut Flujos, tipo: u16, clase: &str) -> Resultado<Cota> {
             c.def = f.bd3()?;
             c.p13 = f.bd3()?;
             c.p14 = f.bd3()?;
+            // Flags 2: el bit 0 es la ordenada X (el 64 del 70 en el DXF).
+            c.ordenada_x = f.rc()? & 1 != 0;
         }
         (0x15, _) => {
             c.tipo = 0;
@@ -1519,7 +1536,9 @@ fn cota(f: &mut Flujos, tipo: u16, clase: &str) -> Resultado<Cota> {
         }
         (0x18, _) => {
             c.tipo = 2;
-            f.rd2()?;
+            // 16: por donde pasa el arco (2RD, a la elevacion de la cota).
+            let p16 = f.rd2()?;
+            c.p16 = [p16[0], p16[1], c.medio_texto[2]];
             c.p13 = f.bd3()?;
             c.p14 = f.bd3()?;
             c.p15 = f.bd3()?;

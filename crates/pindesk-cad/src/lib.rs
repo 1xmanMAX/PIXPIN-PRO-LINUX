@@ -25,6 +25,8 @@ pub mod anotado;
 pub mod calidad;
 /// La camara del plano, los enganches y las medidas (sin Windows).
 pub mod camara;
+/// Encender y apagar las capas de un plano (como Android).
+pub mod capas;
 /// Lo de Civil 3D al lado del plano leido: el sistema de coordenadas, los
 /// puntos COGO y las IMAGE (Android 0.236).
 pub mod civil;
@@ -52,6 +54,8 @@ pub mod inercia;
 pub mod info;
 pub mod leer;
 pub mod letras;
+/// El boton que deja el visor limpio, visto desde el visor.
+pub mod limpio;
 pub mod marcadores;
 pub mod modelo;
 pub mod modelo3d;

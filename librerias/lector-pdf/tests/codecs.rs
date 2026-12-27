@@ -735,6 +735,12 @@ fn jbig2_ejemplo_h1() {
 
 // ---------- Mutaciones ----------
 
+/// La semilla de las mutaciones: la de siempre, o `CODECS_SEMILLA` para buscar con otras (dic-2026: con otras
+/// semillas, y en depuración, salieron desbordamientos de JPEG 2000 que la de siempre no tocaba).
+fn semilla(por_defecto: u64) -> u64 {
+    std::env::var("CODECS_SEMILLA").ok().and_then(|x| x.parse().ok()).unwrap_or(por_defecto)
+}
+
 fn mutar(b: &[u8], az: &mut Azar) -> Vec<u8> {
     let mut v = b.to_vec();
     for _ in 0..1 + az.hasta(5) {
@@ -762,7 +768,7 @@ fn mutar(b: &[u8], az: &mut Azar) -> Vec<u8> {
 #[test]
 fn mutaciones_sin_panico() {
     let vueltas: usize = std::env::var("CODECS_FUZZ").ok().and_then(|x| x.parse().ok()).unwrap_or(3000);
-    let mut az = Azar(0xC0DEC);
+    let mut az = Azar(semilla(0xC0DEC));
     let h1 = h1();
     let b = imagen(0, 200, 60, &mut az);
     let g4 = codificar_ccitt(&b, 0, true);
@@ -884,7 +890,7 @@ fn jpx_mutaciones_sin_panico() {
     use pixpinpdf::codecs::jpx;
     let vueltas: usize = std::env::var("CODECS_FUZZ").ok().and_then(|x| x.parse().ok()).unwrap_or(3000);
     let casos = casos_jpx();
-    let mut az = Azar(0x5EED_0F17);
+    let mut az = Azar(semilla(0x5EED_0F17));
     let mut peor = Duration::ZERO;
     for i in 0..vueltas {
         let base = &casos[i % casos.len()].4;
@@ -894,4 +900,45 @@ fn jpx_mutaciones_sin_panico() {
         peor = peor.max(t.elapsed());
     }
     assert!(peor < Duration::from_secs(2), "la más lenta: {peor:?}");
+}
+
+/// Un SIZ fuera de la norma (A.5.1) es un error y no un pánico (dic-2026, lo encontró en depuración
+/// `jpx_mutaciones_sin_panico` en Universal Editor): la tesela 0 empezando después de la imagen (`x1 - tx0` se
+/// desbordaba), una tesela enorme (`tx0 + tw` no cabía en u32) y un componente de 128 bits (el corrimiento a 16 bits
+/// era de 112, más que un u64).
+#[test]
+fn jpx_siz_fuera_de_norma_es_error() {
+    use pixpinpdf::codecs::jpx;
+    let casos = casos_jpx();
+    let (_, w, h, _, d, _) = casos.iter().find(|c| c.0 == "RGB-33x17-t0-o0").unwrap();
+    let i = d.windows(2).position(|v| v == [0xFF, 0x51]).expect("SIZ");
+    // Campos del SIZ, desde el marcador: Xsiz 6, Ysiz 10, XOsiz 14, YOsiz 18, XTsiz 22, YTsiz 26, XTOsiz 30,
+    // YTOsiz 34, Csiz 38 y Ssiz del primer componente 40.
+    let poner = |d: &mut Vec<u8>, en: usize, v: u32| d[i + en..i + en + 4].copy_from_slice(&v.to_be_bytes());
+    let leer = |en: usize| u32::from_be_bytes(d[i + en..i + en + 4].try_into().unwrap());
+    assert_eq!((leer(6), leer(10)), (*w, *h));
+    let base = jpx::decodificar(d, &jpx::Opciones::default()).unwrap();
+    // La tesela 0 empieza después del origen de la imagen.
+    let mut m = d.clone();
+    poner(&mut m, 30, leer(14) + 1);
+    assert!(jpx::decodificar(&m, &jpx::Opciones::default()).is_err());
+    let mut m = d.clone();
+    poner(&mut m, 34, leer(18) + 5);
+    assert!(jpx::decodificar(&m, &jpx::Opciones::default()).is_err());
+    // La tesela 0 no llega al origen.
+    let mut m = d.clone();
+    poner(&mut m, 14, 40);
+    poner(&mut m, 6, 40 + w);
+    poner(&mut m, 22, 8);
+    assert!(jpx::decodificar(&m, &jpx::Opciones::default()).is_err());
+    // Componente de 128 bits.
+    let mut m = d.clone();
+    m[i + 40] = 0x7F;
+    assert!(jpx::decodificar(&m, &jpx::Opciones::default()).is_err());
+    // Una sola tesela de casi 2³² de lado: es la misma imagen (antes, `tx0 + tw` se desbordaba).
+    let mut m = d.clone();
+    poner(&mut m, 22, u32::MAX - 3);
+    poner(&mut m, 26, u32::MAX - 3);
+    let im = jpx::decodificar(&m, &jpx::Opciones::default()).unwrap();
+    assert_eq!((im.w, im.h, &im.datos), (base.w, base.h, &base.datos));
 }

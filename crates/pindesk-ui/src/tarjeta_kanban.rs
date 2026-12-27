@@ -370,18 +370,17 @@ pub fn menu(hecha: bool, con_hora: bool) -> Vec<Entrada> {
 
 // ---------------------------------------------------------------- columnas
 
-/// **Si la columna lleva su filo** fino del color de su lista: la de
-/// adonde va lo apuntado (con mas de una columna) y aquella sobre la que se
-/// lleva una tarjeta.
-pub fn filo_de_columna(es_destino: bool, columnas: usize, sobre: bool) -> bool {
-    (es_destino && crate::tareas_padre::marcar_destino(columnas)) || sobre
+/// **Lo que se ve del filo de una columna** (Android `04adffef5`), del color
+/// de su lista: entero en la de adonde va lo apuntado.
+pub fn filo_de_columna(es_destino: bool) -> f32 {
+    if es_destino { 1.0 } else { 0.75 }
 }
 
-/// **El tinte de una columna**, la opacidad del color de su lista de fondo
-/// (Android `Kanban.tinteDeColumna`, «la tarjeta limpia»): ninguno, salvo
-/// mientras se lleva una tarjeta encima, para ver donde caera.
+/// **El tinte de una columna**, la opacidad del color de su lista sobre el
+/// fondo de tarjeta: una pizca, y algo mas mientras se lleva una tarjeta
+/// encima, para ver donde caera.
 pub fn tinte_de_columna(sobre: bool) -> f32 {
-    if sobre { 0.16 } else { 0.0 }
+    if sobre { 0.16 } else { 0.05 }
 }
 
 /// **Las listas vacias entre las demas** (Android `Kanban.columnas`): sin
@@ -597,14 +596,11 @@ mod pruebas {
     }
 
     #[test]
-    fn la_columna_limpia_solo_lleva_filo_y_tinte_cuando_hace_falta() {
-        assert!(filo_de_columna(true, 3, false));
-        // Con una sola columna no hace falta señalarla.
-        assert!(!filo_de_columna(true, 1, false));
-        assert!(filo_de_columna(false, 1, true));
-        assert!(!filo_de_columna(false, 3, false));
-        assert_eq!(tinte_de_columna(false), 0.0);
-        assert_eq!(tinte_de_columna(true), 0.16);
+    fn la_columna_lleva_su_marco_y_se_nota_mas_adonde_va_lo_apuntado() {
+        assert!(filo_de_columna(true) > filo_de_columna(false));
+        assert!(filo_de_columna(false) > 0.5, "el filo se ve siempre");
+        assert!(tinte_de_columna(true) > tinte_de_columna(false));
+        assert!(tinte_de_columna(false) > 0.0);
     }
 
     #[test]
