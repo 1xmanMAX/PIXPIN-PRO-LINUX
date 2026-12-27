@@ -38,6 +38,8 @@ use crate::ui::{self, Contexto, Pantalla, Respuesta, Tecla, Zonas, caja, rgb, rg
 mod archivados;
 #[path = "principal_barra.rs"]
 mod barra;
+#[path = "principal_buscar.rs"]
+mod buscar;
 #[path = "principal_marco.rs"]
 mod marco;
 use crate::mesa;
@@ -193,6 +195,10 @@ enum Z {
     Nuevo,
     Chat(usize),
     BuscarEnChat,
+    /// Las flechas del pie de buscar y «Ver en lista».
+    BuscarAnterior,
+    BuscarSiguiente,
+    BuscarLista,
     Escribir,
     Adjuntar,
     Enviar,
@@ -232,6 +238,8 @@ pub struct Principal {
     en_chat: String,
     /// La barra de buscar dentro del chat esta abierta.
     buscando_en_chat: bool,
+    /// Por cual resultado se va y si se ven en lista.
+    buscar: buscar::Estado,
     foco: Foco,
     /// Cuanto se subio el chat desde abajo del todo.
     desde_abajo: f32,
@@ -477,6 +485,7 @@ impl Principal {
             nuevo: String::new(),
             en_chat: String::new(),
             buscando_en_chat: false,
+            buscar: Default::default(),
             foco: Foco::Escribir,
             desde_abajo: 0.0,
             alto_chat: 0.0,
@@ -524,18 +533,13 @@ impl Principal {
             .collect()
     }
 
-    /// Los mensajes que se ven: todos, o los que llevan lo buscado.
+    /// Los mensajes que se ven: la conversacion entera, o solo los que
+    /// llevan lo buscado con «Ver en lista».
     fn a_la_vista(&self) -> Vec<usize> {
-        let q = ui::sin_acentos(&self.en_chat);
-        (0..self.mensajes.len())
-            .filter(|&i| {
-                if !self.buscando_en_chat || q.is_empty() {
-                    return true;
-                }
-                let m = &self.mensajes[i];
-                ui::sin_acentos(&cuerpo(m)).contains(&q) || ui::sin_acentos(&m.nombre).contains(&q)
-            })
-            .collect()
+        if self.en_lista() {
+            return self.hallados();
+        }
+        (0..self.mensajes.len()).collect()
     }
 
     fn abrir(&mut self, id: &str) {
@@ -554,6 +558,7 @@ impl Principal {
         self.foco = Foco::Escribir;
         self.buscando_en_chat = false;
         self.en_chat.clear();
+        self.buscar = Default::default();
     }
 
     fn ficha(&self) -> Option<&Ficha> {
@@ -1191,6 +1196,7 @@ impl Principal {
         self.alto_vista = abajo - arriba;
         let maximo = Self::ancho_max(ancho_c);
         let hoy = ui::dia_local(pindesk_sistema::entorno::ahora_utc_ms());
+        self.buscar_al_dia();
         let vista = self.a_la_vista();
         let mut altos = Vec::with_capacity(vista.len());
         let mut total = 14.0;
@@ -1205,8 +1211,24 @@ impl Principal {
             total += separador + h + 6.0;
         }
         self.alto_chat = total;
-        self.desde_abajo = self.desde_abajo.min((total - self.alto_vista).max(0.0));
+        let tope = (total - self.alto_vista).max(0.0);
+        // A un resultado de buscar: en el centro de lo que se ve.
+        if let Some(i) = self.buscar.ir_a.take() {
+            let mut antes = 0.0;
+            for (k, &j) in vista.iter().enumerate() {
+                let (sep, h) = altos[k];
+                antes += sep;
+                if j == i {
+                    let centro = arriba + self.alto_vista / 2.0;
+                    self.desde_abajo = centro - h / 2.0 - (abajo - total + 6.0 + antes);
+                    break;
+                }
+                antes += h + 6.0;
+            }
+        }
+        self.desde_abajo = self.desde_abajo.clamp(0.0, tope);
         let mut y = abajo - total + self.desde_abajo + 6.0;
+        let hallado = self.id_del_hallado();
         let mensajes = std::mem::take(&mut self.mensajes);
         p.con_recorte(caja(x0, 0.0, ancho_c, abajo), |p| {
             if vista.is_empty() {
@@ -1242,6 +1264,17 @@ impl Principal {
                     y += sep;
                 }
                 if y + h > 0.0 && y < abajo {
+                    // **La franja del resultado por el que se va**, de lado
+                    // a lado.
+                    if hallado.as_deref() == Some(m.id.as_str()) {
+                        p.rellenar(
+                            caja(x0, y - 1.0, ancho_c, h + 2.0),
+                            Color {
+                                a: 0.10,
+                                ..c.enviar
+                            },
+                        );
+                    }
                     self.pintar_mensaje(p, cx, i, m, x0, ancho_c, maximo, y, h);
                 }
                 y += h + 6.0;
@@ -1318,6 +1351,10 @@ impl Principal {
     fn pintar_caja(&mut self, p: &Pintor, x0: f32, ancho_c: f32, alto: f32) {
         let c = self.c;
         let isla = caja(x0 + 8.0, alto - ABAJO + 8.0, ancho_c - 16.0, ABAJO - 16.0);
+        if self.buscando_en_chat {
+            self.pintar_pie_buscar(p, isla);
+            return;
+        }
         sombra_pastilla(p, isla, isla.alto / 2.0);
         p.rellenar_redondeado(isla, isla.alto / 2.0, c.isla);
         p.trazar_redondeado(isla, isla.alto / 2.0, 1.0, c.isla_borde);
@@ -2088,14 +2125,30 @@ impl Pantalla for Principal {
                 Respuesta::Repintar
             }
             Some(Z::BuscarEnChat) => {
-                self.buscando_en_chat = !self.buscando_en_chat;
-                self.en_chat.clear();
-                self.desde_abajo = 0.0;
-                self.foco = if self.buscando_en_chat {
-                    Foco::BuscarEnChat
+                if self.buscando_en_chat {
+                    self.cerrar_busqueda();
+                    self.foco = Foco::Escribir;
                 } else {
-                    Foco::Escribir
-                };
+                    self.buscando_en_chat = true;
+                    self.en_chat.clear();
+                    self.foco = Foco::BuscarEnChat;
+                }
+                Respuesta::Repintar
+            }
+            Some(Z::BuscarAnterior) => {
+                self.buscar_mover(-1);
+                Respuesta::Repintar
+            }
+            Some(Z::BuscarSiguiente) => {
+                self.buscar_mover(1);
+                Respuesta::Repintar
+            }
+            Some(Z::BuscarLista) => {
+                self.buscar_alternar_lista();
+                Respuesta::Repintar
+            }
+            Some(Z::Mensaje(i) | Z::Foto(i)) if self.en_lista() && i < self.mensajes.len() => {
+                self.a_su_sitio(i);
                 Respuesta::Repintar
             }
             Some(Z::Escribir) => {
@@ -2272,7 +2325,9 @@ impl Pantalla for Principal {
                 texto.push_str(&s);
                 match self.foco {
                     Foco::Buscar => self.desplazada_lista = 0.0,
-                    Foco::BuscarEnChat => self.desde_abajo = 0.0,
+                    // La lista vuelve a su final; la conversacion no se
+                    // mueve hasta saber a que resultado ir.
+                    Foco::BuscarEnChat if self.en_lista() => self.desde_abajo = 0.0,
                     _ => {}
                 }
                 Respuesta::Repintar
@@ -2284,7 +2339,10 @@ impl Pantalla for Principal {
             Tecla::Intro => match self.foco {
                 Foco::Escribir => self.enviar(),
                 Foco::Nuevo => self.crear(),
-                Foco::BuscarEnChat => Respuesta::Nada,
+                Foco::BuscarEnChat => {
+                    self.buscar_mover(if mesa::mayus_ahora() { 1 } else { -1 });
+                    Respuesta::Repintar
+                }
                 Foco::Buscar => {
                     if let Some(&i) = self.visibles().first() {
                         let id = self.chats[i].id.clone();
@@ -2297,18 +2355,20 @@ impl Pantalla for Principal {
                 match self.foco {
                     Foco::Buscar => self.buscado.clear(),
                     Foco::Nuevo => self.nuevo.clear(),
-                    Foco::BuscarEnChat => {
-                        self.en_chat.clear();
-                        self.buscando_en_chat = false;
-                    }
+                    Foco::BuscarEnChat => self.cerrar_busqueda(),
                     Foco::Escribir if !self.escrito.is_empty() => self.escrito.clear(),
-                    Foco::Escribir if self.buscando_en_chat => {
-                        self.buscando_en_chat = false;
-                        self.en_chat.clear();
-                    }
+                    Foco::Escribir if self.buscando_en_chat => self.cerrar_busqueda(),
                     Foco::Escribir => {}
                 }
                 self.foco = Foco::Escribir;
+                Respuesta::Repintar
+            }
+            Tecla::Arriba if self.foco == Foco::BuscarEnChat && self.filtrando() => {
+                self.buscar_mover(-1);
+                Respuesta::Repintar
+            }
+            Tecla::Abajo if self.foco == Foco::BuscarEnChat && self.filtrando() => {
+                self.buscar_mover(1);
                 Respuesta::Repintar
             }
             Tecla::Arriba if self.escrito.is_empty() || self.foco != Foco::Escribir => {
@@ -2379,9 +2439,20 @@ mod pruebas {
         for c in "adios".chars() {
             v.tecla(Tecla::Texto(c.to_string()), false);
         }
+        // La conversacion se queda entera y se va por el resultado; «Ver en
+        // lista» deja solo los que casan.
+        assert_eq!(v.hallados(), vec![1]);
+        assert_eq!(v.a_la_vista().len(), 2);
+        v.buscar_al_dia();
+        assert_eq!(
+            v.id_del_hallado().as_deref(),
+            Some(v.mensajes[1].id.as_str())
+        );
+        v.buscar_alternar_lista();
         assert_eq!(v.a_la_vista(), vec![1]);
         v.tecla(Tecla::Esc, false);
         assert_eq!(v.a_la_vista().len(), 2);
+        assert!(v.hallados().is_empty());
         assert!(matches!(
             v.tecla(Tecla::Texto("o".into()), true),
             Respuesta::ElegirArchivo(_)
