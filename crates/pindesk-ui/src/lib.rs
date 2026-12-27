@@ -151,6 +151,10 @@ pub mod modo_de_paso;
 pub mod nota_rica;
 pub mod overlay;
 /// Los colores del iPhone, los del estilo de siempre (Android 505b3660e).
+/// Una pagina compartida se guarda sola con lo anotado en ella.
+pub mod pagina_del_chat;
+/// Las doce tintas y los doce fondos del lienzo, y los favoritos.
+pub mod paleta_del_lienzo;
 pub mod paleta_iphone;
 /// La paleta de las ventanas de las funciones: dia o noche y el color del tema, como el chat.
 pub mod paleta_ventanas;

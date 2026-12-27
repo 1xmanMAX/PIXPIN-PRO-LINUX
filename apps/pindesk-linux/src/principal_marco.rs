@@ -78,7 +78,8 @@ impl Default for Marco {
 
 /// **Los mosaicos de Linux**: los de Windows menos la Comunidad, que
 /// necesita la cuenta de PinDesk (`pindesk-cuenta` aun no compila aqui).
-pub(crate) const MOSAICOS: [Funcion; 10] = [
+/// Mesa, tras el color, como en Windows 0.25.39 (el orden del iPhone).
+pub(crate) const MOSAICOS: [Funcion; 11] = [
     Funcion::Grabar,
     Funcion::Lienzo,
     Funcion::CuadernoDelLienzo,
@@ -89,6 +90,7 @@ pub(crate) const MOSAICOS: [Funcion; 10] = [
     Funcion::Figuras,
     Funcion::Cuadernos,
     Funcion::Color,
+    Funcion::Mesa,
 ];
 
 /// El icono de cada funcion (`ventana_chat/funciones.rs::icono`).
@@ -105,6 +107,7 @@ pub(crate) fn icono(f: Funcion) -> &'static Icono {
         Funcion::CuadernoDelLienzo => &mi::EDIT_NOTE,
         Funcion::Comunidad => &mi::PUBLIC,
         Funcion::Color => &mi::PALETTE,
+        Funcion::Mesa => &mi::TABLE_CHART,
     }
 }
 
@@ -123,6 +126,7 @@ pub(crate) fn acento(f: Funcion) -> Color {
         Funcion::CuadernoDelLienzo => 0xAB4ABA,
         Funcion::Comunidad => 0xE54666,
         Funcion::Color => 0xD6409F,
+        Funcion::Mesa => 0x12A594,
     })
 }
 
@@ -146,6 +150,7 @@ pub(crate) fn textos(f: Funcion) -> (&'static str, &'static str) {
         ),
         Funcion::Comunidad => ("Comunidad", "Lo que comparte la gente, y lo tuyo"),
         Funcion::Color => ("Color del tema", "Elige el color de toda la aplicación"),
+        Funcion::Mesa => ("Mesa", "Bases de datos"),
     }
 }
 
@@ -231,12 +236,16 @@ impl Principal {
             Parte::Funciones => i.funciones,
         };
         p.rellenar_redondeado(encoger(rf(puesta), 2.0), radio - 2.0, c.fila_elegida);
-        for (mitad, t, elegida) in [
+        let partes = [
             (i.chat, "Chat", m.parte == Parte::Chat),
             (i.mesa, "Mesa", m.parte == Parte::Mesa),
             (i.funciones, "Funciones", m.parte == Parte::Funciones),
-        ] {
-            let tam = int::INTERRUPTOR_TAM;
+        ];
+        // Con poco sitio encogen las tres palabras a la vez (Windows
+        // 0.25.39, `pindesk_ui::interruptor::letra`).
+        let anchos = partes.map(|(_, t, _)| p.medir_texto(t, int::INTERRUPTOR_TAM).0);
+        let tam = int::letra(&anchos, i.chat.ancho.min(i.funciones.ancho), 1.0);
+        for (mitad, t, elegida) in partes {
             let (w, h) = p.medir_texto(t, tam);
             p.texto(
                 t,
@@ -380,7 +389,7 @@ impl Principal {
             Tecla::Derecha => fu::Paso::Derecha,
             Tecla::Intro => {
                 return Some(match self.marco.elegida {
-                    Some(i) => abrir(i),
+                    Some(i) => self.abrir_mosaico(i),
                     None => Respuesta::Nada,
                 });
             }
@@ -394,6 +403,15 @@ impl Principal {
             MOSAICOS.len(),
         );
         Some(Respuesta::Repintar)
+    }
+
+    /// Lo que hace pulsar el mosaico `i`: Mesa es la otra parte del
+    /// interruptor, en esta misma ventana; las demas, su ventana.
+    pub(super) fn abrir_mosaico(&mut self, i: usize) -> Respuesta {
+        if MOSAICOS.get(i) == Some(&Funcion::Mesa) {
+            return self.cambiar_a(Parte::Mesa);
+        }
+        abrir(i)
     }
 }
 

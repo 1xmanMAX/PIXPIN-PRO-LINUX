@@ -829,6 +829,80 @@ impl Constructor {
         });
     }
 
+    /// Cuantas letras hay puestas: para saber cuales pone un texto
+    /// ([`Self::recuadro_de`]).
+    pub fn cuantas_letras(&self) -> usize {
+        self.letras.len()
+    }
+
+    /// **El recuadro de las letras puestas desde la `desde`**, girado como
+    /// ellas (`recuadro_de` del iPhone): cuatro esquinas —abajo a la
+    /// izquierda, abajo a la derecha, arriba a la derecha y arriba a la
+    /// izquierda, segun se lee—. `None` si no se puso ninguna.
+    pub fn recuadro_de(&self, desde: usize) -> Option<[[f64; 2]; 4]> {
+        let suyas = self.letras.get(desde..)?;
+        let (origen, m, _, _) = *suyas.first()?;
+        let largo = (m[0] as f64).hypot(m[2] as f64);
+        if largo <= 0.0 {
+            return None;
+        }
+        // A lo largo de lo escrito y hacia arriba de las letras (en un
+        // bloque en espejo, al otro lado).
+        let u = [m[0] as f64 / largo, m[2] as f64 / largo];
+        let arriba = -u[1] * m[1] as f64 + u[0] * m[3] as f64;
+        let v = if arriba < 0.0 {
+            [u[1], -u[0]]
+        } else {
+            [-u[1], u[0]]
+        };
+        let mut cajas: std::collections::HashMap<u32, [f64; 4]> = Default::default();
+        let mut todo = [f64::MAX, f64::MAX, f64::MIN, f64::MIN];
+        for (p, m, _, g) in suyas {
+            let c = *cajas.entry(*g).or_insert_with(|| self.caja_del_glifo(*g));
+            for (ex, ey) in [(c[0], c[1]), (c[2], c[1]), (c[0], c[3]), (c[2], c[3])] {
+                let x = p[0] - origen[0] + m[0] as f64 * ex + m[1] as f64 * ey;
+                let y = p[1] - origen[1] + m[2] as f64 * ex + m[3] as f64 * ey;
+                let (a, b) = (x * u[0] + y * u[1], x * v[0] + y * v[1]);
+                todo = [
+                    todo[0].min(a),
+                    todo[1].min(b),
+                    todo[2].max(a),
+                    todo[3].max(b),
+                ];
+            }
+        }
+        let en = |a: f64, b: f64| {
+            [
+                origen[0] + a * u[0] + b * v[0],
+                origen[1] + a * u[1] + b * v[1],
+            ]
+        };
+        Some([
+            en(todo[0], todo[1]),
+            en(todo[2], todo[1]),
+            en(todo[2], todo[3]),
+            en(todo[0], todo[3]),
+        ])
+    }
+
+    /// Lo que ocupa una letra, en em: x0, y0, x1, y1.
+    fn caja_del_glifo(&self, g: u32) -> [f64; 4] {
+        let puntos = self.glifos.get(g as usize).and_then(|[d, n]| {
+            let d = *d as usize;
+            self.malla_letras.get(d..d + (n & !GLIFO_DE_RAYAS) as usize)
+        });
+        puntos
+            .unwrap_or_default()
+            .iter()
+            .fold(None, |c: Option<[f64; 4]>, p| {
+                let (x, y) = (p[0] as f64, p[1] as f64);
+                Some(c.map_or([x, y, x, y], |c| {
+                    [c[0].min(x), c[1].min(y), c[2].max(x), c[3].max(y)]
+                }))
+            })
+            .unwrap_or_default()
+    }
+
     pub fn no_dibujado(&mut self, tipo: &str) {
         *self.sin_dibujar.entry(tipo.to_string()).or_default() += 1;
     }

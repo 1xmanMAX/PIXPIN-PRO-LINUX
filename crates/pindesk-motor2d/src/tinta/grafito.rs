@@ -2076,7 +2076,14 @@ pub fn ordenes_con_grafito(
     finura_maxima: f32,
     tope: usize,
 ) -> (Vec<Orden>, Vec<GrafitoSuelto>) {
-    ordenes_con_grafito_guardando(escena, finura_maxima, tope, &mut MapasSueltos::default())
+    use crate::papel_de_la_hoja::PapelDeSalida;
+    con_grafito(
+        escena,
+        finura_maxima,
+        tope,
+        &mut MapasSueltos::default(),
+        PapelDeSalida::ElDelLienzo,
+    )
 }
 
 /// **El grafito de un elemento, suelto**, para ir en `antes_de`. `None` si
@@ -2102,11 +2109,39 @@ pub fn ordenes_con_grafito_guardando(
     tope: usize,
     guardados: &mut MapasSueltos,
 ) -> (Vec<Orden>, Vec<GrafitoSuelto>) {
+    use crate::papel_de_la_hoja::PapelDeSalida;
+    con_grafito(
+        escena,
+        finura_maxima,
+        tope,
+        guardados,
+        PapelDeSalida::TalCual,
+    )
+}
+
+fn con_grafito(
+    escena: &crate::escena::Escena,
+    finura_maxima: f32,
+    tope: usize,
+    guardados: &mut MapasSueltos,
+    en: crate::papel_de_la_hoja::PapelDeSalida,
+) -> (Vec<Orden>, Vec<GrafitoSuelto>) {
     let mut ordenes = Vec::new();
     let mut grafitos = Vec::new();
     let mut peso = 0usize;
     let mut vistos = std::collections::HashSet::new();
-    for e in escena.visibles() {
+    // Con el lienzo de noche, la tinta como en pantalla.
+    let salida = crate::papel_de_la_hoja::Salida::de(&escena.elementos, escena.fondo, en);
+    for real in escena.visibles() {
+        let copia = salida
+            .as_ref()
+            .filter(|_| es_de_grafito(real))
+            .map(|s| s.elemento(real));
+        let e = copia.as_ref().unwrap_or(real);
+        let como_sale = |o: Orden| match &salida {
+            Some(s) => s.orden(real, o),
+            None => o,
+        };
         let mapa = if es_de_grafito(e) {
             let huella = huella_de(e);
             vistos.insert(e.id);
@@ -2134,14 +2169,13 @@ pub fn ordenes_con_grafito_guardando(
                     opacidad: e.trazo.a * e.opacidad.clamp(0.0, 1.0),
                 });
             }
-            None => ordenes.extend(crate::pintado::ordenes(e)),
+            None => ordenes.extend(crate::pintado::ordenes(real).into_iter().map(como_sale)),
         }
-        ordenes.extend(crate::pintado::ordenes_medibles(
-            e,
-            escena.escala.as_ref(),
-            ',',
-            escena.fondo,
-        ));
+        ordenes.extend(
+            crate::pintado::ordenes_medibles(real, escena.escala.as_ref(), ',', escena.fondo)
+                .into_iter()
+                .map(como_sale),
+        );
     }
     guardados.mapas.retain(|id, _| vistos.contains(id));
     (ordenes, grafitos)

@@ -24,6 +24,8 @@
 use crate::elemento::{ColorRgba, Elemento};
 use crate::escena::Escena;
 use crate::marco;
+pub use crate::papel_de_la_hoja::PapelDeSalida;
+use crate::papel_de_la_hoja::Salida;
 use crate::pintado::{self, Orden};
 use crate::vector::Punto2;
 
@@ -118,18 +120,34 @@ pub fn hojas(
     seleccion: &[u64],
     papel: Option<(f32, f32)>,
 ) -> Vec<Hoja> {
+    hojas_en(escena, alcance, seleccion, papel, PapelDeSalida::TalCual)
+}
+
+/// [`hojas`], con la tinta que se lee en el papel sobre el que salen: con el
+/// lienzo de noche, la tinta guardada no es la que se ve.
+pub fn hojas_en(
+    escena: &Escena,
+    alcance: Alcance,
+    seleccion: &[u64],
+    papel: Option<(f32, f32)>,
+    en: PapelDeSalida,
+) -> Vec<Hoja> {
     let papel = papel.filter(|(w, h)| *w > 0.0 && *h > 0.0);
+    let salida = Salida::de(&escena.elementos, escena.fondo, en);
+    let salida = salida.as_ref();
     match alcance {
-        Alcance::Todo => entero(escena, papel).into_iter().collect(),
+        Alcance::Todo => entero(escena, papel, salida).into_iter().collect(),
         Alcance::Marcos => {
-            let v = por_marcos(escena, papel);
+            let v = por_marcos(escena, papel, salida);
             if v.is_empty() {
-                entero(escena, papel).into_iter().collect()
+                entero(escena, papel, salida).into_iter().collect()
             } else {
                 v
             }
         }
-        Alcance::Seleccion => elegido(escena, seleccion, papel).into_iter().collect(),
+        Alcance::Seleccion => elegido(escena, seleccion, papel, salida)
+            .into_iter()
+            .collect(),
     }
 }
 
@@ -138,7 +156,7 @@ pub fn hojas(
 /// Un marco no se pinta a si mismo —ni su recuadro ni su rotulo, que son de
 /// la pantalla—, solo su papel si lo tiene: uno eligio papel rayado para que
 /// salga rayado. Lo demas, igual que `ordenes_de_escena`, con sus cotas.
-fn ordenes_al_exportar(escena: &Escena, e: &Elemento) -> Vec<Orden> {
+fn ordenes_al_exportar(escena: &Escena, e: &Elemento, fondo: ColorRgba) -> Vec<Orden> {
     if marco::es_marco(e) {
         return marco::ordenes_del_papel(e);
     }
@@ -147,7 +165,7 @@ fn ordenes_al_exportar(escena: &Escena, e: &Elemento) -> Vec<Orden> {
         e,
         escena.escala.as_ref(),
         ',',
-        escena.fondo,
+        fondo,
     ));
     v
 }
@@ -159,32 +177,42 @@ fn ordenes_al_exportar(escena: &Escena, e: &Elemento) -> Vec<Orden> {
 fn meter(
     escena: &Escena,
     e: &Elemento,
+    salida: Option<&Salida>,
     ordenes: &mut Vec<Orden>,
     granos: &mut Vec<(usize, pintado::Grano)>,
     grafitos: &mut Vec<crate::tinta::grafito::GrafitoSuelto>,
 ) {
     // El grafito va en su mapa y, en las ordenes, solo lo medible (una cota
     // de grafito lleva su numero). Si no se puede cocer, va liso.
+    let fondo = salida.map_or(escena.fondo, |s| s.papel());
+    // El papel de un marco es papel: no se adapta.
+    let salida = salida.filter(|_| !marco::es_marco(e));
+    let como_sale = |o: Orden| match salida {
+        Some(s) => s.orden(e, o),
+        None => o,
+    };
+    let copia = salida
+        .filter(|_| crate::tinta::grafito::es_de_grafito(e))
+        .map(|s| s.elemento(e));
     if !marco::es_marco(e)
-        && let Some(g) = crate::tinta::grafito::suelto(e, ordenes.len())
+        && let Some(g) = crate::tinta::grafito::suelto(copia.as_ref().unwrap_or(e), ordenes.len())
     {
         grafitos.push(g);
-        ordenes.extend(pintado::ordenes_medibles(
-            e,
-            escena.escala.as_ref(),
-            ',',
-            escena.fondo,
-        ));
+        ordenes.extend(
+            pintado::ordenes_medibles(e, escena.escala.as_ref(), ',', fondo)
+                .into_iter()
+                .map(como_sale),
+        );
         return;
     }
     let grano = pintado::grano_de(e);
-    for o in ordenes_al_exportar(escena, e) {
+    for o in ordenes_al_exportar(escena, e, fondo) {
         if let (Some(g), Orden::Tinta { contorno, .. }) = (grano, &o)
             && contorno.len() >= 3
         {
             granos.push((ordenes.len(), g));
         }
-        ordenes.push(o);
+        ordenes.push(como_sale(o));
     }
 }
 
@@ -410,7 +438,7 @@ fn nombre_del_marco(m: &Elemento) -> String {
     }
 }
 
-fn entero(escena: &Escena, papel: Option<(f32, f32)>) -> Option<Hoja> {
+fn entero(escena: &Escena, papel: Option<(f32, f32)>, salida: Option<&Salida>) -> Option<Hoja> {
     let visibles: Vec<&Elemento> = escena.a_la_vista().collect();
     let contenido = visibles
         .iter()
@@ -431,7 +459,7 @@ fn entero(escena: &Escena, papel: Option<(f32, f32)>) -> Option<Hoja> {
     let mut grafitos = Vec::new();
     let mut ordenes: Vec<Orden> = papel.map(orden_del_papel).into_iter().collect();
     for e in &visibles {
-        meter(escena, e, &mut ordenes, &mut granos, &mut grafitos);
+        meter(escena, e, salida, &mut ordenes, &mut granos, &mut grafitos);
     }
     ordenes.extend(ordenes_de_las_tablas(escena));
     if ordenes.is_empty() && grafitos.is_empty() {
@@ -460,6 +488,26 @@ pub fn de_una_zona(
     caja: (f32, f32, f32, f32),
     papel: Option<(f32, f32)>,
 ) -> Option<Hoja> {
+    zona(escena, caja, papel, None)
+}
+
+/// [`de_una_zona`] con la tinta que se lee en el papel en que sale.
+pub fn de_una_zona_en(
+    escena: &Escena,
+    caja: (f32, f32, f32, f32),
+    papel: Option<(f32, f32)>,
+    en: PapelDeSalida,
+) -> Option<Hoja> {
+    let salida = Salida::de(&escena.elementos, escena.fondo, en);
+    zona(escena, caja, papel, salida.as_ref())
+}
+
+fn zona(
+    escena: &Escena,
+    caja: (f32, f32, f32, f32),
+    papel: Option<(f32, f32)>,
+    salida: Option<&Salida>,
+) -> Option<Hoja> {
     if !es_valida(caja) {
         return None;
     }
@@ -475,7 +523,7 @@ pub fn de_una_zona(
         if e.enlace.is_some() || !se_tocan(caja_de(e), caja) {
             continue;
         }
-        meter(escena, e, &mut ordenes, &mut granos, &mut grafitos);
+        meter(escena, e, salida, &mut ordenes, &mut granos, &mut grafitos);
     }
     Some(Hoja {
         nombre: String::new(),
@@ -505,7 +553,12 @@ fn a_la_vista_en(escena: &Escena, m: &Elemento) -> Vec<u64> {
         .collect()
 }
 
-fn de_un_marco(escena: &Escena, m: &Elemento, papel: Option<(f32, f32)>) -> Option<Hoja> {
+fn de_un_marco(
+    escena: &Escena,
+    m: &Elemento,
+    papel: Option<(f32, f32)>,
+    salida: Option<&Salida>,
+) -> Option<Hoja> {
     let caja = m.caja();
     if !es_valida(caja) {
         return None;
@@ -522,7 +575,7 @@ fn de_un_marco(escena: &Escena, m: &Elemento, papel: Option<(f32, f32)>) -> Opti
     // En el orden de pintado de la escena, no en el de `contenidos`: lo que
     // estaba encima en pantalla tiene que seguir encima en el papel.
     for e in escena.a_la_vista().filter(|e| dentro.contains(&e.id)) {
-        meter(escena, e, &mut ordenes, &mut granos, &mut grafitos);
+        meter(escena, e, salida, &mut ordenes, &mut granos, &mut grafitos);
     }
     ordenes.extend(ordenes_de_las_tablas(escena));
     Some(Hoja {
@@ -535,7 +588,7 @@ fn de_un_marco(escena: &Escena, m: &Elemento, papel: Option<(f32, f32)>) -> Opti
     })
 }
 
-fn por_marcos(escena: &Escena, papel: Option<(f32, f32)>) -> Vec<Hoja> {
+fn por_marcos(escena: &Escena, papel: Option<(f32, f32)>, salida: Option<&Salida>) -> Vec<Hoja> {
     marco::hojas_en_orden(&escena.elementos)
         .into_iter()
         // Como el movil: un marco vacio no es una pagina, es un hueco. Vacio
@@ -543,11 +596,16 @@ fn por_marcos(escena: &Escena, papel: Option<(f32, f32)>) -> Vec<Hoja> {
         // cuaderno (con papel) si**, aunque este en blanco: un cuaderno con una
         // pagina vacia en medio la tiene (Android 7adbf793).
         .filter(|m| m.extras.papel.is_some() || !a_la_vista_en(escena, m).is_empty())
-        .filter_map(|m| de_un_marco(escena, m, papel))
+        .filter_map(|m| de_un_marco(escena, m, papel, salida))
         .collect()
 }
 
-fn elegido(escena: &Escena, seleccion: &[u64], papel: Option<(f32, f32)>) -> Option<Hoja> {
+fn elegido(
+    escena: &Escena,
+    seleccion: &[u64],
+    papel: Option<(f32, f32)>,
+    salida: Option<&Salida>,
+) -> Option<Hoja> {
     let elegidos: Vec<&Elemento> = escena
         .a_la_vista()
         .filter(|e| seleccion.contains(&e.id))
@@ -557,7 +615,7 @@ fn elegido(escena: &Escena, seleccion: &[u64], papel: Option<(f32, f32)>) -> Opt
     if let [solo] = elegidos.as_slice()
         && marco::es_marco(solo)
     {
-        return de_un_marco(escena, solo, papel);
+        return de_un_marco(escena, solo, papel, salida);
     }
     let ids = marco::con_contenidos(&escena.elementos, seleccion);
     let dentro: Vec<&Elemento> = escena
@@ -576,7 +634,7 @@ fn elegido(escena: &Escena, seleccion: &[u64], papel: Option<(f32, f32)>) -> Opt
         .into_iter()
         .collect();
     for e in &dentro {
-        meter(escena, e, &mut ordenes, &mut granos, &mut grafitos);
+        meter(escena, e, salida, &mut ordenes, &mut granos, &mut grafitos);
     }
     Some(Hoja {
         nombre: String::new(),
@@ -594,16 +652,21 @@ fn elegido(escena: &Escena, seleccion: &[u64], papel: Option<(f32, f32)>) -> Opt
 /// puso el usuario; sin marcos, todo lo dibujado. Es la regla que pidio el
 /// usuario para exportar la carpeta como PDF: «de cada lienzo solo lo que va
 /// sobre la plantilla o sobre el marco; si no hay ninguno, todo».
-pub fn hojas_de_cuaderno(escena: &Escena, papel: Option<(f32, f32)>) -> Vec<Hoja> {
+pub fn hojas_de_cuaderno(
+    escena: &Escena,
+    papel: Option<(f32, f32)>,
+    en: PapelDeSalida,
+) -> Vec<Hoja> {
+    let salida = Salida::de(&escena.elementos, escena.fondo, en);
     let papel = papel.filter(|(w, h)| *w > 0.0 && *h > 0.0);
     let de_plantillas: Vec<Hoja> = crate::hoja_de_plantilla::plantillas(escena)
         .into_iter()
-        .filter_map(|p| de_una_zona(escena, p.caja, papel))
+        .filter_map(|p| zona(escena, p.caja, papel, salida.as_ref()))
         .collect();
     if !de_plantillas.is_empty() {
         return de_plantillas;
     }
-    hojas(escena, Alcance::Marcos, &[], papel)
+    hojas_en(escena, Alcance::Marcos, &[], papel, en)
 }
 
 /// El tamano en pixeles de una hoja exportada a `escala`, y la escala que de
@@ -868,6 +931,57 @@ mod pruebas {
         e
     }
 
+    /// Con el lienzo de noche, la tinta sale como en su papel o como se lee
+    /// en uno blanco; los rellenos, como se eligieron.
+    #[test]
+    fn de_noche_la_tinta_se_lee_en_el_papel_en_que_sale() {
+        let negro = ColorRgba::opaco(0.1, 0.1, 0.1);
+        let blanco = ColorRgba::opaco(1.0, 1.0, 1.0);
+        let raya = |id: u64, x: f32, trazo| Elemento {
+            trazo,
+            ..rect(id, x, 0.0, 50.0, 50.0)
+        };
+        let mut caja = rect(3, 400.0, 0.0, 200.0, 200.0);
+        caja.relleno = Some(negro);
+        caja.estilo_relleno = crate::relleno::EstiloRelleno::Solido;
+        let encima = raya(4, 450.0, blanco);
+        let mut escena = escena_con(vec![
+            raya(1, 0.0, negro),
+            raya(2, 100.0, blanco),
+            caja,
+            encima,
+        ]);
+        let colores = |e: &Escena, en| -> Vec<ColorRgba> {
+            hojas_en(e, Alcance::Todo, &[], None, en)[0]
+                .ordenes
+                .iter()
+                .filter_map(|o| match o {
+                    Orden::Poligono { color, .. }
+                    | Orden::Tinta { color, .. }
+                    | Orden::Polilinea { color, .. }
+                    | Orden::Relleno { color, .. } => Some(*color),
+                    _ => None,
+                })
+                .collect()
+        };
+        let crudos = colores(&escena, PapelDeSalida::TalCual);
+        // De dia, nada cambia.
+        for en in [PapelDeSalida::ElDelLienzo, PapelDeSalida::Blanco] {
+            assert_eq!(colores(&escena, en), crudos);
+        }
+        escena.fondo = ColorRgba::opaco(0.07, 0.07, 0.07);
+        assert_eq!(colores(&escena, PapelDeSalida::TalCual), crudos);
+        let suyo = colores(&escena, PapelDeSalida::ElDelLienzo);
+        assert!(suyo[0].r > 0.5, "la negra se aclara");
+        let en_blanco = colores(&escena, PapelDeSalida::Blanco);
+        assert_eq!(en_blanco[0], crudos[0], "la negra ya se lee");
+        assert!(en_blanco.contains(&negro), "el relleno, como se eligio");
+        // La blanca suelta se oscurece; la de encima de la caja, no.
+        let blancas = |v: &[ColorRgba]| v.iter().filter(|c| **c == blanco).count();
+        assert!(blancas(&crudos) > blancas(&en_blanco));
+        assert!(blancas(&en_blanco) > 0);
+    }
+
     #[test]
     fn todo_encuadra_lo_visible_con_su_margen() {
         let e = escena_con(vec![rect(0, 10.0, 20.0, 100.0, 50.0)]);
@@ -887,7 +1001,7 @@ mod pruebas {
         // Sin plantilla ni marcos: todo.
         let suelto = escena_con(vec![rect(0, 10.0, 20.0, 100.0, 50.0)]);
         assert_eq!(
-            hojas_de_cuaderno(&suelto, None),
+            hojas_de_cuaderno(&suelto, None, PapelDeSalida::TalCual),
             hojas(&suelto, Alcance::Todo, &[], None)
         );
         // Con un marco: el marco, y no lo de fuera.
@@ -896,7 +1010,7 @@ mod pruebas {
             rect(1, 20.0, 20.0, 50.0, 50.0),
             rect(2, 900.0, 900.0, 50.0, 50.0),
         ]);
-        let h = hojas_de_cuaderno(&con_marco, None);
+        let h = hojas_de_cuaderno(&con_marco, None, PapelDeSalida::TalCual);
         assert_eq!(h.len(), 1);
         assert_eq!(h[0].caja, (0.0, 0.0, 200.0, 200.0));
         // Con una plantilla de serie y algo escrito lejos: solo su pagina.
@@ -908,7 +1022,7 @@ mod pruebas {
         let (w, hh) = f.tamano();
         crate::biblioteca::estampar_en_escena(&mut e, &f, Punto2::nuevo(w / 2.0, hh / 2.0));
         e.anadir(rect(0, 5000.0, 5000.0, 50.0, 50.0));
-        let h = hojas_de_cuaderno(&e, None);
+        let h = hojas_de_cuaderno(&e, None, PapelDeSalida::TalCual);
         assert_eq!(h.len(), 1);
         let (x0, y0, x1, y1) = h[0].caja;
         assert!(
@@ -996,7 +1110,7 @@ mod pruebas {
         let m = marco_en(0, 0.0, 0.0, 300.0, 200.0, "Planta");
         let e = escena_con(vec![m]);
         let solo = e.elementos[0].clone();
-        assert!(ordenes_al_exportar(&e, &solo).is_empty());
+        assert!(ordenes_al_exportar(&e, &solo, e.fondo).is_empty());
         let todo = hojas(&e, Alcance::Todo, &[], None);
         assert!(
             todo.is_empty(),

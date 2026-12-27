@@ -2098,7 +2098,7 @@ impl Pantalla for Principal {
             Some(Z::MasOpcion(_)) => Respuesta::Nada,
             Some(Z::Funcion(i)) => {
                 self.marco.elegida = Some(i);
-                marco::abrir(i)
+                self.abrir_mosaico(i)
             }
             Some(Z::Archivados) => self.ver_archivados(),
             Some(Z::Volver) => self.salir_de_archivados(),

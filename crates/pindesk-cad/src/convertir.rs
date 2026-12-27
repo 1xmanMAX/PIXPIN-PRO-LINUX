@@ -329,6 +329,9 @@ pub struct TextoDelPlano {
     pub y: f64,
     /// El alto de la letra, ya escalado por los bloques.
     pub alto: f64,
+    /// Lo que ocupa, girado como el texto (`Constructor::recuadro_de`).
+    /// `None` si no se dibuja.
+    pub recuadro: Option<[[f64; 2]; 4]>,
 }
 
 const PROFUNDIDAD_MAX: u32 = 32;
@@ -1497,8 +1500,10 @@ impl<'d> Convertidor<'d> {
                 x: p[0],
                 y: p[1],
                 alto: alto * t.escala_media(),
+                recuadro: None,
             });
         }
+        let antes = self.c.cuantas_letras();
         let fuente = self.fuente_de(estilo);
         self.textos.simple(
             &mut self.c,
@@ -1515,6 +1520,9 @@ impl<'d> Convertidor<'d> {
             color,
             &t,
         );
+        if !texto.trim().is_empty() {
+            self.apuntar_recuadro(antes);
+        }
     }
 
     #[allow(clippy::too_many_arguments)]
@@ -1568,9 +1576,11 @@ impl<'d> Convertidor<'d> {
                     x: p[0],
                     y: p[1],
                     alto: alto * t.escala_media(),
+                    recuadro: None,
                 });
             }
         }
+        let antes = self.c.cuantas_letras();
         let fuente = self.fuente_de(estilo);
         self.textos.multilinea(
             &mut self.c,
@@ -1584,6 +1594,17 @@ impl<'d> Convertidor<'d> {
             color,
             &t,
         );
+        if lineas.iter().flatten().any(|l| !l.texto.trim().is_empty()) {
+            self.apuntar_recuadro(antes);
+        }
+    }
+
+    /// El recuadro del ultimo texto recogido: el de sus letras, las puestas
+    /// desde la `antes`.
+    fn apuntar_recuadro(&mut self, antes: usize) {
+        if let Some(t) = self.recogidos.as_mut().and_then(|r| r.last_mut()) {
+            t.recuadro = self.c.recuadro_de(antes);
+        }
     }
 
     fn estilo_de_texto(&self, estilo: &str) -> Option<&'d lector_cad::EstiloTexto> {
@@ -1878,6 +1899,30 @@ pub fn convertir_fichero_con_civil(
 #[cfg(test)]
 mod pruebas {
     use super::*;
+
+    #[test]
+    fn el_recuadro_de_un_texto_va_girado_como_el() {
+        let mut c = Constructor::default();
+        // Una letra de 1 x 0,5 em, puesta dos veces a 90 grados y a escala 2.
+        let g = c.glifo(0, 'a', false, || vec![[0.0, 0.0], [1.0, 0.0], [1.0, 0.5]]);
+        c.tope = 1000;
+        let gira = [0.0, -2.0, 2.0, 0.0];
+        c.letra(g, [500.0, 500.0], [1.0, 0.0, 0.0, 1.0], 0, 1.0);
+        let antes = c.cuantas_letras();
+        assert_eq!(c.recuadro_de(antes), None);
+        c.letra(g, [10.0, 20.0], gira, 0, 2.0);
+        c.letra(g, [10.0, 22.5], gira, 0, 2.0);
+        let r = c.recuadro_de(antes).unwrap();
+        for (a, b) in r
+            .iter()
+            .zip([[10.0, 20.0], [10.0, 24.5], [9.0, 24.5], [9.0, 20.0]])
+        {
+            assert!(
+                (a[0] - b[0]).abs() < 1e-5 && (a[1] - b[1]).abs() < 1e-5,
+                "{r:?}"
+            );
+        }
+    }
 
     #[test]
     fn la_matriz_del_insert_resta_el_punto_base_y_gira() {

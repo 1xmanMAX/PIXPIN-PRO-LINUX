@@ -720,15 +720,30 @@ impl Disposicion {
 
     /// Donde va cada puntito dentro de [`Disposicion::luces_ia`], de arriba
     /// abajo: `cuantos` cuadrados de [`LUCES_LADO`] separados por
-    /// [`LUCES_HUECO`], centrados en la columna.
+    /// [`LUCES_HUECO`], centrados en la columna. Con la barra inferior son el
+    /// «⋯» del iPhone (27-dic-2026): en fila y un punto mas pequenos.
     pub fn puntitos_ia(&self, cuantos: usize, escala_por_cien: u32) -> Vec<Rect> {
         let zona = self.luces_ia(escala_por_cien);
         if zona.ancho == 0 || cuantos == 0 {
             return Vec::new();
         }
         let e = |v: u32| (v * escala_por_cien / 100).max(1);
-        let (lado, hueco) = (e(LUCES_LADO), e(LUCES_HUECO));
+        let en_fila = self.pie_lista > 0;
+        let hueco = e(LUCES_HUECO);
+        let lado = e(LUCES_LADO - u32::from(en_fila));
         let alto = cuantos as u32 * lado + (cuantos as u32 - 1) * hueco;
+        if en_fila {
+            let x0 = zona.x + (zona.ancho as i32 - alto as i32) / 2;
+            let y = zona.y + (zona.alto as i32 - lado as i32) / 2;
+            return (0..cuantos as i32)
+                .map(|i| Rect {
+                    x: x0 + i * (lado + hueco) as i32,
+                    y,
+                    ancho: lado,
+                    alto: lado,
+                })
+                .collect();
+        }
         let x = zona.x + (zona.ancho as i32 - lado as i32) / 2;
         let y0 = zona.y + (zona.alto as i32 - alto as i32) / 2;
         (0..cuantos as i32)
@@ -1465,7 +1480,11 @@ mod pruebas_ventana {
         assert_eq!(d.boton_ajustes(100).ancho, 0);
         assert_eq!(d.luces_ia(100), sitio, "el menu, donde estaba sincronizar");
         assert!(d.buscador(100).derecha() < d.luces_ia(100).x, "sin pisarlo");
-        assert_eq!(d.puntitos_ia(3, 100).len(), 3);
+        // Los puntitos, en fila como el «⋯» y dentro del boton.
+        let p = d.puntitos_ia(3, 100);
+        assert_eq!(p.len(), 3);
+        assert!(p[0].y == p[2].y && p[0].x < p[1].x && p[1].x < p[2].x);
+        assert!(p[0].x >= sitio.x && p[2].derecha() <= sitio.derecha());
         // La barra flota: las filas siguen hasta abajo, por detras de la
         // franja, y la ultima puede subir por encima de ella.
         let f = d.franja_barra_inferior();

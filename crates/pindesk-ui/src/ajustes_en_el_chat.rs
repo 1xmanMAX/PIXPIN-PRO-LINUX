@@ -23,47 +23,64 @@ use pindesk_geom::{Punto, Rect};
 use crate::buscador_ajustes;
 use crate::paso_de_rueda::PasoDeRueda;
 
-/// **Una entrada de la lista**: casi todas son una seccion de la ventana de
-/// Ajustes; «Idioma» lleva a General, donde va el idioma (Telegram lo tiene
-/// a la vista, y es lo primero que busca quien no entiende el puesto).
+/// **Una entrada de la lista**: una seccion de la ventana de Ajustes. El
+/// «Idioma» va dentro de Apariencia, como en el iPhone (27-dic-2026), y sale
+/// solo buscandolo ([`Entrada::en_la_portada`]).
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub enum Entrada {
-    Cuenta,
-    Sincro,
-    General,
-    Idioma,
     Apariencia,
+    Idioma,
+    /// «Funciones que uso»: que se ve y que se abre al entrar.
+    Funciones,
+    General,
     Atajos,
-    Captura,
-    Pinear,
-    Lienzo,
+    /// «Recordatorios y llamadas» (y como se entiende una tarea).
     Tareas,
     Voz,
     Asistente,
+    Captura,
+    /// Los PDF y el icono de «Tomar».
+    Documentos,
+    Lienzo,
+    /// «Palabras mágicas».
+    Pinear,
+    Cuenta,
+    Sincro,
     Apps,
     Integraciones,
+    Privacidad,
+    Rendimiento,
     Avanzado,
 }
 
 impl Entrada {
     /// Todas, en el orden en que salen.
-    pub const TODAS: [Entrada; 15] = [
-        Entrada::Cuenta,
-        Entrada::Sincro,
-        Entrada::General,
-        Entrada::Idioma,
+    pub const TODAS: [Entrada; 19] = [
         Entrada::Apariencia,
+        Entrada::Idioma,
+        Entrada::Funciones,
+        Entrada::General,
         Entrada::Atajos,
-        Entrada::Captura,
-        Entrada::Pinear,
-        Entrada::Lienzo,
         Entrada::Tareas,
         Entrada::Voz,
         Entrada::Asistente,
+        Entrada::Captura,
+        Entrada::Documentos,
+        Entrada::Lienzo,
+        Entrada::Pinear,
+        Entrada::Cuenta,
+        Entrada::Sincro,
         Entrada::Apps,
         Entrada::Integraciones,
+        Entrada::Privacidad,
+        Entrada::Rendimiento,
         Entrada::Avanzado,
     ];
+
+    /// Si tiene su renglon en la portada (el idioma, no: es de Apariencia).
+    pub fn en_la_portada(self) -> bool {
+        self != Entrada::Idioma
+    }
 
     /// **La seccion de la ventana de Ajustes** que abre (su nombre interno,
     /// el de `ventana_ajustes::ir_a_seccion`).
@@ -71,8 +88,12 @@ impl Entrada {
         match self {
             Entrada::Cuenta => "cuenta",
             Entrada::Sincro => "sincro",
-            Entrada::General | Entrada::Idioma => "general",
-            Entrada::Apariencia => "apariencia",
+            Entrada::General => "general",
+            Entrada::Apariencia | Entrada::Idioma => "apariencia",
+            Entrada::Funciones => "funciones",
+            Entrada::Documentos => "documentos",
+            Entrada::Privacidad => "privacidad",
+            Entrada::Rendimiento => "rendimiento",
             Entrada::Atajos => "atajos",
             Entrada::Captura => "captura",
             Entrada::Pinear => "pinear",
@@ -103,42 +124,80 @@ impl Entrada {
         }
     }
 
-    /// **El grupo** (cada uno en su tarjeta, como Telegram): tu cuenta; como
-    /// se ve y se maneja PinDesk; lo que se hace con el; la voz y la IA; y
-    /// lo que lo une al resto del equipo.
+    /// **El grupo** (cada uno en su tarjeta), los del iPhone (Android
+    /// `PortadaDeAjustes.BLOQUES`): como se ve y se maneja PinDesk; lo que
+    /// avisa, habla y contesta; lo que se hace con el; y lo que lo une a lo
+    /// demas. Las que solo tiene Windows, en el suyo.
     pub fn grupo(self) -> u8 {
         match self {
-            Entrada::Cuenta | Entrada::Sincro => 0,
-            Entrada::General | Entrada::Idioma | Entrada::Apariencia | Entrada::Atajos => 1,
-            Entrada::Captura | Entrada::Pinear | Entrada::Lienzo | Entrada::Tareas => 2,
-            Entrada::Voz | Entrada::Asistente => 3,
-            Entrada::Apps | Entrada::Integraciones | Entrada::Avanzado => 4,
+            Entrada::Apariencia
+            | Entrada::Idioma
+            | Entrada::Funciones
+            | Entrada::General
+            | Entrada::Atajos => 0,
+            Entrada::Tareas | Entrada::Voz | Entrada::Asistente => 1,
+            Entrada::Captura | Entrada::Documentos | Entrada::Lienzo | Entrada::Pinear => 2,
+            Entrada::Cuenta
+            | Entrada::Sincro
+            | Entrada::Apps
+            | Entrada::Integraciones
+            | Entrada::Privacidad
+            | Entrada::Rendimiento
+            | Entrada::Avanzado => 3,
         }
     }
 
+    /// Si es una de las que solo tiene Windows (su color no esta en la guia).
+    pub fn solo_de_windows(self) -> bool {
+        matches!(
+            self,
+            Entrada::Cuenta
+                | Entrada::General
+                | Entrada::Idioma
+                | Entrada::Atajos
+                | Entrada::Apps
+                | Entrada::Integraciones
+                | Entrada::Avanzado
+        )
+    }
+
     /// **El color de su cuadrito** (`0xRRGGBB`), con el icono en blanco
-    /// encima: el mismo de dia y de noche, como los de Telegram, y cada uno
-    /// el de lo que es (el rojo de las chinchetas para pinear, el morado del
-    /// lapiz para el lienzo, el verde de hecho para las tareas...). Todos dan mas
-    /// de 3:1 con el blanco (lo prueba `el_icono_blanco_se_ve_en_todos`).
+    /// encima: el mismo de dia y de noche. Los de la guia del iPhone (Android
+    /// `PortadaDeAjustes.Tema`), aunque alguno de menos de 3:1 con el blanco:
+    /// son los de iOS, y el nombre va al lado. Los de Windows, de esa familia.
     pub fn color(self) -> u32 {
         match self {
-            Entrada::Cuenta => 0x2F7BEA,
-            Entrada::Sincro => 0x0B8A5F,
-            Entrada::General => 0x6B7280,
+            Entrada::Apariencia => 0xCB30E0,
+            Entrada::Funciones => 0xFF8D28,
+            Entrada::Tareas => 0x34C759,
+            Entrada::Voz => 0xFF2D55,
+            Entrada::Asistente => 0x0088FF,
+            Entrada::Captura => 0x6155F5,
+            Entrada::Documentos => 0xFF383C,
+            Entrada::Lienzo => 0x00B8C8,
+            Entrada::Pinear => 0xF2B600,
+            Entrada::Sincro => 0x00B0E0,
+            Entrada::Privacidad => 0x0088FF,
+            Entrada::Rendimiento => 0x8E8E93,
+            Entrada::Cuenta => 0x0A6CD6,
+            Entrada::General => 0x636366,
             Entrada::Idioma => 0x0F8F80,
-            Entrada::Apariencia => 0xD6409F,
-            Entrada::Atajos => 0xCF6A0B,
-            Entrada::Captura => 0x0090C8,
-            Entrada::Pinear => 0xE5484D,
-            Entrada::Lienzo => 0x8E4EC6,
-            Entrada::Tareas => 0x1F7A3A,
-            Entrada::Voz => 0xB8325F,
-            Entrada::Asistente => 0x6E56CF,
+            Entrada::Atajos => 0xA2660B,
             Entrada::Apps => 0x3E63DD,
             Entrada::Integraciones => 0x2B7A9E,
-            Entrada::Avanzado => 0x4B5563,
+            Entrada::Avanzado => 0x48484A,
         }
+    }
+
+    /// Los dos colores del degradado del cuadrito, de arriba abajo: el suyo
+    /// un punto mas claro arriba, como los iconos de iOS.
+    pub fn degradado(self) -> [u32; 2] {
+        let c = self.color();
+        let claro = [16, 8, 0].iter().fold(0, |t, k| {
+            let v = (c >> k) & 0xFF;
+            t | ((v + (0xFF - v) * 22 / 100) << k)
+        });
+        [claro, c]
     }
 }
 
@@ -208,23 +267,24 @@ pub fn grupos_buscando(halladas: &[Entrada]) -> Vec<Vec<Que>> {
 pub const COLUMNA_MAXIMA: u32 = 600;
 /// El aire a los lados de la columna.
 pub const MARGEN: u32 = 16;
-/// La fila de arriba: «←» y el titulo.
-pub const ARRIBA_ALTO: u32 = 56;
-/// El boton de volver, cuadrado.
-pub const ATRAS_LADO: u32 = 40;
+/// La fila de arriba: el titulo en grande y «Listo» a la derecha (como en el
+/// iPhone, 27-dic-2026).
+pub const ARRIBA_ALTO: u32 = 68;
+/// La pastilla de «Listo», que vuelve al chat.
+pub const LISTO_ALTO: u32 = 38;
+pub const LISTO_ANCHO: u32 = 92;
 /// El buscador, bajo la fila de arriba.
 pub const BUSCADOR_ALTO: u32 = 40;
 /// Lo que deja el buscador hasta la lista.
 pub const BUSCADOR_AIRE: u32 = 12;
 /// La cabecera con el usuario.
-pub const CUENTA_ALTO: u32 = 104;
+pub const CUENTA_ALTO: u32 = 88;
 /// El circulo de la inicial.
-pub const CUENTA_CIRCULO: u32 = 72;
-/// Una fila (solo el nombre) y una con su explicacion (buscando).
-pub const FILA_ALTO: u32 = 56;
-pub const FILA_CON_DETALLE: u32 = 68;
+pub const CUENTA_CIRCULO: u32 = 56;
+/// Una fila: el nombre y, debajo, lo que se encuentra dentro.
+pub const FILA_ALTO: u32 = 66;
 /// El aire entre dos tarjetas.
-pub const GRUPO_HUECO: u32 = 18;
+pub const GRUPO_HUECO: u32 = 26;
 /// El pie con la version.
 pub const PIE_ALTO: u32 = 56;
 /// El cuadrito de color del icono, su esquina y el icono dentro.
@@ -233,10 +293,10 @@ pub const ICONO_RADIO: u32 = 9;
 pub const ICONO_LADO: u32 = 22;
 /// El relleno a los lados dentro de una tarjeta y su esquina.
 pub const RELLENO: u32 = 14;
-pub const TARJETA_RADIO: u32 = 12;
+pub const TARJETA_RADIO: u32 = 20;
 /// Las letras: el titulo, el nombre de una fila, su explicacion, el nombre
 /// del usuario y su correo.
-pub const TAM_TITULO: f32 = 20.0;
+pub const TAM_TITULO: f32 = 30.0;
 pub const TAM_FILA: f32 = 16.5;
 pub const TAM_DETALLE: f32 = 13.0;
 pub const TAM_NOMBRE: f32 = 20.0;
@@ -256,8 +316,6 @@ pub struct Contenido<'a> {
     /// Con la cabecera del usuario (hay servidor y no se esta buscando).
     pub cuenta: bool,
     pub grupos: &'a [Vec<Que>],
-    /// Las filas con su explicacion debajo (buscando).
-    pub con_detalle: bool,
     /// Con el pie de la version (sin buscar).
     pub pie: bool,
 }
@@ -269,6 +327,7 @@ pub struct Panel {
     pub zona: Rect,
     /// La columna centrada donde va todo.
     pub columna: Rect,
+    /// «Listo», arriba a la derecha: de vuelta al chat.
     pub atras: Rect,
     /// Donde va el titulo «Ajustes».
     pub titulo: Rect,
@@ -301,17 +360,18 @@ pub fn disponer(zona: Rect, escala: u32, c: Contenido, scroll: i32) -> Panel {
         alto: zona.alto,
     };
     let arriba = e(ARRIBA_ALTO, escala).min(zona.alto);
-    let lado = e(ATRAS_LADO, escala).min(arriba);
+    let alto_listo = e(LISTO_ALTO, escala).min(arriba);
+    let ancho_listo = e(LISTO_ANCHO, escala).min(columna.ancho);
     let atras = Rect {
-        x: columna.x,
-        y: zona.y + (arriba as i32 - lado as i32) / 2,
-        ancho: lado,
-        alto: lado,
+        x: columna.derecha() - ancho_listo as i32,
+        y: zona.y + (arriba as i32 - alto_listo as i32) / 2,
+        ancho: ancho_listo,
+        alto: alto_listo,
     };
     let titulo = Rect {
-        x: atras.derecha() + e(8, escala) as i32,
+        x: columna.x,
         y: zona.y,
-        ancho: (columna.derecha() - atras.derecha() - e(8, escala) as i32).max(0) as u32,
+        ancho: (atras.x - columna.x - e(8, escala) as i32).max(0) as u32,
         alto: arriba,
     };
     let buscador = Rect {
@@ -329,14 +389,7 @@ pub fn disponer(zona: Rect, escala: u32, c: Contenido, scroll: i32) -> Panel {
     };
     // Lo que mide todo, sin correr.
     let hueco = e(GRUPO_HUECO, escala);
-    let fila = e(
-        if c.con_detalle {
-            FILA_CON_DETALLE
-        } else {
-            FILA_ALTO
-        },
-        escala,
-    );
+    let fila = e(FILA_ALTO, escala);
     let mut alto = 0u32;
     if c.cuenta {
         alto += e(CUENTA_ALTO, escala) + hueco;
@@ -405,7 +458,7 @@ pub fn disponer(zona: Rect, escala: u32, c: Contenido, scroll: i32) -> Panel {
 }
 
 impl Panel {
-    /// **Lo que hay bajo el punto**: «←» no esta (lo mira quien llama con
+    /// **Lo que hay bajo el punto**: «Listo» no esta (lo mira quien llama con
     /// [`Panel::atras`]); la cabecera del usuario o una fila, solo dentro de
     /// lo que se ve de la lista.
     pub fn en(&self, p: Punto) -> Option<Que> {
@@ -665,6 +718,10 @@ mod pruebas {
             "integraciones",
             "apariencia",
             "avanzado",
+            "funciones",
+            "documentos",
+            "privacidad",
+            "rendimiento",
         ];
         let textos = pindesk_store::Catalogo::nuevo(pindesk_store::Idioma::Espanol);
         for en in Entrada::TODAS {
@@ -681,46 +738,62 @@ mod pruebas {
     }
 
     #[test]
-    fn el_icono_blanco_se_ve_en_todos() {
-        // Contraste WCAG del blanco sobre cada cuadrito: 3:1 al menos (un
-        // icono grande cuenta como texto grande).
-        fn lineal(c: u32) -> f64 {
-            let v = c as f64 / 255.0;
-            if v <= 0.03928 {
-                v / 12.92
-            } else {
-                ((v + 0.055) / 1.055).powf(2.4)
-            }
+    fn los_colores_son_los_de_la_guia_y_los_de_windows_se_ven() {
+        // Uno a uno: si cambian, dejan de ser los del iPhone y Android.
+        for (en, c) in [
+            (Entrada::Apariencia, 0xCB30E0),
+            (Entrada::Funciones, 0xFF8D28),
+            (Entrada::Tareas, 0x34C759),
+            (Entrada::Voz, 0xFF2D55),
+            (Entrada::Asistente, 0x0088FF),
+            (Entrada::Captura, 0x6155F5),
+            (Entrada::Documentos, 0xFF383C),
+            (Entrada::Lienzo, 0x00B8C8),
+            (Entrada::Pinear, 0xF2B600),
+            (Entrada::Sincro, 0x00B0E0),
+            (Entrada::Privacidad, 0x0088FF),
+            (Entrada::Rendimiento, 0x8E8E93),
+        ] {
+            assert_eq!(en.color(), c, "{en:?}");
+            assert!(!en.solo_de_windows());
         }
         let mut vistos = HashSet::new();
-        for en in Entrada::TODAS {
-            let c = en.color();
-            let l = 0.2126 * lineal(c >> 16 & 0xff)
-                + 0.7152 * lineal(c >> 8 & 0xff)
-                + 0.0722 * lineal(c & 0xff);
-            let contraste = 1.05 / (l + 0.05);
+        for en in Entrada::TODAS.into_iter().filter(|e| e.solo_de_windows()) {
+            let contraste = crate::aurora::contraste(0xFFFFFF, en.color());
             assert!(contraste >= 3.0, "{en:?}: {contraste:.2}");
-            // Y ninguna repite el color de otra.
-            assert!(vistos.insert(c), "{en:?} repite color");
+            assert!(vistos.insert(en.color()), "{en:?} repite color");
         }
+        assert_eq!(Entrada::Rendimiento.degradado(), [0xA6A6AA, 0x8E8E93]);
+        assert_eq!(Entrada::Asistente.degradado(), [0x38A2FF, 0x0088FF]);
     }
 
     #[test]
-    fn en_grupos_y_en_su_orden_sin_lo_que_no_se_ve() {
-        let todas = visibles(|_| true);
-        assert_eq!(todas.len(), Entrada::TODAS.len());
-        let g = agrupar(&todas);
-        assert_eq!(g.len(), 5);
+    fn en_bloques_como_el_iphone_sin_lo_que_no_se_ve() {
+        let todas = visibles(Entrada::en_la_portada);
         assert_eq!(
-            g[0],
-            vec![Que::Entrada(Entrada::Cuenta), Que::Entrada(Entrada::Sincro)]
+            todas.len(),
+            Entrada::TODAS.len() - 1,
+            "todas menos el idioma"
         );
-        assert_eq!(g[1][0], Que::Entrada(Entrada::General));
+        let g = agrupar(&todas);
+        assert_eq!(g.len(), 4);
+        assert_eq!(
+            g[0][..2],
+            [
+                Que::Entrada(Entrada::Apariencia),
+                Que::Entrada(Entrada::Funciones)
+            ]
+        );
+        assert_eq!(
+            g[1],
+            [Entrada::Tareas, Entrada::Voz, Entrada::Asistente].map(Que::Entrada)
+        );
         // La edicion restringida sin sincronizar ni asistente.
-        let algunas = visibles(|e| !matches!(e, Entrada::Sincro | Entrada::Asistente));
-        let g = agrupar(&algunas);
-        assert_eq!(g[0], vec![Que::Entrada(Entrada::Cuenta)]);
-        assert_eq!(g[3], vec![Que::Entrada(Entrada::Voz)]);
+        let g = agrupar(&visibles(|e| {
+            !matches!(e, Entrada::Sincro | Entrada::Asistente)
+        }));
+        assert_eq!(g[1], [Entrada::Tareas, Entrada::Voz].map(Que::Entrada));
+        assert!(!g[3].contains(&Que::Entrada(Entrada::Sincro)));
         // Un grupo que se queda vacio no deja tarjeta.
         let g = agrupar(&[Entrada::Avanzado, Entrada::General]);
         assert_eq!(
@@ -772,7 +845,6 @@ mod pruebas {
         let c = Contenido {
             cuenta: true,
             grupos: &g,
-            con_detalle: false,
             pie: true,
         };
         let p = disponer(zona(1400, 800), 100, c, 0);
@@ -792,6 +864,9 @@ mod pruebas {
         assert_eq!(p.filas.len(), Entrada::TODAS.len());
         assert!(p.lista.y > p.buscador.abajo());
         assert!(p.buscador.y >= p.atras.abajo());
+        // «Listo», a la derecha del todo, y el titulo a su izquierda.
+        assert_eq!(p.atras.derecha(), p.columna.derecha());
+        assert!(p.titulo.derecha() < p.atras.x && p.titulo.x == p.columna.x);
     }
 
     #[test]
@@ -800,11 +875,10 @@ mod pruebas {
         let c = Contenido {
             cuenta: true,
             grupos: &g,
-            con_detalle: false,
             pie: true,
         };
         let p = disponer(zona(600, 500), 100, c, 0);
-        assert!(p.scroll_maximo > 0, "15 filas no caben en 500");
+        assert!(p.scroll_maximo > 0, "tantas filas no caben en 500");
         // Hacia arriba del todo no se pasa; hacia abajo, hasta el final.
         let mut r = PasoDeRueda::default();
         assert_eq!(p.con_rueda(&mut r, 120, 100), 0);
@@ -859,7 +933,6 @@ mod pruebas {
         let c = Contenido {
             cuenta: true,
             grupos: &g,
-            con_detalle: false,
             pie: true,
         };
         let p = disponer(zona(600, 500), 100, c, 0);
@@ -887,15 +960,14 @@ mod pruebas {
         let c = Contenido {
             cuenta: false,
             grupos: &g,
-            con_detalle: true,
             pie: false,
         };
         let p1 = disponer(zona(2000, 4000), 100, c, 0);
         let p2 = disponer(zona(2000, 4000), 200, c, 0);
-        assert_eq!(p1.filas[0].1.alto, FILA_CON_DETALLE);
-        assert_eq!(p2.filas[0].1.alto, 2 * FILA_CON_DETALLE);
+        assert_eq!(p1.filas[0].1.alto, FILA_ALTO);
+        assert_eq!(p2.filas[0].1.alto, 2 * FILA_ALTO);
         assert_eq!(p2.columna.ancho, 2 * COLUMNA_MAXIMA);
-        assert_eq!(p2.atras.ancho, 2 * ATRAS_LADO);
+        assert_eq!(p2.atras.ancho, 2 * LISTO_ANCHO);
         assert!(p1.cuenta.is_none() && p1.pie.is_none());
     }
 

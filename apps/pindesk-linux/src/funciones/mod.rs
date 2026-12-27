@@ -77,7 +77,8 @@ pub fn ventana(f: Funcion, raiz: PathBuf, oscuro: bool) -> (WindowAttributes, Bo
         ),
         // La galeria la abre `app.rs` con la suya; la comunidad no sale en
         // Linux (sin cuenta). Por si acaso, la de Color.
-        Funcion::Galeria | Funcion::Comunidad => (
+        // Mesa es una parte de la ventana de PinDesk (`principal_marco.rs`).
+        Funcion::Galeria | Funcion::Comunidad | Funcion::Mesa => (
             520.0,
             600.0,
             Box::new(color::ColorDelTema::nuevo(raiz, oscuro)),

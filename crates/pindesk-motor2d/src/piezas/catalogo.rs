@@ -241,15 +241,27 @@ impl Categoria {
 /// cada categoria, en su orden y sin repetir, salvo la nube (sin receta: no
 /// tiene miniatura que ensenar). Un clic en una abre el constructor con ella.
 pub fn para_la_galeria() -> Vec<Entrada> {
-    let mut v: Vec<Entrada> = Vec::new();
-    for c in Categoria::TODAS {
-        for e in c.entradas() {
-            if e.tipo().is_some() && !v.contains(e) {
-                v.push(*e);
-            }
-        }
-    }
-    v
+    por_categorias().into_iter().flat_map(|(_, v)| v).collect()
+}
+
+/// Las de la galeria por sus categorias; cada pieza, en la primera que la
+/// tiene.
+pub fn por_categorias() -> Vec<(Categoria, Vec<Entrada>)> {
+    let mut vistas: Vec<Entrada> = Vec::new();
+    Categoria::TODAS
+        .into_iter()
+        .map(|c| {
+            let suyas: Vec<Entrada> = c
+                .entradas()
+                .iter()
+                .copied()
+                .filter(|e| e.tipo().is_some() && !vistas.contains(e))
+                .collect();
+            vistas.extend(&suyas);
+            (c, suyas)
+        })
+        .filter(|(_, v)| !v.is_empty())
+        .collect()
 }
 
 /// Un campo de texto de una pieza: su clave en la receta, la de su rotulo y

@@ -125,18 +125,19 @@ impl FormaDeSerie {
         (self != FormaDeSerie::Circulo).then(|| self.palabra().to_string())
     }
 
-    /// El contorno alrededor de `(cx, cy)`, sin repetir el primer punto;
-    /// `None` en el circulo. A la vista todas ocupan lo mismo.
+    /// El contorno alrededor de `(cx, cy)`, con las esquinas redondas y sin
+    /// repetir el primer punto; `None` en el circulo. A la vista todas ocupan lo mismo.
     pub fn contorno(self, cx: f32, cy: f32, radio: f32) -> Option<Vec<Punto2>> {
         let p = |x: f32, y: f32| Punto2::nuevo(cx + x * radio, cy + y * radio);
-        match self {
-            FormaDeSerie::Circulo => None,
+        let v = match self {
+            FormaDeSerie::Circulo => return None,
             FormaDeSerie::Cuadrado => {
-                Some(vec![p(-0.9, -0.9), p(0.9, -0.9), p(0.9, 0.9), p(-0.9, 0.9)])
+                vec![p(-0.9, -0.9), p(0.9, -0.9), p(0.9, 0.9), p(-0.9, 0.9)]
             }
-            FormaDeSerie::Rombo => Some(vec![p(0.0, -1.2), p(1.2, 0.0), p(0.0, 1.2), p(-1.2, 0.0)]),
-            FormaDeSerie::Triangulo => Some(vec![p(0.0, -1.2), p(1.2, 0.9), p(-1.2, 0.9)]),
-        }
+            FormaDeSerie::Rombo => vec![p(0.0, -1.2), p(1.2, 0.0), p(0.0, 1.2), p(-1.2, 0.0)],
+            FormaDeSerie::Triangulo => vec![p(0.0, -1.2), p(1.2, 0.9), p(-1.2, 0.9)],
+        };
+        Some(con_las_esquinas_redondas(&v, radio * 0.34))
     }
 
     /// Lo que baja el numero, en veces el radio: en el triangulo el sitio
@@ -158,6 +159,46 @@ impl FormaDeSerie {
         }
     }
 }
+
+/// Cada esquina de `v` redondeada: se recorta `r` a cada lado (como mucho,
+/// casi medio lado) y se une con una curva (`FormaDeSerie.kt`).
+fn con_las_esquinas_redondas(v: &[Punto2], r: f32) -> Vec<Punto2> {
+    const PASOS: usize = 10;
+    let n = v.len();
+    (0..n)
+        .flat_map(|i| {
+            let b = v[i];
+            let hacia = |q: Punto2| {
+                let largo = (q.x - b.x).hypot(q.y - b.y).max(1e-6);
+                let k = r.min(largo * 0.45) / largo;
+                Punto2::nuevo(b.x + (q.x - b.x) * k, b.y + (q.y - b.y) * k)
+            };
+            let (p, q) = (hacia(v[(i + n - 1) % n]), hacia(v[(i + 1) % n]));
+            (0..=PASOS).map(move |k| {
+                let t = k as f32 / PASOS as f32;
+                let u = 1.0 - t;
+                Punto2::nuevo(
+                    u * u * p.x + 2.0 * u * t * b.x + t * t * q.x,
+                    u * u * p.y + 2.0 * u * t * b.y + t * t * q.y,
+                )
+            })
+        })
+        .collect()
+}
+
+/// **Lo que hay que subir el numero** (en negativo, bajarlo) para que se vea en el centro, en veces
+/// su tamano: la caja de la letra deja mas aire arriba que debajo de las
+/// cifras, que no bajan de la linea (`Glifos.centroVisible` del movil).
+pub fn subida_del_numero(familia: &str) -> f32 {
+    match crate::texto::fuente_por_nombre(familia) {
+        Some(f) => f.linea_base() - ALTO_DE_CIFRA / 2.0 - f.interlineado / 2.0,
+        // Segoe UI: la linea a 1,079 y el renglon de 1,33.
+        None => 1.079 - ALTO_DE_CIFRA / 2.0 - 0.665,
+    }
+}
+
+/// Lo que miden las cifras de alto, en veces el tamano de la letra.
+const ALTO_DE_CIFRA: f32 = 0.7;
 
 /// La figura del numero `e`.
 pub fn forma_de(e: &Elemento) -> FormaDeSerie {
@@ -219,10 +260,14 @@ mod pruebas {
     fn las_figuras_del_numero_son_las_del_movil() {
         use FormaDeSerie as F;
         assert_eq!(F::Circulo.contorno(0.0, 0.0, 10.0), None);
-        assert_eq!(F::Cuadrado.contorno(0.0, 0.0, 10.0).unwrap().len(), 4);
+        // Cada esquina, redonda: once puntos, y la punta ya no llega.
+        assert_eq!(F::Cuadrado.contorno(0.0, 0.0, 10.0).unwrap().len(), 4 * 11);
         let rombo = F::Rombo.contorno(0.0, 0.0, 10.0).unwrap();
-        assert!((rombo[0].y + 12.0).abs() < 1e-4);
-        assert_eq!(F::Triangulo.contorno(5.0, 5.0, 10.0).unwrap().len(), 3);
+        assert!((-11.5..-10.5).contains(&rombo[5].y), "{:?}", rombo[5]);
+        assert_eq!(F::Triangulo.contorno(5.0, 5.0, 10.0).unwrap().len(), 3 * 11);
+        for f in ["Segoe UI", "Excalifont", "Nunito"] {
+            assert!(subida_del_numero(f).abs() < 0.2, "{f}");
+        }
         for f in F::TODAS {
             assert_eq!(F::de(Some(f.palabra())), f);
         }

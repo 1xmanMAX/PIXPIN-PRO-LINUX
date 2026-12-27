@@ -68,7 +68,7 @@ impl Falta {
 /// dibujado (la de una plantilla o un marco); sin plantillas ni marcos, todo
 /// lo dibujado. `None`: no hay nada.
 pub fn encuadre(escena: &Escena) -> Option<(f32, f32, f32, f32)> {
-    let hojas = hojas_de_cuaderno(escena, None);
+    let hojas = hojas_de_cuaderno(escena, None, Default::default());
     let con_algo = |c: (f32, f32, f32, f32)| {
         escena.a_la_vista().any(|e| {
             if es_marco(e) {
