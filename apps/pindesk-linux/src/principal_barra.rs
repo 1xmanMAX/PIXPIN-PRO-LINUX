@@ -7,7 +7,8 @@
 //! En Windows lleva Chats, dos huecos (Asistente y Tareas), Sincronizar y
 //! Ajustes, con los iconos de `barra_inferior::icono`. En Linux, los mismos
 //! iconos y el mismo orden con lo que aqui funciona: Chats, Capturas,
-//! Tareas, la bandeja temporal (donde Windows pone Sincronizar) y Ajustes.
+//! Tareas, Sincronizar y Ajustes. La bandeja temporal esta en el menu del
+//! «⋮», en el icono de la bandeja y en su pestana.
 
 use pindesk_render::icono::{Icono, material};
 use pindesk_render::{Color, Pintor};
@@ -34,7 +35,7 @@ pub(super) enum Celda {
     Chats,
     Galeria,
     Tareas,
-    Bandeja,
+    Sincronizar,
     Ajustes,
 }
 
@@ -43,7 +44,7 @@ impl Celda {
         Celda::Chats,
         Celda::Galeria,
         Celda::Tareas,
-        Celda::Bandeja,
+        Celda::Sincronizar,
         Celda::Ajustes,
     ];
 
@@ -52,7 +53,7 @@ impl Celda {
             Celda::Chats => &material::FORUM,
             Celda::Galeria => &material::PHOTO_LIBRARY,
             Celda::Tareas => &material::CHECKLIST,
-            Celda::Bandeja => &material::INBOX,
+            Celda::Sincronizar => &ui::iconos::SINCRONIZAR,
             Celda::Ajustes => &material::SETTINGS,
         }
     }
@@ -62,7 +63,7 @@ impl Celda {
             Celda::Chats => "Chats",
             Celda::Galeria => "Capturas",
             Celda::Tareas => "Tareas",
-            Celda::Bandeja => "Bandeja",
+            Celda::Sincronizar => "Sincronizar",
             Celda::Ajustes => "Ajustes",
         }
     }
@@ -73,7 +74,7 @@ impl Celda {
             Celda::Chats => None,
             Celda::Galeria => Some(Orden::AbrirGaleria),
             Celda::Tareas => Some(Orden::Funcion(pindesk_ui::funciones::Funcion::Tareas)),
-            Celda::Bandeja => Some(Orden::BandejaTemporal),
+            Celda::Sincronizar => Some(Orden::AbrirSincronizar),
             Celda::Ajustes => Some(Orden::AbrirAjustes),
         }
     }
@@ -164,6 +165,11 @@ impl Principal {
                 lado,
                 tinta,
             );
+            if *celda_de == Celda::Sincronizar
+                && let Some(color) = crate::sincro::ventana::punto()
+            {
+                p.circulo((r.x + r.ancho / 2.0 + 11.0, y0 + 3.0), 4.0, color);
+            }
             if con_etiqueta {
                 ui::centrado(
                     p,

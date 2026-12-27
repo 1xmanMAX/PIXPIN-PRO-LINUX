@@ -137,6 +137,9 @@ impl Tareas {
             m.texto = mini::alternar(&m.texto, f.indice);
             cuaderno::reemplazar(&almacen::carpeta(&self.raiz, &f.proyecto), &m)
         })();
+        if matches!(hecho, Ok(true)) {
+            crate::sincro::tareas_cambiadas(&f.proyecto);
+        }
         self.tras(hecho, "La lista cambió: vuelve a intentarlo")
     }
 
@@ -159,6 +162,9 @@ impl Tareas {
             );
             cuaderno::reemplazar(&almacen::carpeta(&self.raiz, &f.proyecto), &m)
         })();
+        if matches!(hecho, Ok(true)) {
+            crate::sincro::tareas_cambiadas(&f.proyecto);
+        }
         self.tras(hecho, "La lista cambió: vuelve a intentarlo")
     }
 
@@ -194,6 +200,9 @@ impl Tareas {
         })();
         if matches!(hecho, Ok(true)) {
             self.escrito.clear();
+            if let Ok(id) = chat::guardados(&self.raiz) {
+                crate::sincro::tareas_cambiadas(&id);
+            }
         }
         self.tras(hecho, "No se pudo apuntar")
     }

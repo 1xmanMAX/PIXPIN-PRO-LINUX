@@ -2528,6 +2528,13 @@ fn una_vuelta(
     r
 }
 
+/// Como quedo un intento de [`hacer_una_vuelta`].
+enum Intento {
+    Hecha(vuelta::Vuelta),
+    /// El otro corto la conexion mientras se le pedia esto.
+    Cortada(pindesk_sincro::tras_corte::EnCurso, String),
+}
+
 /// Lo de `una_vuelta`, sin la cuenta.
 #[allow(clippy::too_many_arguments)]
 fn hacer_una_vuelta(
@@ -2542,6 +2549,69 @@ fn hacer_una_vuelta(
     rotulo: &str,
     manual: bool,
 ) -> Result<vuelta::Vuelta> {
+    // **Un corte no tumba la vuelta** (27-dic-2026,
+    // [`pindesk_sincro::tras_corte`]): se conecta otra vez y se sigue; lo que
+    // corta dos veces se aparta y se pasa lo demas.
+    let mut cortes = pindesk_sincro::tras_corte::Cortes::default();
+    let mut elegido = None;
+    let nombre_del_chat = |c: &str| {
+        DiscoPc::nuevo(raiz)
+            .chats()
+            .ok()
+            .and_then(|l| l.into_iter().find(|x| x.id == c).map(|x| x.nombre))
+            .unwrap_or_else(|| "…".into())
+    };
+    loop {
+        match un_intento(
+            raiz,
+            tx,
+            host,
+            puerto,
+            nombre,
+            mi_puerto,
+            alcance,
+            &mut *hecho,
+            rotulo,
+            manual,
+            &cortes,
+            &mut elegido,
+        )? {
+            Intento::Hecha(mut v) => {
+                v.avisos.extend(cortes.aviso(&v.nombre, &nombre_del_chat));
+                return Ok(v);
+            }
+            Intento::Cortada(e, otro) => {
+                if !cortes.apuntar(&e) {
+                    anyhow::bail!(pindesk_sincro::tras_corte::en_palabras(
+                        &e,
+                        &otro,
+                        &nombre_del_chat
+                    ));
+                }
+                tracing::warn!(peticion = %e.t, "se corto la vuelta: se conecta otra vez");
+                // Soltar la suya le lleva un momento.
+                std::thread::sleep(std::time::Duration::from_millis(1_500));
+            }
+        }
+    }
+}
+
+/// Un intento de [`hacer_una_vuelta`]: una conexion.
+#[allow(clippy::too_many_arguments)]
+fn un_intento(
+    raiz: &Path,
+    tx: &mpsc::Sender<Aviso>,
+    host: &str,
+    puerto: u16,
+    nombre: &str,
+    mi_puerto: Option<u16>,
+    alcance: Alcance<'_>,
+    hecho: &mut Hecho,
+    rotulo: &str,
+    manual: bool,
+    cortes: &pindesk_sincro::tras_corte::Cortes,
+    elegido: &mut Option<vuelta::Eleccion>,
+) -> Result<Intento> {
     let _ = tx.send(Aviso::Fase(Fase::Trabajando(format!(
         "{rotulo}{}",
         texto("sinc-conectando", &[("nombre", nombre)])
@@ -2599,6 +2669,9 @@ fn hacer_una_vuelta(
     // v0.107.0): las capturas de cada uno pasan al otro con su fecha y se
     // van el mismo dia en los dos. Ver `galeria`.
     s.con_galeria(&capturas);
+    // Si ya se corto en esta vuelta: sin lo que lo corta, y sin adelantarse.
+    s.apartado = cortes.apartado.clone();
+    s.de_uno_en_uno = cortes.hubo();
     // **La automatica cede el paso** a un envio o a una manual en sus puntos
     // seguros (entre chat y chat, entre archivo y archivo); la pulsada a
     // mano, no.
@@ -2632,6 +2705,10 @@ fn hacer_una_vuelta(
     por_su_hora::medido(raiz, &s.otro.id, s.desfase);
     let _ = tx.send(Aviso::Identidad);
     let mut elegir = |otro: &m::Aparato, pregunta: vuelta::Pregunta| {
+        // Conectar otra vez no es volver a preguntar.
+        if elegido.is_some() {
+            return elegido.clone();
+        }
         let (responde, espera) = mpsc::channel();
         tx.send(Aviso::Elegir {
             otro: otro.nombre.clone(),
@@ -2639,7 +2716,8 @@ fn hacer_una_vuelta(
             responde,
         })
         .ok()?;
-        espera.recv().ok().flatten()
+        *elegido = espera.recv().ok().flatten();
+        elegido.clone()
     };
     let mut progreso = |t: vuelta::Trabajo| {
         let _ = tx.send(Aviso::Fase(Fase::Progreso(t)));
@@ -2664,7 +2742,10 @@ fn hacer_una_vuelta(
     // Lo que llego sin marco de la tinta recibe el suyo, en otro hilo (K21).
     crate::marco_de_la_tinta::tras_sincronizar(raiz);
     por_su_hora::repasar(raiz);
-    Ok(r?)
+    match r {
+        Err(e) if e.es_corte() => Ok(Intento::Cortada(s.en_curso.clone(), s.otro.nombre.clone())),
+        r => Ok(Intento::Hecha(r?)),
+    }
 }
 
 /// **Todos mis aparatos de una vez** (`sincronizarConTodos`): uno detras de
