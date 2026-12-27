@@ -60,6 +60,8 @@ mod principal;
 #[cfg(target_os = "linux")]
 mod seleccion;
 #[cfg(target_os = "linux")]
+mod sincro;
+#[cfg(target_os = "linux")]
 mod ui;
 #[cfg(target_os = "linux")]
 mod vigia_portapapeles;

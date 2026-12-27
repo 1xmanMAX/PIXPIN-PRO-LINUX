@@ -708,6 +708,9 @@ la CI (`.tar.gz` o `.deb`) y ejecuta `./instalar.sh` (sin sudo; en GNOME con Way
 cargo build --release -p pindesk-linux && apps/pindesk-linux/paquete/instalar.sh
 ```
 
+Se sincroniza con el iPhone, Android, Windows, el Mac y otro Linux por la Wi-Fi:
+[docs/sincronizar-linux.md](docs/sincronizar-linux.md).
+
 Qué falta y en qué orden: [docs/investigacion/2026-12-10-linux.md](docs/investigacion/2026-12-10-linux.md).
 
 ## Cómo está hecho

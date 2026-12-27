@@ -136,12 +136,22 @@ pub fn adjuntar(raiz: &Path, id: &str, origen: &Path) -> std::io::Result<Mensaje
         .file_name()
         .map(|n| n.to_string_lossy().to_string())
         .unwrap_or_else(|| "archivo".into());
-    let bytes = std::fs::read(origen)?;
-    let ruta = almacen::guardar_adjunto(raiz, id, &nombre, &bytes)?;
-    let clase = cuaderno::clase_de_nombre(&nombre);
-    let m = Mensaje::adjunto(clase, &nombre, &ruta, bytes.len() as i64, &sello(raiz, id)?);
+    adjuntar_como(raiz, id, origen, &nombre)
+}
+
+/// Lo mismo con otro nombre (lo que llega de otro aparato esta en un
+/// temporal). Se copia por trozos: un video no cabe en memoria.
+pub fn adjuntar_como(
+    raiz: &Path,
+    id: &str,
+    origen: &Path,
+    nombre: &str,
+) -> std::io::Result<Mensaje> {
+    let (ruta, bytes) = almacen::copiar_adjunto(raiz, id, nombre, origen)?;
+    let clase = cuaderno::clase_de_nombre(nombre);
+    let m = Mensaje::adjunto(clase, nombre, &ruta, bytes, &sello(raiz, id)?);
     cuaderno::anadir(&almacen::carpeta(raiz, id), &m)?;
-    subir(raiz, id, m.cuando, &nombre)?;
+    subir(raiz, id, m.cuando, nombre)?;
     Ok(m)
 }
 

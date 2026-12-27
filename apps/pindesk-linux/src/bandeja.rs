@@ -58,6 +58,7 @@ impl<F: Fn(Orden) + Send + 'static> Tray for Icono<F> {
             MenuItem::Separator,
             item("Abrir PinDesk".into(), Orden::AbrirPinDesk),
             item("Abrir la galería".into(), Orden::AbrirGaleria),
+            item("Sincronizar ahora".into(), Orden::SincronizarYa),
             MenuItem::Separator,
             item("Salir".into(), Orden::Salir),
         ]

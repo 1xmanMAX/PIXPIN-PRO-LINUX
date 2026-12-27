@@ -65,13 +65,17 @@ pub enum Orden {
     AgruparCapturas,
     /// Vaciar la bandeja temporal (lo fijado se queda).
     LimpiarBandeja,
+    /// Abrir la ventana de Sincronizar.
+    AbrirSincronizar,
+    /// Sincronizar ahora con todos los aparatos, sin abrir nada.
+    SincronizarYa,
     /// Cerrar PinDesk.
     Salir,
 }
 
 /// Las ordenes sin argumentos y su palabra (en la linea de comandos y en
 /// el enchufe).
-const PALABRAS: [(&str, Orden); 22] = [
+const PALABRAS: [(&str, Orden); 24] = [
     ("capturar", Orden::Capturar),
     ("menu-pestana", Orden::MenuPestana),
     ("agrupar-capturas", Orden::AgruparCapturas),
@@ -93,6 +97,8 @@ const PALABRAS: [(&str, Orden); 22] = [
     ("bandeja-temporal", Orden::BandejaTemporal),
     ("alternar-bandeja", Orden::AlternarBandejaTemporal),
     ("pestana", Orden::AbrirPestana),
+    ("sincronizar", Orden::AbrirSincronizar),
+    ("sincronizar-ya", Orden::SincronizarYa),
     ("salir", Orden::Salir),
 ];
 
@@ -297,6 +303,8 @@ Uso:
   pindesk funcion <nombre>      Abre una de las Funciones: grabar, lienzo,
                                 cuaderno-lienzo, tareas, timeline, horario,
                                 galeria, figuras, cuadernos, color
+  pindesk sincronizar           Sincronizar con el movil y otros equipos
+  pindesk sincronizar-ya        Sincroniza ahora con todos, sin abrir nada
   pindesk ajustes               Abre pindesk.toml
   pindesk salir                 Cierra PinDesk
 
@@ -359,6 +367,8 @@ mod pruebas {
             Orden::Funcion(pindesk_ui::funciones::Funcion::Tareas),
             Orden::Funcion(pindesk_ui::funciones::Funcion::CuadernoDelLienzo),
             Orden::AbrirLienzo("p-1".into(), "abc".into()),
+            Orden::AbrirSincronizar,
+            Orden::SincronizarYa,
             Orden::Salir,
         ] {
             assert_eq!(Orden::de_linea(&format!("{}\n", o.a_linea())), Some(o));

@@ -64,6 +64,9 @@ toml = "1.1.4"
 libc = "0.2.189"
 serde_json = "1.0"
 tracing = "0.1.44"
+mdns-sd = { version = "0.23.1", default-features = false, features = ["logging"] }
+qrcodegen = "1.8"
+if-addrs = "0.15"
 
 # `cargo deb -p pindesk-linux` (paquete/empaquetar.sh). Las bibliotecas de
 # X11 y Wayland se abren al vuelo (dlopen), asi que dpkg-shlibdeps no las ve:

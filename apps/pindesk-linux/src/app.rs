@@ -148,6 +148,19 @@ fn arrancar(primera: Vec<Orden>) -> Result<(), String> {
     crate::vigia_portapapeles::escuchar(raiz.clone(), move || {
         let _ = p.send_event(Evento::Refrescar);
     });
+    // Sincronizar: vive lo que la app, tambien sin ventanas.
+    let p = proxy.clone();
+    crate::sincro::arrancar(&raiz, move |n| {
+        use crate::sincro::Novedad;
+        let _ = match n {
+            Novedad::Estado => p.send_event(Evento::Miniaturas),
+            Novedad::Datos => p.send_event(Evento::Refrescar),
+            Novedad::Aviso(t, d) => {
+                avisar(&t, &d);
+                Ok(())
+            }
+        };
+    });
     let atajo = datos::atajo_de_capturar(&raiz);
     // «Silenciar los atajos» del panel: el atajo sigue cogido (en X11 soltar
     // y volver a coger es otra conexion), pero no hace nada.
@@ -590,6 +603,19 @@ impl App {
                     {
                         v.win.request_redraw();
                     }
+                }
+            }
+            Orden::AbrirSincronizar => {
+                if let Some(s) = crate::sincro::servicio() {
+                    let oscuro = crate::escritorio::oscuro(&self.raiz);
+                    self.abrir_ui(el, "sincronizar", || {
+                        crate::sincro::ventana::abrir(s, oscuro)
+                    });
+                }
+            }
+            Orden::SincronizarYa => {
+                if let Some(s) = crate::sincro::servicio() {
+                    s.sincronizar_ya();
                 }
             }
             Orden::Funcion(f) => self.abrir_funcion(el, f),

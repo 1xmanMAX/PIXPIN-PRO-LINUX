@@ -484,6 +484,13 @@ pub struct Atendiendo(u64);
 
 impl Atendiendo {
     pub fn empezar(manual: bool, cerrar: Option<Cerrar>, ahora: i64) -> Atendiendo {
+        // **La que pidio paso ya esta dentro** (27-dic-2026): lo que se le
+        // guardaba ([`PEDIDA_DE_FUERA`]) sobra. Sin quitarlo, al acabar este
+        // aparato seguia medio minuto diciendo «ocupado» a las automaticas,
+        // y una tarea recien tachada no llegaba.
+        if manual {
+            DE_FUERA_HASTA.store(0, Ordering::SeqCst);
+        }
         let id = SIGUIENTE.fetch_add(1, Ordering::SeqCst);
         if let Ok(mut a) = ATENDIDAS.lock() {
             a.insert(
