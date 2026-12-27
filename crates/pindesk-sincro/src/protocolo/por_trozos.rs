@@ -349,7 +349,10 @@ impl<D: Disco + ?Sized, F: Read + Write> Sesion<'_, D, F> {
                     &t.rel,
                     tz::previa_de_texto(r.previa.as_deref()).as_deref(),
                 );
-                let p = Parcial::abrir(&raiz, &t.rel, &m)?;
+                let Ok(p) = Parcial::abrir(&raiz, &t.rel, &m) else {
+                    self.apuntar(&t.rel, "sin abrir");
+                    return Ok(Preparo::Hecho(Final::Saltado));
+                };
                 // Sin sitio aqui para lo que falta, ni se pide: lo confirmado
                 // se queda y la vuelta lo dice.
                 let carpeta = p
@@ -587,7 +590,9 @@ impl<D: Disco + ?Sized, F: Read + Write> Sesion<'_, D, F> {
             let Some(p) = e.parcial.as_mut() else {
                 return Ok(Some(Final::Saltado));
             };
-            let malos = p.comprobar()?;
+            let Ok(malos) = p.comprobar() else {
+                return Ok(Some(Final::Saltado));
+            };
             if !malos.is_empty() {
                 let lista: Vec<String> = malos.iter().map(u32::to_string).collect();
                 self.apuntar(&t.rel, format!("repetir {}", lista.join(",")));
