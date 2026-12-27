@@ -318,6 +318,19 @@ pub fn avisos_de_borrados(
     v
 }
 
+/// **Si un fallo deja solo este chat y la vuelta sigue con los demas**
+/// (Android 7cad9325). Lo archivado alli no se dice; lo que fallo, si.
+fn se_deja(e: &ErrorSincro, nombre: &str, hecho: &mut Hecho) -> bool {
+    if e.archivado_alli() {
+        return true;
+    }
+    let si = e.es_solo_de_esto();
+    if si && !hecho.chats_que_no.iter().any(|(n, _)| n == nombre) {
+        hecho.chats_que_no.push((nombre.to_string(), e.to_string()));
+    }
+    si
+}
+
 /// Hace lo decidido: primero levanta, luego borra alli y despues aqui (con
 /// copia y a la papelera, que es lo que hace `borrar_chat`).
 fn ejecutar_borrados<D: Disco + ?Sized, F: Read + Write>(
@@ -438,13 +451,6 @@ struct Pase<'p> {
     ahora: &'p dyn Fn() -> i64,
 }
 
-/// Con ese chat el otro no pudo: se dice y se sigue con los demas.
-fn no_pudo(hecho: &mut Hecho, nombre: &str, e: &ErrorSincro) {
-    if !hecho.chats_que_no.iter().any(|(n, _)| n == nombre) {
-        hecho.chats_que_no.push((nombre.to_string(), e.to_string()));
-    }
-}
-
 /// Los chats de una vuelta: los mensajes de todos, y luego sus archivos.
 fn pasar_chats<D: Disco + ?Sized, F: Read + Write>(
     s: &mut Sesion<'_, D, F>,
@@ -494,11 +500,7 @@ fn pasar_chats<D: Disco + ?Sized, F: Read + Write>(
         // sigue con los demas (Android 0.286, `docs/archivar-chats.md` §4).
         s.medidas.pasar(Some(Fase::Diferencias));
         let prep = match s.preparar(chat) {
-            Err(e) if e.archivado_alli() => continue,
-            Err(e) if e.no_pudo().is_some() => {
-                no_pudo(hecho, &nombre, &e);
-                continue;
-            }
+            Err(e) if se_deja(&e, &nombre, hecho) => continue,
             otro => otro?,
         };
         s.medidas.pasar(Some(Fase::Aplicar));
@@ -506,11 +508,7 @@ fn pasar_chats<D: Disco + ?Sized, F: Read + Write>(
             progreso(Trabajo::solo(format!("{rotulo}Juntando «{nombre}»…")));
         }
         match s.aplicar(&prep, hecho) {
-            Err(e) if e.archivado_alli() => continue,
-            Err(e) if e.no_pudo().is_some() => {
-                no_pudo(hecho, &nombre, &e);
-                continue;
-            }
+            Err(e) if se_deja(&e, &nombre, hecho) => continue,
             otro => otro?,
         }
         mirados.insert(chat.clone());
@@ -534,22 +532,21 @@ fn pasar_chats<D: Disco + ?Sized, F: Read + Write>(
     let mut pendientes: Vec<(Preparado, PreparadoArchivos, String)> = Vec::new();
     for (prep, nombre) in preps.into_iter().filter(|(p, _)| !p.quieto) {
         let mut archivos = match s.preparar_archivos(&prep) {
-            Err(e) if e.archivado_alli() => continue,
-            Err(e) if e.no_pudo().is_some() => {
-                no_pudo(hecho, &nombre, &e);
-                continue;
-            }
+            Err(e) if se_deja(&e, &nombre, hecho) => continue,
             otro => otro?,
         };
+        // Lo que aqui no se dejo leer se dice, y queda para la proxima.
+        hecho.saltados.extend(
+            s.disco()
+                .ilegibles(&prep.chat)
+                .iter()
+                .map(|rel| archivos.nombre_de(rel)),
+        );
         // Lo pesado que el otro no baja solo se le ofrece ([`crate::ademanda`]).
         s.apartar_a_demanda(&mut archivos, hecho)?;
         progreso(Trabajo::solo(format!("{rotulo}Terminando «{nombre}»…")));
         match s.cerrar_con(&prep, Some(&archivos), ahora()) {
-            Err(e) if e.archivado_alli() => continue,
-            Err(e) if e.no_pudo().is_some() => {
-                no_pudo(hecho, &nombre, &e);
-                continue;
-            }
+            Err(e) if se_deja(&e, &nombre, hecho) => continue,
             otro => otro?,
         }
         if !archivos.pasos.is_empty() {
@@ -606,7 +603,7 @@ fn pasar_chats<D: Disco + ?Sized, F: Read + Write>(
         for (prep, _, nombre) in &pendientes {
             progreso(Trabajo::solo(format!("{rotulo}Terminando «{nombre}»…")));
             match s.cerrar(prep, ahora()) {
-                Err(e) if e.no_pudo().is_some() => no_pudo(hecho, nombre, &e),
+                Err(e) if se_deja(&e, nombre, hecho) => {}
                 otro => otro?,
             }
         }
@@ -914,7 +911,7 @@ fn por_dentro<D: Disco + ?Sized, F: Read + Write>(
         }
         let lista: Vec<String> = vistos.iter().map(|n| format!("«{n}»")).collect();
         avisos.push(format!(
-            "No se pasó {} porque se estaba guardando en ese momento. Vuelve a sincronizar.",
+            "No se pasó {} porque se estaba guardando o usando en ese momento. Vuelve a sincronizar.",
             lista.join(", ")
         ));
     }

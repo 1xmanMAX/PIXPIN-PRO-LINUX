@@ -111,18 +111,20 @@ pub fn cambia_en(cuando: i64, ahora: i64) -> Option<i64> {
 pub const ANTELACION: i64 = 3 * HORA;
 /// Lo que anade «10 min mas».
 pub const MAS_TARDE: i64 = 10 * MINUTO;
-/// Los que se ensenan como mucho.
-pub const EN_LA_LISTA: usize = 4;
+/// Cuantos lleva la lista, con el primero, y cuantos se ven a la vez debajo de
+/// el (Android 27-dic-2026: los de una semana, de tres en tres).
+pub const EN_LA_LISTA: usize = 13;
+pub const POR_PAGINA: usize = 3;
 
 /// **Lo que ensena la cuenta atras**: vacio si el primero no llega en tres
-/// horas; si no, los que vienen en un dia, hasta cuatro, del mas cercano al
-/// mas lejano. `cuando` da la hora de cada uno.
+/// horas; si no, los que vienen en una semana, hasta [`EN_LA_LISTA`], del mas
+/// cercano al mas lejano. `cuando` da la hora de cada uno.
 pub fn a_la_vista<T: Clone>(todos: &[T], ahora: i64, cuando: impl Fn(&T) -> i64) -> Vec<T> {
     let mut v: Vec<T> = todos
         .iter()
         .filter(|x| {
             let c = cuando(x);
-            c > ahora && c <= ahora + DIA
+            c > ahora && c <= ahora + 7 * DIA
         })
         .cloned()
         .collect();
@@ -132,6 +134,26 @@ pub fn a_la_vista<T: Clone>(todos: &[T], ahora: i64, cuando: impl Fn(&T) -> i64)
     }
     v.truncate(EN_LA_LISTA);
     v
+}
+
+/// **Una pagina de los que siguen al primero**: cuales, cual es y de cuantas
+/// (Android `AvisoPermanente.pagina`).
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Pagina {
+    pub cuales: std::ops::Range<usize>,
+    pub cual: usize,
+    pub de: usize,
+}
+
+/// La pagina `pedida` (sujeta a las que hay) de `cuantos` avisos.
+pub fn pagina(cuantos: usize, pedida: usize) -> Pagina {
+    let de = cuantos.div_ceil(POR_PAGINA).max(1);
+    let cual = pedida.min(de - 1);
+    Pagina {
+        cuales: cual * POR_PAGINA..((cual + 1) * POR_PAGINA).min(cuantos),
+        cual,
+        de,
+    }
 }
 
 #[cfg(test)]
@@ -182,15 +204,35 @@ mod pruebas {
     }
 
     #[test]
-    fn la_cuenta_atras_sale_tres_horas_antes_y_ensena_cuatro() {
+    fn la_cuenta_atras_sale_tres_horas_antes_y_ensena_una_semana() {
         let v = |xs: &[i64]| a_la_vista(xs, 0, |x| *x);
         assert!(v(&[ANTELACION + 1]).is_empty());
         assert_eq!(v(&[ANTELACION]), [ANTELACION]);
-        // Con uno cerca, tambien los de despues; lo pasado y lo de pasado
-        // manana, no.
+        // Con uno cerca, tambien los de una semana; lo pasado y lo de despues,
+        // no.
         assert_eq!(
-            v(&[5 * HORA, HORA, -5, 2 * DIA, 6 * HORA, 7 * HORA, 8 * HORA]),
-            [HORA, 5 * HORA, 6 * HORA, 7 * HORA]
+            v(&[5 * HORA, HORA, -5, 8 * DIA, 2 * DIA]),
+            [HORA, 5 * HORA, 2 * DIA]
         );
+        let muchos: Vec<i64> = (1..40).map(|n| n * HORA).collect();
+        assert_eq!(v(&muchos).len(), EN_LA_LISTA);
+    }
+
+    #[test]
+    fn los_que_siguen_van_de_tres_en_tres() {
+        assert_eq!(
+            pagina(0, 5),
+            Pagina {
+                cuales: 0..0,
+                cual: 0,
+                de: 1
+            }
+        );
+        assert_eq!(pagina(3, 0).de, 1);
+        assert_eq!(pagina(7, 1).cuales, 3..6);
+        // La ultima lleva los que quedan, y pedir de mas es la ultima.
+        assert_eq!(pagina(7, 9).cuales, 6..7);
+        assert_eq!((pagina(7, 9).cual, pagina(7, 9).de), (2, 3));
+        assert_eq!(pagina(EN_LA_LISTA - 1, 0).de, 4);
     }
 }

@@ -52,7 +52,8 @@ funcion de cambiar colores»). El orden en Windows queda: `grabar`, `lienzo`,
 usuario: «eso ya es obvio»); un archivo se abre soltandolo en el chat, con
 «Abrir con» del Explorador o con el «+» del chat. Queda: `grabar`, `lienzo`,
 `cuaderno-lienzo`, `tareas`, `timeline`, `horario`, `galeria`, `figuras`,
-`cuadernos`, `color`.
+`cuadernos`, `color`. **27-dic-2026** (como el iPhone y Android): detras de
+`color` va `mesa` y, la ultima, `comunidad`.
 
 | Nombre estable | Titulo (es / en) | Descripcion (es) | Icono | Color | Que hace |
 |---|---|---|---|---|---|
@@ -60,6 +61,7 @@ usuario: «eso ya es obvio»); un archivo se abre soltandolo en el chat, con
 | `cuadernos` | Cuadernos / Notebooks | Todos tus cuadernos, de todos los chats | `menu_book` | `#7A5900` | La lista de los cuadernos (carpetas) de todos los chats. |
 | `abrir` | Abrir un archivo / Open a file | PDF, Word, Excel, PowerPoint, planos y 3D | `folder` | `#0A84FF` | **Quitado en Windows el 11-dic-2026.** El de Android: elegir un archivo y abrirlo en su visor (en Windows, por el mismo camino que «Abrir con» desde el Explorador). |
 | `color` | Color del tema / Theme colour | Elige el color de toda la aplicación | `palette` | `#D6409F` | Ajustes → Apariencia, en «¿Qué color de tema quieres?» (Android 0.242). |
+| `mesa` | Mesa / Desk | Bases de datos | `table_chart` | `#12A594` | La parte Mesa del interruptor de arriba, en la misma ventana. |
 
 Los lienzos que nacen aqui (y en cualquier sitio) se llaman «Lienzo» y no
 `<id>.excalidraw`: el formato es el unico de PinDesk (la escena en

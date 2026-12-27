@@ -1263,7 +1263,9 @@ pub fn ordenes(e: &Elemento) -> Vec<Orden> {
                 salida.push(Orden::Texto {
                     texto,
                     x: cx - ancho / 2.0,
-                    y: cy + forma.baja() * radio - alto / 2.0,
+                    y: cy + forma.baja() * radio
+                        - alto / 2.0
+                        - tam * crate::serie::subida_del_numero(&familia),
                     tam,
                     familia,
                     color: crate::serie::tinta_sobre(color),

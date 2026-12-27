@@ -127,7 +127,7 @@ pub fn todas<D: Disco + ?Sized>(d: &D) -> Vec<Copia> {
 
 /// Hace la copia. `Ok(false)` si no habia nada o era igual que la ultima.
 pub fn hacer<D: Disco + ?Sized>(d: &D, chat: &str, motivo: &str, ahora: i64) -> io::Result<bool> {
-    hacer_con(d, chat, motivo, ahora, &[], false)
+    hacer_con(d, chat, motivo, ahora, &[], false, false)
 }
 
 /// [hacer] en la verificacion entera: se vuelve a leer lo que lleve un dia
@@ -138,7 +138,22 @@ pub fn hacer_verificando<D: Disco + ?Sized>(
     motivo: &str,
     ahora: i64,
 ) -> io::Result<bool> {
-    hacer_con(d, chat, motivo, ahora, &[], true)
+    hacer_con(d, chat, motivo, ahora, &[], true, false)
+}
+
+/// **La copia de una vuelta**: [hacer_verificando], pero un archivo que no se
+/// deja leer (en uso por otro programa, un disco malo) no para el chat
+/// (Android 7cad9325). Como de ese no hay copia, se apunta y en esta vuelta
+/// nadie lo pisa ([Disco::ilegible]). Todo lo demas que copia antes de
+/// escribir o borrar sigue parando si no puede.
+pub fn hacer_de_vuelta<D: Disco + ?Sized>(
+    d: &D,
+    chat: &str,
+    motivo: &str,
+    ahora: i64,
+    verificar: bool,
+) -> io::Result<bool> {
+    hacer_con(d, chat, motivo, ahora, &[], verificar, true)
 }
 
 /// **Hace la copia mirando el diario primero** (27-oct-2026, `Copias.hacer`
@@ -154,12 +169,13 @@ pub fn hacer_si_cambio<D: Disco + ?Sized>(
     motivo: &str,
     ahora: i64,
 ) -> io::Result<bool> {
-    if crate::diario::activo() && sigue_igual(d, chat) {
+    // Con algo que no se dejo leer, se mira otra vez aunque nada cambie.
+    if crate::diario::activo() && sigue_igual(d, chat) && d.ilegibles(chat).is_empty() {
         return Ok(false);
     }
     let diario = d.diario();
     let n = diario.ultimo();
-    let hecho = hacer(d, chat, motivo, ahora)?;
+    let hecho = hacer_de_vuelta(d, chat, motivo, ahora, false)?;
     apuntar_mirado(d, chat, &diario.libro(), n);
     Ok(hecho)
 }
@@ -208,6 +224,7 @@ fn hacer_con<D: Disco + ?Sized>(
     ahora: i64,
     ademas: &[String],
     verificar: bool,
+    aguantar: bool,
 ) -> io::Result<bool> {
     // «Enviados» no lleva copias de seguridad (`Copias` de Android): no es
     // de ninguna vuelta y caduca solo.
@@ -224,6 +241,7 @@ fn hacer_con<D: Disco + ?Sized>(
     std::fs::create_dir_all(&objetos)?;
     let mut archivos = std::collections::BTreeMap::new();
     let mut grandes = Vec::new();
+    let mut sin_leer = Vec::new();
     let mut rutas: Vec<String> = d.alcance(chat)?.into_iter().map(|(rel, _)| rel).collect();
     for extra in ademas {
         if !rutas.contains(extra) {
@@ -245,9 +263,21 @@ fn hacer_con<D: Disco + ?Sized>(
         }
         // Los bytes, recordados: lo de texto, lo pequeno y lo recien escrito
         // se leen siempre. Lo que se guarda va por lo que se leyo de verdad.
-        let mut resumen = recordados.resumen(&rel, &f, verificar)?;
+        let mut resumen = match recordados.resumen(&rel, &f, verificar) {
+            Err(_) if aguantar => {
+                sin_leer.push(rel);
+                continue;
+            }
+            otro => otro?,
+        };
         if !objetos.join(&resumen).exists() {
-            let bytes = std::fs::read(&f)?;
+            let bytes = match std::fs::read(&f) {
+                Err(_) if aguantar => {
+                    sin_leer.push(rel);
+                    continue;
+                }
+                otro => otro?,
+            };
             resumen = crate::canonico::sha256_hex(&bytes);
             let destino = objetos.join(&resumen);
             if !destino.exists() {
@@ -255,6 +285,10 @@ fn hacer_con<D: Disco + ?Sized>(
             }
         }
         archivos.insert(rel, resumen);
+    }
+    if aguantar {
+        crate::disco::apuntar_sin_copia(&d.raiz(), chat, &sin_leer);
+        grandes.extend(sin_leer);
     }
     let copia = Copia {
         id: ahora.to_string(),
@@ -341,6 +375,7 @@ pub fn restaurar_contando<D: Disco + ?Sized>(d: &D, c: &Copia, ahora: i64) -> io
         &motivo_de_vuelta(&c.motivo),
         ahora,
         &extra,
+        false,
         false,
     )?;
     let lapida = d.lapidas().into_iter().find(|l| l.chat == c.chat);

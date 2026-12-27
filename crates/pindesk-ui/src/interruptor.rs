@@ -31,6 +31,24 @@ pub const INTERRUPTOR_AIRE_Y: u32 = 3;
 pub const PARTES: u32 = 3;
 /// La letra de sus palabras.
 pub const INTERRUPTOR_TAM: f32 = 11.0;
+/// Lo mas pequena que se queda en una ventana estrecha.
+pub const INTERRUPTOR_TAM_MIN: f32 = 7.5;
+/// Lo que le deja a cada lado su palabra.
+pub const INTERRUPTOR_AIRE_X: f32 = 5.0;
+
+/// **Una sola letra para las tres partes** (Android `1b03a587f`,
+/// 27-dic-2026): con poco sitio encogen todas a la vez, no solo la que no
+/// cabe. `anchos`, lo que miden las palabras a [`INTERRUPTOR_TAM`]; `parte`,
+/// lo que mide cada parte (los dos, en pixeles fisicos; `e`, la escala). En
+/// logicos.
+pub fn letra(anchos: &[f32], parte: u32, e: f32) -> f32 {
+    let mayor = anchos.iter().copied().fold(0.0, f32::max);
+    let sitio = parte as f32 - 2.0 * INTERRUPTOR_AIRE_X * e;
+    if mayor <= sitio {
+        return INTERRUPTOR_TAM;
+    }
+    (INTERRUPTOR_TAM * sitio / mayor).max(INTERRUPTOR_TAM_MIN)
+}
 
 fn e(v: u32, escala: u32) -> u32 {
     v * escala / 100
@@ -81,6 +99,18 @@ mod pruebas {
 
     fn r(x: i32, y: i32, ancho: u32, alto: u32) -> Rect {
         Rect { x, y, ancho, alto }
+    }
+
+    #[test]
+    fn con_poco_sitio_encogen_las_tres_palabras_a_la_vez() {
+        // Caben: la de siempre.
+        assert_eq!(letra(&[22.0, 26.0, 50.0], 76, 1.0), INTERRUPTOR_TAM);
+        // «Funktionen» no cabe en 58: la misma letra, menor, para todas.
+        let t = letra(&[22.0, 26.0, 60.0], 58, 1.0);
+        assert!((t - 11.0 * 48.0 / 60.0).abs() < 1e-4);
+        // A 200 % sale lo mismo, y nunca baja de la minima.
+        assert!((letra(&[44.0, 52.0, 120.0], 116, 2.0) - t).abs() < 1e-4);
+        assert_eq!(letra(&[60.0], 5, 1.0), INTERRUPTOR_TAM_MIN);
     }
 
     #[test]

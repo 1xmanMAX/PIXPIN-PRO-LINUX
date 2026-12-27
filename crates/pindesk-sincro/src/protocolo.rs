@@ -91,6 +91,18 @@ impl ErrorSincro {
         matches!(self, ErrorSincro::Protocolo(t) if t == turno::DETENIDA)
     }
 
+    /// **Un fallo que es solo de ese archivo o ese chat** (Android
+    /// 7cad9325): el otro contesto que no pudo, o fallo el disco de aqui. La
+    /// conversacion sigue sana y la vuelta tambien. «Ocupado» si la para.
+    pub fn es_solo_de_esto(&self) -> bool {
+        match self {
+            ErrorSincro::Remoto(t) => t != OCUPADO,
+            // Lo de la red viene siempre como `Canal`.
+            ErrorSincro::Io(_) => true,
+            _ => false,
+        }
+    }
+
     /// Si la conexion se corto sin despedirse.
     pub fn es_corte(&self) -> bool {
         let io = match self {
@@ -320,21 +332,27 @@ impl Salida {
                 let largo = self.largo as u64;
                 let mut md = sha2::Sha256::new();
                 let mut corto = false;
-                let mut entrada = std::fs::File::open(&ruta)?;
-                if inicio > 0 {
-                    entrada.seek(io::SeekFrom::Start(inicio))?;
-                }
+                // **Lo prometido ya esta dicho** (Android 7cad9325): si no se
+                // puede leer (en uso por otro programa, un disco malo), va a
+                // ceros y la cola lo invalida. Fallar aqui dejaba al otro
+                // esperando trozos y se cortaba la vuelta entera.
+                let mut entrada = std::fs::File::open(&ruta).and_then(|mut f| {
+                    if inicio > 0 {
+                        f.seek(io::SeekFrom::Start(inicio))?;
+                    }
+                    Ok(f)
+                });
                 let mut buf = vec![0u8; TOPE_DE_TRAMO];
                 let mut quedan = largo;
                 while quedan > 0 {
                     let quiero = (buf.len() as u64).min(quedan) as usize;
                     let mut n = 0;
                     while n < quiero {
-                        let r = entrada.read(&mut buf[n..quiero])?;
-                        if r == 0 {
-                            break;
+                        match entrada.as_mut().map(|f| f.read(&mut buf[n..quiero])) {
+                            Ok(Ok(r)) if r > 0 => n += r,
+                            Ok(Err(e)) if e.kind() == io::ErrorKind::Interrupted => {}
+                            _ => break,
                         }
-                        n += r;
                     }
                     // Se acorto a medias: se rellena para cumplir lo
                     // prometido y la cola lo invalida.
@@ -945,6 +963,17 @@ impl<D: Disco + ?Sized> Respondedor<'_, D> {
             let (p, cruda) = match leida {
                 Ok(p) => p,
                 Err(e) if e.es_corte() => return Ok(()),
+                // Entera pero sin entenderse: se dice y se sigue.
+                Err(ErrorSincro::Json(_)) => {
+                    enviar(
+                        canal,
+                        &Respuesta {
+                            error: Some("Petición ilegible".into()),
+                            ..Default::default()
+                        },
+                    )?;
+                    continue;
+                }
                 Err(e) => return Err(e),
             };
             // Si sigue hablando, es que guardo la base que mando.
@@ -1537,6 +1566,8 @@ impl<D: Disco + ?Sized> Respondedor<'_, D> {
                     .chats
                     .keys()
                     .filter(|c| vista.quieto(&cs, c) && acceso.is_none_or(|a| a.puede(c)))
+                    // Con algo que aqui no se dejo leer, se vuelve a mirar.
+                    .filter(|c| d.ilegibles(c).is_empty())
                     .filter(|c| vale(c))
                     .cloned()
                     .collect();
@@ -1885,8 +1916,9 @@ impl<D: Disco + ?Sized> Respondedor<'_, D> {
                     },
                 )?;
                 (self.estado)(&format!("Recibiendo {}", nombre(&rel)));
-                let mut roto = None;
+                let (mut roto, mut leidos) = (None, false);
                 let entero = d.escribir_reanudable(&c, &rel, &resumen, p.bytes, desde, &mut |s| {
+                    leidos = true;
                     match recibir_trozos(canal, p.bytes - desde, s, &mut |_| {}) {
                         Ok(r) => Ok(r.is_some()),
                         Err(e) => {
@@ -1898,6 +1930,9 @@ impl<D: Disco + ?Sized> Respondedor<'_, D> {
                 });
                 if let Some(e) = roto {
                     return Err(e);
+                }
+                if !leidos {
+                    recibir_trozos(canal, p.bytes - desde, &mut io::sink(), &mut |_| {})?;
                 }
                 enviar(
                     canal,
@@ -1942,33 +1977,38 @@ impl<D: Disco + ?Sized> Respondedor<'_, D> {
                     recibir_trozos(canal, p.bytes, &mut io::sink(), &mut |_| {})?;
                     return Err(fallo(format!("Ruta no permitida: {rel}")));
                 }
-                if !acepta_archivo(
+                let acepta = acepta_archivo(
                     d,
                     &mut con.solo_lectura,
                     otro,
                     &c,
                     &rel,
                     p.resumen.as_deref(),
-                )? {
+                );
+                if !matches!(acepta, Ok(true)) {
                     recibir_trozos(canal, p.bytes, &mut io::sink(), &mut |_| {})?;
+                    acepta?;
                     return enviar(canal, &no_entra());
                 }
-                let mut roto = None;
-                let entero = d.escribir_archivo_de(
-                    &c,
-                    &rel,
-                    p.bytes,
-                    &mut |s| match recibir_trozos(canal, p.bytes, s, &mut |_| {}) {
+                let (mut roto, mut leidos) = (None, false);
+                let entero = d.escribir_archivo_de(&c, &rel, p.bytes, &mut |s| {
+                    leidos = true;
+                    match recibir_trozos(canal, p.bytes, s, &mut |_| {}) {
                         Ok(r) => Ok(r.is_some()),
                         Err(e) => {
                             let texto = e.to_string();
                             roto = Some(e);
                             Err(io::Error::other(texto))
                         }
-                    },
-                );
+                    }
+                });
                 if let Some(e) = roto {
                     return Err(e);
+                }
+                // Los trozos ya vienen por el cable: si no se pudo ni abrir
+                // el fichero, se leen y se tiran.
+                if !leidos {
+                    recibir_trozos(canal, p.bytes, &mut io::sink(), &mut |_| {})?;
                 }
                 enviar(
                     canal,
@@ -2543,6 +2583,10 @@ fn acepta_archivo<D: Disco + ?Sized>(
         let p = solo_lectura::Archivos::de(d, chat, &otro.id)?;
         mirados.insert(chat.to_string(), p);
     }
+    // Lo que aqui no se deja leer no se sabe que lleva: no se pisa.
+    if d.ilegible(chat, rel) {
+        return Ok(false);
+    }
     let permisos = mirados.get(chat).and_then(Option::as_ref);
     Ok(solo_lectura::acepta(
         d, permisos, &otro.id, chat, rel, resumen,
@@ -2841,7 +2885,7 @@ impl PreparadoArchivos {
         }
     }
 
-    fn nombre_de(&self, rel: &str) -> String {
+    pub(crate) fn nombre_de(&self, rel: &str) -> String {
         let e = self
             .mios
             .get(rel)
@@ -4090,7 +4134,7 @@ impl<'a, D: Disco + ?Sized, F: Read + Write> Sesion<'a, D, F> {
         if self.diario.completa == Some(false) {
             self.disco.hacer_copia_si_cambio(chat, &motivo, ahora)?;
         } else {
-            self.disco.hacer_copia(chat, &motivo, ahora)?;
+            crate::copias::hacer_de_vuelta(self.disco, chat, &motivo, ahora, true)?;
         }
         Ok(())
     }
@@ -4709,6 +4753,8 @@ impl<'a, D: Disco + ?Sized, F: Read + Write> Sesion<'a, D, F> {
             .into_iter()
             // Con una persona, lo de los demas chats no entra en ningun plan.
             .filter(|p| permitida(p.sena()) && !self.vedado(&chat, p.sena()))
+            // Ni lo que aqui no se deja leer ahora: a la proxima vuelta.
+            .filter(|p| !self.disco.ilegible(&chat, p.sena()))
             .collect();
         if !pasos.is_empty()
             && let Some(permisos) = solo_lectura::Archivos::de(self.disco, &chat, &self.otro.id)?
@@ -5177,9 +5223,12 @@ impl<'a, D: Disco + ?Sized, F: Read + Write> Sesion<'a, D, F> {
             Ok(x) => x,
             // **Una persona dijo que no** a ese archivo: en su aparato
             // tambien es de otro chat suyo (un adjunto reenviado). Se
-            // deja y se sigue. Con el grupo, igual (27-dic-2026): que el
-            // otro no pueda con uno no para los demas.
-            Err(ErrorSincro::Remoto(e)) if self.acceso.is_some() || e != OCUPADO => None,
+            // deja y se sigue; con el grupo, como siempre.
+            Err(ErrorSincro::Remoto(_)) if self.acceso.is_some() => None,
+            // **Un archivo con el que uno de los dos no puede no para a los
+            // demas** (Android 7cad9325): en uso por otro programa, un disco
+            // malo, sin permiso. Queda para la proxima vuelta.
+            Err(e) if e.es_solo_de_esto() => None,
             Err(e) => return Err(e),
         };
         self.apuntar_paso(prep, rel, puesto, hecho);
@@ -5234,7 +5283,13 @@ impl<'a, D: Disco + ?Sized, F: Read + Write> Sesion<'a, D, F> {
                 ..self.sobre("pon")
             })?;
             let tiene = r.desde_byte.clamp(0, m.bytes);
-            let sale = Salida::de_desde(d, &chat, rel, tiene)?;
+            // El otro espera justo lo que falta de esa version, este como
+            // este ahora el fichero: si cambio o no se deja leer, la cola lo
+            // dice.
+            let sale = Salida {
+                largo: m.bytes - tiene,
+                fuente: Fuente::Archivo(f.clone(), m.tocado, tiene as u64, m.bytes as u64),
+            };
             let mandado = sale.mandar(&mut self.canal, avance)?;
             hecho.ahorrados += tiene;
             if leer_respuesta(&mut self.canal)?.saltado || mandado.is_none() {
@@ -5318,9 +5373,10 @@ impl<'a, D: Disco + ?Sized, F: Read + Write> Sesion<'a, D, F> {
             let desde_alli = cabecera.desde_byte;
             hecho.ahorrados += desde_alli;
             let canal = &mut self.canal;
-            let mut roto = None;
+            let (mut roto, mut leidos) = (None, false);
             let entero =
                 d.escribir_reanudable(&chat, rel, &s.resumen, s.bytes, desde_alli, &mut |w| {
+                    leidos = true;
                     recibir_trozos(canal, cabecera.bytes, w, avance)
                         .map(|r| r.is_some())
                         .map_err(|e| {
@@ -5332,6 +5388,9 @@ impl<'a, D: Disco + ?Sized, F: Read + Write> Sesion<'a, D, F> {
             if let Some(e) = roto {
                 return Err(e);
             }
+            if !leidos {
+                recibir_trozos(canal, cabecera.bytes, &mut io::sink(), &mut |_| {})?;
+            }
             return Ok(entero?.then(|| s.resumen.clone()));
         }
         let cabecera = self.pedir(&Peticion {
@@ -5339,9 +5398,10 @@ impl<'a, D: Disco + ?Sized, F: Read + Write> Sesion<'a, D, F> {
             ..self.sobre("dame")
         })?;
         let canal = &mut self.canal;
-        let mut roto = None;
+        let (mut roto, mut leidos) = (None, false);
         let mut llegado: Option<String> = None;
         let entero = d.escribir_archivo_de(&chat, rel, cabecera.bytes, &mut |s| {
+            leidos = true;
             recibir_trozos(canal, cabecera.bytes, s, avance)
                 .map(|r| {
                     let vale = r.is_some();
@@ -5356,6 +5416,9 @@ impl<'a, D: Disco + ?Sized, F: Read + Write> Sesion<'a, D, F> {
         });
         if let Some(e) = roto {
             return Err(e);
+        }
+        if !leidos {
+            recibir_trozos(canal, cabecera.bytes, &mut io::sink(), &mut |_| {})?;
         }
         let entero = entero?;
         Ok(if !entero {
@@ -5885,7 +5948,8 @@ impl<'a, D: Disco + ?Sized, F: Read + Write> Sesion<'a, D, F> {
             (Some(a), Some(b)) => canonico::de(a) == canonico::de(b),
             _ => false,
         };
-        archivos_iguales && proyecto_igual
+        // Con algo sin leer aqui no se sabe si estan iguales: se vuelve a mirar.
+        archivos_iguales && proyecto_igual && self.disco.ilegibles(chat).is_empty()
     }
 
     /// Se despide y deja libre el aparato. Se puede llamar mas de una vez.

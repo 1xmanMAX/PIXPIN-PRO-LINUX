@@ -34,6 +34,7 @@ use pindesk_motor2d::relleno::EstiloRelleno;
 use pindesk_motor2d::texto::{AlineacionTexto, AlineacionVertical};
 use pindesk_motor2d::tinta::Variabilidad;
 
+use crate::paleta_del_lienzo::{self as pal, PaletaDelLienzo};
 use crate::propiedades::{self, Propiedad};
 
 // **Mas compacto que el de Excalidraw** (24-oct-2026, el usuario: «la barra
@@ -77,21 +78,22 @@ const SEPARACION_DESPLEGABLE_LOGICA: u32 = 8;
 /// El desplegable arranca 16 por encima de su disparador (`alignOffset`).
 const SUBIDA_DESPLEGABLE_LOGICA: u32 = 16;
 
-/// Los colores rapidos de Excalidraw (`colors.ts`).
-pub const COLORES_TRAZO: [ColorRgba; 5] = [
-    hex(0x1e1e1e),
-    hex(0xe03131),
-    hex(0x2f9e44),
-    hex(0x1971c2),
-    hex(0xf08c00),
-];
-pub const COLORES_FONDO: [Option<ColorRgba>; 5] = [
-    None,
-    Some(hex(0xffc9c9)),
-    Some(hex(0xb2f2bb)),
-    Some(hex(0xa5d8ff)),
-    Some(hex(0xffec99)),
-];
+/// Los colores rapidos del trazo y del fondo, de fabrica: los cortos de la
+/// paleta del lienzo ([`crate::paleta_del_lienzo::CORTOS`]).
+pub const COLORES_TRAZO: [ColorRgba; 5] = {
+    use crate::paleta_del_lienzo::{CORTOS as K, TRAZOS as T};
+    [T[K[0]], T[K[1]], T[K[2]], T[K[3]], T[K[4]]]
+};
+pub const COLORES_FONDO: [Option<ColorRgba>; 5] = {
+    use crate::paleta_del_lienzo::{CORTOS as K, FONDOS as F};
+    [
+        None,
+        Some(F[K[1]]),
+        Some(F[K[2]]),
+        Some(F[K[3]]),
+        Some(F[K[4]]),
+    ]
+};
 
 /// Los colores rapidos del **papel del lienzo**, los de Excalidraw
 /// (`DEFAULT_CANVAS_BACKGROUND_PICKS`, `colors.ts:284-294`): blanco y los
@@ -143,9 +145,10 @@ pub enum Casilla {
     Tonos([u32; 5]),
 }
 
-/// La paleta completa, rejilla de 5 × 3 en el orden de
-/// `DEFAULT_ELEMENT_STROKE_COLOR_PALETTE` (`colors.ts:299-319`): la misma
-/// para trazo y fondo.
+/// La paleta de Excalidraw, rejilla de 5 × 3 en el orden de
+/// `DEFAULT_ELEMENT_STROKE_COLOR_PALETTE` (`colors.ts:299-319`): la del papel
+/// del lienzo, y de donde salen los tonos de un color. El trazo y el fondo
+/// llevan la suya ([`crate::paleta_del_lienzo`]).
 pub const PALETA: [Casilla; 15] = [
     Casilla::Transparente,
     Casilla::Fijo(0xffffff),
@@ -254,6 +257,14 @@ pub enum AccionPanel {
     /// **El modo guia** (`modoReferencia` del movil): lo que se trace sera
     /// linea de referencia. Va al gesto (`Gesto::poner_modo_guia`).
     ModoGuia(bool),
+    /// **Cambiar los colores de la paleta**: pone o quita el lapiz.
+    CambiarColores,
+    /// El color de ese sitio de la paleta se cambia con el selector.
+    Hueco(usize),
+    /// El corazon: guarda el color puesto en los favoritos, o lo quita.
+    Favorito(ColorRgba),
+    /// La paleta abierta, como venia de fabrica.
+    ColoresDeFabrica,
     /// **Ver o esconder las lineas de referencia** (`referenciasVisibles`):
     /// va a la escena, que lo guarda en el fichero.
     VerGuias(bool),
@@ -308,6 +319,8 @@ pub enum Seccion {
     Guias,
     /// Los colores elegidos a mano hace poco, en el desplegable.
     Recientes,
+    /// Los guardados con el corazon.
+    Favoritos,
     /// El cuadro de saturacion y brillo, los tonos y la opacidad.
     Personalizado,
     /// Pixelar o desenfocar un mosaico (`Propiedad.MOSAICO` del movil).
@@ -965,6 +978,13 @@ pub struct ExtrasColor<'a> {
     pub tono: Option<f32>,
     /// Si el cuentagotas esta esperando el clic en el lienzo.
     pub cuentagotas: bool,
+    /// Las doce tintas, los doce fondos y los favoritos; `None`, los de
+    /// fabrica.
+    pub paleta: Option<&'a PaletaDelLienzo>,
+    /// Con el lapiz puesto: pulsar un color de la paleta es cambiarlo.
+    pub cambiando: bool,
+    /// El sitio de la paleta que se esta cambiando con el selector.
+    pub hueco: Option<usize>,
 }
 
 /// A quien le toca un punto.
@@ -1275,6 +1295,79 @@ fn tonos_de(actual: Option<ColorRgba>) -> Option<[u32; 5]> {
     })
 }
 
+/// **La paleta del lienzo** en su desplegable (Android `TableroDeColores`):
+/// las doce, los favoritos y, debajo, lo que se hace con ellas: nada (en el
+/// fondo), el corazon, volver a las de fabrica y el lapiz de cambiarlas.
+fn la_paleta(
+    c: &mut Colocador,
+    paleta: &PaletaDelLienzo,
+    cual: Desplegable,
+    fondo: bool,
+    actual: Option<ColorRgba>,
+    extras: &ExtrasColor,
+) {
+    let medida = (
+        c.px(CASILLA_LOGICA),
+        c.px(CASILLA_LOGICA),
+        c.px(HUECO_CASILLA_LOGICO),
+    );
+    let muestra = |rect, color: ColorRgba, accion, activa| {
+        Some(Control::Muestra {
+            rect,
+            color: Some(color),
+            activa,
+            accion,
+            grande: false,
+        })
+    };
+    let colores = paleta.de(fondo);
+    c.rejilla(colores.len(), medida, |k, rect| {
+        let color = colores[k];
+        if extras.cambiando {
+            let activa = extras.hueco == Some(k);
+            return muestra(rect, color, Some(AccionPanel::Hueco(k)), activa);
+        }
+        let accion = accion_de_color(cual, Some(color));
+        muestra(rect, color, accion, mismo(Some(color), actual))
+    });
+    if !paleta.favoritos.is_empty() {
+        c.separar();
+        c.titulo(Seccion::Favoritos);
+        c.rejilla(paleta.favoritos.len(), medida, |k, rect| {
+            let color = paleta.favoritos[k];
+            // Con el lapiz, pulsar uno lo quita.
+            if extras.cambiando {
+                return muestra(rect, color, Some(AccionPanel::Favorito(color)), false);
+            }
+            let accion = accion_de_color(cual, Some(color));
+            muestra(rect, color, accion, mismo(Some(color), actual))
+        });
+    }
+    c.salto();
+    let mut mandos: Vec<Option<(AccionPanel, bool)>> = vec![None; pal::POR_FILA];
+    mandos[1] = actual.map(|a| (AccionPanel::Favorito(a), paleta.es_favorito(a)));
+    mandos[4] = (extras.cambiando && paleta.cambiada(fondo))
+        .then_some((AccionPanel::ColoresDeFabrica, false));
+    mandos[5] = Some((AccionPanel::CambiarColores, extras.cambiando));
+    c.rejilla(pal::POR_FILA, medida, |k, rect| {
+        if k == 0 && fondo {
+            return Some(Control::Muestra {
+                rect,
+                color: None,
+                activa: actual.is_none(),
+                accion: accion_de_color(cual, None),
+                grande: false,
+            });
+        }
+        let (accion, activa) = mandos[k]?;
+        Some(Control::Opcion {
+            rect,
+            accion,
+            activa,
+        })
+    });
+}
+
 fn accion_de_color(cual: Desplegable, color: Option<ColorRgba>) -> Option<AccionPanel> {
     if cual == Desplegable::ColorLienzo {
         // El papel no tiene transparente: sin papel no hay lienzo que ver.
@@ -1424,10 +1517,21 @@ impl Emergente {
         let px = |v: u32| (v * e / 100) as i32;
         let casilla = px(CASILLA_LOGICA);
         let hueco = px(HUECO_CASILLA_LOGICO);
-        let ancho_util = 5 * casilla + 4 * hueco;
+        // El papel, con la de Excalidraw (cinco por fila); el trazo y el
+        // fondo, con la del lienzo (seis).
+        let del_papel = cual == Desplegable::ColorLienzo;
+        let por_fila = if del_papel { 5 } else { pal::POR_FILA as i32 };
+        let ancho_util = por_fila * casilla + (por_fila - 1) * hueco;
         let mut c = Colocador::sin_limite(e, 0, ancho_util, 0);
         c.titulo(Seccion::Colores);
-        c.rejilla(PALETA.len(), (casilla, casilla, hueco), |k, rect| {
+        let fondo = cual == Desplegable::ColorFondo;
+        let de_fabrica = PaletaDelLienzo::default();
+        let paleta = extras.paleta.unwrap_or(&de_fabrica);
+        if !del_papel {
+            la_paleta(&mut c, paleta, cual, fondo, actual, &extras);
+        }
+        let casillas = if del_papel { PALETA.len() } else { 0 };
+        c.rejilla(casillas, (casilla, casilla, hueco), |k, rect| {
             let color = color_de_casilla(PALETA[k], actual, tono);
             let accion = accion_de_color(cual, color)?;
             Some(Control::Muestra {
@@ -1682,9 +1786,10 @@ impl PanelLateral {
 
         if tiene(Propiedad::ColorTrazo) {
             c.titulo(Seccion::Trazo);
-            let lista: Vec<_> = COLORES_TRAZO
+            let lista: Vec<_> = pal::CORTOS
                 .iter()
-                .map(|col| (Some(*col), AccionPanel::Estilo(CambioEstilo::Trazo(*col))))
+                .map(|k| ctx.color.paleta.map_or(pal::TRAZOS[*k], |p| p.trazos[*k]))
+                .map(|col| (Some(col), AccionPanel::Estilo(CambioEstilo::Trazo(col))))
                 .collect();
             c.colores(
                 &lista,
@@ -1696,9 +1801,14 @@ impl PanelLateral {
         }
         if tiene(Propiedad::Relleno) {
             c.titulo(Seccion::Fondo);
-            let lista: Vec<_> = COLORES_FONDO
-                .iter()
-                .map(|col| (*col, AccionPanel::Estilo(CambioEstilo::Relleno(*col))))
+            // Nada y, detras, los claros de la paleta.
+            let lista: Vec<_> = std::iter::once(None)
+                .chain(
+                    pal::CORTOS[1..]
+                        .iter()
+                        .map(|k| Some(ctx.color.paleta.map_or(pal::FONDOS[*k], |p| p.fondos[*k]))),
+                )
+                .map(|col| (col, AccionPanel::Estilo(CambioEstilo::Relleno(col))))
                 .collect();
             c.colores(
                 &lista,
@@ -2151,10 +2261,13 @@ impl PanelLateral {
                     marco,
                     area,
                     escala_por_cien,
-                    if d == Desplegable::ColorTrazo {
-                        Some(s.trazo)
-                    } else {
-                        s.relleno
+                    // Cambiando un sitio de la paleta, el suyo.
+                    match (ctx.color.hueco, ctx.color.paleta) {
+                        (Some(k), Some(p)) if k < pal::CUANTOS => {
+                            Some(p.de(d == Desplegable::ColorFondo)[k])
+                        }
+                        _ if d == Desplegable::ColorTrazo => Some(s.trazo),
+                        _ => s.relleno,
                     },
                     tiene(Propiedad::Opacidad).then_some(s.opacidad),
                     ctx.color,
@@ -3110,7 +3223,7 @@ mod pruebas {
     }
 
     #[test]
-    fn la_muestra_del_color_actual_abre_la_paleta_de_quince_con_tonos_y_codigo() {
+    fn la_muestra_del_color_actual_abre_la_paleta_de_doce_con_tonos_y_codigo() {
         let caja = Elemento {
             trazo: hex(0x1971c2),
             ..elem(1, Figura::Rectangulo)
@@ -3141,13 +3254,13 @@ mod pruebas {
                 Seccion::CodigoHex
             ]
         );
-        // 14 de la rejilla (el transparente no es un trazo) y 5 tonos.
+        // Las doce y 5 tonos.
         let muestras = em
             .controles
             .iter()
             .filter(|c| matches!(c, Control::Muestra { .. }))
             .count();
-        assert_eq!(muestras, 14 + 5);
+        assert_eq!(muestras, 12 + 5);
         // Un tono mas claro del mismo azul, pulsado, cambia el trazo.
         let claro = AccionPanel::Estilo(CambioEstilo::Trazo(hex(0x4dabf7)));
         assert_eq!(
@@ -3181,10 +3294,10 @@ mod pruebas {
                 ..
             }
         )));
-        // Cada casilla con tonos ensena el 1, el de fondo: la roja, #ffc9c9.
+        // Los fondos son los claros: el rojo, #ffd1d3.
         rect_de(
             &p,
-            AccionPanel::Estilo(CambioEstilo::Relleno(Some(hex(0xffc9c9)))),
+            AccionPanel::Estilo(CambioEstilo::Relleno(Some(hex(0xffd1d3)))),
         );
     }
 
@@ -3662,6 +3775,59 @@ mod pruebas {
                 ..
             }
         )));
+    }
+
+    #[test]
+    fn la_paleta_se_cambia_con_el_lapiz_y_los_favoritos_salen_aparte() {
+        let caja = elem(1, Figura::Rectangulo);
+        let mut paleta = PaletaDelLienzo::default();
+        paleta.poner(hex(0x123456), 1, false);
+        paleta.alternar_favorito(hex(0xabcdef));
+        let mirando = ExtrasColor {
+            paleta: Some(&paleta),
+            ..ExtrasColor::default()
+        };
+        let p = con_paleta(&[&caja], Desplegable::ColorTrazo, mirando);
+        // El cambiado y el favorito se eligen; volver a los de fabrica solo
+        // se ofrece con el lapiz.
+        for c in [0x123456, 0xabcdef] {
+            let a = AccionPanel::Estilo(CambioEstilo::Trazo(hex(c)));
+            assert_eq!(p.destino(centro(rect_de(&p, a))), DestinoPanel::Accion(a));
+        }
+        let todas = |p: &PanelLateral| -> Vec<AccionPanel> {
+            p.emergente
+                .as_ref()
+                .unwrap()
+                .controles
+                .iter()
+                .filter_map(|c| match c {
+                    Control::Opcion { accion, .. } => Some(*accion),
+                    Control::Muestra { accion, .. } => *accion,
+                    _ => None,
+                })
+                .collect()
+        };
+        assert!(!todas(&p).contains(&AccionPanel::ColoresDeFabrica));
+        let cambiando = ExtrasColor {
+            cambiando: true,
+            hueco: Some(1),
+            ..mirando
+        };
+        let p = con_paleta(&[&caja], Desplegable::ColorTrazo, cambiando);
+        let a = todas(&p);
+        assert!(a.contains(&AccionPanel::Hueco(1)) && a.contains(&AccionPanel::Hueco(11)));
+        assert!(a.contains(&AccionPanel::Favorito(hex(0xabcdef))));
+        assert!(a.contains(&AccionPanel::ColoresDeFabrica));
+        // El selector ensena el del sitio que se cambia, no el de la caja.
+        let s = crate::selector_color::Hsv::de(hex(0x123456)).s;
+        let del_cuadro = del_emergente(&p, |c| match *c {
+            Control::Cuadro { s, .. } => Some(s),
+            _ => None,
+        });
+        assert!((del_cuadro.unwrap() - s).abs() < 1e-4);
+        // Los fondos no se tocaron.
+        let p = con_paleta(&[&caja], Desplegable::ColorFondo, cambiando);
+        assert!(!todas(&p).contains(&AccionPanel::ColoresDeFabrica));
     }
 
     #[test]

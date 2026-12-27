@@ -47,9 +47,14 @@ pub const GRUPO_ALTO: f32 = 38.0;
 pub const TARJETA_RELLENO: f32 = 16.0;
 /// Alto de los botones y cajas de dentro de una fila.
 pub const CONTROL_ALTO: f32 = 36.0;
-/// El interruptor.
-pub const INTERRUPTOR_ANCHO: f32 = 44.0;
-pub const INTERRUPTOR_ALTO: f32 = 26.0;
+/// El interruptor (27-dic-2026, como el del iPhone: la pista alargada y la pieza, tambien).
+/// Cuatro menos de ancho que en el movil: en el panel mas estrecho, con el
+/// boton de volver a fabrica, a los textos les quedan sus 140.
+pub const INTERRUPTOR_ANCHO: f32 = 58.0;
+pub const INTERRUPTOR_ALTO: f32 = 28.0;
+/// Su pieza blanca y lo que la separa de la pista.
+pub const INTERRUPTOR_PIEZA: (f32, f32) = (34.0, 24.0);
+pub const INTERRUPTOR_AIRE: f32 = 2.0;
 /// La caja de un atajo.
 pub const ATAJO_ANCHO: f32 = 210.0;
 /// El numero: «−», el valor y «+».
@@ -211,12 +216,54 @@ pub fn alto_de_muestras(cuantas: usize, ancho: f32) -> f32 {
     filas * MUESTRA + (filas - 1.0) * MUESTRAS_HUECO
 }
 
-/// Una muestra de [`Control::Muestras`]: su relleno (`0xRRGGBB`), un anillo
+/// Lo que miden las pantallitas de [`Control::Pantallas`], el aire hasta su
+/// nombre, el nombre y el redondel de la elegida debajo.
+pub const PANTALLA: (f32, f32) = (104.0, 66.0);
+pub const PANTALLA_AIRE: f32 = 7.0;
+pub const PANTALLA_NOMBRE: f32 = 16.0;
+pub const PANTALLA_MARCA: f32 = 17.0;
+/// El control entero, sin el aire de la fila.
+pub const PANTALLAS_ALTO: f32 =
+    PANTALLA.1 + PANTALLA_AIRE + PANTALLA_NOMBRE + PANTALLA_AIRE + PANTALLA_MARCA;
+
+/// **Las piezas de una pantallita** en su sitio `r` (una [`Parte::Elegir`]):
+/// el dibujo (con su proporcion, mas pequeno si el sitio es estrecho y
+/// siempre apoyado abajo), el nombre y el redondel.
+pub fn piezas_de_pantalla(r: Recta) -> [Recta; 3] {
+    let ancho = PANTALLA.0.min(r.ancho - 8.0).max(1.0);
+    let alto = PANTALLA.1 * ancho / PANTALLA.0;
+    let medio = r.x + r.ancho / 2.0;
+    let nombre = r.y + PANTALLA.1 + PANTALLA_AIRE;
+    [
+        Recta {
+            x: medio - ancho / 2.0,
+            y: r.y + PANTALLA.1 - alto,
+            ancho,
+            alto,
+        },
+        Recta {
+            x: r.x + 2.0,
+            y: nombre,
+            ancho: r.ancho - 4.0,
+            alto: PANTALLA_NOMBRE,
+        },
+        Recta {
+            x: medio - PANTALLA_MARCA / 2.0,
+            y: nombre + PANTALLA_NOMBRE + PANTALLA_AIRE,
+            ancho: PANTALLA_MARCA,
+            alto: PANTALLA_MARCA,
+        },
+    ]
+}
+
+/// Una muestra de [`Control::Muestras`]: su relleno (`0xRRGGBB`), el otro
+/// extremo si es un degradado (el de PinDesk, los de su logo), un anillo
 /// dentro si lo lleva (el negro puro, con el acento que pintaria) y su
 /// nombre.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Muestra {
     pub relleno: u32,
+    pub hasta: Option<u32>,
     pub anillo: Option<u32>,
     pub nombre: String,
 }
@@ -256,6 +303,14 @@ pub enum Control {
     /// buscador la lee.
     Muestras {
         muestras: Vec<Muestra>,
+        elegida: usize,
+    },
+    /// **El tema, viendolo** (27-dic-2026, como el iPhone): una pantallita de
+    /// cada uno con su nombre y, la elegida, con su marca. A lo ancho, todas
+    /// en una fila ([`piezas_de_pantalla`]). Como las tarjetas, la etiqueta
+    /// no se pinta, pero el buscador la lee.
+    Pantallas {
+        opciones: Vec<String>,
         elegida: usize,
     },
     /// Un numero con sus topes, que se cambia con «−» y «+». `texto` es como
@@ -345,6 +400,8 @@ impl Fila {
             self.alto_de_tarjeta() + 2.0 * FILA_AIRE
         } else if let Control::Muestras { muestras, .. } = &self.control {
             alto_de_muestras(muestras.len(), ancho) + MUESTRAS_NOMBRE + 2.0 * FILA_AIRE
+        } else if matches!(self.control, Control::Pantallas { .. }) {
+            PANTALLAS_ALTO + 2.0 * FILA_AIRE
         } else if control_debajo(self, ancho) {
             self.alto_de_los_textos() + DEBAJO_HUECO + alto_de_debajo(self, ancho) + 2.0 * FILA_AIRE
         } else {
@@ -712,7 +769,11 @@ const OPCION_FONDO: f32 = 3.0;
 /// de quitar y el de volver a fabrica (cero si no tiene).
 fn ancho_de_controles(fila: &Fila) -> f32 {
     let control = match &fila.control {
-        Control::Grupo | Control::Nada | Control::Tarjetas { .. } | Control::Muestras { .. } => 0.0,
+        Control::Grupo
+        | Control::Nada
+        | Control::Tarjetas { .. }
+        | Control::Muestras { .. }
+        | Control::Pantallas { .. } => 0.0,
         Control::Interruptor(_) => INTERRUPTOR_ANCHO,
         Control::Opcion { opciones, .. } => {
             let botones: f32 = opciones
@@ -985,6 +1046,16 @@ pub fn huecos_de_texto(
             }
             return v;
         }
+        Control::Pantallas { opciones, .. } => {
+            for (parte, caja) in &partes {
+                let Parte::Elegir(k) = parte else { continue };
+                if let Some(o) = opciones.get(*k) {
+                    // Se encoge hasta 8 antes que cortarse.
+                    v.push(HuecoDeTexto::renglon(o, 8.0, piezas_de_pantalla(*caja)[1]));
+                }
+            }
+            return v;
+        }
         _ => {}
     }
     let zona = zona_de_textos(fila, r);
@@ -1150,6 +1221,29 @@ pub fn partes_de_fila(fila: &Fila, r: Recta) -> Vec<(Parte, Recta)> {
                         y: r.y + FILA_AIRE + f as f32 * (MUESTRA + MUESTRAS_HUECO),
                         ancho: MUESTRA,
                         alto: MUESTRA,
+                    },
+                ));
+            }
+            return v;
+        }
+        Control::Pantallas { opciones, .. } => {
+            // A todo lo ancho, repartidas; volver a fabrica, a la derecha.
+            if fila.cambiado {
+                let c = caja(r, derecha, CONTROL_ALTO, CONTROL_ALTO);
+                derecha = c.x - HUECO;
+                v.push((Parte::Restablecer, c));
+            }
+            let izquierda = r.x + TARJETA_RELLENO;
+            let n = opciones.len().max(1) as f32;
+            let ancho = (derecha - izquierda) / n;
+            for i in 0..opciones.len() {
+                v.push((
+                    Parte::Elegir(i),
+                    Recta {
+                        x: izquierda + i as f32 * ancho,
+                        y: r.y + FILA_AIRE,
+                        ancho,
+                        alto: PANTALLAS_ALTO,
                     },
                 ));
             }
@@ -1670,7 +1764,9 @@ pub fn puntos(aguja: &str, fila: &Fila, donde: &str) -> Option<u32> {
     // encuentra el «Aspecto» y «azul» el color del tema, aunque su titulo no
     // lo diga.
     let opciones: Vec<&str> = match &fila.control {
-        Control::Opcion { opciones, .. } => opciones.iter().map(String::as_str).collect(),
+        Control::Opcion { opciones, .. } | Control::Pantallas { opciones, .. } => {
+            opciones.iter().map(String::as_str).collect()
+        }
         Control::Tarjetas { opciones, .. } => opciones.iter().map(|t| t.titulo.as_str()).collect(),
         Control::Muestras { muestras, .. } => muestras.iter().map(|m| m.nombre.as_str()).collect(),
         _ => Vec::new(),
@@ -2291,6 +2387,7 @@ mod pruebas {
                 muestras: (0..15)
                     .map(|i| Muestra {
                         relleno: i,
+                        hasta: None,
                         anillo: None,
                         nombre: format!("{i}"),
                     })
@@ -2796,6 +2893,47 @@ mod pruebas {
             desplazamiento_tras_rueda(tope, &mut rueda, -30, false, &filas, zona),
             tope
         );
+    }
+
+    /// **El tema, viendolo**: cinco pantallitas en una fila, cada una se
+    /// elige, y ni a lo estrecho se pisan ni se salen.
+    #[test]
+    fn las_pantallitas_del_tema_se_reparten_la_fila() {
+        let nombres = ["Sistema", "Claro", "Oscuro", "Cosmos", "Automático"];
+        for ancho in [300.0f32, 420.0, 860.0] {
+            for cambiado in [false, true] {
+                let mut f = fila(
+                    "Aspecto",
+                    Control::Pantallas {
+                        opciones: nombres.map(String::from).to_vec(),
+                        elegida: 0,
+                    },
+                );
+                f.cambiado = cambiado;
+                let r = Recta {
+                    x: 0.0,
+                    y: 0.0,
+                    ancho,
+                    alto: f.alto_en(ancho),
+                };
+                let p = partes_de_fila(&f, r);
+                assert_eq!(p.len(), 5 + usize::from(cambiado));
+                let mut antes = 0.0;
+                for (parte, c) in p.iter().filter(|(q, _)| matches!(q, Parte::Elegir(_))) {
+                    assert!(c.x >= antes && c.y + c.alto <= r.alto, "{parte:?}");
+                    antes = c.x + c.ancho;
+                    for q in piezas_de_pantalla(*c) {
+                        assert!(q.x >= c.x && q.x + q.ancho <= c.x + c.ancho + 0.01);
+                        assert!(q.y >= c.y && q.y + q.alto <= c.y + c.alto + 0.01);
+                    }
+                }
+                let tope = p
+                    .iter()
+                    .find(|(q, _)| *q == Parte::Restablecer)
+                    .map_or(ancho, |(_, c)| c.x);
+                assert!(antes <= tope);
+            }
+        }
     }
 
     /// **Los nombres de las tarjetas con dibujo van debajo, partidos a su

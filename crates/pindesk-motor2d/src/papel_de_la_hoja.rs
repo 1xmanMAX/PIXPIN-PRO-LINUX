@@ -27,6 +27,12 @@
 //!   propia figura.** La pata y el contorno de un simbolo, que van sobre el
 //!   lienzo, se aclaran; la onda de dentro, sobre el cuerpo blanco, se queda
 //!   oscura. Con un tope de piezas: cuesta el cuadrado.
+//! - **Lo escrito suelto encima de una figura rellena se lee sobre su
+//!   relleno** (27-dic-2026, como el movil y el iPhone): de noche, la letra
+//!   negra sobre una caja celeste se daba la vuelta a blanca y dejaba de
+//!   leerse ([`de_en`]).
+//! - **Un relleno no es tinta**: si es del color del propio papel, se queda
+//!   ([`Mapa::relleno`]).
 //! - Lo demas, como siempre: contra el papel del lienzo.
 //!
 //! Una hoja es un **grupo** (el exterior, el que pone `biblioteca::estampar`)
@@ -44,6 +50,9 @@ use std::collections::{HashMap, HashSet};
 use crate::biblioteca::caja_de;
 use crate::elemento::{ColorRgba, Elemento, Figura};
 use crate::relleno::EstiloRelleno;
+
+/// `(x0, y0, x1, y1)`.
+type Caja = (f32, f32, f32, f32);
 
 /// Lo que la pagina puede quedarse corta de la caja del grupo (su propio
 /// trazo, redondeos).
@@ -103,6 +112,155 @@ impl Mapa {
             PapelDeLaPieza::Lienzo => crate::contraste::adaptar(c, papel_del_lienzo),
         }
     }
+
+    /// **El relleno `c` de la pieza `id`** sobre papel de noche: como
+    /// [`Self::tinta`], salvo que sea del color del papel, que se queda.
+    pub fn relleno(&self, id: Option<u64>, c: ColorRgba, papel_del_lienzo: ColorRgba) -> ColorRgba {
+        if mismo_rgb(c, papel_del_lienzo) {
+            c
+        } else {
+            self.tinta(id, c, papel_del_lienzo)
+        }
+    }
+
+    /// **El color `c` de una orden de `e`**, tal como se pinta: el de su
+    /// relleno o el de su tinta.
+    pub fn color_de(&self, e: &Elemento, c: ColorRgba, papel_del_lienzo: ColorRgba) -> ColorRgba {
+        if es_su_relleno(e, c) {
+            self.relleno(Some(e.id), c, papel_del_lienzo)
+        } else {
+            self.tinta(Some(e.id), c, papel_del_lienzo)
+        }
+    }
+}
+
+/// El mismo color, sin mirar la transparencia.
+pub fn mismo_rgb(a: ColorRgba, b: ColorRgba) -> bool {
+    let casi = |x: f32, y: f32| (x - y).abs() < 0.5 / 255.0;
+    casi(a.r, b.r) && casi(a.g, b.g) && casi(a.b, b.b)
+}
+
+/// Si `c` es el color del relleno de `e` y no el de su tinta.
+pub fn es_su_relleno(e: &Elemento, c: ColorRgba) -> bool {
+    e.relleno.is_some_and(|r| mismo_rgb(r, c)) && !mismo_rgb(e.trazo, c)
+}
+
+/// **Sobre que sale lo que se exporta o se imprime.**
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
+pub enum PapelDeSalida {
+    /// Los colores guardados, sin mirar el papel: quien llama ya los adapta.
+    #[default]
+    TalCual,
+    /// El papel del lienzo: la tinta sale como en pantalla.
+    ElDelLienzo,
+    /// Papel blanco (la impresora, un PDF para otros). Lo escrito con el
+    /// lienzo de noche en tinta clara no se leeria: sale oscuro. Lo que va
+    /// encima de una figura o de una foto se queda como esta, y los
+    /// rellenos, como se eligieron.
+    Blanco,
+}
+
+/// **Los colores de una escena tal como salen** ([`PapelDeSalida`]). Solo
+/// hace falta con el lienzo de noche: de dia la tinta va tal cual, como en
+/// pantalla.
+pub struct Salida {
+    mapa: Mapa,
+    papel: ColorRgba,
+    /// En papel blanco, lo que va encima de algo que lo tapa.
+    encima: Option<HashSet<u64>>,
+}
+
+impl Salida {
+    /// `None`: no hay nada que cambiar.
+    pub fn de(elementos: &[Elemento], fondo: ColorRgba, en: PapelDeSalida) -> Option<Salida> {
+        if en == PapelDeSalida::TalCual || !crate::escena::es_papel_de_noche(fondo) {
+            return None;
+        }
+        if en == PapelDeSalida::ElDelLienzo {
+            return Some(Salida {
+                mapa: de_en(elementos, fondo),
+                papel: fondo,
+                encima: None,
+            });
+        }
+        let papel = ColorRgba::opaco(1.0, 1.0, 1.0);
+        let mut encima = HashSet::new();
+        let mut debajo: Vec<(&Elemento, Caja)> = Vec::new();
+        for e in elementos {
+            if e.borrado || matches!(e.figura, Figura::Marco { .. }) {
+                continue;
+            }
+            // Solo lo que cambiaria: miles de rayas oscuras no cuestan nada.
+            if !debajo.is_empty() && crate::contraste::adaptar(e.trazo, papel) != e.trazo {
+                let (mx, my) = centro(e.caja());
+                if debajo.iter().any(|(r, c)| cubre(r, *c, mx, my)) {
+                    encima.insert(e.id);
+                }
+            }
+            let tapa = con_relleno(e) && e.relleno.is_some_and(|c| c.a > 0.0);
+            if tapa || matches!(e.figura, Figura::Imagen { .. }) {
+                debajo.push((e, e.caja()));
+            }
+        }
+        Some(Salida {
+            mapa: de(elementos),
+            papel,
+            encima: Some(encima),
+        })
+    }
+
+    /// El papel sobre el que sale.
+    pub fn papel(&self) -> ColorRgba {
+        self.papel
+    }
+
+    /// El color `c` de una orden de `e`.
+    pub fn color(&self, e: &Elemento, c: ColorRgba) -> ColorRgba {
+        match &self.encima {
+            None => self.mapa.color_de(e, c, self.papel),
+            Some(encima) => {
+                if es_su_relleno(e, c)
+                    || (encima.contains(&e.id) && !self.mapa.papel_de.contains_key(&e.id))
+                {
+                    c
+                } else {
+                    self.mapa.tinta(Some(e.id), c, self.papel)
+                }
+            }
+        }
+    }
+
+    /// La orden `o` de `e`, con su color.
+    pub fn orden(&self, e: &Elemento, mut o: crate::pintado::Orden) -> crate::pintado::Orden {
+        use crate::pintado::Orden;
+        match &mut o {
+            // El numero de serie se lee contra su disco tal como sale.
+            Orden::Texto { color, .. } if matches!(e.figura, Figura::Serie { .. }) => {
+                *color = ColorRgba {
+                    a: color.a,
+                    ..crate::serie::tinta_sobre(self.color(e, e.trazo))
+                };
+            }
+            Orden::Poligono { color, .. }
+            | Orden::Tinta { color, .. }
+            | Orden::Polilinea { color, .. }
+            | Orden::Relleno { color, .. }
+            | Orden::Velo { color, .. }
+            | Orden::Texto { color, .. }
+            | Orden::Rotulo { color, .. } => *color = self.color(e, *color),
+            Orden::Imagen { .. } => {}
+        }
+        o
+    }
+
+    /// `e` con sus dos colores, para cocer su grafito.
+    pub fn elemento(&self, e: &Elemento) -> Elemento {
+        Elemento {
+            trazo: self.color(e, e.trazo),
+            relleno: e.relleno.map(|c| self.color(e, c)),
+            ..e.clone()
+        }
+    }
 }
 
 /// Una hoja encontrada: su posicion en el monton, su caja y su papel.
@@ -148,6 +306,40 @@ fn cubre(e: &Elemento, c: (f32, f32, f32, f32), x: f32, y: f32) -> bool {
         Figura::Rombo => dx.abs() + dy.abs() <= 1.0,
         _ => true,
     }
+}
+
+/// **El mapa de un dibujo sobre un papel de noche**: lo de [`de`] y, ademas,
+/// los textos sueltos que caen encima de una figura rellena, contra su
+/// relleno tal como se ve. Encima de una foto, contra el papel, como
+/// siempre: su fondo no se sabe. Solo se miran los textos, asi que un dibujo
+/// de miles de rayas no cuesta nada.
+pub fn de_en(elementos: &[Elemento], papel: ColorRgba) -> Mapa {
+    let mut mapa = de(elementos);
+    let mut debajo: Vec<(&Elemento, Caja, Option<ColorRgba>)> = Vec::new();
+    for e in elementos {
+        if e.borrado || matches!(e.figura, Figura::Marco { .. }) {
+            continue;
+        }
+        if matches!(e.figura, Figura::Texto { .. })
+            && !debajo.is_empty()
+            && !mapa.como_se_diseno.contains(&e.id)
+            && !mapa.papel_de.contains_key(&e.id)
+        {
+            let (mx, my) = centro(e.caja());
+            if let Some((r, _, Some(c))) =
+                debajo.iter().rev().find(|(r, c, _)| cubre(r, *c, mx, my))
+            {
+                let visto = mapa.color_de(r, *c, papel);
+                mapa.papel_de.insert(e.id, visto);
+            }
+        }
+        if matches!(e.figura, Figura::Imagen { .. }) {
+            debajo.push((e, e.caja(), None));
+        } else if con_relleno(e) && e.relleno.is_some_and(|c| c.a > 0.0) {
+            debajo.push((e, e.caja(), relleno_opaco(e)));
+        }
+    }
+    mapa
 }
 
 /// **El mapa de un dibujo**, en el orden del monton (de abajo arriba). Un
@@ -294,6 +486,75 @@ mod pruebas {
     }
 
     const PIZARRA: u32 = 0x121212;
+
+    /// El grafito se cuece con su color dentro: lo lleva ya adaptado.
+    #[test]
+    fn el_grafito_se_cuece_con_la_tinta_del_papel_en_que_sale() {
+        let e = Elemento {
+            id: 1,
+            trazo: hex(0x1e1e1e),
+            ..Default::default()
+        };
+        let v = [e.clone()];
+        let s = Salida::de(&v, hex(PIZARRA), PapelDeSalida::ElDelLienzo).unwrap();
+        assert!(s.elemento(&e).trazo.r > 0.8);
+        // En papel blanco la negra se queda, y de dia no se toca nada.
+        let s = Salida::de(&v, hex(PIZARRA), PapelDeSalida::Blanco).unwrap();
+        assert_eq!(s.elemento(&e).trazo, e.trazo);
+        assert!(Salida::de(&v, hex(0xffffff), PapelDeSalida::ElDelLienzo).is_none());
+    }
+
+    #[test]
+    fn lo_escrito_encima_de_una_caja_se_lee_sobre_ella() {
+        let caja = Elemento {
+            id: 1,
+            figura: Figura::Rectangulo,
+            ancho: 200.0,
+            alto: 100.0,
+            relleno: Some(hex(0xa5d8ff)),
+            estilo_relleno: EstiloRelleno::Solido,
+            ..Default::default()
+        };
+        let letra = Elemento {
+            id: 2,
+            figura: Figura::Texto {
+                texto: "hola".into(),
+                tam: 20.0,
+                familia: "Excalifont".into(),
+            },
+            x: 60.0,
+            y: 40.0,
+            ancho: 60.0,
+            alto: 20.0,
+            trazo: hex(0x1e1e1e),
+            ..Default::default()
+        };
+        let papel = hex(PIZARRA);
+        let m = de_en(&[caja.clone(), letra.clone()], papel);
+        assert_eq!(m.tinta(Some(2), letra.trazo, papel), letra.trazo);
+        // Fuera de la caja, o debajo de ella, contra el papel.
+        let fuera = Elemento {
+            x: 400.0,
+            ..letra.clone()
+        };
+        for v in [vec![caja.clone(), fuera], vec![letra.clone(), caja.clone()]] {
+            let m = de_en(&v, papel);
+            assert_ne!(m.tinta(Some(2), letra.trazo, papel), letra.trazo);
+        }
+        // Un relleno del color del papel se queda; la tinta de ese color no.
+        let tapa = Elemento {
+            relleno: Some(papel),
+            trazo: hex(0xffffff),
+            ..caja
+        };
+        assert_eq!(Mapa::default().color_de(&tapa, papel, papel), papel);
+        let tinta = Elemento {
+            trazo: papel,
+            relleno: None,
+            ..tapa
+        };
+        assert_ne!(Mapa::default().color_de(&tinta, papel, papel), papel);
+    }
 
     fn de_serie(id: &str) -> FiguraGuardada {
         catalogo()

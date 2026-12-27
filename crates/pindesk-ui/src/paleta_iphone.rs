@@ -59,6 +59,27 @@ pub const SOBRE_TERCIARIO: Par = par(0xFFFFFF, 0x2B1700);
 pub const TERCIARIO_CONTENEDOR: Par = par(0xFFE3BF, 0x5C3A00);
 pub const SOBRE_TERCIARIO_CONTENEDOR: Par = par(0x3A1D00, 0xFFE0B5);
 
+/// **La pantalla principal** (`Paleta.proyectos` del iPhone; Android
+/// `ColoresDelInicio`, 27-dic-2026): la lista de chats y Funciones van sobre
+/// blanco de dia y sobre un azul noche de noche, no sobre el gris agrupado.
+/// El gris apagado es el de la guia, mas claro que [`GRIS`].
+pub const INICIO_LISTA: Par = par(0xFFFFFF, 0x17212B);
+pub const INICIO_TEXTO: Par = par(0x222222, 0xF5F5F5);
+pub const INICIO_APAGADO: Par = par(0x999999, 0x7F91A4);
+pub const INICIO_BUSCADOR: Par = par(0xF1F1F1, 0x242F3D);
+pub const INICIO_CONTADOR: Par = par(0x40A7E3, 0x4082BC);
+/// El cristal de la barra que flota sobre la lista.
+pub const INICIO_CRISTAL: Par = par(0xFFFFFF, 0x151D26);
+
+/// **Cuanto de noche es un fondo** entre los dos de siempre (0, de dia; 1, de
+/// noche), por su rojo de 0 a 1: asi lo de la pantalla principal se funde a
+/// la vez que lo demas al cambiar el tema.
+pub fn cuanto_de_noche(rojo_del_fondo: f32) -> f32 {
+    let r = |c: u32| ((c >> 16) & 0xFF) as f32 / 255.0;
+    let (dia, noche) = (r(FONDO.dia), r(FONDO.noche));
+    ((dia - rojo_del_fondo) / (dia - noche)).clamp(0.0, 1.0)
+}
+
 /// Lo que se le pide al blanco sobre el acento o el rojo, y al acento como
 /// icono o letra grande.
 pub const MINIMO_ACENTO: f64 = 3.0;
@@ -83,15 +104,35 @@ mod pruebas {
             (ROJO, "FF3B30/FF453A"),
             (VERDE, "34C759/30D158"),
             (NARANJA, "FF9500/FF9F0A"),
+            (INICIO_LISTA, "FFFFFF/17212B"),
+            (INICIO_TEXTO, "222222/F5F5F5"),
+            (INICIO_APAGADO, "999999/7F91A4"),
+            (INICIO_BUSCADOR, "F1F1F1/242F3D"),
+            (INICIO_CONTADOR, "40A7E3/4082BC"),
         ] {
             assert_eq!(format!("{:06X}/{:06X}", p.dia, p.noche), dice);
         }
     }
 
     #[test]
+    fn el_inicio_se_funde_con_el_resto() {
+        assert_eq!(cuanto_de_noche(0xF2 as f32 / 255.0), 0.0);
+        assert_eq!(cuanto_de_noche(0x1C as f32 / 255.0), 1.0);
+        let medio = cuanto_de_noche((0xF2 + 0x1C) as f32 / 510.0);
+        assert!((medio - 0.5).abs() < 0.001);
+        // Mas oscuro que la noche (o mas claro que el dia) no se pasa.
+        assert_eq!(cuanto_de_noche(0.0), 1.0);
+        assert_eq!(cuanto_de_noche(1.0), 0.0);
+    }
+
+    #[test]
     fn se_lee_de_dia_y_de_noche() {
         for noche in [false, true] {
             let c = |a: Par, b: Par| contraste(a.de(noche), b.de(noche));
+            for f in [INICIO_LISTA, INICIO_BUSCADOR, INICIO_CRISTAL] {
+                assert!(c(INICIO_TEXTO, f) >= 4.5);
+                assert!(c(ACENTO, f) >= MINIMO_ACENTO);
+            }
             for f in [FONDO, TARJETA, TARJETA_ENCIMA, CAJA] {
                 assert!(c(TEXTO, f) >= 4.5);
                 assert!(c(GRIS, f) >= MINIMO_GRIS, "{f:?} {}", c(GRIS, f));

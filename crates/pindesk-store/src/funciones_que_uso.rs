@@ -373,6 +373,7 @@ pub fn de_mosaico(nombre: &str) -> Option<Funcion> {
         "galeria" => Funcion::Capturas,
         "abrir" => Funcion::Archivos,
         "comunidad" => Funcion::Comunidad,
+        "mesa" => Funcion::Chats,
         _ => return None,
     })
 }

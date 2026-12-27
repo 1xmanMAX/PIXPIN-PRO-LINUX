@@ -40,6 +40,9 @@ pub enum Funcion {
     /// Los cuadernos de todos los chats (21-nov-2026, como Android): su
     /// lista, y cada uno se abre en su ventana.
     Cuadernos,
+    /// **Mesa**, las paginas y las bases de datos: la misma parte del
+    /// interruptor de arriba (27-dic-2026, como el iPhone).
+    Mesa,
     /// **La galeria de la comunidad** (Android `ComunidadActivity`): lo que
     /// comparte la gente, y publicar lo propio.
     Comunidad,
@@ -54,7 +57,7 @@ pub enum Funcion {
 
 impl Funcion {
     /// Todas, en su orden.
-    pub const TODAS: [Funcion; 11] = [
+    pub const TODAS: [Funcion; 12] = [
         Funcion::Grabar,
         Funcion::Lienzo,
         Funcion::CuadernoDelLienzo,
@@ -63,9 +66,10 @@ impl Funcion {
         Funcion::Horario,
         Funcion::Galeria,
         Funcion::Figuras,
-        Funcion::Comunidad,
         Funcion::Cuadernos,
         Funcion::Color,
+        Funcion::Mesa,
+        Funcion::Comunidad,
     ];
 
     /// El nombre estable, el mismo en todos los aparatos.
@@ -82,6 +86,7 @@ impl Funcion {
             Funcion::CuadernoDelLienzo => "cuaderno-lienzo",
             Funcion::Comunidad => "comunidad",
             Funcion::Color => "color",
+            Funcion::Mesa => "mesa",
         }
     }
 
@@ -99,6 +104,7 @@ impl Funcion {
             Funcion::CuadernoDelLienzo => "funciones-cuaderno-lienzo",
             Funcion::Comunidad => "funciones-comunidad",
             Funcion::Color => "funciones-color",
+            Funcion::Mesa => "funciones-mesa",
         }
     }
 
@@ -116,6 +122,7 @@ impl Funcion {
             Funcion::CuadernoDelLienzo => "funciones-cuaderno-lienzo-detalle",
             Funcion::Comunidad => "funciones-comunidad-detalle",
             Funcion::Color => "funciones-color-detalle",
+            Funcion::Mesa => "funciones-mesa-detalle",
         }
     }
 }
@@ -317,14 +324,22 @@ mod pruebas {
     fn las_funciones_van_en_su_orden_y_cada_una_con_sus_claves() {
         assert_eq!(Funcion::TODAS[0], Funcion::Grabar);
         assert_eq!(Funcion::TODAS[1], Funcion::Lienzo);
-        // 21-nov-2026: el modo cuaderno del lienzo, al lado del lienzo, y el
-        // color del tema, al final.
+        // 21-nov-2026: el modo cuaderno del lienzo, al lado del lienzo.
         assert_eq!(Funcion::TODAS[2], Funcion::CuadernoDelLienzo);
-        assert_eq!(Funcion::TODAS.last(), Some(&Funcion::Color));
+        // 27-dic-2026: el orden del iPhone; Mesa tras el color y la
+        // comunidad, la ultima.
+        assert_eq!(
+            Funcion::TODAS[8..],
+            [
+                Funcion::Cuadernos,
+                Funcion::Color,
+                Funcion::Mesa,
+                Funcion::Comunidad
+            ]
+        );
         assert!(Funcion::TODAS.contains(&Funcion::Cuadernos));
-        // 11-dic-2026: «Abrir un archivo» se fue; el color sigue, el ultimo.
+        // 11-dic-2026: «Abrir un archivo» se fue.
         assert!(!Funcion::TODAS.iter().any(|f| f.nombre() == "abrir"));
-        assert_eq!(Funcion::TODAS[Funcion::TODAS.len() - 2], Funcion::Cuadernos);
         let mut nombres: Vec<_> = Funcion::TODAS.iter().map(|f| f.nombre()).collect();
         nombres.sort();
         nombres.dedup();

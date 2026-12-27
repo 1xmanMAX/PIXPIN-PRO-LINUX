@@ -16,8 +16,6 @@
 //! ([`colores_del_abanico`]) y lo que mide el punto de dentro
 //! ([`lado_de_dentro`]).
 
-use pindesk_motor2d::elemento::ColorRgba;
-
 /// Lo que mide el radio del abanico y cada color, en pixeles logicos
 /// (Android: 92 y 34 dp).
 pub const RADIO_DEL_ABANICO: f32 = 96.0;
@@ -28,22 +26,6 @@ pub const POR_ARCO: usize = 5;
 pub const MAS_DEL_ABANICO: usize = 10;
 /// Lo que se mueve el raton antes de que el clic sea un arrastre.
 pub const UMBRAL_DE_ARRASTRE: f32 = 6.0;
-
-/// **La paleta corta de siempre**: tinta, rojo, verde, azul, naranja,
-/// violeta y blanco (Android `PALETA_CORTA`).
-pub const PALETA_CORTA: [u32; 7] = [
-    0x1e1e1e, 0xe03131, 0x2f9e44, 0x1971c2, 0xf08c00, 0x9c36b5, 0xffffff,
-];
-
-fn de_rgb(v: u32) -> ColorRgba {
-    let c = |s: u32| ((v >> s) & 0xff) as f32 / 255.0;
-    ColorRgba {
-        r: c(16),
-        g: c(8),
-        b: c(0),
-        a: 1.0,
-    }
-}
 
 /// **Donde cae cada uno de los `n` del abanico** respecto del centro del
 /// punto: arcos de `radio` de `desde` a `hasta` grados (0 a la derecha, 90
@@ -86,24 +68,6 @@ pub fn cual_del_abanico(dedo: (f32, f32), sitios: &[(f32, f32)], bola: f32) -> O
     mejor
 }
 
-/// **Los colores del abanico**: los recientes y la paleta corta, sin
-/// repetir y como mucho [`MAS_DEL_ABANICO`].
-pub fn colores_del_abanico(recientes: &[ColorRgba]) -> Vec<ColorRgba> {
-    let mut v: Vec<ColorRgba> = Vec::new();
-    for c in recientes
-        .iter()
-        .copied()
-        .chain(PALETA_CORTA.iter().map(|x| de_rgb(*x)))
-    {
-        let c = ColorRgba { a: 1.0, ..c };
-        if !v.iter().any(|o| crate::selector_color::iguales(*o, c)) {
-            v.push(c);
-        }
-    }
-    v.truncate(MAS_DEL_ABANICO);
-    v
-}
-
 /// **Lo que mide el punto de dentro** (pixeles logicos) para el grosor
 /// que se ve del lapiz, `ancho` (Android: de 12 a 32 dp, 1,6 por punto del
 /// mando).
@@ -143,24 +107,6 @@ mod pruebas {
         assert!(s[0].1 < 0.0 && s[2].1 > 0.0);
         assert!((s[1].0 - 100.0).abs() < 1e-3 && s[1].1.abs() < 1e-3);
         assert_eq!(sitios_del_abanico(1, 50.0, -80.0, 80.0), [(50.0, 0.0)]);
-    }
-
-    #[test]
-    fn los_colores_los_recientes_primero_sin_repetir_y_con_tope() {
-        let rojo = de_rgb(0xe03131);
-        let mio = de_rgb(0x123456);
-        let c = colores_del_abanico(&[mio, rojo]);
-        assert!(crate::selector_color::iguales(c[0], mio));
-        assert!(crate::selector_color::iguales(c[1], rojo));
-        assert_eq!(
-            c.iter()
-                .filter(|x| crate::selector_color::iguales(**x, rojo))
-                .count(),
-            1
-        );
-        assert_eq!(c.len(), 8);
-        let muchos: Vec<ColorRgba> = (0..20).map(|i| de_rgb(i * 0x010203)).collect();
-        assert_eq!(colores_del_abanico(&muchos).len(), MAS_DEL_ABANICO);
     }
 
     #[test]

@@ -911,18 +911,50 @@ pub trait Disco {
         chat: &str,
         conocidos: &HashMap<String, ArchivoInfo>,
     ) -> io::Result<Vec<ArchivoInfo>> {
-        self.archivos_con(chat, conocidos, false)
+        self.archivos_de(chat, conocidos, false, false)
+    }
+
+    /// Si `rel` de `chat` no se dejo leer al hacer su ultimo inventario.
+    /// O al hacer la copia de antes de sincronizar: sin copia, no se pisa.
+    fn ilegible(&self, chat: &str, rel: &str) -> bool {
+        self.ilegibles(chat).iter().any(|r| r == rel)
+    }
+
+    /// Lo de `chat` que no se dejo leer en su ultimo inventario.
+    fn ilegibles(&self, chat: &str) -> Vec<String> {
+        let juntos: BTreeSet<String> = ilegibles_de(&self.raiz(), |s| {
+            s.iter()
+                .filter(|(_, c, _)| c == chat)
+                .map(|(_, _, rel)| rel.clone())
+                .collect()
+        });
+        juntos.into_iter().collect()
     }
 
     /// [Disco::archivos]; con `verificar` (la verificacion entera) se vuelve
     /// a leer lo recordado de otras vueltas que lleve un dia sin
-    /// comprobarse.
+    /// comprobarse. Es el inventario de la vuelta: **lo que no se deja leer
+    /// no para el chat** (Android 7cad9325); se apunta ([Disco::ilegibles]) y
+    /// ni sale, ni se pisa, hasta que se pueda.
     fn archivos_con(
         &self,
         chat: &str,
         conocidos: &HashMap<String, ArchivoInfo>,
         verificar: bool,
     ) -> io::Result<Vec<ArchivoInfo>> {
+        self.archivos_de(chat, conocidos, verificar, true)
+    }
+
+    /// El trabajo de [Disco::archivos] y [Disco::archivos_con]; `aguantar`:
+    /// lo ilegible se apunta en vez de fallar.
+    fn archivos_de(
+        &self,
+        chat: &str,
+        conocidos: &HashMap<String, ArchivoInfo>,
+        verificar: bool,
+        aguantar: bool,
+    ) -> io::Result<Vec<ArchivoInfo>> {
+        let mut ilegibles = Vec::new();
         let recordados = self.resumenes();
         let cache = Resumenes::de(&self.sincro().join("resumenes.txt"));
         let mut tocada = false;
@@ -975,7 +1007,13 @@ pub trait Disco {
                     }
                 }
                 _ if texto => {
-                    let texto = self.texto_de(chat, &rel)?;
+                    let texto = match self.texto_de(chat, &rel) {
+                        Err(_) if aguantar => {
+                            ilegibles.push(rel);
+                            continue;
+                        }
+                        otro => otro?,
+                    };
                     let resumen = canonico::resumen(&texto);
                     tocada |= cache.poner(&rel, format!("{sello}|{resumen}"));
                     ArchivoInfo {
@@ -988,7 +1026,13 @@ pub trait Disco {
                     }
                 }
                 _ => {
-                    let resumen = recordados.resumen(&rel, &f, verificar)?;
+                    let resumen = match recordados.resumen(&rel, &f, verificar) {
+                        Err(_) if aguantar => {
+                            ilegibles.push(rel);
+                            continue;
+                        }
+                        otro => otro?,
+                    };
                     // **Lo danado en el disco no se cuenta como de aqui**: no
                     // sale hacia nadie, y quien tenga la copia buena la manda
                     // (o se le trae) como lo que falta.
@@ -1011,6 +1055,9 @@ pub trait Disco {
             cache.guardar()?;
         }
         recordados.guardar(true);
+        if aguantar {
+            apuntar_ilegibles(&self.raiz(), Donde::Inventario, chat, &ilegibles);
+        }
         Ok(salida)
     }
 
@@ -2351,6 +2398,36 @@ pub fn tomar_sin_espacio(raiz: &Path) -> bool {
         .lock()
         .map(|mut s| s.remove(raiz))
         .unwrap_or(false)
+}
+
+/// Al hacer que no se dejo leer un archivo.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord)]
+enum Donde {
+    Copia,
+    Inventario,
+}
+
+/// Lo que no se dejo leer (chat y ruta) en la ultima copia y en el ultimo
+/// inventario de cada chat, por carpeta de datos ([Disco::ilegibles]).
+type Ilegibles = BTreeSet<(Donde, String, String)>;
+static ILEGIBLES: std::sync::Mutex<BTreeMap<PathBuf, Ilegibles>> =
+    std::sync::Mutex::new(BTreeMap::new());
+
+fn ilegibles_de<T>(raiz: &Path, con: impl FnOnce(&mut Ilegibles) -> T) -> T {
+    let mut s = ILEGIBLES.lock().unwrap_or_else(|e| e.into_inner());
+    con(s.entry(raiz.to_path_buf()).or_default())
+}
+
+fn apuntar_ilegibles(raiz: &Path, donde: Donde, chat: &str, rutas: &[String]) {
+    ilegibles_de(raiz, |s| {
+        s.retain(|(d, c, _)| *d != donde || c != chat);
+        s.extend(rutas.iter().map(|rel| (donde, chat.into(), rel.clone())));
+    });
+}
+
+/// Lo que la copia de antes de una vuelta no pudo leer.
+pub(crate) fn apuntar_sin_copia(raiz: &Path, chat: &str, rutas: &[String]) {
+    apuntar_ilegibles(raiz, Donde::Copia, chat, rutas);
 }
 
 /// Los resumenes que alguna base de esta vuelta dejo de senalar, por carpeta
