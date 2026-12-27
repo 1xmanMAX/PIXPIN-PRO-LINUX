@@ -484,10 +484,10 @@ pub struct Atendiendo(u64);
 
 impl Atendiendo {
     pub fn empezar(manual: bool, cerrar: Option<Cerrar>, ahora: i64) -> Atendiendo {
-        // **La que pidio paso ya esta dentro** (27-dic-2026): lo que se le
-        // guardaba ([`PEDIDA_DE_FUERA`]) sobra. Sin quitarlo, al acabar este
-        // aparato seguia medio minuto diciendo «ocupado» a las automaticas,
-        // y una tarea recien tachada no llegaba.
+        // La que pidio paso ya esta dentro: lo que se le guardaba sobra. Sin
+        // quitarlo se seguia medio minuto diciendo «ocupado» a las
+        // automaticas, y una tarea recien tachada no llegaba (Android
+        // 6e34fd8f).
         if manual {
             DE_FUERA_HASTA.store(0, Ordering::SeqCst);
         }
@@ -804,9 +804,12 @@ mod pruebas {
         assert!(ahora().puede_empezar(Turno::Automatica, 0));
         pedida_de_fuera(10);
         assert!(ahora().hay_manual(10 + PEDIDA_DE_FUERA - 1));
-        // En cuanto entra la que pidio paso, ya no se le guarda.
-        drop(Atendiendo::empezar(true, None, 10));
-        assert!(!ahora().hay_manual(11));
+        // Una automatica que entra no quita el paso pedido; la manual, que
+        // era la que esperaba, si (Android 6e34fd8f).
+        drop(Atendiendo::empezar(false, None, 11));
+        assert!(ahora().hay_manual(12));
+        drop(Atendiendo::empezar(true, None, 13));
+        assert!(!ahora().hay_manual(14));
         reiniciar();
     }
 
