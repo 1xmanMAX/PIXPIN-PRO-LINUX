@@ -804,6 +804,9 @@ mod pruebas {
         assert!(ahora().puede_empezar(Turno::Automatica, 0));
         pedida_de_fuera(10);
         assert!(ahora().hay_manual(10 + PEDIDA_DE_FUERA - 1));
+        // En cuanto entra la que pidio paso, ya no se le guarda.
+        drop(Atendiendo::empezar(true, None, 10));
+        assert!(!ahora().hay_manual(11));
         reiniciar();
     }
 
