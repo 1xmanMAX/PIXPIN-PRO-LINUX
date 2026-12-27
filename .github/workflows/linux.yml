@@ -57,7 +57,11 @@ jobs:
       - name: Punta a punta en X11 virtual
         run: BIN=target/release/pindesk apps/pindesk-linux/pruebas/punta_a_punta.sh target/prueba-linux
       - name: Dos equipos en una red virtual se sincronizan
-        run: sudo BIN=$PWD/target/release/pindesk apps/pindesk-linux/pruebas/sincronizar_dos_equipos.sh $PWD/target/prueba-sincro
+        run: |
+          sudo BIN=$PWD/target/release/pindesk apps/pindesk-linux/pruebas/sincronizar_dos_equipos.sh $PWD/target/prueba-sincro && mal=0 || mal=$?
+          # Lo escribio root: sin esto la cache de Rust no se puede guardar.
+          sudo chown -R "$USER" target/prueba-sincro
+          exit $mal
       - name: Entrega (.deb)
         run: |
           cargo install cargo-deb --locked
