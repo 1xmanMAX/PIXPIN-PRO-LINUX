@@ -107,6 +107,7 @@ pub mod registros;
 pub mod reintentos;
 pub mod resumenes;
 pub mod solo_lectura;
+pub mod tras_corte;
 pub mod trozos;
 pub mod turno;
 pub mod urgencias;
