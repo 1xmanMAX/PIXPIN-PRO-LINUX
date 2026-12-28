@@ -360,6 +360,12 @@ pub fn atender(
         turno::con_cierre(cerrar, || r.atender_persona(flujo, nonce))
     } else {
         let capturas = CapturasDeLinux::nuevas(raiz);
+        // Quien dirige puede mandar varias cosas de seguido sin leer nada:
+        // mientras aqui se escribe, se sigue leyendo (Windows 0.25.43,
+        // Android 8668cdeb: dos aparatos que se mandan fotos a la vez ya no
+        // se quedan esperando).
+        let flujo =
+            pindesk_sincro::lectura_por_delante::PorDelante::de_tcp(flujo).map_err(texto)?;
         turno::con_cierre(cerrar, || {
             r.atender_con_galeria(flujo, nonce, Some(&capturas))
         })

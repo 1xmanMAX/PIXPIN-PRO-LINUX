@@ -1527,6 +1527,7 @@ mod bases;
 mod lo_ilegible;
 mod medir;
 mod por_diferencias;
+mod red_justa;
 #[cfg(test)]
 mod tres_aparatos;
 mod trozos;

@@ -142,6 +142,17 @@ const PEQUENO: i64 = 1 << 20;
 /// Lo que pesan juntos como mucho.
 const JUNTOS: i64 = 2 << 20;
 
+/// Los de `tanda` que se traen y los que se mandan, sin cambiar su orden.
+fn por_sentido(tanda: &[usize], tareas: &[Tarea]) -> Vec<Vec<usize>> {
+    let (traer, mandar): (Vec<usize>, Vec<usize>) = tanda
+        .iter()
+        .partition(|i| tareas[**i].sentido == Sentido::Traer);
+    [traer, mandar]
+        .into_iter()
+        .filter(|v| !v.is_empty())
+        .collect()
+}
+
 fn sentido_del_manifiesto(t: &Tarea) -> &'static str {
     match t.sentido {
         Sentido::Traer => tz::DAME,
@@ -274,7 +285,14 @@ impl<D: Disco + ?Sized, F: Read + Write> Sesion<'_, D, F> {
         // **Sin esperar a cada uno** (27-dic-2026): se mandan de seguido las
         // peticiones de una tanda y despues se leen sus respuestas, que
         // llegan en el mismo orden. Con mil fotos eran mil esperas.
-        for tanda in por_orden.chunks(self.de_seguido()) {
+        // **Cada tanda, en un solo sentido** (Android 8668cdeb): pedir y
+        // mandar a la vez sin leer dejaba a los dos escribiendo, y a ninguno
+        // leyendo, si no cabia todo por el camino.
+        let tandas: Vec<Vec<usize>> = por_orden
+            .chunks(self.de_seguido())
+            .flat_map(|t| por_sentido(t, tareas))
+            .collect();
+        for tanda in &tandas {
             if ceder {
                 self.ceder_si_toca()?;
             }
@@ -539,10 +557,33 @@ impl<D: Disco + ?Sized, F: Read + Write> Sesion<'_, D, F> {
             .map(|(i, _)| *i)
             .collect();
         son.sort_by_key(|i| tareas[*i].orden);
+        // En un solo sentido, como los manifiestos: lo que cabe de seguido
+        // de uno y despues lo del otro.
+        for son in son
+            .chunks(de_seguido)
+            .flat_map(|t| por_sentido(t, tareas))
+            .collect::<Vec<_>>()
+        {
+            self.tanda_de_pequenos(&son, tareas, estados, salida, ceder, avance)?;
+        }
+        Ok(())
+    }
+
+    /// Los de [Self::pequenos_de_seguido] de un mismo sentido, en tandas que
+    /// no pesen mas de [JUNTOS].
+    fn tanda_de_pequenos(
+        &mut self,
+        son: &[usize],
+        tareas: &[Tarea],
+        estados: &mut HashMap<usize, Estado>,
+        salida: &mut [Option<Final>],
+        ceder: bool,
+        avance: &mut dyn FnMut(usize, u64),
+    ) -> Resultado<()> {
         let mut desde = 0;
         while desde < son.len() {
             let (mut hasta, mut bytes) = (desde, 0);
-            while hasta < son.len() && hasta - desde < de_seguido {
+            while hasta < son.len() {
                 let b = estados[&son[hasta]].m.bytes;
                 if hasta > desde && bytes + b > JUNTOS {
                     break;
