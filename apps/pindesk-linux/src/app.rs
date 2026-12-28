@@ -1632,9 +1632,23 @@ impl App {
             Some(Err(_)) => return avisar("Nada que pegar", "No hay ninguna imagen copiada."),
             None => return,
         };
-        if let Err(e) = self.foto_al_chat(&img, proyecto) {
-            avisar("No se pudo pegar", &e);
+        // Espera en la caja, como lo elegido con el clip.
+        let tmp = self.raiz.join("tmp");
+        let _ = std::fs::create_dir_all(&tmp);
+        let ruta = datos::ruta_nueva_en(&tmp, pindesk_sistema::entorno::ahora_local_ms());
+        let hecho = datos::guardar_png(&ruta, &img).and_then(|()| {
+            crate::espera::dejar_moviendo(&self.raiz, proyecto, &ruta).map_err(|e| e.to_string())
+        });
+        let _ = std::fs::remove_file(&ruta);
+        match hecho {
+            Ok(true) => {}
+            Ok(false) => avisar(
+                "La caja está llena",
+                "Envía lo que espera antes de añadir más.",
+            ),
+            Err(e) => avisar("No se pudo pegar", &e),
         }
+        self.refrescar_ui();
     }
 }
 
@@ -1934,10 +1948,19 @@ impl ApplicationHandler<Evento> for App {
         match e {
             Evento::Orden(o) => self.orden(el, o),
             Evento::Capturada(r, d) => self.capturada(el, r, d),
+            // Lo elegido con el clip espera en la caja hasta «Enviar».
             Evento::Adjuntar(chat, rutas) => {
                 for r in rutas {
-                    if let Err(e) = chat::adjuntar(&self.raiz, &chat, &r) {
-                        avisar("No se pudo adjuntar", &e.to_string());
+                    match crate::espera::dejar(&self.raiz, &chat, &r) {
+                        Ok(true) => {}
+                        Ok(false) => {
+                            avisar(
+                                "La caja está llena",
+                                "Envía lo que espera antes de añadir más.",
+                            );
+                            break;
+                        }
+                        Err(e) => avisar("No se pudo adjuntar", &e.to_string()),
                     }
                 }
                 self.refrescar_ui();

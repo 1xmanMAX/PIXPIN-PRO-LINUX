@@ -204,6 +204,8 @@ enum Z {
     BuscarAnterior,
     BuscarSiguiente,
     BuscarLista,
+    /// El ✕ de algo que espera en la caja.
+    QuitarEspera(usize),
     Escribir,
     Adjuntar,
     Enviar,
@@ -579,11 +581,10 @@ impl Principal {
         let Some(id) = self.elegido.clone() else {
             return Respuesta::Nada;
         };
-        if texto.is_empty() {
-            return Respuesta::Nada;
-        }
-        match chat::escribir(&self.raiz, &id, &texto) {
-            Ok(_) => {
+        // Lo escrito y lo que espera en la caja, juntos.
+        match crate::espera::enviar(&self.raiz, &id, &texto) {
+            Ok(false) => Respuesta::Nada,
+            Ok(true) => {
                 self.escrito.clear();
                 self.refrescar();
                 self.desde_abajo = 0.0;
@@ -1254,7 +1255,12 @@ impl Principal {
 
         // Los mensajes, de abajo arriba.
         let arriba = CABECERA;
-        let abajo = alto - ABAJO;
+        // Lo que espera en la caja va encima de ella: se le deja su sitio.
+        let esperan = self
+            .elegido
+            .as_deref()
+            .is_some_and(|id| !crate::espera::de(&self.raiz, id).is_empty());
+        let abajo = alto - ABAJO - if esperan { 42.0 } else { 0.0 };
         self.alto_vista = abajo - arriba;
         let maximo = Self::ancho_max(ancho_c);
         let hoy = ui::dia_local(pindesk_sistema::entorno::ahora_utc_ms());
@@ -1453,7 +1459,13 @@ impl Principal {
             46.0,
             isla.alto - 8.0,
         );
-        let tinta = if self.escrito.trim().is_empty() {
+        let esperan = self
+            .elegido
+            .as_deref()
+            .map(|id| crate::espera::de(&self.raiz, id))
+            .unwrap_or_default();
+        self.pintar_esperan(p, &esperan, isla);
+        let tinta = if self.escrito.trim().is_empty() && esperan.is_empty() {
             mezclar(c.enviar, c.isla, 0.35)
         } else {
             c.enviar
@@ -1467,6 +1479,58 @@ impl Principal {
         }
         ui::icono_en(p, &material::SEND, enviar, 24.0, tinta);
         self.zonas.poner(enviar, Z::Enviar);
+    }
+
+    /// **Lo que espera en la caja**: pastillas encima de ella, con su ✕.
+    fn pintar_esperan(
+        &mut self,
+        p: &Pintor,
+        esperan: &[pindesk_proyecto::por_enviar::Pendiente],
+        isla: RectF,
+    ) {
+        let c = self.c;
+        let alto = 34.0;
+        let y = isla.y - alto - 8.0;
+        let mut x = isla.x + 4.0;
+        let fin = isla.x + isla.ancho;
+        for (k, pe) in esperan.iter().enumerate() {
+            let quedan = esperan.len() - k;
+            let (wn, _) = p.medir_texto(&pe.nombre, 13.0);
+            let w = (wn + 30.0 + 26.0 + 16.0).min(220.0);
+            // Sin sitio: «+N» con lo que no cabe.
+            if x + w > fin - 60.0 && quedan > 1 {
+                let t = format!("+{quedan}");
+                let (wt, _) = p.medir_texto(&t, 13.0);
+                let r = caja(x, y, wt + 24.0, alto);
+                sombra_pastilla(p, r, alto / 2.0);
+                p.rellenar_redondeado(r, alto / 2.0, c.pildora);
+                ui::centrado(p, &t, r, 13.0, c.pildora_texto);
+                break;
+            }
+            let r = caja(x, y, w, alto);
+            sombra_pastilla(p, r, alto / 2.0);
+            p.rellenar_redondeado(r, alto / 2.0, c.pildora);
+            let icono = if pe.es_foto() {
+                &material::IMAGE
+            } else {
+                &material::ATTACH_FILE
+            };
+            ui::icono_en(p, icono, caja(r.x + 8.0, r.y, 22.0, alto), 18.0, c.enviar);
+            ui::texto_en(
+                p,
+                &pe.nombre,
+                caja(r.x + 34.0, r.y, w - 34.0 - 30.0, alto),
+                13.0,
+                c.pildora_texto,
+            );
+            let q = caja(r.x + w - 30.0, r.y + 4.0, 26.0, alto - 8.0);
+            if self.encima == Some(Z::QuitarEspera(k)) {
+                p.circulo((q.x + 13.0, q.y + q.alto / 2.0), 12.0, rgba(0x808080, 0.18));
+            }
+            ui::icono_en(p, &material::CLOSE, q, 16.0, c.campo_apagado);
+            self.zonas.poner(q, Z::QuitarEspera(k));
+            x += w + 8.0;
+        }
     }
 
     #[allow(clippy::too_many_arguments)]
@@ -2231,6 +2295,15 @@ impl Pantalla for Principal {
                 self.buscar_mover(1);
                 Respuesta::Repintar
             }
+            Some(Z::QuitarEspera(k)) => {
+                if let Some(id) = self.elegido.clone()
+                    && let Some(p) = crate::espera::de(&self.raiz, &id).get(k)
+                    && let Err(e) = crate::espera::quitar(&self.raiz, &id, &p.id)
+                {
+                    return Respuesta::Avisar("No se pudo quitar".into(), e.to_string());
+                }
+                Respuesta::Repintar
+            }
             Some(Z::BuscarLista) => {
                 self.buscar_alternar_lista();
                 Respuesta::Repintar
@@ -2485,12 +2558,13 @@ impl Pantalla for Principal {
         let Some(id) = self.elegido.clone() else {
             return Respuesta::Nada;
         };
-        match chat::adjuntar(&self.raiz, &id, &ruta) {
-            Ok(_) => {
-                self.refrescar();
-                self.desde_abajo = 0.0;
-                Respuesta::Repintar
-            }
+        // Soltado en el chat: espera en la caja hasta «Enviar».
+        match crate::espera::dejar(&self.raiz, &id, &ruta) {
+            Ok(true) => Respuesta::Repintar,
+            Ok(false) => Respuesta::Avisar(
+                "La caja está llena".into(),
+                "Envía lo que espera antes de añadir más.".into(),
+            ),
             Err(e) => Respuesta::Avisar("No se pudo añadir".into(), e.to_string()),
         }
     }

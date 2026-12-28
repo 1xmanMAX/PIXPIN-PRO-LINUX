@@ -23,6 +23,8 @@ mod avisos;
 mod bandeja;
 #[cfg(target_os = "linux")]
 mod bandeja_temporal;
+#[cfg(target_os = "linux")]
+mod espera;
 // El componente de escribir de Windows entero: aqui aun no se usa todo.
 #[allow(dead_code)]
 #[cfg(target_os = "linux")]
