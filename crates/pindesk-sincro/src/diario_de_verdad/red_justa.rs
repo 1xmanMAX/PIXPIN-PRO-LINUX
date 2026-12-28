@@ -120,3 +120,69 @@ fn un_proyecto_borrado_mientras_se_verifica_no_vuelve() {
         assert!(p.tab.chats().unwrap().iter().any(|c| c.id == "otra"));
     }
 }
+
+/// Paso, se corto antes de cerrar el chat y su dueno lo retoco antes de volver
+/// a conectar: gana lo retocado (`RevisionSincroRapidaTest.kt`, Android
+/// 744455ab).
+#[test]
+fn lo_que_se_retoca_entre_el_corte_y_la_reconexion_no_lo_pisa_lo_que_ya_paso() {
+    let p = montar("retocado-tras-corte");
+    p.emparejar();
+    mensaje(&p.tab, &p.reloj, nota("n1", "primera"));
+    let texto = |d: &DiscoAndroid| {
+        d.leer_mensajes()
+            .iter()
+            .find(|m| kotlin::cadena(m, "id") == Some("n1"))
+            .and_then(|m| kotlin::cadena(m, "texto").map(str::to_string))
+    };
+    let conectar = |cortes: &mut crate::tras_corte::Cortes, cortar: bool| {
+        let enchufe = std::sync::Mutex::new(None);
+        let como = Como {
+            enchufe: Some(&enchufe),
+            ..Como::default()
+        };
+        let mut pasados = Default::default();
+        let r = conectado(&p.tel, &p.tab, false, None, &p.reloj, como, |s| {
+            s.pasados = cortes.pasados.clone();
+            let mut hecho = Hecho::default();
+            let r = if cortar {
+                // Los mensajes pasan y, al ir a cerrar, no hay conexion.
+                let chat = disco::GENERAL;
+                let prep = s.preparar(chat)?;
+                s.aplicar(&prep, &mut hecho)?;
+                let f: std::sync::MutexGuard<'_, Option<TcpStream>> = enchufe.lock().unwrap();
+                f.as_ref().unwrap().shutdown(Shutdown::Both).unwrap();
+                s.cerrar(&prep, p.reloj.ahora())
+            } else {
+                let ahora = || p.reloj.ahora();
+                crate::vuelta::una(s, None, &mut hecho, "", &ahora, &mut |_| {}).map(|_| ())
+            };
+            pasados = std::mem::take(&mut s.pasados);
+            r
+        });
+        cortes.pasados = pasados;
+        r
+    };
+    let mut cortes = crate::tras_corte::Cortes::default();
+    assert!(conectar(&mut cortes, true).is_err());
+    assert_eq!(texto(&p.tel).as_deref(), Some("primera"));
+    assert!(!cortes.pasados.is_empty(), "se sabe lo que paso");
+    // Se retoca en la tableta con el reloj atrasado: por la fecha perderia.
+    let mut m = p
+        .tab
+        .leer_mensajes()
+        .into_iter()
+        .find(|m| kotlin::cadena(m, "id") == Some("n1"))
+        .unwrap()
+        .a_valor();
+    m["texto"] = json!("segunda");
+    m["tocado"] = json!(1);
+    p.tab
+        .aplicar_mensajes(disco::GENERAL, &[m.to_string()], &[], p.reloj.tic())
+        .unwrap();
+    assert_eq!(texto(&p.tab).as_deref(), Some("segunda"));
+    conectar(&mut cortes, false).unwrap();
+    assert_eq!(texto(&p.tel).as_deref(), Some("segunda"));
+    assert_eq!(texto(&p.tab).as_deref(), Some("segunda"));
+    assert!(cortes.pasados.is_empty(), "ya esta en lo acordado");
+}

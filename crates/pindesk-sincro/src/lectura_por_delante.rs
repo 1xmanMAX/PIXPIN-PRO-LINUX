@@ -90,6 +90,18 @@ impl Compartido {
     }
 }
 
+struct AlAcabar(Arc<Compartido>);
+
+impl Drop for AlAcabar {
+    fn drop(&mut self) {
+        let mut d = self.0.mirar();
+        d.fin
+            .get_or_insert_with(|| Some(io::Error::other("el lector se cayo")));
+        drop(d);
+        self.0.cambio.notify_all();
+    }
+}
+
 /// Lo que se escribe va a `escribe`; lo que se lee, de lo que el hilo ya leyo.
 pub struct PorDelante<W> {
     escribe: W,
@@ -120,7 +132,11 @@ impl<W> PorDelante<W> {
         let suyo = compartido.clone();
         std::thread::Builder::new()
             .name("sincro-lee-por-delante".into())
-            .spawn(move || suyo.adelantar(lee, tope))?;
+            .spawn(move || {
+                // Pase lo que pase aqui, quien lee no se queda esperando.
+                let _fin = AlAcabar(suyo.clone());
+                suyo.adelantar(lee, tope);
+            })?;
         Ok(PorDelante {
             escribe,
             compartido,
@@ -313,6 +329,18 @@ mod pruebas {
         dirige.read_exact(&mut b).unwrap();
         assert!(b == mucho(7));
         assert!(responde.join().unwrap() == mucho(3));
+    }
+
+    #[test]
+    fn un_fallo_raro_leyendo_por_delante_no_deja_a_nadie_esperando() {
+        struct Raro;
+        impl Read for Raro {
+            fn read(&mut self, _: &mut [u8]) -> io::Result<usize> {
+                panic!("raro, a proposito")
+            }
+        }
+        let mut f = PorDelante::nueva(Raro, io::sink(), TOPE, None).unwrap();
+        assert!(f.read(&mut [0; 4]).is_err());
     }
 
     #[test]

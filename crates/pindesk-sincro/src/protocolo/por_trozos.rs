@@ -272,11 +272,35 @@ impl<D: Disco + ?Sized, F: Read + Write> Sesion<'_, D, F> {
         ceder: bool,
         avance: &mut dyn FnMut(usize, u64),
     ) -> Resultado<Vec<Final>> {
+        let mut salida: Vec<Option<Final>> = vec![None; tareas.len()];
+        if let Err(e) = self.todo_el_lote(tareas, &mut salida, hecho, ceder, avance) {
+            // Se corto (o cedio) a medias: lo que ya quedo igual en los dos
+            // no se olvida.
+            for (t, f) in tareas.iter().zip(salida) {
+                if let Some(Final::Puesto(r)) = f {
+                    self.pasados.insert(format!("f:{}:{}", t.chat, t.rel), r);
+                }
+            }
+            return Err(e);
+        }
+        Ok(salida
+            .into_iter()
+            .map(|f| f.unwrap_or(Final::Saltado))
+            .collect())
+    }
+
+    fn todo_el_lote(
+        &mut self,
+        tareas: &[Tarea],
+        salida: &mut [Option<Final>],
+        hecho: &mut Hecho,
+        ceder: bool,
+        avance: &mut dyn FnMut(usize, u64),
+    ) -> Resultado<()> {
         let aj = tz::ajustes();
         let raiz = self.disco.raiz();
         self.bitacora_de_trozos.clear();
         tz::limpiar_viejos(&raiz, ahora_de_verdad());
-        let mut salida: Vec<Option<Final>> = vec![None; tareas.len()];
         let mut estados: HashMap<usize, Estado> = HashMap::new();
         let mut cola = ColaDeTrozos::nueva(aj);
         let mut por_orden: Vec<usize> = (0..tareas.len()).collect();
@@ -342,7 +366,7 @@ impl<D: Disco + ?Sized, F: Read + Write> Sesion<'_, D, F> {
             }
         }
         // 1b. Los pequenos, tambien de seguido.
-        self.pequenos_de_seguido(tareas, &mut estados, &mut salida, ceder, avance)?;
+        self.pequenos_de_seguido(tareas, &mut estados, salida, ceder, avance)?;
         for (i, e) in &estados {
             cola.meter(TareaDeCola {
                 clave: *i,
@@ -397,10 +421,7 @@ impl<D: Disco + ?Sized, F: Read + Write> Sesion<'_, D, F> {
                 self.apuntar(&t.rel, "acabado");
             }
         }
-        Ok(salida
-            .into_iter()
-            .map(|f| f.unwrap_or(Final::Saltado))
-            .collect())
+        Ok(())
     }
 
     /// Cuantas peticiones van seguidas sin esperar. De una en una si en esta
@@ -580,22 +601,27 @@ impl<D: Disco + ?Sized, F: Read + Write> Sesion<'_, D, F> {
         ceder: bool,
         avance: &mut dyn FnMut(usize, u64),
     ) -> Resultado<()> {
-        let mut desde = 0;
-        while desde < son.len() {
-            let (mut hasta, mut bytes) = (desde, 0);
-            while hasta < son.len() {
-                let b = estados[&son[hasta]].m.bytes;
-                if hasta > desde && bytes + b > JUNTOS {
+        let mut quedan = son;
+        while !quedan.is_empty() {
+            if ceder {
+                self.ceder_si_toca()?;
+            }
+            // Con nada en el cable, lo que una pantalla espera ya.
+            self.los_urgentes(tareas, estados, salida, ceder, avance)?;
+            let (mut hasta, mut bytes) = (0, 0);
+            for i in quedan {
+                // Alguno pudo adelantarse por urgente.
+                let b = estados.get(i).map_or(0, |e| e.m.bytes);
+                if hasta > 0 && bytes + b > JUNTOS {
                     break;
                 }
                 bytes += b;
                 hasta += 1;
             }
-            if ceder {
-                self.ceder_si_toca()?;
-            }
+            let (esta, luego) = quedan.split_at(hasta);
+            quedan = luego;
             let mut van = Vec::new();
-            for &i in &son[desde..hasta] {
+            for &i in esta.iter().filter(|i| estados.contains_key(*i)) {
                 let (t, e) = (&tareas[i], &estados[&i]);
                 match t.sentido {
                     Sentido::Traer => {
@@ -668,9 +694,60 @@ impl<D: Disco + ?Sized, F: Read + Write> Sesion<'_, D, F> {
                     self.apuntar(&t.rel, "acabado");
                 }
             }
-            desde = hasta;
         }
         Ok(())
+    }
+
+    /// **Lo que una pantalla espera ya** ([`urgencias`]), entre tanda y tanda
+    /// de los pequenos (Android 6d371099): pasa delante de todos los que
+    /// quedan, y lo ultimo que se pidio, primero. Un video que se abre a
+    /// mitad de mil fotos no espera a las mil.
+    fn los_urgentes(
+        &mut self,
+        tareas: &[Tarea],
+        estados: &mut HashMap<usize, Estado>,
+        salida: &mut [Option<Final>],
+        ceder: bool,
+        avance: &mut dyn FnMut(usize, u64),
+    ) -> Resultado<()> {
+        let aj = tz::ajustes();
+        let mut cola = ColaDeTrozos::nueva(aj);
+        loop {
+            for rel in urgencias::pedidos_de(estados.keys().map(|i| &tareas[*i].rel)) {
+                for (i, e) in estados.iter().filter(|(i, _)| tareas[**i].rel == rel) {
+                    cola.meter(TareaDeCola {
+                        clave: *i,
+                        bytes: e.m.bytes,
+                        orden: tareas[*i].orden,
+                    });
+                    cola.urgente(i);
+                }
+                urgencias::olvidar(&rel);
+                self.apuntar(&rel, "urgente");
+            }
+            let Some(i) = cola.siguiente() else {
+                return Ok(());
+            };
+            if ceder {
+                self.ceder_si_toca()?;
+            }
+            let t = &tareas[i];
+            let Some(e) = estados.get_mut(&i) else {
+                cola.acabada(&i);
+                continue;
+            };
+            let mut movido = |n: u64| avance(i, n);
+            let r = match t.sentido {
+                Sentido::Traer => self.ventana_de_traer(t, e, &aj, &mut movido)?,
+                Sentido::Mandar => self.ventana_de_mandar(t, e, &aj, &mut movido)?,
+            };
+            if let Some(f) = r {
+                salida[i] = Some(f);
+                cola.acabada(&i);
+                estados.remove(&i);
+                self.apuntar(&t.rel, "acabado");
+            }
+        }
     }
 
     /// La respuesta a un `trozos_pide` de los que fueron seguidos.

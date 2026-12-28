@@ -165,11 +165,14 @@ fn una(
             .and_then(|l| l.into_iter().find(|x| x.id == c).map(|x| x.nombre))
             .unwrap_or_else(|| "…".into())
     };
-    let lo_mio_manda = ajustes::cargar(&Ubicacion::Instalado {
+    let ajustes = ajustes::cargar(&Ubicacion::Instalado {
         raiz: raiz.to_path_buf(),
     })
-    .map(|a| a.sincro.lo_mio_manda)
-    .unwrap_or(false);
+    .ok();
+    let lo_mio_manda = ajustes.as_ref().is_some_and(|a| a.sincro.lo_mio_manda);
+    // La vuelta a mano hace tambien la verificacion del dia: con la
+    // automatica apagada no la haria nadie (Windows 0.25.44).
+    let verifica_tambien_a_mano = ajustes.as_ref().is_some_and(|a| !a.sincro.automatica);
     let mut hecho = Hecho::default();
     let mut bytes = 0u64;
     let mut cortes = tras_corte::Cortes::default();
@@ -201,6 +204,10 @@ fn una(
         s.con_galeria(&capturas);
         s.apartado = cortes.apartado.clone();
         s.de_uno_en_uno = cortes.hubo();
+        // Lo que ya paso y no llego a cerrarse antes del corte (Android
+        // 744455ab): la conexion siguiente sabe quien lo toco.
+        s.pasados = cortes.pasados.clone();
+        s.verifica_tambien_a_mano = verifica_tambien_a_mano;
         s.ceder_el_paso(!manual);
         s.al_hito = Some(Box::new(move |_| ensenar()));
         if lo_mio_manda {
@@ -222,10 +229,12 @@ fn una(
             s.soltar();
         }
         let en_curso = s.en_curso.clone();
+        let pasados = std::mem::take(&mut s.pasados);
         drop(s);
         match r {
             Ok(v) => break (v, otro, suyo),
             Err(e) if e.es_corte() => {
+                cortes.pasados = pasados;
                 let sigue = cortes
                     .apuntar(&en_curso)
                     .then(|| red::reconectar(host, puerto))
