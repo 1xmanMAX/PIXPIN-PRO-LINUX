@@ -525,7 +525,11 @@ impl Miniaturas {
     /// hecha; si no, se pide y llegara.
     pub fn de(&mut self, motor: &MotorRender, ruta: &Path, lado: u32) -> Option<Mapa> {
         while let Ok((p, r)) = self.llegan.try_recv() {
-            let e = match r.and_then(|(w, h, px)| motor.bitmap_desde_pixeles(w, h, &px).ok()) {
+            // Con su transparencia: un sticker o un PNG recortado no salen
+            // sobre negro.
+            let e = match r
+                .and_then(|(w, h, px)| motor.bitmap_desde_pixeles_premultiplicado(w, h, &px).ok())
+            {
                 Some(m) => Estado::Lista(m),
                 None => Estado::Mala,
             };

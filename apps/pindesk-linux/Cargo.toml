@@ -43,6 +43,7 @@ pindesk-geom = { path = "../../crates/pindesk-geom" }
 pindesk-timeline = { path = "../../crates/pindesk-timeline" }
 pindesk-motor2d = { path = "../../crates/pindesk-motor2d" }
 pindesk-store = { path = "../../crates/pindesk-store" }
+pindesk-codec = { path = "../../crates/pindesk-codec" }
 # Mesa: las colecciones (el mismo motor que Windows y Android).
 pindesk-bases = { path = "../../crates/pindesk-bases" }
 pindesk-almacen = { workspace = true }

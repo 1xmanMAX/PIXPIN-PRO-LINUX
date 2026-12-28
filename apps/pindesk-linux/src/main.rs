@@ -25,6 +25,8 @@ mod bandeja;
 mod bandeja_temporal;
 #[cfg(target_os = "linux")]
 mod espera;
+#[cfg(target_os = "linux")]
+mod stickers;
 // El componente de escribir de Windows entero: aqui aun no se usa todo.
 #[allow(dead_code)]
 #[cfg(target_os = "linux")]

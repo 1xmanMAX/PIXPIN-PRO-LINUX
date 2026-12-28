@@ -182,6 +182,8 @@ enum OpcionMensaje {
     AColeccion,
     /// A la papelera, con sus archivos: o todo, o nada (como en Windows).
     Borrar,
+    /// «Crear sticker» de una foto (a la caja).
+    CrearSticker,
     /// «Recordar»: el menu pasa a las paradas de la hora.
     Recordar,
     /// Una parada de «Recordar» (`avisos::paradas`).
@@ -206,6 +208,11 @@ enum Z {
     BuscarLista,
     /// El ✕ de algo que espera en la caja.
     QuitarEspera(usize),
+    /// La carita de la caja: la coleccion de stickers.
+    BotonStickers,
+    Sticker(usize),
+    /// El ✕ de un sticker de la coleccion: fuera de ella, en este equipo.
+    QuitarSticker(usize),
     Escribir,
     Adjuntar,
     Enviar,
@@ -262,6 +269,8 @@ pub struct Principal {
     menu_mensaje: Option<(usize, f32, f32)>,
     /// El menu del mensaje ensena las paradas de «Recordar».
     menu_recordar: bool,
+    /// La coleccion de stickers abierta encima de la caja.
+    panel_stickers: Option<Vec<crate::stickers::Guardado>>,
     /// Con algo, la lista ensena los chats archivados.
     archivo: Option<Vec<Archivado>>,
     /// El archivado que se ve a la derecha y sus mensajes.
@@ -506,6 +515,7 @@ impl Principal {
             menu: None,
             menu_mensaje: None,
             menu_recordar: false,
+            panel_stickers: None,
             archivo: None,
             visto: None,
             lineas: Vec::new(),
@@ -734,6 +744,13 @@ impl Principal {
                 "Copiar".to_string(),
             ));
         }
+        if self.foto_de(m).is_some() && !crate::stickers::es(m) {
+            v.push((
+                OpcionMensaje::CrearSticker,
+                &material::EMOJI_EMOTIONS,
+                "Crear sticker".to_string(),
+            ));
+        }
         if self
             .elegido
             .as_deref()
@@ -836,6 +853,15 @@ impl Principal {
             },
             OpcionMensaje::Borrar => self.borrar_mensaje(&m.id),
             OpcionMensaje::Recordar => Respuesta::Repintar,
+            OpcionMensaje::CrearSticker => {
+                let (Some(chat_id), Some(foto)) = (self.elegido.clone(), self.foto_de(&m)) else {
+                    return Respuesta::Repintar;
+                };
+                match crate::stickers::crear(&self.raiz, &chat_id, &foto) {
+                    Ok(()) => Respuesta::Repintar,
+                    Err(e) => Respuesta::Avisar("No se pudo crear el sticker".into(), e),
+                }
+            }
             OpcionMensaje::RecordarEn(k) => {
                 let ahora = pindesk_sistema::entorno::ahora_utc_ms();
                 let Some((_, cuando)) = crate::avisos::paradas(ahora).get(usize::from(k)).copied()
@@ -1180,6 +1206,10 @@ impl Principal {
             let mas = if n > TAREAS_A_LA_VISTA { 22.0 } else { 0.0 };
             return 14.0 + 26.0 + filas * 26.0 + mas + 8.0 + pie;
         }
+        if let Some(f) = self.foto_de(m).filter(|_| crate::stickers::es(m)) {
+            let (_, h) = tamano_sticker(cx, p, &f);
+            return h + 4.0 + 22.0;
+        }
         if let Some(f) = self.foto_de(m) {
             let (w, h) = tamano_foto(cx, p, &f);
             let texto = if m.texto.trim().is_empty() {
@@ -1362,6 +1392,7 @@ impl Principal {
         );
         self.pintar_cabecera(p, &f, x0, ancho_c);
         self.pintar_caja(p, x0, ancho_c, alto);
+        self.pintar_panel_stickers(p, cx, x0, ancho_c, alto);
     }
 
     fn pintar_cabecera(&mut self, p: &Pintor, f: &Ficha, x0: f32, ancho_c: f32) {
@@ -1436,10 +1467,20 @@ impl Principal {
         }
         ui::icono_en(p, &material::ATTACH_FILE, clip, 22.0, c.campo_apagado);
         self.zonas.poner(clip, Z::Adjuntar);
+        let carita = caja(clip.x + 42.0, clip.y, 40.0, clip.alto);
+        if self.encima == Some(Z::BotonStickers) || self.panel_stickers.is_some() {
+            p.circulo(
+                (carita.x + 20.0, carita.y + carita.alto / 2.0),
+                18.0,
+                rgba(0x808080, 0.15),
+            );
+        }
+        ui::icono_en(p, &material::EMOJI_EMOTIONS, carita, 22.0, c.campo_apagado);
+        self.zonas.poner(carita, Z::BotonStickers);
         let campo = caja(
-            isla.x + 52.0,
+            isla.x + 94.0,
             isla.y + 6.0,
-            isla.ancho - 52.0 - 56.0,
+            isla.ancho - 94.0 - 56.0,
             isla.alto - 12.0,
         );
         pastilla_campo(
@@ -1479,6 +1520,80 @@ impl Principal {
         }
         ui::icono_en(p, &material::SEND, enviar, 24.0, tinta);
         self.zonas.poner(enviar, Z::Enviar);
+    }
+
+    /// **La coleccion de stickers**, encima de la caja: pulsar uno lo manda.
+    fn pintar_panel_stickers(
+        &mut self,
+        p: &Pintor,
+        cx: &mut Contexto,
+        x0: f32,
+        ancho_c: f32,
+        alto: f32,
+    ) {
+        let Some(lista) = self.panel_stickers.clone() else {
+            return;
+        };
+        let c = self.c;
+        let lado = 76.0;
+        let aire = 8.0;
+        let ancho = (ancho_c - 16.0).min(6.0 * (lado + aire) + aire + 8.0);
+        let por_fila = (((ancho - aire) / (lado + aire)).floor() as usize).max(1);
+        let filas = lista.len().div_ceil(por_fila).clamp(1, 3);
+        let alto_panel = if lista.is_empty() {
+            64.0
+        } else {
+            filas as f32 * (lado + aire) + aire
+        };
+        let r = caja(x0 + 8.0, alto - ABAJO - alto_panel - 6.0, ancho, alto_panel);
+        sombra_pastilla(p, r, 16.0);
+        p.rellenar_redondeado(r, 16.0, c.isla);
+        p.trazar_redondeado(r, 16.0, 1.0, c.isla_borde);
+        if lista.is_empty() {
+            ui::centrado(
+                p,
+                "Aún no hay stickers: crea uno con el clic derecho en una foto",
+                r,
+                13.0,
+                c.campo_apagado,
+            );
+            return;
+        }
+        for (k, s) in lista.iter().enumerate().take(por_fila * 3) {
+            let (fila, col) = (k / por_fila, k % por_fila);
+            let celda = caja(
+                r.x + aire + col as f32 * (lado + aire),
+                r.y + aire + fila as f32 * (lado + aire),
+                lado,
+                lado,
+            );
+            if self.encima == Some(Z::Sticker(k)) || self.encima == Some(Z::QuitarSticker(k)) {
+                p.rellenar_redondeado(celda, 10.0, c.fila_sobre);
+            }
+            if let Some(mp) = cx.miniaturas.de(p.motor(), &s.ruta, 200) {
+                let (w, h) = mp.tamano();
+                let k2 = ((lado - 8.0) / w.max(1) as f32).min((lado - 8.0) / h.max(1) as f32);
+                let (dw, dh) = (w as f32 * k2, h as f32 * k2);
+                p.bitmap(
+                    &mp,
+                    caja(
+                        celda.x + (lado - dw) / 2.0,
+                        celda.y + (lado - dh) / 2.0,
+                        dw,
+                        dh,
+                    ),
+                    None,
+                    false,
+                );
+            }
+            self.zonas.poner(celda, Z::Sticker(k));
+            if self.encima == Some(Z::Sticker(k)) || self.encima == Some(Z::QuitarSticker(k)) {
+                let q = caja(celda.x + lado - 22.0, celda.y + 2.0, 20.0, 20.0);
+                p.circulo((q.x + 10.0, q.y + 10.0), 10.0, rgba(0x000000, 0.45));
+                ui::icono_en(p, &material::CLOSE, q, 14.0, Color::BLANCO);
+                self.zonas.poner(q, Z::QuitarSticker(k));
+            }
+        }
     }
 
     /// **Lo que espera en la caja**: pastillas encima de ella, con su ✕.
@@ -1573,6 +1688,37 @@ impl Principal {
         let mut pie = pie_de(m);
         if let Some(a) = aviso {
             pie.1 = format!("{} · {}", pie.1, crate::avisos::texto(a, ahora));
+        }
+        // **Un sticker no lleva burbuja**: la figura y, debajo, su pildora.
+        if let Some(f) = foto.as_ref().filter(|_| crate::stickers::es(m)) {
+            let (w, hh) = tamano_sticker(cx, p, f);
+            let x = if mia {
+                x0 + ancho_c - 16.0 - w
+            } else {
+                x0 + 16.0
+            };
+            let d = caja(x, y, w, hh);
+            if let Some(mp) = cx.miniaturas.de(p.motor(), f, 360) {
+                p.bitmap(&mp, d, None, false);
+            }
+            if matches!(self.encima, Some(Z::Mensaje(k) | Z::Foto(k)) if k == i) {
+                p.rellenar_redondeado(d, 12.0, rgba(0x000000, 0.05));
+            }
+            self.zonas.poner(d, Z::Mensaje(i));
+            let (w1, _) = p.medir_texto(&pie.0, 10.5);
+            let (w2, _) = p.medir_texto(&pie.1, 11.0);
+            let pw = w1 + w2 + 26.0;
+            let px = if mia { x + w - pw } else { x };
+            let pr = caja(px, y + hh + 4.0, pw, 20.0);
+            let fondo_pie = match aviso {
+                Some(a) => rgb(a.colores(ahora)[0]),
+                None => rgba(0x000000, 0.35),
+            };
+            p.rellenar_redondeado(pr, 10.0, fondo_pie);
+            p.texto(&pie.0, pr.x + 8.0, pr.y + 3.5, 10.5, Color::BLANCO);
+            p.texto(&pie.1, pr.x + 14.0 + w1, pr.y + 3.0, 11.0, Color::BLANCO);
+            let _ = (fondo, tinta, hora, maximo, h);
+            return;
         }
         let (ancho_pie, _) = p.medir_texto(&pie.0, 10.5);
         let ancho_pie = ancho_pie + 12.0 + p.medir_texto(&pie.1, 11.0).0 + 22.0;
@@ -1979,6 +2125,16 @@ fn es_mio(m: &Mensaje) -> bool {
 }
 
 /// El tamano en el chat de una foto (logico).
+/// Lo que mide un sticker en el chat, sin burbuja.
+fn tamano_sticker(cx: &mut Contexto, p: &Pintor, f: &std::path::Path) -> (f32, f32) {
+    let (w, h) = cx
+        .miniaturas
+        .de(p.motor(), f, 360)
+        .map(|m| m.tamano())
+        .unwrap_or((176, 176));
+    crate::stickers::tamano(w, h)
+}
+
 fn tamano_foto(cx: &mut Contexto, p: &Pintor, f: &std::path::Path) -> (f32, f32) {
     let (w, h) = cx
         .miniaturas
@@ -2196,6 +2352,15 @@ impl Pantalla for Principal {
                 _ => Respuesta::Repintar,
             };
         }
+        // La coleccion de stickers se cierra al pulsar fuera de ella.
+        if self.panel_stickers.is_some()
+            && !matches!(
+                z,
+                Some(Z::BotonStickers | Z::Sticker(_) | Z::QuitarSticker(_))
+            )
+        {
+            self.panel_stickers = None;
+        }
         if let Some(abierto) = self.menu_mensaje {
             self.menu_mensaje = None;
             let recordar = std::mem::take(&mut self.menu_recordar);
@@ -2293,6 +2458,39 @@ impl Pantalla for Principal {
             }
             Some(Z::BuscarSiguiente) => {
                 self.buscar_mover(1);
+                Respuesta::Repintar
+            }
+            Some(Z::BotonStickers) => {
+                self.panel_stickers = match self.panel_stickers {
+                    Some(_) => None,
+                    None => Some(crate::stickers::coleccion(&self.raiz)),
+                };
+                Respuesta::Repintar
+            }
+            Some(Z::Sticker(k)) => {
+                let s = self
+                    .panel_stickers
+                    .take()
+                    .and_then(|v| v.into_iter().nth(k));
+                let (Some(chat_id), Some(s)) = (self.elegido.clone(), s) else {
+                    return Respuesta::Repintar;
+                };
+                match crate::stickers::mandar(&self.raiz, &chat_id, &s) {
+                    Ok(()) => {
+                        self.refrescar();
+                        self.desde_abajo = 0.0;
+                        Respuesta::Repintar
+                    }
+                    Err(e) => Respuesta::Avisar("No se pudo mandar".into(), e.to_string()),
+                }
+            }
+            Some(Z::QuitarSticker(k)) => {
+                if let Some(v) = self.panel_stickers.as_mut()
+                    && k < v.len()
+                {
+                    let s = v.remove(k);
+                    crate::stickers::quitar(&self.raiz, &s.nombre);
+                }
                 Respuesta::Repintar
             }
             Some(Z::QuitarEspera(k)) => {
@@ -2401,6 +2599,9 @@ impl Pantalla for Principal {
     fn tecla(&mut self, t: Tecla, ctrl: bool) -> Respuesta {
         let pagina = (self.alto_vista - 60.0).max(60.0);
         self.aviso = None;
+        if t == Tecla::Esc && self.panel_stickers.take().is_some() {
+            return Respuesta::Repintar;
+        }
         if t == Tecla::Esc && (self.menu.is_some() || self.menu_mas || self.menu_mensaje.is_some())
         {
             self.menu_mensaje = None;

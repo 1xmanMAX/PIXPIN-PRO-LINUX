@@ -2762,6 +2762,7 @@ dependencies = [
  "pindesk-almacen",
  "pindesk-bandeja",
  "pindesk-bases",
+ "pindesk-codec",
  "pindesk-docs",
  "pindesk-geom",
  "pindesk-motor2d",
