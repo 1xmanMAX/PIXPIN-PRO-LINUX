@@ -148,6 +148,12 @@ fn arrancar(primera: Vec<Orden>) -> Result<(), String> {
     crate::vigia_portapapeles::escuchar(raiz.clone(), move || {
         let _ = p.send_event(Evento::Refrescar);
     });
+    // Los recordatorios de los mensajes: avisan a su hora aunque no haya
+    // ninguna ventana abierta.
+    let p = proxy.clone();
+    crate::avisos::vigilar(raiz.clone(), avisar, move || {
+        let _ = p.send_event(Evento::Refrescar);
+    });
     // Sincronizar: vive lo que la app, tambien sin ventanas.
     let p = proxy.clone();
     crate::sincro::arrancar(&raiz, move |n| {

@@ -18,6 +18,8 @@ mod app;
 #[cfg(target_os = "linux")]
 mod atajo_x11;
 #[cfg(target_os = "linux")]
+mod avisos;
+#[cfg(target_os = "linux")]
 mod bandeja;
 #[cfg(target_os = "linux")]
 mod bandeja_temporal;

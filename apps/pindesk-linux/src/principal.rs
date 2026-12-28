@@ -182,6 +182,11 @@ enum OpcionMensaje {
     AColeccion,
     /// A la papelera, con sus archivos: o todo, o nada (como en Windows).
     Borrar,
+    /// «Recordar»: el menu pasa a las paradas de la hora.
+    Recordar,
+    /// Una parada de «Recordar» (`avisos::paradas`).
+    RecordarEn(u8),
+    QuitarRecordatorio,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq)]
@@ -253,6 +258,8 @@ pub struct Principal {
     menu: Option<(usize, f32, f32)>,
     /// El menu del clic derecho sobre un mensaje: el mensaje y donde.
     menu_mensaje: Option<(usize, f32, f32)>,
+    /// El menu del mensaje ensena las paradas de «Recordar».
+    menu_recordar: bool,
     /// Con algo, la lista ensena los chats archivados.
     archivo: Option<Vec<Archivado>>,
     /// El archivado que se ve a la derecha y sus mensajes.
@@ -496,6 +503,7 @@ impl Principal {
             encima: None,
             menu: None,
             menu_mensaje: None,
+            menu_recordar: false,
             archivo: None,
             visto: None,
             lineas: Vec::new(),
@@ -699,6 +707,25 @@ impl Principal {
             return Vec::new();
         };
         let mut v = Vec::new();
+        if self.menu_recordar {
+            // Las paradas del arco de Windows (sin «otra hora»).
+            let ahora = pindesk_sistema::entorno::ahora_utc_ms();
+            for (k, (texto, _)) in crate::avisos::paradas(ahora).into_iter().enumerate() {
+                v.push((
+                    OpcionMensaje::RecordarEn(k as u8),
+                    &material::ALARM,
+                    texto.to_string(),
+                ));
+            }
+            if crate::avisos::tiene_hora(m) {
+                v.push((
+                    OpcionMensaje::QuitarRecordatorio,
+                    &material::CLOSE,
+                    "Quitar el recordatorio".to_string(),
+                ));
+            }
+            return v;
+        }
         if !cuerpo(m).trim().is_empty() || self.foto_de(m).is_some() {
             v.push((
                 OpcionMensaje::Copiar,
@@ -735,6 +762,15 @@ impl Principal {
             ));
         }
         if self.elegido.is_some() {
+            v.push((
+                OpcionMensaje::Recordar,
+                &material::ALARM,
+                if crate::avisos::tiene_hora(m) {
+                    "Cambiar el recordatorio…".to_string()
+                } else {
+                    "Recordar…".to_string()
+                },
+            ));
             v.push((
                 OpcionMensaje::Borrar,
                 &material::DELETE,
@@ -798,6 +834,16 @@ impl Principal {
                 ),
             },
             OpcionMensaje::Borrar => self.borrar_mensaje(&m.id),
+            OpcionMensaje::Recordar => Respuesta::Repintar,
+            OpcionMensaje::RecordarEn(k) => {
+                let ahora = pindesk_sistema::entorno::ahora_utc_ms();
+                let Some((_, cuando)) = crate::avisos::paradas(ahora).get(usize::from(k)).copied()
+                else {
+                    return Respuesta::Repintar;
+                };
+                self.cambiar_recordatorio(&m.id, Some(cuando))
+            }
+            OpcionMensaje::QuitarRecordatorio => self.cambiar_recordatorio(&m.id, None),
             OpcionMensaje::AColeccion => {
                 let Some(f) = self.ficha().cloned() else {
                     return Respuesta::Repintar;
@@ -808,6 +854,22 @@ impl Principal {
                 }
             }
         }
+    }
+
+    /// Pone (o quita, con `None`) la hora del recordatorio del mensaje `id`.
+    fn cambiar_recordatorio(&mut self, id: &str, cuando_utc: Option<i64>) -> Respuesta {
+        let Some(chat_id) = self.elegido.clone() else {
+            return Respuesta::Repintar;
+        };
+        let hecho = match cuando_utc {
+            Some(t) => crate::avisos::poner(&self.raiz, &chat_id, id, t),
+            None => crate::avisos::quitar(&self.raiz, &chat_id, id),
+        };
+        if let Err(e) = hecho {
+            return Respuesta::Avisar("No se pudo poner el recordatorio".into(), e.to_string());
+        }
+        self.mensajes = chat::mensajes(&self.raiz, &chat_id);
+        Respuesta::Repintar
     }
 
     /// Borra el mensaje `id` del chat abierto: primero a la papelera, con sus
@@ -1427,8 +1489,27 @@ impl Principal {
         } else {
             (c.burbuja_otra, c.tinta_otra, c.hora_otra)
         };
+        // **Con recordatorio**, la burbuja es una tarjeta de su color (naranja
+        // el aviso, verde la llamada; apagada cuando ya sono) y el pie dice
+        // cuando, como en Windows y el movil.
+        let aviso = crate::avisos::de(&self.raiz, m);
+        let ahora = pindesk_sistema::entorno::ahora_utc_ms();
+        let (fondo, tinta, hora) = match aviso {
+            Some(a) => (
+                rgb(a.colores(ahora)[0]),
+                Color::BLANCO,
+                Color {
+                    a: 0.85,
+                    ..Color::BLANCO
+                },
+            ),
+            None => (fondo, tinta, hora),
+        };
         let foto = self.foto_de(m);
-        let pie = pie_de(m);
+        let mut pie = pie_de(m);
+        if let Some(a) = aviso {
+            pie.1 = format!("{} · {}", pie.1, crate::avisos::texto(a, ahora));
+        }
         let (ancho_pie, _) = p.medir_texto(&pie.0, 10.5);
         let ancho_pie = ancho_pie + 12.0 + p.medir_texto(&pie.1, 11.0).0 + 22.0;
         let ancho = if let Some(f) = &foto {
@@ -2051,10 +2132,17 @@ impl Pantalla for Principal {
                 _ => Respuesta::Repintar,
             };
         }
-        if let Some((i, _, _)) = self.menu_mensaje {
+        if let Some(abierto) = self.menu_mensaje {
             self.menu_mensaje = None;
+            let recordar = std::mem::take(&mut self.menu_recordar);
             return match z {
-                Some(Z::MenuMensaje(o)) if !derecho => self.opcion_de_mensaje(i, o),
+                // «Recordar» no cierra el menu: pasa a sus paradas.
+                Some(Z::MenuMensaje(OpcionMensaje::Recordar)) if !derecho && !recordar => {
+                    self.menu_mensaje = Some(abierto);
+                    self.menu_recordar = true;
+                    Respuesta::Repintar
+                }
+                Some(Z::MenuMensaje(o)) if !derecho => self.opcion_de_mensaje(abierto.0, o),
                 _ => Respuesta::Repintar,
             };
         }
@@ -2243,6 +2331,7 @@ impl Pantalla for Principal {
         if t == Tecla::Esc && (self.menu.is_some() || self.menu_mas || self.menu_mensaje.is_some())
         {
             self.menu_mensaje = None;
+            self.menu_recordar = false;
             self.menu = None;
             self.menu_mas = false;
             return Respuesta::Repintar;
