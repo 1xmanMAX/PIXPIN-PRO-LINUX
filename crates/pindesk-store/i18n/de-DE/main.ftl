@@ -7889,3 +7889,20 @@ crono-ver-actividades = Vorgänge
 crono-ver-fechas = Daten
 crono-ver-todo = Alles anzeigen
 crono-solo-barras = Nur die Balken
+
+# Las nubes de puntos (28-dic-2026)
+nube-como-se-ve = Darstellung
+nube-color = Farbe
+nube-altura = Höhe
+nube-intensidad = Intensität
+nube-clase = Klasse
+nube-puntos-pequenos = Kleine Punkte
+nube-puntos-normales = Normale Punkte
+nube-puntos-grandes = Große Punkte
+nube-puntos-muy-grandes = Sehr große Punkte
+nube-relieve = Relief
+nube-cuantos = { $formato } · { $total } Punkte
+nube-se-ven = { $n } sichtbar
+nube-pista = Ziehen: drehen · Rechte Taste: verschieben · Rad: zoomen · Klick: Koordinaten eines Punkts
+nube-abriendo = Punkte werden gelesen…
+nube-error = Die Punktwolke konnte nicht geöffnet werden

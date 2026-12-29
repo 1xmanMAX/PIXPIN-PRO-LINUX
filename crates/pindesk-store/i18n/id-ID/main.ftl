@@ -7788,3 +7788,20 @@ crono-ver-actividades = Aktivitas
 crono-ver-fechas = Tanggal
 crono-ver-todo = Tampilkan semua
 crono-solo-barras = Hanya batang
+
+# Las nubes de puntos (28-dic-2026)
+nube-como-se-ve = Tampilan
+nube-color = Warna
+nube-altura = Ketinggian
+nube-intensidad = Intensitas
+nube-clase = Kelas
+nube-puntos-pequenos = Titik kecil
+nube-puntos-normales = Titik normal
+nube-puntos-grandes = Titik besar
+nube-puntos-muy-grandes = Titik sangat besar
+nube-relieve = Relief
+nube-cuantos = { $formato } · { $total } titik
+nube-se-ven = { $n } ditampilkan
+nube-pista = Seret: putar · Tombol kanan: geser · Roda: zoom · Klik: koordinat titik
+nube-abriendo = Membaca titik…
+nube-error = Awan titik tidak dapat dibuka

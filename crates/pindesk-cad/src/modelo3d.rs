@@ -90,6 +90,9 @@ pub struct Modelo3d {
     pub niveles: Vec<Nivel>,
     /// 1 si las medidas estan en metros (lo normal en IFC tras leerlo).
     pub metros: f32,
+    /// Una nube de puntos ([`crate::nube`]): no va a la cache, y entonces lo
+    /// demas esta vacio.
+    pub nube: Option<crate::nube::NubeDePuntos>,
 }
 
 pub fn normal_a_u32(n: [f32; 3]) -> u32 {
@@ -898,6 +901,7 @@ impl Modelo3d {
             && self.transparentes.is_empty()
             && self.lineas.is_empty()
             && self.puntos.is_empty()
+            && self.nube.is_none()
     }
 
     pub fn a_bytes(&self) -> Vec<u8> {

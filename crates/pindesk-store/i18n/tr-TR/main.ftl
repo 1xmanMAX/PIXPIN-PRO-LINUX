@@ -7906,3 +7906,20 @@ crono-ver-actividades = Etkinlikler
 crono-ver-fechas = Tarihler
 crono-ver-todo = Tümünü göster
 crono-solo-barras = Yalnızca çubuklar
+
+# Las nubes de puntos (28-dic-2026)
+nube-como-se-ve = Görünüm
+nube-color = Renk
+nube-altura = Yükseklik
+nube-intensidad = Yoğunluk
+nube-clase = Sınıf
+nube-puntos-pequenos = Küçük noktalar
+nube-puntos-normales = Normal noktalar
+nube-puntos-grandes = Büyük noktalar
+nube-puntos-muy-grandes = Çok büyük noktalar
+nube-relieve = Kabartma
+nube-cuantos = { $formato } · { $total } nokta
+nube-se-ven = { $n } gösteriliyor
+nube-pista = Sürükle: döndür · Sağ düğme: taşı · Tekerlek: yakınlaştır · Tıkla: noktanın koordinatları
+nube-abriendo = Noktalar okunuyor…
+nube-error = Nokta bulutu açılamadı

@@ -91,6 +91,10 @@ pub struct Estado3d {
     /// corte y sin la caja). No cuenta en [`coincide`], como el tema.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub caja_oculta: Option<bool>,
+    /// Lo de una nube de puntos (con que color, el corte por alturas), con
+    /// las claves del iPhone.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub nube: Option<crate::nube::EstadoDeNube>,
 }
 
 fn si() -> bool {
@@ -123,7 +127,11 @@ pub fn coincide(a: &Estado3d, b: &Estado3d) -> bool {
             .iter()
             .zip(q.iter())
             .all(|(x, y)| (x - y).abs() <= escala * 1e-3 + 1e-6),
-        _ => false,
+        // Un marcador del iPhone sobre una nube corta por alturas, sin caja.
+        _ => match (&a.nube, &b.nube) {
+            (Some(p), Some(q)) => p.mismo_corte(q),
+            _ => false,
+        },
     };
     let aislado = match (&a.aislado_clave, &b.aislado_clave) {
         (Some(x), Some(y)) => x == y,
@@ -714,6 +722,7 @@ mod pruebas {
             claro: false,
             aristas: true,
             caja_oculta: None,
+            nube: None,
         }
     }
 

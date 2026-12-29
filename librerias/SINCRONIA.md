@@ -712,3 +712,14 @@ En Windows: «DXF» al exportar un plano (`pindesk_cad::leer::a_dxf`) escribe ya
 ### Lo que tiene que copiar Android
 
 Nada de las librerias: son las suyas. Para tenerlas en su `main` le falta unir su rama.
+
+## lector-nubes del iPhone `e70d502` (29-dic-2026)
+
+Nueva en Windows: `apple/librerias/lector-nubes` de `PIXPIN_PRO_iPAD`, que nacio alli (27-dic-2026). Lee nubes de
+puntos (LAS, LAZ, E57, PLY, PCD, XYZ, PTS, PTX, splat y spz) y mallas de escaner (glTF, GLB, 3MF y OFF). Lo unico
+cambiado: `cargo fmt`. La enlazan `pindesk-cad` (`nube.rs`, `gpu_nube.rs`: las nubes, en el
+visor 3D) y `pindesk-bim` (`malla.rs`: las mallas, como un modelo mas).
+
+Lo de la nube en un marcador (`Estado3d::nube`: `color`, `tamano`, `desde`, `hasta`) lleva las claves del iPhone, y
+viaja. Alli el corte es por alturas; aqui, la caja de seccion: uno del iPhone se abre como caja, y de una caja el
+iPhone toma sus alturas.

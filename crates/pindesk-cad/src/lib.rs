@@ -45,6 +45,9 @@ pub mod foto3d;
 pub mod gpu;
 #[cfg(windows)]
 pub mod gpu3d;
+/// Las nubes de puntos en la tarjeta.
+#[cfg(windows)]
+pub mod gpu_nube;
 /// La ortofoto de un plano de Civil 3D, debajo del plano (Android 0.236).
 #[cfg(windows)]
 pub mod gpu_orto;
@@ -59,6 +62,8 @@ pub mod limpio;
 pub mod marcadores;
 pub mod modelo;
 pub mod modelo3d;
+/// Las nubes de puntos: leerlas, tocar un punto y como se ven.
+pub mod nube;
 /// La camara del modelo 3D (sin Windows).
 pub mod orbita;
 /// La ortofoto del plano: buscarla, leerla reducida y colocarla.

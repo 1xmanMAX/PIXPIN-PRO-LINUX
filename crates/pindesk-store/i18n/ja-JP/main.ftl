@@ -7795,3 +7795,20 @@ crono-ver-actividades = 作業
 crono-ver-fechas = 日付
 crono-ver-todo = すべて表示
 crono-solo-barras = バーのみ
+
+# Las nubes de puntos (28-dic-2026)
+nube-como-se-ve = 表示方法
+nube-color = 色
+nube-altura = 高さ
+nube-intensidad = 強度
+nube-clase = 分類
+nube-puntos-pequenos = 小さい点
+nube-puntos-normales = 標準の点
+nube-puntos-grandes = 大きい点
+nube-puntos-muy-grandes = 特大の点
+nube-relieve = 起伏
+nube-cuantos = { $formato } · { $total } 点
+nube-se-ven = { $n } 表示
+nube-pista = ドラッグ：回転 · 右ボタン：移動 · ホイール：拡大縮小 · クリック：点の座標
+nube-abriendo = 点を読み込んでいます…
+nube-error = 点群を開けませんでした

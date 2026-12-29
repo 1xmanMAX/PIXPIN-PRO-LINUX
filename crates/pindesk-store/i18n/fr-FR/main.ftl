@@ -7944,3 +7944,20 @@ crono-ver-actividades = Activités
 crono-ver-fechas = Dates
 crono-ver-todo = Tout afficher
 crono-solo-barras = Seulement les barres
+
+# Las nubes de puntos (28-dic-2026)
+nube-como-se-ve = Affichage
+nube-color = Couleur
+nube-altura = Hauteur
+nube-intensidad = Intensité
+nube-clase = Classe
+nube-puntos-pequenos = Petits points
+nube-puntos-normales = Points normaux
+nube-puntos-grandes = Grands points
+nube-puntos-muy-grandes = Très grands points
+nube-relieve = Relief
+nube-cuantos = { $formato } · { $total } points
+nube-se-ven = { $n } affichés
+nube-pista = Glisser : tourner · Bouton droit : déplacer · Molette : zoomer · Clic : coordonnées d’un point
+nube-abriendo = Lecture des points…
+nube-error = Impossible d’ouvrir le nuage de points

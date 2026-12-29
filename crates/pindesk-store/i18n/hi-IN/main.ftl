@@ -7908,3 +7908,20 @@ crono-ver-actividades = गतिविधियाँ
 crono-ver-fechas = तारीखें
 crono-ver-todo = सब दिखाएँ
 crono-solo-barras = केवल पट्टियाँ
+
+# Las nubes de puntos (28-dic-2026)
+nube-como-se-ve = कैसा दिखे
+nube-color = रंग
+nube-altura = ऊँचाई
+nube-intensidad = तीव्रता
+nube-clase = वर्ग
+nube-puntos-pequenos = छोटे बिंदु
+nube-puntos-normales = सामान्य बिंदु
+nube-puntos-grandes = बड़े बिंदु
+nube-puntos-muy-grandes = बहुत बड़े बिंदु
+nube-relieve = उभार
+nube-cuantos = { $formato } · { $total } बिंदु
+nube-se-ven = { $n } दिख रहे हैं
+nube-pista = खींचें: घुमाएँ · दायाँ बटन: सरकाएँ · पहिया: ज़ूम · क्लिक: बिंदु के निर्देशांक
+nube-abriendo = बिंदु पढ़े जा रहे हैं…
+nube-error = पॉइंट क्लाउड नहीं खुल सका

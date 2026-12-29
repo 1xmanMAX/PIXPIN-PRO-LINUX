@@ -406,7 +406,8 @@ Al abrir un archivo sale como ventana flotante, en unos 200 ms:
 | Hojas de cálculo | xlsx, xlsm | El visor de hojas, como un pin |
 | Office antiguos | doc, xls, ppt, rtf, odt, vsdx, msg | La vista previa de Office, solo mientras está abierta |
 | Planos | dwg, dxf | El visor de planos |
-| Modelos 3D | ifc, rvt y rfa (Revit 2016–2027) | El visor 3D |
+| Modelos 3D | ifc, rvt y rfa (Revit 2016–2027), obj, glb, gltf, 3mf y off | El visor 3D |
+| Nubes de puntos | las, laz, e57, ply, pcd, ptx, splat, spz, y xyz, pts, asc o txt si son un escaneo | El visor 3D |
 | Civil 3D | xml (LandXML), csv y txt de puntos | El visor 3D, como terreno |
 
 \* Necesitan la extensión gratuita de Microsoft Store (HEVC, AV1, VP9 o JPEG XL). Si falta, PinDesk

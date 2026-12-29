@@ -7978,3 +7978,20 @@ crono-ver-actividades = Actividades
 crono-ver-fechas = Fechas
 crono-ver-todo = Mostrar todo
 crono-solo-barras = Solo las barras
+
+# Las nubes de puntos (28-dic-2026)
+nube-como-se-ve = Cómo se ve
+nube-color = Color
+nube-altura = Altura
+nube-intensidad = Intensidad
+nube-clase = Clase
+nube-puntos-pequenos = Puntos pequeños
+nube-puntos-normales = Puntos normales
+nube-puntos-grandes = Puntos grandes
+nube-puntos-muy-grandes = Puntos muy grandes
+nube-relieve = Relieve
+nube-cuantos = { $formato } · { $total } puntos
+nube-se-ven = se ven { $n }
+nube-pista = Arrastrar: girar · Derecho: mover · Rueda: acercar · Clic: coordenadas de un punto
+nube-abriendo = Leyendo los puntos…
+nube-error = No se pudo abrir la nube de puntos

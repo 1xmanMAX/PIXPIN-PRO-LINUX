@@ -354,6 +354,8 @@ pub fn de_boton(boton: &str, claro: bool, pantalla_completa: bool) -> Option<Ico
         "piezas" => LAYERS,
         "medir" => STRAIGHTEN,
         "datos" => INFO,
+        // Como se ve una nube de puntos.
+        "puntos" => PALETTE,
         // La mesa de dibujo del croquis 3D.
         "editar" => EDIT,
         "cr-elegir" => ELEGIR,

@@ -7932,3 +7932,20 @@ crono-ver-actividades = Activities
 crono-ver-fechas = Dates
 crono-ver-todo = Show everything
 crono-solo-barras = Bars only
+
+# Las nubes de puntos (28-dic-2026)
+nube-como-se-ve = How it looks
+nube-color = Color
+nube-altura = Height
+nube-intensidad = Intensity
+nube-clase = Class
+nube-puntos-pequenos = Small points
+nube-puntos-normales = Normal points
+nube-puntos-grandes = Large points
+nube-puntos-muy-grandes = Very large points
+nube-relieve = Relief
+nube-cuantos = { $formato } · { $total } points
+nube-se-ven = { $n } shown
+nube-pista = Drag: rotate · Right button: move · Wheel: zoom · Click: coordinates of a point
+nube-abriendo = Reading the points…
+nube-error = The point cloud could not be opened

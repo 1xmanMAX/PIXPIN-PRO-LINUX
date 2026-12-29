@@ -20,6 +20,7 @@ pub mod datos;
 pub mod dibujo_vista;
 pub mod estructural;
 pub mod ifc;
+pub mod malla;
 pub mod niveles;
 pub mod obj;
 pub mod revit;
@@ -33,14 +34,15 @@ pub use ifc::de_ifc;
 use pindesk_cad::modelo3d::Modelo3d;
 
 /// Las extensiones que se abren aqui siempre (BIM): IFC, Revit (proyectos y
-/// familias), OBJ ([`obj`]) y, desde Android 0.240, los modelos de calculo de estructuras
+/// familias), OBJ ([`obj`]), glTF, 3MF y OFF ([`malla`]) y, desde Android 0.240, los modelos de calculo de estructuras
 /// por su nombre ([`estructural::por_su_nombre`]: SAP2000, ETABS, SAFE,
 /// CSiBridge, STAAD.Pro y los binarios de CSI, Robot, CYPECAD y Tekla).
 pub fn se_abre(extension: &str) -> bool {
     matches!(
         extension.to_ascii_lowercase().as_str(),
         "ifc" | "rvt" | "rfa" | "obj"
-    ) || estructural::por_su_nombre(&format!("x.{extension}"))
+    ) || malla::es_malla(extension)
+        || estructural::por_su_nombre(&format!("x.{extension}"))
 }
 
 /// Como [`se_abre`], mirando tambien dentro: un `.tcl` de OpenSees o un
@@ -104,6 +106,9 @@ pub fn convertir_fichero_con_datos(ruta: &Path) -> Result<(Modelo3d, Option<AlLa
             if ext == "obj" {
                 return obj::convertir(&ruta).map(|m| (m, None));
             }
+            if malla::es_malla(&ext) {
+                return malla::convertir(&ruta).map(|m| (m, None));
+            }
             if ext == "xml" {
                 let t = std::fs::read(&ruta).map_err(|e| e.to_string())?;
                 return civil::de_landxml(&String::from_utf8_lossy(&t)).map(|m| (m, None));
@@ -138,7 +143,9 @@ mod pruebas {
 
     #[test]
     fn se_abren_los_ifc_los_proyectos_y_las_familias_de_revit() {
-        for e in ["ifc", "IFC", "rvt", "RVT", "rfa", "Rfa", "obj", "OBJ"] {
+        for e in [
+            "ifc", "IFC", "rvt", "RVT", "rfa", "Rfa", "obj", "OBJ", "glb", "GLTF", "3mf", "off",
+        ] {
             assert!(se_abre(e), "{e}");
         }
         // Y los modelos de calculo por su nombre (Android 0.240).

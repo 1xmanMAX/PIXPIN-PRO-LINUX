@@ -14,6 +14,11 @@ lector-cad = { path = "../../librerias/lector-cad/crates/lector-cad" }
 # (librerias/lector-ecw, su propio espacio de trabajo, sin dependencias),
 # por ruta y sin la feature `jni` de Android. Ver librerias/SINCRONIA.md.
 lector-ecw = { path = "../../librerias/lector-ecw" }
+# Las nubes de puntos (LAS, LAZ, E57, PLY, PCD, XYZ, splats): el lector
+# propio, el mismo del iPhone (librerias/lector-nubes, su propio espacio de
+# trabajo). `rayon` ya viene con el: buscar el punto que se toca.
+lector-nubes = { path = "../../librerias/lector-nubes" }
+rayon = "1"
 # Rellenar sombreados y letras (MIT/Apache).
 lyon_tessellation = "1.0"
 # El contorno de las letras de las fuentes de Windows (MIT/Apache).

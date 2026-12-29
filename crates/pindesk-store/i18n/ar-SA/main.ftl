@@ -8337,3 +8337,20 @@ crono-ver-actividades = الأنشطة
 crono-ver-fechas = التواريخ
 crono-ver-todo = إظهار الكل
 crono-solo-barras = الأشرطة فقط
+
+# Las nubes de puntos (28-dic-2026)
+nube-como-se-ve = طريقة العرض
+nube-color = اللون
+nube-altura = الارتفاع
+nube-intensidad = الشدة
+nube-clase = الفئة
+nube-puntos-pequenos = نقاط صغيرة
+nube-puntos-normales = نقاط عادية
+nube-puntos-grandes = نقاط كبيرة
+nube-puntos-muy-grandes = نقاط كبيرة جدًا
+nube-relieve = التضاريس
+nube-cuantos = { $formato } · { $total } نقطة
+nube-se-ven = يظهر { $n }
+nube-pista = السحب: تدوير · الزر الأيمن: تحريك · العجلة: تكبير · النقر: إحداثيات نقطة
+nube-abriendo = جارٍ قراءة النقاط…
+nube-error = تعذّر فتح سحابة النقاط

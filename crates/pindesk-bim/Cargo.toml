@@ -20,6 +20,9 @@ lector-rvt = { path = "../../librerias/lector-rvt/crates/lector-rvt", features =
 # propio (librerias/lector-estructural), sin dependencias. Por ruta: es su
 # propio espacio de trabajo (librerias/SINCRONIA.md).
 lector-estructural = { path = "../../librerias/lector-estructural" }
+# glTF, GLB, 3MF y OFF: el lector propio de nubes y mallas de escaner, el
+# mismo del iPhone (librerias/lector-nubes).
+lector-nubes = { path = "../../librerias/lector-nubes" }
 # LandXML de Civil 3D (MIT/Apache).
 roxmltree = "0.20"
 # Triangular los puntos sueltos en una superficie (ISC).

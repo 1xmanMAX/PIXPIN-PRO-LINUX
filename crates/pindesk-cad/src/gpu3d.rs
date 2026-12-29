@@ -324,6 +324,7 @@ pub struct ModeloGpu {
     marcha: std::cell::Cell<(f32, Barato)>,
     /// Lo que se pinto en el ultimo fotograma.
     diag: std::cell::Cell<Diag3d>,
+    nube: Option<crate::gpu_nube::NubeGpu>,
 }
 
 impl ModeloGpu {
@@ -352,6 +353,11 @@ impl ModeloGpu {
             u64::from(self.n_opacos + self.n_transparentes) / 3,
             u64::from(self.n_aristas) / 2,
         )
+    }
+
+    /// Su nube de puntos, si lo es.
+    pub fn nube(&self) -> Option<&crate::gpu_nube::NubeGpu> {
+        self.nube.as_ref()
     }
 
     /// Cuantos elementos van con caja barata.
@@ -472,14 +478,14 @@ pub(crate) struct Tres {
     ps_arista: ID3D11PixelShader,
     ps_id: ID3D11PixelShader,
     il: ID3D11InputLayout,
-    cb: ID3D11Buffer,
+    pub(crate) cb: ID3D11Buffer,
     /// Escribe y prueba profundidad; solo prueba (vidrios y aristas).
-    prof: ID3D11DepthStencilState,
+    pub(crate) prof: ID3D11DepthStencilState,
     prof_leer: ID3D11DepthStencilState,
     /// Los solidos un poco hacia atras: asi las aristas quedan encima.
     raster_solido: ID3D11RasterizerState,
     raster_aristas: ID3D11RasterizerState,
-    raster_id: ID3D11RasterizerState,
+    pub(crate) raster_id: ID3D11RasterizerState,
     profundidad: Option<ID3D11DepthStencilView>,
     eleccion: Option<Destinos>,
     /// **El ojo de pez curvo del paseo** (Android 878b8546 y 5eddc8ea): lo
@@ -487,6 +493,8 @@ pub(crate) struct Tres {
     /// si esta puesto, y su lienzo (se hace la primera vez).
     curva: Option<[f32; 4]>,
     pez: Option<Pez>,
+    /// Lo de las nubes de puntos, la primera vez que hay una.
+    pub(crate) nube: Option<crate::gpu_nube::Pasadas>,
 }
 
 /// El lienzo y los sombreadores de la pasada que curva.
@@ -537,10 +545,13 @@ impl Tres {
         self.profundidad = None;
         self.eleccion = None;
         self.pez = None;
+        if let Some(n) = &mut self.nube {
+            n.soltar_lienzos();
+        }
     }
 }
 
-fn falta() -> windows::core::Error {
+pub(crate) fn falta() -> windows::core::Error {
     windows::core::Error::from(windows::Win32::Foundation::E_FAIL)
 }
 
@@ -651,12 +662,13 @@ impl Gpu {
                 eleccion: None,
                 curva: None,
                 pez: None,
+                nube: None,
             });
         }
         Ok(())
     }
 
-    fn textura(
+    pub(crate) fn textura(
         &self,
         formato: DXGI_FORMAT,
         muestras: u32,
@@ -696,7 +708,7 @@ impl Gpu {
         t.ok_or_else(falta)
     }
 
-    fn vista_profundidad(
+    pub(crate) fn vista_profundidad(
         &self,
         t: &ID3D11Texture2D,
     ) -> windows::core::Result<ID3D11DepthStencilView> {
@@ -709,7 +721,10 @@ impl Gpu {
         v.ok_or_else(falta)
     }
 
-    fn vista_destino(&self, t: &ID3D11Texture2D) -> windows::core::Result<ID3D11RenderTargetView> {
+    pub(crate) fn vista_destino(
+        &self,
+        t: &ID3D11Texture2D,
+    ) -> windows::core::Result<ID3D11RenderTargetView> {
         let mut v = None;
         // SAFETY: textura propia con BIND_RENDER_TARGET.
         unsafe {
@@ -811,6 +826,7 @@ impl Gpu {
             detallado,
             marcha: std::cell::Cell::new((MINIMO_PX, Barato::Nada)),
             diag: Default::default(),
+            nube: m.nube.as_ref().map(|n| self.subir_nube(n)).transpose()?,
         })
     }
 
@@ -1027,6 +1043,9 @@ impl Gpu {
                 t.curva = None;
             }
         }
+        if modelo.as_ref().is_some_and(|(m, _)| m.nube.is_some()) {
+            self.preparar_nube()?;
+        }
         let Some((tex, rtv)) = self.destino.clone() else {
             return Ok(());
         };
@@ -1102,6 +1121,9 @@ impl Gpu {
             ctx.ClearRenderTargetView(&rtv, &fondo);
             ctx.ClearDepthStencilView(&dsv, D3D11_CLEAR_DEPTH.0, 1.0, 0);
             if let Some((m, v)) = modelo {
+                if let Some(n) = &m.nube {
+                    self.dibujar_nube(t, n, &v, &fondo, &rtv, &mut diag);
+                }
                 ctx.OMSetRenderTargets(Some(&[Some(rtv.clone())]), &dsv);
                 ctx.RSSetViewports(Some(&[self.ventana_entera()]));
                 self.poner_modelo(t, m, &v);
@@ -1221,6 +1243,22 @@ impl Gpu {
     ) -> windows::core::Result<Option<(u32, [f32; 3])>> {
         if x < 0 || y < 0 || x as u32 >= self.ancho || y as u32 >= self.alto {
             return Ok(None);
+        }
+        // Una nube, en el procesador: el punto de delante de los de alrededor.
+        if let Some(n) = &m.nube {
+            let (a, b) = (v.sec_min, v.sec_max);
+            let seccion = (v.corte[0] > 0.5).then_some([a[0], a[1], a[2], b[0], b[1], b[2]]);
+            // 18 puntos de pantalla (`corte.z`, 4,5 por la escala).
+            let cerca = f64::from(v.corte[2]) * 4.0;
+            let p = crate::nube::elegir(
+                &n.nube.0.puntos,
+                &v.mvp,
+                seccion,
+                (f64::from(x), f64::from(y)),
+                (self.ancho, self.alto),
+                cerca,
+            );
+            return Ok(p.map(|p| (0, p)));
         }
         self.preparar_3d()?;
         if self.tres.as_ref().is_some_and(|t| t.eleccion.is_none()) {

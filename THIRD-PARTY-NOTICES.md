@@ -107,6 +107,15 @@ This project is not affiliated with, endorsed by, or sponsored by Autodesk.
 
 Lo mismo vale para lector-rvt y PinDesk.
 
+## LASzip y laz-rs (lector-nubes)
+
+Módulo: `librerias/lector-nubes/src/laz.rs` (la descompresión de las nubes de puntos LAZ): el algoritmo de LASzip —el descodificador aritmético, sus modelos y las tablas de contextos por retorno— reescrito en Rust mirando estas dos bibliotecas. No son dependencias de PinDesk; el resto de lector-nubes es propio (ver su `PROCEDENCIA.md`).
+
+- LASzip (<https://github.com/LASzip/LASzip>). Copyright 2007-2022, rapidlasso GmbH (Martin Isenburg). Apache License 2.0.
+- laz-rs (<https://github.com/laz-rs/laz-rs>). Copyright Thomas Montaigu. Apache License 2.0.
+
+Texto completo de la licencia en `librerias/lector-rvt/LICENSE-APACHE` y en <https://www.apache.org/licenses/LICENSE-2.0>.
+
 ## Dark Reader
 
 Módulo: `crates/pindesk-navegar/src/guiones/noche_encender.js` (el tema oscuro de las páginas del navegador del agente, «Navegar», como en Android 0.222): una reimplementación compacta de los algoritmos de color del «dynamic theme» de Dark Reader (`src/inject/dynamic-theme/modify-colors.ts`: polos de fondo y texto, límites de luz en HSL, tonos de los grises y ajustes del amarillo y el azul). https://github.com/darkreader/darkreader

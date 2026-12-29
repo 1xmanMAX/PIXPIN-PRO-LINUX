@@ -7795,3 +7795,20 @@ crono-ver-actividades = 작업
 crono-ver-fechas = 날짜
 crono-ver-todo = 모두 표시
 crono-solo-barras = 막대만
+
+# Las nubes de puntos (28-dic-2026)
+nube-como-se-ve = 표시 방식
+nube-color = 색상
+nube-altura = 높이
+nube-intensidad = 강도
+nube-clase = 분류
+nube-puntos-pequenos = 작은 점
+nube-puntos-normales = 보통 점
+nube-puntos-grandes = 큰 점
+nube-puntos-muy-grandes = 아주 큰 점
+nube-relieve = 입체감
+nube-cuantos = { $formato } · 점 { $total }개
+nube-se-ven = { $n }개 표시
+nube-pista = 드래그: 회전 · 오른쪽 버튼: 이동 · 휠: 확대/축소 · 클릭: 점의 좌표
+nube-abriendo = 점을 읽는 중…
+nube-error = 포인트 클라우드를 열 수 없습니다

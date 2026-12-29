@@ -137,6 +137,39 @@ pub struct TextosUi3d {
     pub paseo: TextosPaseo,
     /// Los botones de mas del riel (el paseo, las piezas, medir, los datos).
     pub riel: TextosRiel3d,
+    pub nube: TextosNube,
+}
+
+/// **Como se ve una nube de puntos**: el boton del riel y su menu, y lo que
+/// se dice de ella al abrir.
+#[derive(Debug, Clone)]
+pub struct TextosNube {
+    /// El boton y la entrada del menu, con su tecla.
+    pub boton: String,
+    /// Color, altura, intensidad y clase.
+    pub colores: [String; 4],
+    /// Los puntos, de pequenos a muy grandes ([`crate::nube::TAMANOS`]).
+    pub tamanos: [String; 4],
+    pub relieve: String,
+    /// `{formato}` y `{total}`; y, si no caben todos, `{n}`.
+    pub puntos: String,
+    pub se_ven: String,
+    /// Que hacer, al abrir.
+    pub pista: String,
+}
+
+impl Default for TextosNube {
+    fn default() -> Self {
+        TextosNube {
+            boton: "Cómo se ve\tL".into(),
+            colores: ["Color", "Altura", "Intensidad", "Clase"].map(Into::into),
+            tamanos: ["Pequeños", "Normales", "Grandes", "Muy grandes"].map(Into::into),
+            relieve: "Relieve".into(),
+            puntos: "{formato} · {total} puntos".into(),
+            se_ven: "se ven {n}".into(),
+            pista: "Clic: coordenadas de un punto".into(),
+        }
+    }
 }
 
 /// **Los botones de mas del riel del modelo** (21-nov-2026, el usuario: «no
@@ -205,6 +238,7 @@ impl Default for TextosUi3d {
             quitar_corte: "Quitar corte\tMayús+C".into(),
             paseo: TextosPaseo::default(),
             riel: TextosRiel3d::default(),
+            nube: TextosNube::default(),
         }
     }
 }
@@ -224,6 +258,11 @@ const M_PASEO: u32 = 17;
 const M_PASEO_CREATIVO: u32 = 18;
 const M_PASEO_FANTASMA: u32 = 19;
 const M_MEDIR: u32 = 20;
+const M_PUNTOS: u32 = 24;
+/// Como se ve una nube: sus colores, sus tamanos y el relieve.
+const M_COLOR: u32 = 30;
+const M_TAMANO: u32 = 35;
+const M_RELIEVE: u32 = 39;
 /// La primera vista guardada; las demas, seguidas.
 const M_VISTA: u32 = 100;
 
@@ -241,6 +280,7 @@ fn menu(
     marcos: &[(u32, &str, bool)],
     del_modelo: &[EntradaDeMenu],
     ajustes_paseo: &[EntradaDeMenu],
+    nube: bool,
     donde: Option<windows::Win32::Foundation::POINT>,
 ) {
     // **Desde el ⋮** (`donde`), sin lo que ya tiene su boton en la barra o
@@ -280,7 +320,11 @@ fn menu(
             poner(M_QUITAR_CORTE, &t.quitar_corte, false);
         }
         if !desde_barra {
-            poner(M_PASEO, &t.paseo.menu, paseando);
+            if nube {
+                poner(M_PUNTOS, &t.nube.boton, false);
+            } else {
+                poner(M_PASEO, &t.paseo.menu, paseando);
+            }
             poner(M_MEDIR, &t.riel.medir_menu, midiendo);
         }
         // Paseando, sus ajustes (sensibilidad, campo, balanceo, ojo de pez).
@@ -292,7 +336,7 @@ fn menu(
         // Sin las capas, anotar, los marcos ni exportar (12-dic-2026, el
         // dueño: «quitar del ⋮ lo que ya tiene su boton»): las capas y
         // exportar van en la barra; anotar y los marcos, en el riel.
-        if !desde_barra {
+        if !desde_barra && !nube {
             poner(M_ARISTAS, &t.aristas, aristas);
         }
         // Las vistas guardadas del croquis, con su tecla (1 a 9).
@@ -380,6 +424,47 @@ unsafe fn poner_orden(m: HMENU, id: u32, texto: &str, marca: bool) {
     }
 }
 
+/// **El menu de como se ve la nube**: con que se colorea (lo que ella trae),
+/// el tamano de los puntos y el relieve. `caja`, la de su boton.
+fn menu_de_la_nube(
+    hwnd: HWND,
+    caja: [f64; 4],
+    n: &lector_nubes::Nube,
+    a: &crate::nube::Aspecto,
+    t: &TextosNube,
+) {
+    menu_del_riel(hwnd, caja, |m| {
+        // SAFETY: el menu que se esta llenando.
+        unsafe {
+            for c in crate::nube::ColorDeNube::de(n) {
+                let i = c as usize;
+                poner_orden(m, M_COLOR + i as u32, &t.colores[i], a.color == c);
+            }
+            let _ = AppendMenuW(m, MF_SEPARATOR, 0, PCWSTR::null());
+            for (i, k) in crate::nube::TAMANOS.iter().enumerate() {
+                let puesto = (a.tamano - k).abs() < 1e-3;
+                poner_orden(m, M_TAMANO + i as u32, &t.tamanos[i], puesto);
+            }
+            let _ = AppendMenuW(m, MF_SEPARATOR, 0, PCWSTR::null());
+            poner_orden(m, M_RELIEVE, &t.relieve, a.relieve);
+        }
+    });
+}
+
+/// «LAZ · 12.4 M puntos, se ven 8.0 M».
+fn dicho_de_la_nube(n: &lector_nubes::Nube, t: &TextosNube) -> String {
+    use crate::nube::cuenta;
+    let s = t
+        .puntos
+        .replace("{formato}", n.formato)
+        .replace("{total}", &cuenta(n.total));
+    let vistos = n.puntos.len() as u64;
+    if vistos >= n.total {
+        return s;
+    }
+    format!("{s}, {}", t.se_ven.replace("{n}", &cuenta(vistos)))
+}
+
 /// **El globo de un boton del riel**: su nombre y su tecla, como los de la
 /// barra; los de mas del modelo, con sus textos.
 fn globo_del_riel(boton: &str, nombres: &NombresDeBotones, ui: &TextosUi3d) -> Option<String> {
@@ -393,6 +478,10 @@ fn globo_del_riel(boton: &str, nombres: &NombresDeBotones, ui: &TextosUi3d) -> O
         }),
         "medir" => Some(format!("{} (D)", t.medir)),
         "datos" => Some(t.datos.clone()),
+        "puntos" => Some(match ui.nube.boton.split_once('\t') {
+            Some((n, k)) => format!("{n} ({k})"),
+            None => ui.nube.boton.clone(),
+        }),
         otro => nombres.globo(otro),
     }
 }
@@ -894,6 +983,9 @@ pub struct Extras {
     /// las propiedades de lo elegido, Android 0.209-0.216): un submenu del
     /// clic derecho que arma y atiende quien abre la ventana.
     pub del_modelo: Option<MenuDelModelo>,
+    /// **Es una nube de puntos** ([`crate::nube`]): sin aristas, capas, piezas
+    /// ni paseo, con el boton de como se ve.
+    pub nube: bool,
 }
 
 /// Una entrada del menu de lo que trae el modelo.
@@ -1121,6 +1213,7 @@ fn estado_de(
     arbol: Option<&Arbol>,
     claro: bool,
     aristas: bool,
+    aspecto: &crate::nube::Aspecto,
 ) -> crate::marcadores::Estado3d {
     let origen = m.origen;
     crate::marcadores::Estado3d {
@@ -1139,6 +1232,10 @@ fn estado_de(
         claro,
         aristas,
         caja_oculta: seccion.and(corte.a_guardar()),
+        nube: m
+            .nube
+            .as_ref()
+            .map(|_| crate::nube::EstadoDeNube::de(aspecto, m.caja, seccion)),
     }
 }
 
@@ -1299,7 +1396,7 @@ pub fn ver_con_barra(
     titulo: &str,
     barra_app: Barra3d,
     cargando: Receiver<Result<Modelo3d, String>>,
-    ui: TextosUi3d,
+    mut ui: TextosUi3d,
     mut extras: Extras,
 ) -> Result<(), String> {
     let mut nombres_de_vistas: Vec<String> =
@@ -1348,7 +1445,10 @@ pub fn ver_con_barra(
         en_linea,
         edicion: editable,
     } = barra_app;
-    let botones = con_boton(BOTONES.to_vec(), "exportar", extras.exportar.is_some());
+    let es_nube = extras.nube;
+    let mut de_fabrica = BOTONES.to_vec();
+    de_fabrica.retain(|b| !(es_nube && matches!(*b, "aristas" | "capas")));
+    let botones = con_boton(de_fabrica, "exportar", extras.exportar.is_some());
     let botones = con_boton(botones, "base", procedencia.is_some());
     let botones = con_nube(
         con_abrir_y_guardar(&botones, al_abrir_con.is_some(), al_guardar.is_some()),
@@ -1370,7 +1470,11 @@ pub fn ver_con_barra(
     // **Y los de Android** (21-nov-2026, sus `extras` del riel): el paseo en
     // primera persona, las piezas, medir y, si el modelo los trae, sus datos
     // y planos (se pone al llegar el modelo).
-    botones_riel.extend(["paseo", "piezas", "medir"]);
+    if es_nube {
+        botones_riel.extend(["puntos", "medir"]);
+    } else {
+        botones_riel.extend(["paseo", "piezas", "medir"]);
+    }
     // Un croquis que se puede editar: su lapiz, el primero. Editando, el riel
     // es el de la mesa de dibujo.
     let mut edicion = editable.map(|x| edicion::EnMarcha::nueva(x, extras.claro.unwrap_or(false)));
@@ -1445,6 +1549,12 @@ pub fn ver_con_barra(
     // lo que hay entre ellos, en linea recta y en altura.
     let mut midiendo = false;
     let mut medida: Vec<[f64; 3]> = Vec::new();
+    // **Una nube de puntos**: como se ve, y el punto tocado (se dicen sus
+    // coordenadas).
+    let mut aspecto = crate::nube::Aspecto::default();
+    let mut tocado: Option<[f64; 3]> = None;
+    let clase_de_ritmo = if es_nube { "nube" } else { "3d" };
+    let gama = crate::calidad::gama();
     let mut version_visibles: u64 = 0;
     // Arrastrando un tirador: la cara, desde donde, su valor al empezar y
     // cuantos pixeles se mueve en pantalla por unidad del mundo.
@@ -1609,6 +1719,17 @@ pub fn ver_con_barra(
                                 / 2.0)
                                 .max(1e-3);
                             caja_vista = m.caja_util();
+                            if let Some(n) = &m.nube {
+                                if let Some(c) = crate::nube::ColorDeNube::de(&n.0).first() {
+                                    aspecto.color = *c;
+                                }
+                                ui.pista = format!(
+                                    "{} · {}",
+                                    dicho_de_la_nube(&n.0, &ui.nube),
+                                    ui.nube.pista
+                                );
+                                pista_hasta = Some(Instant::now() + Duration::from_secs(8));
+                            }
                             if let Some(a) = extras.encuadre {
                                 let o = m.origen;
                                 let r = |k: usize| (a[k] - o[k % 3]) as f32;
@@ -1622,8 +1743,12 @@ pub fn ver_con_barra(
                             destino = cam;
                             // Lo aprendido con modelos de su peso, menos uno.
                             let (tri, ari) = g.cuantos();
-                            complejidad = Ritmo3d::complejidad(tri, ari);
-                            let a = crate::calidad::aprendido("3d", Ritmo3d::NIVEL_MAXIMO);
+                            complejidad = match g.nube() {
+                                Some(n) => u64::from(n.total()),
+                                None => Ritmo3d::complejidad(tri, ari),
+                            };
+                            let a =
+                                crate::calidad::aprendido(clase_de_ritmo, Ritmo3d::NIVEL_MAXIMO);
                             ritmo = Ritmo3d::control(a.nivel_inicial(complejidad));
                             ritmo.predicho = a.nivel_predicho(complejidad);
                             tracing::info!(
@@ -1866,6 +1991,19 @@ pub fn ver_con_barra(
                                     Some("anotar") => cambiar_anotar = true,
                                     Some("marcos") => cambiar_marcos = true,
                                     Some("piezas") => cambiar_panel = true,
+                                    Some("puntos") => {
+                                        if let Some(n) =
+                                            modelo.as_ref().and_then(|m| m.0.nube.as_ref())
+                                        {
+                                            menu_de_la_nube(
+                                                hwnd,
+                                                caja.unwrap_or_default(),
+                                                &n.0,
+                                                &aspecto,
+                                                &ui.nube,
+                                            );
+                                        }
+                                    }
                                     Some("medir") => cambiar_medir = true,
                                     // El paseo: sus modos (y, paseando, sus
                                     // ajustes y salir), con su nombre de juego.
@@ -2095,6 +2233,7 @@ pub fn ver_con_barra(
                                     arbol_m.as_ref(),
                                     claro,
                                     aristas,
+                                    &aspecto,
                                 );
                                 guardados.c.marcos.push(crate::marcadores::Marco3d {
                                     id: crate::marcadores::nuevo_id(),
@@ -2411,6 +2550,18 @@ pub fn ver_con_barra(
                         }
                         sucio = true;
                     } else if b == 0
+                        && es_nube
+                        && let Some((_, g)) = &modelo
+                    {
+                        // En una nube, un clic dice donde esta ese punto.
+                        let v = vista(&cam, w, h, radio, None, seccion, None, claro);
+                        tocado = gpu
+                            .elegir(g, &v, x, y)
+                            .ok()
+                            .flatten()
+                            .map(|(_, p)| p.map(f64::from));
+                        sucio = true;
+                    } else if b == 0
                         && let Some((_, g)) = &modelo
                     {
                         let v = vista(
@@ -2575,6 +2726,18 @@ pub fn ver_con_barra(
                     M_PASEO_FANTASMA => paseo_en = Some(pindesk_geom::paseo::Modo::Fantasma),
                     M_MEDIR => cambiar_medir = true,
                     M_AISLAR => aislar = Some(if aislado.is_some() { None } else { elegido }),
+                    M_PUNTOS => cambiar_panel = true,
+                    n if es_nube && (M_COLOR..=M_RELIEVE).contains(&n) => {
+                        use crate::nube::{ColorDeNube, TAMANOS};
+                        if n == M_RELIEVE {
+                            aspecto.relieve = !aspecto.relieve;
+                        } else if let Some(t) = n.checked_sub(M_TAMANO) {
+                            aspecto.tamano = TAMANOS.get(t as usize).copied().unwrap_or(1.0);
+                        } else if let Some(c) = ColorDeNube::TODOS.get((n - M_COLOR) as usize) {
+                            aspecto.color = *c;
+                        }
+                        sucio = true;
+                    }
                     M_ARISTAS => {
                         aristas = !aristas;
                         barra_sucia = true;
@@ -2658,7 +2821,9 @@ pub fn ver_con_barra(
                     // D: medir (la tecla de acotar del plano).
                     0x44 => cambiar_medir = true,
                     0x1B => {
-                        if aislado.is_some() {
+                        if tocado.take().is_some() {
+                            sucio = true;
+                        } else if aislado.is_some() {
                             aislar = Some(None);
                         } else if elegido.is_some() {
                             elegido = None;
@@ -2669,6 +2834,17 @@ pub fn ver_con_barra(
                     }
                     0x46 | 0x24 => encuadrar = true,
                     0x42 => cambiar_tema = true,
+                    // Ctrl+C, con un punto tocado: sus coordenadas.
+                    // SAFETY: lee el estado de Ctrl.
+                    0x43 if es_nube && unsafe { GetKeyState(VK_CONTROL.0 as i32) } < 0 => {
+                        if let (Some(p), Some((m, _))) = (tocado, &modelo) {
+                            let p = suma(p, m.origen);
+                            let t = format!("{:.3}, {:.3}, {:.3}", p[0], p[1], p[2]);
+                            if let Err(err) = pindesk_codec::portapapeles::copiar_texto(&t) {
+                                tracing::warn!(?err, "no se pudieron copiar las coordenadas");
+                            }
+                        }
+                    }
                     // C: las tijeras; Mayus+C: quitar el corte.
                     // SAFETY: lee el estado de Mayus.
                     0x43 if unsafe { GetKeyState(VK_SHIFT.0 as i32) } < 0 => quitar_corte = true,
@@ -2819,6 +2995,7 @@ pub fn ver_con_barra(
                     .map(|d| (d.entradas)(elegido))
                     .unwrap_or_default(),
                 &recorrido.menu(&ui.paseo),
+                es_nube,
                 donde,
             );
         }
@@ -2871,6 +3048,20 @@ pub fn ver_con_barra(
             o.altura = ALTURA_MAX;
             o.dist = o.distancia_para(caja, w, h).max(1e-3);
             destino = o;
+        }
+        // Una nube no tiene suelo ni piezas: ni paseo ni panel, sino su menu.
+        if es_nube {
+            cambiar_paseo = false;
+            paseo_en = None;
+            if std::mem::take(&mut cambiar_panel)
+                && let Some(n) = modelo.as_ref().and_then(|m| m.0.nube.as_ref())
+            {
+                let k = botones_riel.iter().position(|b| *b == "puntos");
+                let caja = riel_cajas(w, e, botones_riel.len())
+                    .and_then(|(_, c)| c.get(k?).copied())
+                    .unwrap_or_default();
+                menu_de_la_nube(hwnd, caja, &n.0, &aspecto, &ui.nube);
+            }
         }
         // ---- El modo paseo (10-nov-2026). Lo que va con la vista de la
         // orbita (un marcador, anotar, los marcos, imprimir, ir a una vista)
@@ -2926,6 +3117,7 @@ pub fn ver_con_barra(
         if cambiar_medir && modelo.is_some() && imprimiendo.is_none() {
             midiendo = !midiendo;
             medida.clear();
+            tocado = None;
             if midiendo {
                 if recorrido.andando() || recorrido.preparando() {
                     recorrido.salir();
@@ -2982,6 +3174,7 @@ pub fn ver_con_barra(
                 arbol_m.as_ref(),
                 claro,
                 aristas,
+                &aspecto,
             );
             let i = match guardados
                 .c
@@ -3061,6 +3254,7 @@ pub fn ver_con_barra(
                 arbol_m.as_ref(),
                 claro,
                 aristas,
+                &aspecto,
             );
             let cola = if guardados.c.marcos.is_empty() || imprimir_vista {
                 vec![None]
@@ -3119,6 +3313,11 @@ pub fn ver_con_barra(
             seccion = est
                 .seccion
                 .map(|s| std::array::from_fn(|k| (s[k] - o[k % 3]) as f32));
+            if let (Some(n), Some(s)) = (&m.nube, &est.nube) {
+                s.poner(&mut aspecto, &n.0);
+                // Uno del iPhone, que corta por alturas.
+                seccion = seccion.or_else(|| s.seccion(m.caja));
+            }
             corte = EstadoDelCorte::de_vista(seccion.is_some(), est.caja_oculta);
             tirador = None;
             tirador_encima = None;
@@ -3433,6 +3632,7 @@ pub fn ver_con_barra(
                 arbol_m.as_ref(),
                 claro,
                 aristas,
+                &aspecto,
             )
         });
         let antes = actual;
@@ -3526,6 +3726,15 @@ pub fn ver_con_barra(
                 } else {
                     g.poner_marcha(crate::trozos3d::MINIMO_PX, 0.0);
                 }
+                if let Some(n) = g.nube() {
+                    // Quieta (o para el papel), todos los puntos.
+                    let cuantos = if en_marcha && !sin_interfaz {
+                        crate::nube::en_marcha(n.total(), puesto, gama)
+                    } else {
+                        n.total()
+                    };
+                    n.poner(aspecto, cuantos);
+                }
             }
             let pista_paseo = recorrido.pista(&ui.paseo);
             let letrero_paseo = modelo
@@ -3564,28 +3773,41 @@ pub fn ver_con_barra(
                     .filter(|_| pista_propia.is_none() && pista_paseo.is_none()),
                 paseo: pista_paseo.as_ref(),
                 letrero: letrero_paseo.as_deref(),
-                medida: modelo.as_ref().filter(|_| midiendo).map(|(m, _)| {
-                    let puntos = medida
-                        .iter()
-                        .filter_map(|p| en_pantalla(&matriz, *p, w, h))
-                        .collect();
-                    let texto = match medida[..] {
-                        [p, q] => {
-                            // En un croquis, en metros aunque su malla no
-                            // tenga unidades.
-                            let (u, k) = extras
-                                .por_metro
-                                .map_or((unidad_de(m.metros), 1.0), |x| (" m", 1.0 / x));
-                            let d = por(sub(q, p), k);
-                            ui.riel
-                                .medida
-                                .replace("{distancia}", &format!("{:.3}{u}", punto(d, d).sqrt()))
-                                .replace("{altura}", &format!("{:.3}{u}", d[2].abs()))
+                medida: modelo
+                    .as_ref()
+                    .filter(|_| midiendo || tocado.is_some())
+                    .map(|(m, _)| {
+                        if let Some(p) = tocado.filter(|_| !midiendo) {
+                            let q = suma(p, m.origen);
+                            return (
+                                en_pantalla(&matriz, p, w, h).into_iter().collect(),
+                                format!("Z {:.3} · X {:.3} · Y {:.3}", q[2], q[0], q[1]),
+                            );
                         }
-                        _ => ui.riel.medir_pista.clone(),
-                    };
-                    (puntos, texto)
-                }),
+                        let puntos = medida
+                            .iter()
+                            .filter_map(|p| en_pantalla(&matriz, *p, w, h))
+                            .collect();
+                        let texto = match medida[..] {
+                            [p, q] => {
+                                // En un croquis, en metros aunque su malla no
+                                // tenga unidades.
+                                let (u, k) = extras
+                                    .por_metro
+                                    .map_or((unidad_de(m.metros), 1.0), |x| (" m", 1.0 / x));
+                                let d = por(sub(q, p), k);
+                                ui.riel
+                                    .medida
+                                    .replace(
+                                        "{distancia}",
+                                        &format!("{:.3}{u}", punto(d, d).sqrt()),
+                                    )
+                                    .replace("{altura}", &format!("{:.3}{u}", d[2].abs()))
+                            }
+                            _ => ui.riel.medir_pista.clone(),
+                        };
+                        (puntos, texto)
+                    }),
             };
             let encima = if modelo.is_some() && !sin_interfaz {
                 let m = encima_del_modelo(&mut textos, &datos, &ui, w, h, e, claro);
@@ -3913,7 +4135,7 @@ pub fn ver_con_barra(
     if complejidad > 0
         && let Some(n) = ritmo.observacion()
     {
-        crate::calidad::apuntar("3d", Ritmo3d::NIVEL_MAXIMO, complejidad, n);
+        crate::calidad::apuntar(clase_de_ritmo, Ritmo3d::NIVEL_MAXIMO, complejidad, n);
     }
     // Lo ultimo del croquis, si no dio tiempo.
     if let Some(ed) = &mut edicion {

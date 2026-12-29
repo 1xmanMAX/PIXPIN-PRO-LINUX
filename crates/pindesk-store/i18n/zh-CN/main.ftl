@@ -7795,3 +7795,20 @@ crono-ver-actividades = 任务
 crono-ver-fechas = 日期
 crono-ver-todo = 全部显示
 crono-solo-barras = 仅显示条形
+
+# Las nubes de puntos (28-dic-2026)
+nube-como-se-ve = 显示方式
+nube-color = 颜色
+nube-altura = 高度
+nube-intensidad = 强度
+nube-clase = 类别
+nube-puntos-pequenos = 小点
+nube-puntos-normales = 正常点
+nube-puntos-grandes = 大点
+nube-puntos-muy-grandes = 特大点
+nube-relieve = 立体感
+nube-cuantos = { $formato } · { $total } 个点
+nube-se-ven = 显示 { $n }
+nube-pista = 拖动：旋转 · 右键：移动 · 滚轮：缩放 · 单击：点的坐标
+nube-abriendo = 正在读取点…
+nube-error = 无法打开点云

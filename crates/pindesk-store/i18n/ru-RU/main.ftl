@@ -8085,3 +8085,20 @@ crono-ver-actividades = Работы
 crono-ver-fechas = Даты
 crono-ver-todo = Показать всё
 crono-solo-barras = Только полосы
+
+# Las nubes de puntos (28-dic-2026)
+nube-como-se-ve = Вид
+nube-color = Цвет
+nube-altura = Высота
+nube-intensidad = Интенсивность
+nube-clase = Класс
+nube-puntos-pequenos = Мелкие точки
+nube-puntos-normales = Обычные точки
+nube-puntos-grandes = Крупные точки
+nube-puntos-muy-grandes = Очень крупные точки
+nube-relieve = Рельеф
+nube-cuantos = { $formato } · точек: { $total }
+nube-se-ven = показано: { $n }
+nube-pista = Перетаскивание: поворот · Правая кнопка: сдвиг · Колесо: масштаб · Щелчок: координаты точки
+nube-abriendo = Чтение точек…
+nube-error = Не удалось открыть облако точек

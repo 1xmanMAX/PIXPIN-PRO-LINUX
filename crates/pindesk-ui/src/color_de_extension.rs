@@ -144,7 +144,8 @@ const TABLA: &[(&Familia, &[&str])] = &[
         &MODELO,
         &[
             "obj", "stl", "fbx", "3ds", "blend", "skp", "gltf", "glb", "dae", "ply", "step", "stp",
-            "iges", "igs", "3dm", "usdz", "3mf",
+            "iges", "igs", "3dm", "usdz", "3mf", "off", "las", "laz", "e57", "pcd", "ptx", "pts",
+            "splat", "spz",
         ],
     ),
     (
