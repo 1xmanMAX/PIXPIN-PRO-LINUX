@@ -5,13 +5,13 @@
 //! ([`confirma`]) y llama a `DELETE /v1/cuenta` con la sesion. En el
 //! servidor se borran la cuenta, la licencia, los cupos y lo subido a la
 //! comunidad; las compras quedan desvinculadas. Lo del PC no se toca: solo
-//! se cierra la sesion. Sin la app: la pagina [`PAGINA`] del servidor.
+//! se cierra la sesion. Sin la app: [`PAGINA`], en la web de PinDesk.
 
 /// La ruta del servidor (la misma que en el movil).
 pub const RUTA: &str = "/v1/cuenta";
 
 /// La pagina publica para pedirlo sin la app.
-pub const PAGINA: &str = "/borrar-cuenta";
+pub const PAGINA: &str = "https://mairumax.me/pindesk-borrar-cuenta.html";
 
 /// Como fue.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]

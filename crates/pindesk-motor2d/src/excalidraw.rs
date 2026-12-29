@@ -406,6 +406,9 @@ pub fn a_escena(lienzo: &Lienzo) -> crate::Escena {
     // elemento (`Scene.tablas`, `Scene.origenCoordenadas`).
     escena.tablas = tablas(lienzo);
     escena.origen_coordenadas = origen_coordenadas(lienzo);
+    // Lo leido no lo hizo nadie en esta sesion: sin esto, un `Ctrl+Z` nada mas
+    // abrir borraba la ultima figura del dibujo (y se guardaba borrada).
+    escena.olvidar_historial();
     escena
 }
 
@@ -3979,6 +3982,19 @@ mod pruebas {
             app_state_de(LIENZO_CREMA_DEL_MOVIL),
             "el appState cambio sin haber tocado el papel"
         );
+    }
+
+    #[test]
+    fn ctrl_z_nada_mas_abrir_no_borra_lo_dibujado_antes() {
+        let mut escena = a_escena(&leer(LIENZO_CREMA_DEL_MOVIL).unwrap());
+        assert!(!escena.hay_que_deshacer());
+        assert!(!escena.deshacer());
+        assert_eq!(escena.cuantos_visibles(), 1);
+        // Lo que se haga despues, si se deshace; y hasta ahi.
+        escena.anadir(Elemento::default());
+        assert!(escena.deshacer());
+        assert!(!escena.deshacer());
+        assert_eq!(escena.cuantos_visibles(), 1);
     }
 
     #[test]

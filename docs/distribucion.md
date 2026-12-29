@@ -16,7 +16,7 @@ La web enlaza ahí:
 | Descarga directa de Windows (siempre la última) | `https://github.com/1xmanMAX/PINDESK-/releases/latest/download/PinDesk-Windows-x64-Setup.exe` |
 | El ZIP de antes (lo siguen bajando para actualizarse las apps de antes de 0.24; la web ya no lo enlaza) | `https://github.com/1xmanMAX/PINDESK-/releases/latest/download/PinDesk-Windows-x64.zip` |
 | Página de la última versión | `https://github.com/1xmanMAX/PINDESK-/releases/latest` |
-| Política de privacidad (la app y las tiendas) | `https://api.mairumax.me/privacidad` (en inglés, `?lang=en`; la del servidor, como en Android `fe15015b`). El texto de `docs/privacidad.md` queda como copia en el repositorio |
+| Política de privacidad (la app y las tiendas) | `https://mairumax.me/pindesk-privacidad.html` (la de la web, como en Android `49589b28`; en inglés aún no está publicada). El texto de `docs/privacidad.md` queda como copia en el repositorio |
 
 ## Cómo llega una versión al repositorio público
 

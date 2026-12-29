@@ -649,11 +649,6 @@ pub fn borrar_cuenta(al_acabar: impl FnOnce(borrar::Resultado) + Send + 'static)
     });
 }
 
-/// La pagina publica para borrar la cuenta sin la app (`/borrar-cuenta`).
-pub fn pagina_de_borrar() -> Option<String> {
-    config::servidor().map(|s| format!("{s}{}", borrar::PAGINA))
-}
-
 /// **Salir de la cuenta** en este PC: se quitan la sesion, la cuenta y la
 /// licencia (vuelve a lo gratis). No se toca ningun dato del usuario.
 pub fn salir() {

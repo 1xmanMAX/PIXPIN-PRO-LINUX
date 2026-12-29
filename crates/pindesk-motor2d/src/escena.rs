@@ -456,6 +456,15 @@ impl Escena {
         self.en_curso.is_some()
     }
 
+    /// **Empieza de cero lo de deshacer**: lo que hay ahora es lo que se abrio,
+    /// no algo que se hiciera aqui.
+    pub fn olvidar_historial(&mut self) {
+        self.historia.clear();
+        self.rehacer.clear();
+        self.en_curso = None;
+        self.bytes_historial = 0;
+    }
+
     /// Guarda el estado actual de un elemento para poder volver a el.
     ///
     /// Apuntarlo dos veces dentro del mismo paso guarda **solo la primera**:

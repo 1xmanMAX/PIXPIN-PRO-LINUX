@@ -117,9 +117,9 @@ al servidor al abrir la sección (como mucho una vez por minuto).
 **Borrar mi cuenta** (Android `c78f78af`, lo exigen las tiendas, en las dos ediciones): dice qué se borra en el
 servidor (la cuenta, la licencia, los cupos y lo subido a la comunidad; las compras se desvinculan) y qué se queda en
 el PC (todo: solo se cierra la sesión), pide escribir la palabra (BORRAR) y llama a **`DELETE /v1/cuenta`** con la
-sesión, como el móvil. Borrada, o un 401 (la sesión ya no valía), sale de la cuenta aquí. Sin la app: la página
-`/borrar-cuenta` del servidor. Y la **Política de privacidad** (`https://api.mairumax.me/privacidad`, en inglés con
-`?lang=en`), como en Ajustes → Privacidad y en la ventana de entrar.
+sesión, como el móvil. Borrada, o un 401 (la sesión ya no valía), sale de la cuenta aquí. Sin la app:
+`https://mairumax.me/pindesk-borrar-cuenta.html`. Y la **Política de privacidad**
+(`https://mairumax.me/pindesk-privacidad.html`; en inglés aún no está publicada), como en Ajustes → Privacidad y en la ventana de entrar.
 
 ## Las funciones de Windows en el catálogo
 
