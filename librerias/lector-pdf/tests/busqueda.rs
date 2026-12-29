@@ -37,6 +37,35 @@ fn sin_mayusculas_ni_tildes_y_con_cajas() {
     assert!(doc.buscar("   ", None, 1, 100).unwrap().is_empty());
 }
 
+/// Dic-2026: varias palabras, aunque el papel no lleve el mismo espacio ni la misma puntuación en medio. La misma tabla
+/// que `BuscarPalabrasTest` de la app.
+#[test]
+fn varias_palabras_sin_mirar_la_puntuacion() {
+    for (texto, busco, esta) in [
+        ("Jr.Mama Ocllo: V-8", "Jr. mama ocllo", true),
+        ("Jr.Mama Ocllo: V-8", "JR MAMÁ OCLLO", true),
+        ("Jr.Mama Ocllo: V-8", "jr.", true),
+        ("Jr.Mama Ocllo: V-8", "ocllo mama", false),
+        ("Jr.Mama Ocllo: V-8", "ocllo v8", false),
+        ("Jr.Mama Ocllo: V-8", "ocllo v 8", true),
+        ("es ala", "sala", false),
+        ("Mamaocllo", "mama ocllo", false),
+        ("rampa R10", "R-10", true),
+        ("Area: 2.57 m", "area 2,57", true),
+        ("Area: 2.57 m", "257", false),
+        ("Area: 257 m", "2.57", false),
+        ("Area: 2 57 m", "2.57", false),
+        ("junta 1-4", "1/4", false),
+        ("mama mama ocllo", "mama ocllo", true),
+        ("junta (a)", "()", false),
+        ("al 50% de", "50%", true),
+        ("al 50 de", "50%", false),
+    ] {
+        let doc = Documento::desde_bytes(sencillo(&[linea(72.0, 700.0, 12.0, &lat1(texto))], &Opciones::default()), None).unwrap();
+        assert_eq!(doc.buscar(busco, None, 1, 100).unwrap().len(), esta as usize, "«{busco}» en «{texto}»");
+    }
+}
+
 #[test]
 fn indice_en_disco() {
     let b = grande(60, 20, (41, "Código ZX-41 de la partida"), &Opciones { comprimir: true, ..Default::default() });

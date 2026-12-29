@@ -4,7 +4,8 @@
 //!
 //! Se busca **sin mayúsculas ni tildes** (ver [plegar](crate::texto::codificaciones::plegar)), con las palabras
 //! partidas por un guion al final del renglón ya unidas, y cada acierto da su página y los rectángulos de lo que hay
-//! que resaltar (uno por renglón que toque, en fracciones de lo que se ve de la hoja).
+//! que resaltar (uno por renglón que toque, en fracciones de lo que se ve de la hoja). Entre palabra y palabra vale
+//! cualquier blanco o puntuación (ver [Aguja]).
 
 use crate::documento::Documento;
 use crate::error::{Error, Resultado};
@@ -181,13 +182,13 @@ impl PaginaIx {
         (l.desde as usize..(l.hasta as usize).min(self.palabras.len())).map(|k| self.palabra(k)).collect::<Vec<_>>().join(" ")
     }
 
-    fn buscar(&self, aguja: &[u8], pagina: usize, out: &mut Vec<Acierto>, max: usize) {
-        let pajar = self.plegado.as_bytes();
-        for ini in memchr::memmem::find_iter(pajar, aguja) {
+    fn buscar(&self, aguja: &Aguja, pagina: usize, out: &mut Vec<Acierto>, max: usize) {
+        let mut desde = 0;
+        while let Some((ini, fin)) = aguja.en(&self.plegado, desde) {
+            desde = fin;
             if out.len() >= max {
                 return;
             }
-            let fin = ini + aguja.len();
             // Las palabras que toca.
             let primera = self.sitios.partition_point(|&(s, l)| (s + l) as usize <= ini);
             let mut por_linea: Vec<(u32, [f32; 4])> = Vec::new();
@@ -226,13 +227,103 @@ impl PaginaIx {
     }
 }
 
-/// Lo que se busca, plegado como el índice y con los blancos en uno.
-pub fn aguja(q: &str) -> String {
-    let mut s = String::new();
-    for c in q.chars() {
-        plegar(c, &mut s);
+/// Lo que separa palabras (en el texto ya plegado), además de los blancos.
+fn separa(c: char) -> bool {
+    c.is_whitespace() || "-.,:;_/\\()[]{}\"'«»“”‘’–—·•*|¿?¡!".contains(c)
+}
+
+/// **Lo que se busca, por palabras** (dic-2026): tienen que seguirse en el texto, con cualquier blanco o puntuación en
+/// medio («jr. mama ocllo» encuentra «Jr.Mama Ocllo»). Es la misma regla que `motor/BuscarPalabras.kt` de la app: si
+/// cambia una, cambia la otra.
+pub struct Aguja {
+    palabras: Vec<String>,
+    /// Lo que va antes de cada palabra menos la primera.
+    entre: Vec<Entre>,
+}
+
+enum Entre {
+    /// Un separador o más.
+    Algo,
+    /// Entre letra y cifra puede no haber nada: «R-10» y «R10».
+    LoQueSea,
+    /// Entre cifras, lo escrito (la coma y el punto son lo mismo): «2.57» no es «257».
+    Tal(String),
+}
+
+/// La puntuación entre dos cifras, para compararla: los blancos en uno y la coma hecha punto.
+fn entre_cifras(s: &str) -> String {
+    let mut r = String::new();
+    for c in s.chars() {
+        match c {
+            ',' => r.push('.'),
+            c if c.is_whitespace() => {
+                if !r.ends_with(' ') {
+                    r.push(' ')
+                }
+            }
+            c => r.push(c),
+        }
     }
-    s.split_whitespace().collect::<Vec<_>>().join(" ")
+    r
+}
+
+impl Aguja {
+    pub fn nueva(q: &str) -> Option<Aguja> {
+        let mut s = String::new();
+        for c in q.chars() {
+            plegar(c, &mut s);
+        }
+        let q = s.trim();
+        if q.is_empty() {
+            return None;
+        }
+        let mut a = Aguja { palabras: Vec::new(), entre: Vec::new() };
+        let mut resto = q.trim_start_matches(separa);
+        while !resto.is_empty() {
+            let fin = resto.find(separa).unwrap_or(resto.len());
+            let (palabra, cola) = resto.split_at(fin);
+            a.palabras.push(palabra.to_string());
+            let sigue = cola.trim_start_matches(separa);
+            if let (Some(x), Some(y)) = (palabra.chars().last(), sigue.chars().next()) {
+                a.entre.push(match (x.is_ascii_digit(), y.is_ascii_digit()) {
+                    (true, true) => Entre::Tal(entre_cifras(&cola[..cola.len() - sigue.len()])),
+                    (true, false) if y.is_alphabetic() => Entre::LoQueSea,
+                    (false, true) if x.is_alphabetic() => Entre::LoQueSea,
+                    _ => Entre::Algo,
+                });
+            }
+            resto = sigue;
+        }
+        if a.palabras.is_empty() {
+            // Solo signos: tal cual.
+            a.palabras.push(q.to_string());
+        }
+        Some(a)
+    }
+
+    /// La primera vez que está en `t` desde `desde`: dónde empieza y dónde acaba, en bytes.
+    fn en(&self, t: &str, desde: usize) -> Option<(usize, usize)> {
+        let primera = self.palabras[0].as_bytes();
+        memchr::memmem::find_iter(&t.as_bytes()[desde..], primera).find_map(|k| {
+            let ini = desde + k;
+            let mut fin = ini + primera.len();
+            for (e, p) in self.entre.iter().zip(&self.palabras[1..]) {
+                let resto = &t[fin..];
+                let sigue = resto.trim_start_matches(separa);
+                let medio = &resto[..resto.len() - sigue.len()];
+                let vale = match e {
+                    Entre::Algo => !medio.is_empty(),
+                    Entre::LoQueSea => true,
+                    Entre::Tal(x) => entre_cifras(medio) == *x,
+                };
+                if !vale || !sigue.starts_with(p.as_str()) {
+                    return None;
+                }
+                fin += medio.len() + p.len();
+            }
+            Some((ini, fin))
+        })
+    }
 }
 
 impl Indice {
@@ -245,14 +336,13 @@ impl Indice {
     }
 
     pub fn buscar(&self, q: &str, max: usize) -> Vec<Acierto> {
-        let a = aguja(q);
         let mut out = Vec::new();
-        if a.is_empty() {
+        let Some(a) = Aguja::nueva(q) else {
             return out;
-        }
+        };
         for (i, p) in self.paginas.iter().enumerate() {
             if let Some(p) = p {
-                p.buscar(a.as_bytes(), i, &mut out, max);
+                p.buscar(&a, i, &mut out, max);
             }
             if out.len() >= max {
                 break;

@@ -59,41 +59,180 @@ pub fn plegar(c: char) -> char {
     }
 }
 
-fn plegado(texto: &str) -> Vec<char> {
-    texto.chars().map(plegar).collect()
+/// Un texto como se compara, y de que letra del original sale cada una: las
+/// tildes sueltas (`i` + U+0301) no cuentan. La ultima posicion es el final.
+fn plegado(texto: &str) -> (Vec<char>, Vec<usize>) {
+    let mut letras = Vec::with_capacity(texto.len());
+    let mut de = Vec::with_capacity(texto.len() + 1);
+    let mut n = 0;
+    for c in texto.chars() {
+        if !matches!(c, '\u{0300}'..='\u{036F}') {
+            letras.push(plegar(c));
+            de.push(n);
+        }
+        n += 1;
+    }
+    de.push(n);
+    (letras, de)
 }
 
-/// **Todas las coincidencias** de `consulta` en `textos`, en orden de
-/// lectura. Sin solaparse: «aa» en «aaaa» son dos, como en el navegador.
+/// Lo que separa palabras, ademas de los blancos.
+fn separa(c: char) -> bool {
+    c.is_whitespace() || "-.,:;_/\\()[]{}\"'«»“”‘’–—·•*|¿?¡!".contains(c)
+}
+
+/// **Lo que se busca, por palabras** (29-dic-2026, Android `BuscarPalabras`):
+/// tienen que seguirse en el texto, en su orden, con cualquier blanco o
+/// puntuacion en medio: «jr. mama ocllo» encuentra «Jr.Mama Ocllo».
+///
+/// - **Hace falta algo en medio**: «mama ocllo» no encuentra «mamaocllo».
+///   Entre una letra y una cifra puede no haber nada: «R-10» encuentra «R10».
+/// - **Entre cifras, lo escrito** (la coma y el punto son lo mismo): «2.57»
+///   encuentra «2,57» y no «257».
+/// - Lo que no es puntuacion (`%`, `²`…) cuenta como una letra. Si solo se
+///   escriben signos, se buscan tal cual.
+///
+/// La misma regla que la del lector de PDF (`librerias/lector-pdf`,
+/// `buscar.rs`): si cambia una, cambia la otra.
+#[derive(Debug, Clone)]
+pub struct Palabras {
+    palabras: Vec<Vec<char>>,
+    /// Lo que va antes de cada palabra menos la primera.
+    entre: Vec<Entre>,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+enum Entre {
+    Algo,
+    LoQueSea,
+    Tal(Vec<char>),
+}
+
+/// La puntuacion entre dos cifras, para compararla: los blancos en uno y la
+/// coma hecha punto.
+fn entre_cifras(s: &[char]) -> Vec<char> {
+    let mut r: Vec<char> = Vec::new();
+    for c in s {
+        match c {
+            ',' => r.push('.'),
+            ' ' if r.last() == Some(&' ') => {}
+            c => r.push(*c),
+        }
+    }
+    r
+}
+
+/// Cuantos separadores hay al principio.
+fn separadores(s: &[char]) -> usize {
+    s.iter().take_while(|c| separa(**c)).count()
+}
+
+impl Palabras {
+    /// `None` si no hay nada que buscar.
+    pub fn nueva(consulta: &str) -> Option<Palabras> {
+        let (q, _) = plegado(consulta.trim());
+        if q.is_empty() {
+            return None;
+        }
+        let mut a = Palabras {
+            palabras: Vec::new(),
+            entre: Vec::new(),
+        };
+        let mut resto = &q[separadores(&q)..];
+        while !resto.is_empty() {
+            let fin = resto.iter().position(|c| separa(*c)).unwrap_or(resto.len());
+            let (palabra, cola) = resto.split_at(fin);
+            a.palabras.push(palabra.to_vec());
+            let medio = separadores(cola);
+            if let (Some(x), Some(y)) = (palabra.last(), cola.get(medio)) {
+                a.entre
+                    .push(match (x.is_ascii_digit(), y.is_ascii_digit()) {
+                        (true, true) => Entre::Tal(entre_cifras(&cola[..medio])),
+                        (true, false) if y.is_alphabetic() => Entre::LoQueSea,
+                        (false, true) if x.is_alphabetic() => Entre::LoQueSea,
+                        _ => Entre::Algo,
+                    });
+            }
+            resto = &cola[medio..];
+        }
+        if a.palabras.is_empty() {
+            a.palabras.push(q);
+        }
+        Some(a)
+    }
+
+    /// Si empieza en `t[ini..]`, donde acaba.
+    fn aqui(&self, t: &[char], ini: usize) -> Option<usize> {
+        let primera = &self.palabras[0];
+        if !t[ini..].starts_with(primera) {
+            return None;
+        }
+        let mut fin = ini + primera.len();
+        for (e, p) in self.entre.iter().zip(&self.palabras[1..]) {
+            let medio = separadores(&t[fin..]);
+            let vale = match e {
+                Entre::Algo => medio > 0,
+                Entre::LoQueSea => true,
+                Entre::Tal(x) => entre_cifras(&t[fin..fin + medio]) == *x,
+            };
+            if !vale || !t[fin + medio..].starts_with(p) {
+                return None;
+            }
+            fin += medio + p.len();
+        }
+        Some(fin)
+    }
+
+    /// Las veces que `texto` lo dice: desde que letra y cuantas, de izquierda
+    /// a derecha y sin pisarse («aa» en «aaaa» son dos, como en el navegador).
+    pub fn tramos(&self, texto: &str) -> Vec<(usize, usize)> {
+        let mut v = Vec::new();
+        // Donde no cabe no se pliega (los bytes nunca son menos que las letras).
+        if texto.len() < self.palabras[0].len() {
+            return v;
+        }
+        let (t, de) = plegado(texto);
+        let mut i = 0;
+        while i < t.len() {
+            match self.aqui(&t, i) {
+                Some(fin) => {
+                    v.push((de[i], de[fin] - de[i]));
+                    i = fin;
+                }
+                None => i += 1,
+            }
+        }
+        v
+    }
+
+    /// Si `texto` lo dice.
+    pub fn esta(&self, texto: &str) -> bool {
+        !self.tramos(texto).is_empty()
+    }
+}
+
+/// **Todas las coincidencias** de `consulta` en `textos` ([`Palabras`]), en
+/// orden de lectura.
 ///
 /// Una consulta vacia o solo de espacios no encuentra nada: marcar cada
 /// espacio del libro no le sirve a nadie.
 pub fn buscar<'a>(textos: impl IntoIterator<Item = &'a str>, consulta: &str) -> Vec<Coincidencia> {
-    let aguja = plegado(consulta.trim());
-    let mut salida = Vec::new();
-    if aguja.is_empty() {
-        return salida;
-    }
-    for (t, texto) in textos.into_iter().enumerate() {
-        let pajar = plegado(texto);
-        if pajar.len() < aguja.len() {
-            continue;
-        }
-        let mut i = 0;
-        while i + aguja.len() <= pajar.len() {
-            if pajar[i..i + aguja.len()] == aguja[..] {
-                salida.push(Coincidencia {
-                    texto: t,
-                    inicio: i,
-                    largo: aguja.len(),
-                });
-                i += aguja.len();
-            } else {
-                i += 1;
-            }
-        }
-    }
-    salida
+    let Some(q) = Palabras::nueva(consulta) else {
+        return Vec::new();
+    };
+    textos
+        .into_iter()
+        .enumerate()
+        .flat_map(|(texto, t)| {
+            q.tramos(t)
+                .into_iter()
+                .map(move |(inicio, largo)| Coincidencia {
+                    texto,
+                    inicio,
+                    largo,
+                })
+        })
+        .collect()
 }
 
 /// De una posicion en letras a una en unidades UTF-16 (lo que cuenta
@@ -196,6 +335,48 @@ mod pruebas {
         assert_eq!(buscar(["dijo \u{201C}hola\u{201D}"], "\"hola\"").len(), 1);
         assert_eq!(buscar(["2010\u{2013}2020"], "2010-2020").len(), 1);
         assert_eq!(buscar(["cien\u{00A0}euros"], "cien euros").len(), 1);
+    }
+
+    /// La misma tabla que `BuscarPalabrasTest` de Android y
+    /// `tests/busqueda.rs` del lector de PDF.
+    #[test]
+    fn varias_palabras_sin_mirar_la_puntuacion_de_en_medio() {
+        for (texto, busco, esta) in [
+            ("Jr.Mama Ocllo: V-8", "Jr. mama ocllo", true),
+            ("Jr.Mama Ocllo: V-8", "JR MAMÁ OCLLO", true),
+            ("Jr.Mama Ocllo: V-8", "jr.", true),
+            ("Jr.Mama Ocllo: V-8", "ocllo mama", false),
+            ("Jr.Mama Ocllo: V-8", "ocllo v8", false),
+            ("Jr.Mama Ocllo: V-8", "ocllo v 8", true),
+            ("es ala", "sala", false),
+            ("Mamaocllo", "mama ocllo", false),
+            ("rampa R10", "R-10", true),
+            ("Area: 2.57 m", "area 2,57", true),
+            ("Area: 2.57 m", "257", false),
+            ("Area: 257 m", "2.57", false),
+            ("Area: 2 57 m", "2.57", false),
+            ("junta 1-4", "1/4", false),
+            ("mama mama ocllo", "mama ocllo", true),
+            ("junta (a)", "()", false),
+            ("al 50% de", "50%", true),
+            ("al 50 de", "50%", false),
+            ("TUBERÍA\nPRINCIPAL", "tuberia principal", true),
+            ("tuberi\u{301}a", "TUBERÍA", true),
+        ] {
+            assert_eq!(
+                !buscar([texto], busco).is_empty(),
+                esta,
+                "«{busco}» en «{texto}»"
+            );
+        }
+        // Lo que se marca es lo del texto de verdad, tildes sueltas incluidas.
+        let t = "La Tubería vieja; la TUBERI\u{301}A nueva";
+        let letras: Vec<char> = t.chars().collect();
+        let marcado: Vec<String> = buscar([t], "tubería")
+            .iter()
+            .map(|c| letras[c.inicio..c.inicio + c.largo].iter().collect())
+            .collect();
+        assert_eq!(marcado, ["Tubería", "TUBERI\u{301}A"]);
     }
 
     #[test]
