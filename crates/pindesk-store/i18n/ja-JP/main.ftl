@@ -7782,3 +7782,16 @@ visores-buscar-tabla = 表内を検索
 visores-pagina-guardada = チャットに保存しました
 visores-pagina-ya-guardada = 保存済みです
 visores-pagina-no-guardada = 保存できませんでした。以前の内容はそのままです
+
+# «Al chat» al exportar y qué se ve de un cronograma (28-dic-2026)
+compartir-chat = チャットへ
+compartir-chat-pista = 元のメッセージへの返信としてチャットに保存します
+compartir-chat-abrir = 表示
+compartir-chat-abrir-pista = チャットに保存済み：そこで開く
+compartir-chat-guardado = 「{ $chat }」に保存しました
+crono-que-se-ve = 表示する内容
+crono-ver-resumen = 概要
+crono-ver-actividades = 作業
+crono-ver-fechas = 日付
+crono-ver-todo = すべて表示
+crono-solo-barras = バーのみ

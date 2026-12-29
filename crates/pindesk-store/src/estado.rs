@@ -98,6 +98,9 @@ pub struct Estado {
     /// `ListasDelVisor` del movil). Una vez para toda la aplicacion, cada
     /// lista la suya. Solo se guardan las escondidas; de fabrica, a la vista.
     pub listas_ocultas: Vec<String>,
+    /// **Lo escondido de los cronogramas** (la informacion general, las
+    /// actividades, las fechas): uno para todos. De fabrica, nada.
+    pub cronograma_escondido: Vec<String>,
     /// **El boton que deja el documento limpio** (`pindesk_ui::
     /// boton_de_limpio`): en el canto izquierdo, y a que altura se dejo (en
     /// milesimas del alto del visor). Uno para todos los visores.
@@ -235,6 +238,7 @@ mod pruebas {
             hojas_sin_paneles: vec!["C:\\Obra\\cronograma.xlsx".into()],
             paneles_quitados: vec!["pdf".into()],
             listas_ocultas: vec!["marcos".into()],
+            cronograma_escondido: vec!["sin-fechas".into()],
             limpio_izquierda: true,
             limpio_altura: Some(530),
             predeterminada_preguntada: Some(1_765_000_000),

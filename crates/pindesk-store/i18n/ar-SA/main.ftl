@@ -8324,3 +8324,16 @@ visores-buscar-tabla = البحث في الجدول
 visores-pagina-guardada = حُفظ في الدردشة
 visores-pagina-ya-guardada = محفوظ مسبقًا
 visores-pagina-no-guardada = تعذّر الحفظ. المحتوى السابق كما هو
+
+# «Al chat» al exportar y qué se ve de un cronograma (28-dic-2026)
+compartir-chat = إلى الدردشة
+compartir-chat-pista = يحفظه في دردشته ردًّا على الرسالة التي خرج منها
+compartir-chat-abrir = عرض
+compartir-chat-abrir-pista = موجود في الدردشة: افتحه هناك
+compartir-chat-guardado = حُفظ في «{ $chat }»
+crono-que-se-ve = ما الذي يظهر
+crono-ver-resumen = معلومات عامة
+crono-ver-actividades = الأنشطة
+crono-ver-fechas = التواريخ
+crono-ver-todo = إظهار الكل
+crono-solo-barras = الأشرطة فقط

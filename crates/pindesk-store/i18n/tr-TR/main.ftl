@@ -7893,3 +7893,16 @@ visores-buscar-tabla = Tabloda ara
 visores-pagina-guardada = Sohbete kaydedildi
 visores-pagina-ya-guardada = Zaten kayıtlı
 visores-pagina-no-guardada = Kaydedilemedi. Önceki içerik olduğu gibi duruyor
+
+# «Al chat» al exportar y qué se ve de un cronograma (28-dic-2026)
+compartir-chat = Sohbete
+compartir-chat-pista = Kaynağına yanıt olarak kendi sohbetine kaydeder
+compartir-chat-abrir = Gör
+compartir-chat-abrir-pista = Zaten sohbette: orada aç
+compartir-chat-guardado = “{ $chat }” içine kaydedildi
+crono-que-se-ve = Neler görünsün
+crono-ver-resumen = Genel bilgiler
+crono-ver-actividades = Etkinlikler
+crono-ver-fechas = Tarihler
+crono-ver-todo = Tümünü göster
+crono-solo-barras = Yalnızca çubuklar

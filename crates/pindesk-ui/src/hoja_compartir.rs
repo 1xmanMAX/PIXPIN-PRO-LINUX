@@ -415,6 +415,9 @@ pub enum Salida {
     Qr,
     /// Imprimir lo elegido.
     Imprimir,
+    /// **A su chat**, como respuesta a aquello de lo que sale (28-dic-2026);
+    /// ya guardado, lleva a el.
+    Chat,
 }
 
 /// Lo que hay bajo un punto de la hoja.
@@ -433,7 +436,7 @@ pub enum Destino {
 }
 
 // Medidas en pixeles logicos, las del movil donde las hay (dp).
-pub const ANCHO_MINIMO: f32 = 830.0;
+pub const ANCHO_MINIMO: f32 = 930.0;
 pub const MARGEN: f32 = 20.0;
 pub const CABECERA: f32 = 56.0;
 /// Cada formato: el redondel de 56 y su nombre debajo, en 78 de ancho.
@@ -719,6 +722,7 @@ pub fn disponer(c: &Compartible, e: &Estado, escala: f32) -> Disposicion {
         (Salida::Enlace, ANCHO_BOTON_CORTO),
         (Salida::Qr, ANCHO_BOTON_CORTO),
         (Salida::Imprimir, ANCHO_BOTON_CORTO),
+        (Salida::Chat, ANCHO_BOTON_CORTO),
     ] {
         bx -= w * k;
         salidas.push((

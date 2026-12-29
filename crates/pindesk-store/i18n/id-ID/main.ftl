@@ -7775,3 +7775,16 @@ visores-buscar-tabla = Cari di tabel
 visores-pagina-guardada = Tersimpan di chat
 visores-pagina-ya-guardada = Sudah tersimpan
 visores-pagina-no-guardada = Gagal menyimpan. Isi sebelumnya tetap utuh
+
+# «Al chat» al exportar y qué se ve de un cronograma (28-dic-2026)
+compartir-chat = Ke obrolan
+compartir-chat-pista = Menyimpannya di obrolan asalnya, sebagai balasan
+compartir-chat-abrir = Lihat
+compartir-chat-abrir-pista = Sudah ada di obrolan: buka di sana
+compartir-chat-guardado = Disimpan di “{ $chat }”
+crono-que-se-ve = Yang ditampilkan
+crono-ver-resumen = Informasi umum
+crono-ver-actividades = Aktivitas
+crono-ver-fechas = Tanggal
+crono-ver-todo = Tampilkan semua
+crono-solo-barras = Hanya batang

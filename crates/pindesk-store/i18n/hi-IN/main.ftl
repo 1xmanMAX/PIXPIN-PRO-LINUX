@@ -7895,3 +7895,16 @@ visores-buscar-tabla = तालिका में खोजें
 visores-pagina-guardada = चैट में सहेजा गया
 visores-pagina-ya-guardada = पहले से सहेजा है
 visores-pagina-no-guardada = सहेजा नहीं जा सका। पहले की सामग्री जस की तस है
+
+# «Al chat» al exportar y qué se ve de un cronograma (28-dic-2026)
+compartir-chat = चैट में
+compartir-chat-pista = इसे अपनी चैट में, मूल संदेश के जवाब के रूप में सहेजता है
+compartir-chat-abrir = देखें
+compartir-chat-abrir-pista = यह चैट में है: वहाँ खोलें
+compartir-chat-guardado = “{ $chat }” में सहेजा गया
+crono-que-se-ve = क्या दिखे
+crono-ver-resumen = सामान्य जानकारी
+crono-ver-actividades = गतिविधियाँ
+crono-ver-fechas = तारीखें
+crono-ver-todo = सब दिखाएँ
+crono-solo-barras = केवल पट्टियाँ

@@ -7782,3 +7782,16 @@ visores-buscar-tabla = 표에서 검색
 visores-pagina-guardada = 채팅에 저장됨
 visores-pagina-ya-guardada = 이미 저장됨
 visores-pagina-no-guardada = 저장하지 못했습니다. 이전 내용은 그대로입니다
+
+# «Al chat» al exportar y qué se ve de un cronograma (28-dic-2026)
+compartir-chat = 채팅으로
+compartir-chat-pista = 원본 메시지에 대한 답장으로 채팅에 저장합니다
+compartir-chat-abrir = 보기
+compartir-chat-abrir-pista = 이미 채팅에 있음: 거기서 열기
+compartir-chat-guardado = ‘{ $chat }’에 저장됨
+crono-que-se-ve = 표시할 항목
+crono-ver-resumen = 일반 정보
+crono-ver-actividades = 작업
+crono-ver-fechas = 날짜
+crono-ver-todo = 모두 표시
+crono-solo-barras = 막대만

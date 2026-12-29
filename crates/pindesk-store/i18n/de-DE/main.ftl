@@ -7876,3 +7876,16 @@ visores-buscar-tabla = Tabelle durchsuchen
 visores-pagina-guardada = Im Chat gespeichert
 visores-pagina-ya-guardada = Bereits gespeichert
 visores-pagina-no-guardada = Speichern fehlgeschlagen. Der vorherige Stand ist unverändert
+
+# «Al chat» al exportar y qué se ve de un cronograma (28-dic-2026)
+compartir-chat = In Chat
+compartir-chat-pista = Speichert es im zugehörigen Chat, als Antwort auf den Ursprung
+compartir-chat-abrir = Ansehen
+compartir-chat-abrir-pista = Schon im Chat: dort öffnen
+compartir-chat-guardado = Gespeichert in „{ $chat }“
+crono-que-se-ve = Was angezeigt wird
+crono-ver-resumen = Allgemeine Angaben
+crono-ver-actividades = Vorgänge
+crono-ver-fechas = Daten
+crono-ver-todo = Alles anzeigen
+crono-solo-barras = Nur die Balken

@@ -387,6 +387,20 @@ pub fn revisar(raiz: &Path, ahora: i64) -> Vec<Vuelta> {
 /// chat (entonces se edita sin traer la marca). Solo se desmenuzan las
 /// lineas que nombran el archivo.
 pub fn mensaje_del_archivo(raiz: &Path, ruta: &Path) -> Option<(String, Mensaje)> {
+    buscar_su_mensaje(raiz, ruta, se_puede)
+}
+
+/// [`mensaje_del_archivo`] de cualquier clase, se edite fuera o no: a que
+/// contesta lo que se exporta desde su visor.
+pub fn mensaje_de_la_ruta(raiz: &Path, ruta: &Path) -> Option<(String, Mensaje)> {
+    buscar_su_mensaje(raiz, ruta, |_| true)
+}
+
+fn buscar_su_mensaje(
+    raiz: &Path,
+    ruta: &Path,
+    vale: impl Fn(&Mensaje) -> bool,
+) -> Option<(String, Mensaje)> {
     let tallo = ruta.file_stem()?.to_string_lossy().to_string();
     if tallo.is_empty() {
         return None;
@@ -407,7 +421,7 @@ pub fn mensaje_del_archivo(raiz: &Path, ruta: &Path) -> Option<(String, Mensaje)
             let Ok(m) = serde_json::from_str::<Mensaje>(linea) else {
                 continue;
             };
-            if !se_puede(&m) {
+            if !vale(&m) {
                 continue;
             }
             let Some(real) = m

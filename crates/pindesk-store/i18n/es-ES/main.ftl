@@ -7965,3 +7965,16 @@ visores-buscar-tabla = Buscar en la tabla
 visores-pagina-guardada = Guardado en el chat
 visores-pagina-ya-guardada = Ya estaba guardado
 visores-pagina-no-guardada = No se pudo guardar. Lo de antes sigue como estaba
+
+# «Al chat» al exportar y qué se ve de un cronograma (28-dic-2026)
+compartir-chat = Al chat
+compartir-chat-pista = Lo guarda en su chat, como respuesta a aquello de lo que sale
+compartir-chat-abrir = Ver
+compartir-chat-abrir-pista = Ya está en el chat: ábrelo ahí
+compartir-chat-guardado = Guardado en «{ $chat }»
+crono-que-se-ve = Qué se ve
+crono-ver-resumen = Información general
+crono-ver-actividades = Actividades
+crono-ver-fechas = Fechas
+crono-ver-todo = Mostrar todo
+crono-solo-barras = Solo las barras

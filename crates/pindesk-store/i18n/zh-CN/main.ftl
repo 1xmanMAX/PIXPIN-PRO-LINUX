@@ -7782,3 +7782,16 @@ visores-buscar-tabla = 在表格中搜索
 visores-pagina-guardada = 已保存到聊天
 visores-pagina-ya-guardada = 已保存过
 visores-pagina-no-guardada = 无法保存。之前的内容保持不变
+
+# «Al chat» al exportar y qué se ve de un cronograma (28-dic-2026)
+compartir-chat = 到聊天
+compartir-chat-pista = 保存到它所在的聊天，作为对原消息的回复
+compartir-chat-abrir = 查看
+compartir-chat-abrir-pista = 已在聊天中：在那里打开
+compartir-chat-guardado = 已保存到“{ $chat }”
+crono-que-se-ve = 显示内容
+crono-ver-resumen = 基本信息
+crono-ver-actividades = 任务
+crono-ver-fechas = 日期
+crono-ver-todo = 全部显示
+crono-solo-barras = 仅显示条形

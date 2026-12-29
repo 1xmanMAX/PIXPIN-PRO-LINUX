@@ -8072,3 +8072,16 @@ visores-buscar-tabla = Поиск в таблице
 visores-pagina-guardada = Сохранено в чате
 visores-pagina-ya-guardada = Уже сохранено
 visores-pagina-no-guardada = Не удалось сохранить. Прежнее содержимое не изменено
+
+# «Al chat» al exportar y qué se ve de un cronograma (28-dic-2026)
+compartir-chat = В чат
+compartir-chat-pista = Сохраняет в свой чат ответом на исходное сообщение
+compartir-chat-abrir = Открыть
+compartir-chat-abrir-pista = Уже в чате: открыть там
+compartir-chat-guardado = Сохранено в «{ $chat }»
+crono-que-se-ve = Что показывать
+crono-ver-resumen = Общие сведения
+crono-ver-actividades = Работы
+crono-ver-fechas = Даты
+crono-ver-todo = Показать всё
+crono-solo-barras = Только полосы

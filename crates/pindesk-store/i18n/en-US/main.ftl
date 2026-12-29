@@ -7919,3 +7919,16 @@ visores-buscar-tabla = Search the table
 visores-pagina-guardada = Saved in the chat
 visores-pagina-ya-guardada = Already saved
 visores-pagina-no-guardada = Couldn’t save. What was there before is untouched
+
+# «Al chat» al exportar y qué se ve de un cronograma (28-dic-2026)
+compartir-chat = To chat
+compartir-chat-pista = Saves it in its chat, as a reply to what it comes from
+compartir-chat-abrir = View
+compartir-chat-abrir-pista = Already in the chat: open it there
+compartir-chat-guardado = Saved in “{ $chat }”
+crono-que-se-ve = What to show
+crono-ver-resumen = General information
+crono-ver-actividades = Activities
+crono-ver-fechas = Dates
+crono-ver-todo = Show everything
+crono-solo-barras = Bars only

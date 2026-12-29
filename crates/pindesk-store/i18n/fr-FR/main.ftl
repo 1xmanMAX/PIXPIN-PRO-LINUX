@@ -7931,3 +7931,16 @@ visores-buscar-tabla = Rechercher dans le tableau
 visores-pagina-guardada = Enregistré dans la discussion
 visores-pagina-ya-guardada = Déjà enregistré
 visores-pagina-no-guardada = Échec de l’enregistrement. Le contenu précédent est intact
+
+# «Al chat» al exportar y qué se ve de un cronograma (28-dic-2026)
+compartir-chat = Au chat
+compartir-chat-pista = L’enregistre dans sa discussion, en réponse à ce dont il provient
+compartir-chat-abrir = Voir
+compartir-chat-abrir-pista = Déjà dans la discussion : l’y ouvrir
+compartir-chat-guardado = Enregistré dans « { $chat } »
+crono-que-se-ve = Ce qui s’affiche
+crono-ver-resumen = Informations générales
+crono-ver-actividades = Activités
+crono-ver-fechas = Dates
+crono-ver-todo = Tout afficher
+crono-solo-barras = Seulement les barres
