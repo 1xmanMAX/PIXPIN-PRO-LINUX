@@ -23,6 +23,7 @@ use pindesk_motor2d::pintado::{self, Orden as Dibujo};
 use pindesk_motor2d::vector::Punto2;
 use pindesk_proyecto::almacen;
 use pindesk_proyecto::cuaderno::{self, Mensaje};
+use pindesk_proyecto::lienzo_al_guardar::en_vivo::{self, EnComun};
 use pindesk_render::icono::{Icono, material as mi};
 use pindesk_render::{Color, Pintor};
 use pindesk_ui::funciones::Funcion;
@@ -85,6 +86,10 @@ pub struct Lienzo {
     zonas: Zonas<Z>,
     encima: Option<Z>,
     aviso: Option<String>,
+    /// **Lo ultimo que se tiene en comun con el fichero** (Windows 0.25.48,
+    /// `lienzo_al_guardar::en_vivo`): con ello entra lo que llega de otro
+    /// aparato sin cerrar el lienzo, y guardar no lo pisa.
+    comun: EnComun,
 }
 
 impl Lienzo {
@@ -128,7 +133,11 @@ impl Lienzo {
         destino: Option<Destino>,
         oscuro: bool,
     ) -> Lienzo {
+        let sello = destino.as_ref().and_then(|d| {
+            pindesk_motor2d::leidos::sello_de(&almacen::lienzo(&raiz, &d.proyecto, &d.referencia))
+        });
         Lienzo {
+            comun: EnComun::al_abrir(sello, std::sync::Arc::new(base.clone())),
             raiz,
             c: colores(oscuro),
             clase,
@@ -167,9 +176,19 @@ impl Lienzo {
     /// Guarda el lienzo (creando su mensaje en «Mensajes guardados» la
     /// primera vez).
     fn guardar(&mut self) {
-        let doc = excalidraw::con_escena(&self.base, &self.escena);
+        // Primero lo que haya llegado de otro aparato: no se pisa.
+        self.al_dia();
+        // Lo dibujado aqui sale con su id de siempre: sin el, cada escritura
+        // le daria otro y al juntar con lo escrito saldria repetido.
+        for e in &mut self.escena.elementos {
+            if e.extras.id_de_fichero.is_none() {
+                e.extras.id_de_fichero = Some(pindesk_proyecto::codigos::nuevo());
+            }
+        }
+        let doc =
+            excalidraw::con_escena(&self.comun.lienzo, &self.comun.para_escribir(&self.escena));
         let json = excalidraw::escribir(&doc);
-        let hecho = (|| -> std::io::Result<()> {
+        let hecho = (|| -> std::io::Result<std::path::PathBuf> {
             let destino = match &self.destino {
                 Some(d) => d.clone(),
                 None => {
@@ -201,12 +220,79 @@ impl Lienzo {
                     d
                 }
             };
-            std::fs::write(
-                almacen::lienzo(&self.raiz, &destino.proyecto, &destino.referencia),
-                &json,
-            )
+            let ruta = almacen::lienzo(&self.raiz, &destino.proyecto, &destino.referencia);
+            std::fs::write(&ruta, &json)?;
+            Ok(ruta)
         })();
-        self.aviso = hecho.err().map(|e| format!("No se pudo guardar: {e}"));
+        match hecho {
+            // Lo escrito es ahora lo comun con el fichero.
+            Ok(ruta) => {
+                self.aviso = None;
+                self.tras_escribir(&ruta, &json);
+            }
+            Err(e) => self.aviso = Some(format!("No se pudo guardar: {e}")),
+        }
+    }
+
+    /// **Lo recien escrito pasa a ser lo comun con el fichero**, sin juntarlo
+    /// consigo mismo (`en_vivo::traer` lo tomaria por algo nacido en otro
+    /// aparato). Cada figura del fichero es la de la escena con su mismo id.
+    fn tras_escribir(&mut self, ruta: &std::path::Path, json: &str) {
+        let Ok(escrito) = excalidraw::leer(json) else {
+            return;
+        };
+        let por_id: std::collections::HashMap<&str, u64> = self
+            .escena
+            .elementos
+            .iter()
+            .filter_map(|e| Some((e.extras.id_de_fichero.as_deref()?, e.id)))
+            .collect();
+        let numeros: Option<Vec<u64>> = escrito
+            .entradas
+            .iter()
+            .filter_map(|e| match e {
+                excalidraw::Entrada::Nuestro { elemento, .. } => Some(elemento),
+                excalidraw::Entrada::Ajeno(_) => None,
+            })
+            .map(|e| por_id.get(e.extras.id_de_fichero.as_deref()?).copied())
+            .collect();
+        let sello = pindesk_motor2d::leidos::sello_de(ruta);
+        let escrito = std::sync::Arc::new(escrito);
+        match numeros {
+            Some(numeros) => {
+                self.comun = EnComun {
+                    sello,
+                    lienzo: escrito.clone(),
+                    numeros,
+                }
+            }
+            // No se sabe cual es cual: se vuelve a partir de lo escrito.
+            None => {
+                self.escena = excalidraw::a_escena(&escrito);
+                self.comun = EnComun::al_abrir(sello, escrito.clone());
+            }
+        }
+        self.base = (*escrito).clone();
+    }
+
+    /// **Lo que llega de otro aparato, en el lienzo abierto**: se junta con
+    /// lo de aqui (y su deshacer) si no se esta a medias de un trazo. Dice si
+    /// cambio algo de lo que se ve.
+    fn al_dia(&mut self) -> bool {
+        if self.trazo.is_some() || self.borrando {
+            return false;
+        }
+        let Some(d) = &self.destino else {
+            return false;
+        };
+        let ruta = almacen::lienzo(&self.raiz, &d.proyecto, &d.referencia);
+        let Some(t) = en_vivo::traer(&self.raiz, &ruta, &self.comun, &self.escena) else {
+            return false;
+        };
+        self.escena = t.escena;
+        self.base = (*t.comun.lienzo).clone();
+        self.comun = t.comun;
+        t.cambia
     }
 
     fn acabar_trazo(&mut self) -> Respuesta {
@@ -428,6 +514,12 @@ impl Lienzo {
 impl Pantalla for Lienzo {
     fn fondo(&self) -> u32 {
         0
+    }
+
+    /// Llega algo (la sincronizacion trajo datos): lo de otro aparato entra
+    /// en el lienzo abierto.
+    fn refrescar(&mut self) {
+        self.al_dia();
     }
 
     fn nombre(&self) -> &'static str {
@@ -673,6 +765,48 @@ mod pruebas {
                 .count(),
             1
         );
+        let _ = std::fs::remove_dir_all(&raiz);
+    }
+
+    fn trazos(l: &Lienzo) -> usize {
+        l.escena
+            .visibles()
+            .filter(|e| matches!(e.figura, Figura::Lapiz { .. }))
+            .count()
+    }
+
+    fn trazar(l: &mut Lienzo, x: f32) {
+        l.trazo = Some(vec![
+            Punto2 { x, y: 10.0 },
+            Punto2 {
+                x: x + 50.0,
+                y: 40.0,
+            },
+        ]);
+        l.acabar_trazo();
+    }
+
+    #[test]
+    fn lo_que_llega_de_otro_aparato_entra_en_el_lienzo_abierto_y_no_se_pisa() {
+        let raiz = std::env::temp_dir().join(format!("pindesk-lienzo-vivo-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&raiz);
+        std::fs::create_dir_all(&raiz).unwrap();
+        let mut aqui = Lienzo::nuevo(raiz.clone(), Clase::Lienzo, false);
+        trazar(&mut aqui, 10.0);
+        let d = aqui.destino.clone().unwrap();
+        // Otro aparato (otra ventana del mismo fichero) dibuja y guarda.
+        let mut alli = Lienzo::abrir(raiz.clone(), &d.proyecto, &d.referencia, false);
+        std::thread::sleep(std::time::Duration::from_millis(20));
+        trazar(&mut alli, 200.0);
+        assert_eq!(trazos(&alli), 2);
+        // Llega: se ve sin cerrar.
+        aqui.refrescar();
+        assert_eq!(trazos(&aqui), 2, "lo de alli entra en el lienzo abierto");
+        // Y lo que se dibuja aqui se guarda con lo de alli dentro.
+        std::thread::sleep(std::time::Duration::from_millis(20));
+        trazar(&mut aqui, 400.0);
+        let otra = Lienzo::abrir(raiz.clone(), &d.proyecto, &d.referencia, false);
+        assert_eq!(trazos(&otra), 3, "guardar no pisa lo que llego");
         let _ = std::fs::remove_dir_all(&raiz);
     }
 }

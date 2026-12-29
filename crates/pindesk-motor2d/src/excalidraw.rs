@@ -204,10 +204,10 @@ pub fn escribir(lienzo: &Lienzo) -> String {
                 // `elemento_hacia` lo reescribia entero -los puntos en otra
                 // forma, los numeros con otros decimales- y un dibujo de mil
                 // trazos del movil volvia cambiado por haberlo mirado.
-                if elemento_desde(original).as_ref() == Some(elemento) {
-                    (**original).clone()
-                } else {
-                    elemento_hacia(elemento, original, objetos)
+                match elemento_desde(original) {
+                    Some(leido) if leido == *elemento => (**original).clone(),
+                    Some(leido) => solo_lo_cambiado(&leido, elemento, original, objetos),
+                    None => elemento_hacia(elemento, original, objetos),
                 }
             }
             Entrada::Ajeno(v) => (**v).clone(),
@@ -237,6 +237,34 @@ pub fn escribir(lienzo: &Lienzo) -> String {
     };
     mapa.insert("escala".into(), valor);
     serde_json::to_string_pretty(&Value::Object(mapa)).unwrap_or_default()
+}
+
+/// **De una figura tocada, solo lo que se le toco** (28-dic-2026). Moverla
+/// reescribia todos sus numeros a nuestra manera (`10` como `10.0`, `0.1`
+/// como `0.10000000149`), y al juntarla con la del movil parecia que aqui se
+/// habia cambiado todo: su alto nuevo perdia contra el nuestro de siempre.
+/// Cada propiedad que saldria igual sin haber tocado nada sale como entro.
+fn solo_lo_cambiado(
+    leido: &Elemento,
+    elemento: &Elemento,
+    original: &Value,
+    objetos: bool,
+) -> Value {
+    let mut sale = elemento_hacia(elemento, original, objetos);
+    let igual = elemento_hacia(leido, original, objetos);
+    if let (Value::Object(sale), Value::Object(igual), Value::Object(entro)) =
+        (&mut sale, &igual, original)
+    {
+        for (k, v) in sale.iter_mut() {
+            if !matches!(k.as_str(), "version" | "versionNonce" | "updated")
+                && igual.get(k) == Some(v)
+                && let Some(tal) = entro.get(k)
+            {
+                *v = tal.clone();
+            }
+        }
+    }
+    sale
 }
 
 /// Si este lienzo es de los que llevan los puntos como objetos.

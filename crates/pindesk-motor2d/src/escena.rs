@@ -713,6 +713,16 @@ impl Escena {
                             nuevos_elementos.push(e.clone());
                         }
                     }
+                    // Lo que llego de otro aparato despues no esta en esa
+                    // lista: encima, que sin esto deshacer lo tiraba.
+                    let estaban: std::collections::HashSet<u64> =
+                        orden_anterior.iter().copied().collect();
+                    nuevos_elementos.extend(
+                        self.elementos
+                            .iter()
+                            .filter(|e| !estaban.contains(&e.id))
+                            .cloned(),
+                    );
                     self.elementos = nuevos_elementos;
                     inverso.cambios.push(Cambio::Reordenado(orden_actual));
                 }
@@ -887,6 +897,90 @@ impl Escena {
             self.apuntar_anadido(id);
         }
         self.cerrar_paso();
+    }
+
+    /// **Pone lo que llego de otro aparato** sin gastar un `Ctrl+Z` ni perder
+    /// los que hay: `elementos` es la escena entera, con los numeros de
+    /// siempre en las figuras de siempre. `antes` arregla lo que guarda
+    /// deshacer de una figura que el otro cambio, para que deshacer lo de
+    /// aqui no se lleve lo suyo (`None`: tal cual).
+    pub fn poner_lo_de_fuera(
+        &mut self,
+        elementos: Vec<Elemento>,
+        antes: impl Fn(&Elemento) -> Option<Elemento>,
+    ) {
+        let mayor = elementos.iter().map(|e| e.id).max().unwrap_or(0);
+        self.siguiente_id = self.siguiente_id.max(mayor.saturating_add(1));
+        self.elementos = elementos;
+        for paso in self.historia.iter_mut().chain(self.rehacer.iter_mut()) {
+            for c in &mut paso.cambios {
+                if let Cambio::Editado { antes: a, .. } = c
+                    && let Some(nuevo) = antes(a)
+                {
+                    **a = nuevo;
+                }
+            }
+        }
+        self.bytes_historial = self
+            .historia
+            .iter()
+            .chain(self.rehacer.iter())
+            .map(bytes_de)
+            .sum();
+        self.podar();
+    }
+
+    /// **La escena con los numeros de un lienzo** (`excalidraw::con_escena`
+    /// espera que la figura `n` sea la entrada `n`): la de numero
+    /// `numeros[k]` pasa a ser la `k + 1`, y las demas van detras en su
+    /// orden. Sin historial: es para escribirla.
+    pub fn renumerada(&self, numeros: &[u64]) -> Escena {
+        let mut nuevo: std::collections::HashMap<u64, u64> = numeros
+            .iter()
+            .enumerate()
+            .map(|(k, id)| (*id, k as u64 + 1))
+            .collect();
+        let mut demas: Vec<u64> = self
+            .elementos
+            .iter()
+            .map(|e| e.id)
+            .filter(|id| !nuevo.contains_key(id))
+            .collect();
+        demas.sort_unstable();
+        let mut n = numeros.len() as u64;
+        for id in demas {
+            n += 1;
+            nuevo.insert(id, n);
+        }
+        let mut alfileres = self.alfileres.clone();
+        alfileres.retain_mut(|a| {
+            a.agarres.iter_mut().all(|g| match nuevo.get(&g.elemento) {
+                Some(id) => {
+                    g.elemento = *id;
+                    true
+                }
+                None => false,
+            })
+        });
+        Escena {
+            version: self.version,
+            siguiente_id: self.siguiente_id.max(n + 1),
+            elementos: self
+                .elementos
+                .iter()
+                .map(|e| Elemento {
+                    id: nuevo[&e.id],
+                    ..e.clone()
+                })
+                .collect(),
+            escala: self.escala.clone(),
+            fondo: self.fondo,
+            alfileres,
+            referencias_visibles: self.referencias_visibles,
+            tablas: self.tablas.clone(),
+            origen_coordenadas: self.origen_coordenadas,
+            ..Escena::default()
+        }
     }
 
     /// Sube el elemento al frente sin cambiar el resto del orden.

@@ -10,10 +10,9 @@
 
 /// Como empieza el nombre de un mensaje de video corto.
 pub const PREFIJO: &str = "videomensaje-";
-/// El lado del video, en pixeles: siempre cuadrado y derecho.
-pub const LADO: u32 = 480;
-/// Los bits por segundo de la imagen.
-pub const BITS: u32 = 850_000;
+/// El lado mayor del video, en pixeles (28-dic-2026, como en el movil: antes
+/// 480): siempre cuadrado y derecho.
+pub const LADO: u32 = 1080;
 /// Lo mas que dura.
 pub const MAXIMO_MS: i64 = 60_000;
 /// Menos que esto es un resbalon en el boton, no un mensaje.
@@ -22,6 +21,22 @@ pub const MINIMO_MS: i64 = 700;
 pub const FPS: u32 = 30;
 /// Lo que mide en el chat, en pixeles logicos.
 pub const EN_EL_CHAT: f32 = 236.0;
+
+/// El lado del cuadrado que sale de un fotograma de `ancho` x `alto`: el suyo,
+/// sin pasar de [`LADO`] y par (`ComprimirVideoCorto.lado`).
+pub fn lado(ancho: u32, alto: u32) -> u32 {
+    (ancho.min(alto).min(LADO) / 2 * 2).max(16)
+}
+
+/// Los bits por segundo de la imagen de un cuadrado de `lado`
+/// (`ComprimirVideoCorto.bits`).
+pub fn bits(lado: u32) -> u32 {
+    match lado {
+        1000.. => 4_500_000,
+        700.. => 2_500_000,
+        _ => 1_000_000,
+    }
+}
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
 pub enum FormaDeVideo {
@@ -176,6 +191,18 @@ pub fn recorrido(contorno: &[(f32, f32)], hasta: f32) -> Vec<(f32, f32)> {
 #[cfg(test)]
 mod pruebas {
     use super::*;
+
+    #[test]
+    fn el_video_sale_al_lado_de_la_camara_sin_pasar_de_1080() {
+        assert_eq!(lado(1920, 1080), 1080);
+        assert_eq!(lado(3840, 2160), 1080);
+        assert_eq!(lado(1280, 720), 720);
+        assert_eq!(lado(641, 481), 480, "par");
+        assert_eq!(
+            [1080, 720, 480].map(bits),
+            [4_500_000, 2_500_000, 1_000_000]
+        );
+    }
 
     #[test]
     fn el_nombre_es_el_del_movil_y_se_lee_de_vuelta() {

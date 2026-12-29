@@ -40,6 +40,7 @@ use serde_json::{Map, Value};
 
 use crate::vista::DiscoPc;
 
+pub mod en_vivo;
 mod pendientes;
 use pendientes::Pendiente;
 pub use pendientes::{con_lo_que_espera, olvidar_la_sesion, recuperar, repasar};

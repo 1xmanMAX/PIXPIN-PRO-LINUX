@@ -13,6 +13,22 @@ pub fn cuadrar(rgba: &[u8], ancho: u32, alto: u32, lado: u32, espejo: bool) -> V
     }
     let corto = w.min(h);
     let (x0, y0) = ((w - corto) / 2, (h - corto) / 2);
+    // A su medida (lo normal desde que viajan a 1080): se copia, que
+    // promediar un millon de pixeles por fotograma se nota.
+    if corto == l {
+        let mut v = Vec::with_capacity(l * l * 4);
+        for y in y0..y0 + l {
+            let fila = &rgba[(y * w + x0) * 4..(y * w + x0 + l) * 4];
+            if espejo {
+                fila.chunks_exact(4)
+                    .rev()
+                    .for_each(|p| v.extend_from_slice(p));
+            } else {
+                v.extend_from_slice(fila);
+            }
+        }
+        return v;
+    }
     // Donde cae cada pixel de salida, en 1/256 de pixel de entrada.
     let sitios: Vec<(usize, usize, u32)> = (0..l)
         .map(|k| {
@@ -77,6 +93,23 @@ mod pruebas {
         (0..w * h)
             .flat_map(|k| [(k % w) as u8, (k / w) as u8, 7, 255])
             .collect()
+    }
+
+    #[test]
+    fn a_su_medida_se_copia_el_centro_del_derecho_o_en_espejo() {
+        // 4 x 2: cada pixel lleva su columna y su fila.
+        let img: Vec<u8> = (0..2u8)
+            .flat_map(|y| (0..4u8).flat_map(move |x| [x, y, 7, 255]))
+            .collect();
+        let col = |v: &[u8]| v.chunks(4).map(|p| (p[0], p[1])).collect::<Vec<_>>();
+        assert_eq!(
+            col(&cuadrar(&img, 4, 2, 2, false)),
+            [(1, 0), (2, 0), (1, 1), (2, 1)]
+        );
+        assert_eq!(
+            col(&cuadrar(&img, 4, 2, 2, true)),
+            [(2, 0), (1, 0), (2, 1), (1, 1)]
+        );
     }
 
     #[test]
