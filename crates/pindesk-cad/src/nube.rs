@@ -90,6 +90,11 @@ impl Default for Aspecto {
 
 /// Lo de la nube en un marcador, con las claves del iPhone: `desde` y
 /// `hasta`, entre que alturas se ve (de 0 a 1).
+///
+/// En una nube el `objetivo` del marcador va **respecto a su origen**, como
+/// lo escriben el iPhone y Android. Ese origen es el medio de los puntos que
+/// caben en cada aparato y puede no ser el mismo en otro: `origen` dice cual
+/// era (el iPhone no lo pone; entonces, el de aqui).
 #[derive(Debug, Clone, Copy, PartialEq, Serialize, Deserialize)]
 pub struct EstadoDeNube {
     #[serde(default)]
@@ -100,6 +105,8 @@ pub struct EstadoDeNube {
     pub desde: f64,
     #[serde(default = "uno")]
     pub hasta: f64,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub origen: Option<[f64; 3]>,
 }
 
 fn uno() -> f64 {
@@ -108,7 +115,12 @@ fn uno() -> f64 {
 
 impl EstadoDeNube {
     /// Lo de ahora; `caja` y `seccion`, respecto al mismo origen.
-    pub fn de(a: &Aspecto, caja: [f32; 6], seccion: Option<[f32; 6]>) -> EstadoDeNube {
+    pub fn de(
+        a: &Aspecto,
+        origen: [f64; 3],
+        caja: [f32; 6],
+        seccion: Option<[f32; 6]>,
+    ) -> EstadoDeNube {
         let alto = (caja[5] - caja[2]).max(1e-6);
         let k = |z: f32| f64::from(((z - caja[2]) / alto).clamp(0.0, 1.0));
         EstadoDeNube {
@@ -116,6 +128,7 @@ impl EstadoDeNube {
             tamano: a.tamano,
             desde: seccion.map_or(0.0, |s| k(s[2])),
             hasta: seccion.map_or(1.0, |s| k(s[5])),
+            origen: Some(origen),
         }
     }
 
@@ -347,9 +360,12 @@ mod pruebas {
         // Sin intensidad en la nube, el color no cambia; el tamano, dentro.
         e.poner(&mut a, &paredes().nube.unwrap().0);
         assert_eq!((a.color, a.tamano), (ColorDeNube::Altura, 4.0));
-        assert!(EstadoDeNube::de(&a, caja, Some(s)).mismo_corte(&e));
-        assert!(!EstadoDeNube::de(&a, caja, None).mismo_corte(&e));
-        assert_eq!(EstadoDeNube::de(&a, caja, None).seccion(caja), None);
+        assert!(EstadoDeNube::de(&a, [0.0; 3], caja, Some(s)).mismo_corte(&e));
+        assert!(!EstadoDeNube::de(&a, [0.0; 3], caja, None).mismo_corte(&e));
+        assert_eq!(
+            EstadoDeNube::de(&a, [0.0; 3], caja, None).seccion(caja),
+            None
+        );
     }
 
     #[test]

@@ -720,6 +720,7 @@ puntos (LAS, LAZ, E57, PLY, PCD, XYZ, PTS, PTX, splat y spz) y mallas de escaner
 cambiado: `cargo fmt`. La enlazan `pindesk-cad` (`nube.rs`, `gpu_nube.rs`: las nubes, en el
 visor 3D) y `pindesk-bim` (`malla.rs`: las mallas, como un modelo mas).
 
-Lo de la nube en un marcador (`Estado3d::nube`: `color`, `tamano`, `desde`, `hasta`) lleva las claves del iPhone, y
+Lo de la nube en un marcador (`Estado3d::nube`: `color`, `tamano`, `desde`, `hasta` y, como Android, `origen`; su
+`objetivo` va respecto a ese origen) lleva las claves del iPhone, y
 viaja. Alli el corte es por alturas; aqui, la caja de seccion: uno del iPhone se abre como caja, y de una caja el
 iPhone toma sus alturas.

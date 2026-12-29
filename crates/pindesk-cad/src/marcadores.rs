@@ -106,8 +106,14 @@ fn si() -> bool {
 /// caja de seccion, lo mismo aislado y lo mismo oculto. El tema y las
 /// aristas no cuentan: cambian como se ve, no lo que se ve.
 pub fn coincide(a: &Estado3d, b: &Estado3d) -> bool {
+    // De una nube, cada uno respecto a su origen (si lo dice).
+    let origen = |e: &Estado3d| e.nube.as_ref().and_then(|n| n.origen);
+    let corrido = match (origen(a), origen(b)) {
+        (Some(p), Some(q)) => [p[0] - q[0], p[1] - q[1], p[2] - q[2]],
+        _ => [0.0; 3],
+    };
     let d = (0..3)
-        .map(|k| (a.objetivo[k] - b.objetivo[k]).powi(2))
+        .map(|k| (a.objetivo[k] - b.objetivo[k] + corrido[k]).powi(2))
         .sum::<f64>()
         .sqrt();
     let escala = b.dist.abs().max(1e-6);
@@ -708,6 +714,43 @@ pub fn pintar_puntos(
 #[cfg(test)]
 mod pruebas {
     use super::*;
+
+    /// Un marcador de una nube puesto en el iPhone (sin origen) o en otro
+    /// aparato (con el suyo, algo corrido) es la misma vista aqui.
+    #[test]
+    fn un_marcador_de_nube_vale_en_los_otros_aparatos() {
+        let nube = |origen| {
+            Some(crate::nube::EstadoDeNube {
+                color: 1,
+                tamano: 1.0,
+                desde: 0.0,
+                hasta: 1.0,
+                origen,
+            })
+        };
+        let aqui = Estado3d {
+            seccion: None,
+            objetivo: [1.0, 2.0, 3.0],
+            nube: nube(Some([500_000.0, 8_000_000.0, 100.0])),
+            ..estado()
+        };
+        let iphone = Estado3d {
+            nube: nube(None),
+            ..aqui.clone()
+        };
+        assert!(coincide(&aqui, &iphone));
+        let android = Estado3d {
+            objetivo: [3.0, 2.0, 3.0],
+            nube: nube(Some([499_998.0, 8_000_000.0, 100.0])),
+            ..aqui.clone()
+        };
+        assert!(coincide(&aqui, &android));
+        let otra = Estado3d {
+            objetivo: [30.0, 2.0, 3.0],
+            ..aqui.clone()
+        };
+        assert!(!coincide(&aqui, &otra));
+    }
 
     fn estado() -> Estado3d {
         Estado3d {

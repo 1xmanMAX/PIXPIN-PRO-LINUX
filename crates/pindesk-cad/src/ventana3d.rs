@@ -1217,11 +1217,12 @@ fn estado_de(
 ) -> crate::marcadores::Estado3d {
     let origen = m.origen;
     crate::marcadores::Estado3d {
-        objetivo: [
-            cam.objetivo[0] + origen[0],
-            cam.objetivo[1] + origen[1],
-            cam.objetivo[2] + origen[2],
-        ],
+        // De una nube, respecto a su origen, como en los otros aparatos.
+        objetivo: if m.nube.is_some() {
+            cam.objetivo
+        } else {
+            suma(cam.objetivo, origen)
+        },
         rumbo: cam.rumbo,
         altura: cam.altura,
         dist: cam.dist,
@@ -1235,18 +1236,19 @@ fn estado_de(
         nube: m
             .nube
             .as_ref()
-            .map(|_| crate::nube::EstadoDeNube::de(aspecto, m.caja, seccion)),
+            .map(|_| crate::nube::EstadoDeNube::de(aspecto, origen, m.caja, seccion)),
     }
 }
 
 /// La camara de un estado, en el mundo del modelo (sin su origen).
 fn orbita_de_estado(s: &crate::marcadores::Estado3d, origen: [f64; 3]) -> Orbita {
+    let objetivo = match &s.nube {
+        // Ya va respecto al origen: solo se corrige si era otro.
+        Some(n) => suma(s.objetivo, sub(n.origen.unwrap_or(origen), origen)),
+        None => sub(s.objetivo, origen),
+    };
     Orbita {
-        objetivo: [
-            s.objetivo[0] - origen[0],
-            s.objetivo[1] - origen[1],
-            s.objetivo[2] - origen[2],
-        ],
+        objetivo,
         rumbo: s.rumbo,
         altura: s.altura.clamp(-ALTURA_MAX, ALTURA_MAX),
         dist: s.dist.max(1e-4),
