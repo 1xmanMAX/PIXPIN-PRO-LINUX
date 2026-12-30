@@ -3376,6 +3376,30 @@ fn el_fondo_del_chat_viaja_y_vuelve_cambiado_desde_el_movil() {
     assert_eq!(en_pc.los_colores(), vec![0x112233]);
     assert_eq!(en_pc.a_valor()["movimiento"], json!(true));
     p.quieto(&chat);
+
+    // 3. **Android de verdad no conoce el campo**: renombra el chat y lo
+    //    devuelve sin el. El nombre llega y el fondo del PC sigue.
+    p.reloj.saltar(1_000);
+    let lista: Vec<Json> = p
+        .movil
+        .leer_proyectos()
+        .into_iter()
+        .map(|mut x| {
+            if kotlin::cadena(&x, "id") == Some(chat.as_str()) {
+                if let Json::Objeto(o) = &mut x {
+                    o.quitar("fondo");
+                }
+                kotlin::poner(&mut x, "nombre", Json::cadena("Obra renombrada"));
+                kotlin::poner(&mut x, "tocado", Json::numero(p.reloj.tic()));
+            }
+            x
+        })
+        .collect();
+    p.movil.escribir_proyectos(&lista).unwrap();
+    p.desde_movil(&[&chat]);
+    let f = Indice::leer(&raiz).buscar(&obra.id).cloned().unwrap();
+    assert_eq!(f.nombre, "Obra renombrada");
+    assert_eq!(fondo::de_ficha(&f), Some(en_pc));
 }
 
 #[test]

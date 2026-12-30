@@ -2,8 +2,10 @@
 //! (`avisos_del_chat.rs` y `recordatorios.rs`, el `AvisosDelChat.kt` de
 //! Android).
 //!
-//! - **La hora** va en el mensaje (`recuerdaEn`, ms UTC) y viaja con el: un
-//!   recordatorio puesto en el movil suena aqui, y al reves.
+//! - **La hora** va en el mensaje (`recuerdaEn`, de cada aparato, y
+//!   `suenaEn`, la que viaja; `pindesk_proyecto::hora_del_mensaje`, Windows
+//!   0.25.51): un recordatorio puesto en el movil o el iPad suena aqui, y al
+//!   reves.
 //! - **Lo que ya sono**: al sonar, el mensaje pierde su hora y la que tuvo se
 //!   apunta en `avisos_del_chat.json`, para seguir ensenandola apagada
 //!   (`pindesk_proyecto::avisos_del_chat`).
@@ -20,11 +22,9 @@ use std::time::Duration;
 use pindesk_proyecto::almacen;
 use pindesk_proyecto::avisos_del_chat::{self as guardados, Aviso};
 use pindesk_proyecto::cuaderno::{self, Cuaderno, Mensaje};
+use pindesk_proyecto::hora_del_mensaje as hora;
 use pindesk_sistema::entorno;
 use pindesk_ui::hora_del_mensaje::{self as hm, HoraDelMensaje};
-
-/// El campo del mensaje con su hora (el mismo que el movil).
-pub const CAMPO: &str = "recuerdaEn";
 
 /// Las paradas del menu «Recordar»: las del arco de Windows menos «otra
 /// hora», que en Linux no tiene hoja. `(texto, cuando en ms UTC)`.
@@ -126,7 +126,7 @@ pub fn texto(h: HoraDelMensaje, ahora_utc: i64) -> String {
 /// avisa: la forma se apunta como «avisar».
 pub fn poner(raiz: &Path, chat: &str, id: &str, cuando_utc: i64) -> std::io::Result<()> {
     let hecho = cuaderno::cambiar(&almacen::carpeta(raiz, chat), id, |m| {
-        m.resto.insert(CAMPO.into(), cuando_utc.into());
+        hora::poner(m, cuando_utc);
         true
     })?;
     if hecho.is_none() {
@@ -144,18 +144,16 @@ pub fn poner(raiz: &Path, chat: &str, id: &str, cuando_utc: i64) -> std::io::Res
     })
 }
 
-/// **Le quita la hora** y olvida la que tuvo. Se borra la clave (no se deja
-/// a `null`): el mensaje vuelve a ser lo que era y no viaja de mas.
+/// **Le quita la hora** y olvida la que tuvo. La propia se borra (no se deja
+/// a `null`) y la que viaja queda a cero, que es «se quito» para los demas.
 pub fn quitar(raiz: &Path, chat: &str, id: &str) -> std::io::Result<()> {
-    cuaderno::cambiar(&almacen::carpeta(raiz, chat), id, |m| {
-        m.resto.remove(CAMPO).is_some()
-    })?;
+    cuaderno::cambiar(&almacen::carpeta(raiz, chat), id, hora::quitar)?;
     guardados::cambiar(raiz, |a| a.olvidar(id))
 }
 
 /// Si `m` tiene una hora puesta (que aun no ha sonado).
 pub fn tiene_hora(m: &Mensaje) -> bool {
-    m.resto.get(CAMPO).and_then(|v| v.as_i64()).is_some()
+    hora::leer(m).is_some()
 }
 
 /// Lo que ha llegado a su hora: `(chat, nombre del chat, mensaje)`.
@@ -167,7 +165,7 @@ fn vencidos(raiz: &Path, ahora_utc: i64) -> (Vec<(String, String, Mensaje)>, Opt
             continue;
         };
         for m in c.mensajes {
-            let Some(t) = m.resto.get(CAMPO).and_then(|v| v.as_i64()) else {
+            let Some(t) = hora::leer(&m) else {
                 continue;
             };
             if t <= ahora_utc {
@@ -184,7 +182,7 @@ fn vencidos(raiz: &Path, ahora_utc: i64) -> (Vec<(String, String, Mensaje)>, Opt
 /// (como el movil al avisar: si no, volveria a sonar en el siguiente
 /// arranque); la que tuvo queda apuntada para la tarjeta apagada.
 fn sonar(raiz: &Path, chat: &str, nombre_chat: &str, m: &Mensaje, avisar: &dyn Fn(&str, &str)) {
-    let Some(cuando) = m.resto.get(CAMPO).and_then(|v| v.as_i64()) else {
+    let Some(cuando) = hora::leer(m) else {
         return;
     };
     let titulo = guardados::titulo_de(m);
@@ -196,9 +194,7 @@ fn sonar(raiz: &Path, chat: &str, nombre_chat: &str, m: &Mensaje, avisar: &dyn F
     avisar(&titulo, nombre_chat);
     let llama = guardados::leer(raiz).llama(m);
     let _ = guardados::cambiar(raiz, |a| a.apuntar(&m.id, Aviso { cuando, llama }));
-    let _ = cuaderno::cambiar(&almacen::carpeta(raiz, chat), &m.id, |m| {
-        m.resto.remove(CAMPO).is_some()
-    });
+    let _ = cuaderno::cambiar(&almacen::carpeta(raiz, chat), &m.id, hora::quitar);
 }
 
 /// **El vigia**: un hilo que duerme hasta el proximo recordatorio (y mira
@@ -235,6 +231,17 @@ pub fn vigilar(
 #[cfg(test)]
 mod pruebas {
     use super::*;
+
+    #[test]
+    fn la_hora_puesta_en_el_ipad_cuenta_y_quitarla_se_dice_a_los_demas() {
+        let mut m = Mensaje::default();
+        m.resto
+            .insert(hora::VIAJA.into(), serde_json::Value::from(9_000));
+        assert!(tiene_hora(&m));
+        assert!(hora::quitar(&mut m));
+        assert!(!tiene_hora(&m));
+        assert_eq!(m.resto[hora::VIAJA], 0);
+    }
 
     #[test]
     fn lo_que_se_lee_en_la_tarjeta() {

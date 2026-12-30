@@ -4,9 +4,9 @@
 //!
 //! Vive como la foto del chat (`avatar`): en la ficha del proyecto
 //! (`resto["fondo"]` del indice) y sale en el `Proyecto` que va por la red
-//! como un campo mas, `fondo`, que el movil conserva aunque no lo entienda
-//! (regla 1 de sincronizar). Asi el fondo de un chat es el mismo en los dos
-//! PC, y el movil lo devuelve intacto.
+//! como un campo mas, `fondo`. Asi el fondo de un chat es el mismo en los dos
+//! PC. El iPad lo guarda; Android no lo conoce y devuelve el proyecto sin el,
+//! asi que **que falte no lo quita** (`vista`, 29-dic-2026).
 //!
 //! El formato:
 //!
@@ -173,17 +173,18 @@ pub fn poner(raiz: &Path, id: &str, fondo: &FondoGuardado) -> std::io::Result<()
     .ok_or_else(|| std::io::Error::new(std::io::ErrorKind::NotFound, "no hay ese proyecto"))
 }
 
-/// **Lo que llego de otro aparato**: el fondo de `p` pasa a la ficha, o se
-/// quita de ella si no trae. Devuelve si cambio.
+/// **Lo que llego de otro aparato**: el fondo de `p` pasa a la ficha. Sin el no
+/// cambia nada: Android no lo conoce y devuelve el proyecto sin el (fijar o
+/// renombrar el chat alli lo borraba aqui); quitarlo a proposito se escribe,
+/// `{"tipo":"general"}`. Devuelve si cambio.
 pub fn al_llegar(f: &mut Ficha, p: Option<&serde_json::Value>) -> bool {
-    let nuevo = p.filter(|v| v.is_object()).cloned();
-    if f.resto.get(CLAVE) == nuevo.as_ref() {
+    let Some(nuevo) = p.filter(|v| v.is_object()) else {
+        return false;
+    };
+    if f.resto.get(CLAVE) == Some(nuevo) {
         return false;
     }
-    match nuevo {
-        Some(v) => f.resto.insert(CLAVE.into(), v),
-        None => f.resto.remove(CLAVE),
-    };
+    f.resto.insert(CLAVE.into(), nuevo.clone());
     true
 }
 
@@ -324,9 +325,15 @@ mod pruebas {
         assert!(al_llegar(&mut f, Some(&v)));
         assert!(!al_llegar(&mut f, Some(&v)), "lo mismo no cambia");
         assert_eq!(valor_de(&f), Some(&v));
-        // Algo que no es un objeto se toma como que no trae.
-        assert!(al_llegar(&mut f, Some(&serde_json::json!(3))));
-        assert!(valor_de(&f).is_none());
+        // Que no lo traiga (o no sea un objeto) no lo quita: Android no lo
+        // conoce. Quitarlo se escribe.
         assert!(!al_llegar(&mut f, None));
+        assert!(!al_llegar(&mut f, Some(&serde_json::json!(3))));
+        assert_eq!(valor_de(&f), Some(&v));
+        assert!(al_llegar(
+            &mut f,
+            Some(&FondoGuardado::general(9).a_valor())
+        ));
+        assert!(!de_ficha(&f).unwrap().es_propio());
     }
 }

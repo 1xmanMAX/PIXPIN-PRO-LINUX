@@ -170,6 +170,13 @@ pub fn proyecto_de_texto(texto: &str) -> Option<Json> {
     normalizar_proyecto(&Json::analizar(texto).ok()?)
 }
 
+/// **La hora y como avisa, los que viajan** (del iPhone y el iPad, `9860e5b`):
+/// la llamada que se pone alli suena en todos los aparatos del chat. Android
+/// no los conoce y los tira, asi que en el resumen no cuentan (cada vuelta
+/// veria cambiado el mensaje) y, si no vienen, se quedan los de aqui
+/// ([crate::disco::aplicar_en_lista]).
+pub const AVISOS_QUE_VIAJAN: [&str; 2] = ["suenaEn", "avisaComo"];
+
 /// `Disco.textoDeBase`: el mensaje sin lo que no cuenta (el recordatorio, que
 /// es de cada aparato, y dos de los codigos, que se ponen al sellar lo de
 /// antes y harian parecer cambiado todo lo ya sincronizado), canonico.
@@ -180,6 +187,9 @@ pub fn texto_de_base(m: &Json) -> String {
         if o.contiene(k) {
             o.poner(k, Json::Nulo);
         }
+    }
+    for k in AVISOS_QUE_VIAJAN {
+        o.quitar(k);
     }
     canonico::de(&Json::Objeto(o).a_texto())
 }
@@ -343,6 +353,45 @@ mod pruebas {
     /// Un mensaje tal como lo escribe `Disco.JSON` en el movil: los 32
     /// campos, con sus nulos.
     const DEL_MOVIL: &str = r#"{"id":"1757939357123","cuando":1757939357123,"clase":"NOTA","texto":"hola\nqué tal","ruta":null,"nombre":"","bytes":0,"referencia":null,"pagina":null,"duracionMs":0,"picos":[],"miniapp":null,"proyecto":null,"emoji":null,"soloLaFoto":true,"fijado":false,"respondeA":null,"enBuzon":false,"unido":false,"transcripcion":null,"estadoDelTexto":null,"hojaDelTexto":null,"marcas":[],"turnos":[],"numero":47,"letra":null,"uid":"RVK5YHKCX7","aparato":"K7Q2","origen":null,"recibidoDe":null,"vieneDe":null,"recuerdaEn":1760000000000}"#;
+
+    /// La del iPad: la misma prueba en los dos nucleos.
+    #[test]
+    fn la_hora_que_viaja_no_cuenta_para_los_demas_y_no_se_pierde() {
+        let sin = Json::analizar(DEL_MOVIL).unwrap();
+        let mut con = sin.clone();
+        poner(&mut con, "suenaEn", Json::numero(1_800_000_000_000));
+        poner(
+            &mut con,
+            "avisaComo",
+            Json::analizar(r#"{"@mensaje":2}"#).unwrap(),
+        );
+        assert_eq!(
+            resumen_de(&con),
+            resumen_de(&sin),
+            "el movil calcula el mismo"
+        );
+        // Lo corrige un aparato que no la conoce: se queda la de aqui.
+        let mut suyo = sin.clone();
+        poner(&mut suyo, "texto", Json::cadena("cambiado"));
+        let chat = chat_de(&con);
+        let aplica = |hay: &Json, llega: &Json| {
+            crate::disco::aplicar_en_lista(
+                vec![hay.clone()],
+                &chat,
+                std::slice::from_ref(llega),
+                &Default::default(),
+            )
+            .0
+            .remove(0)
+        };
+        let queda = aplica(&con, &suyo);
+        assert_eq!(cadena(&queda, "texto"), Some("cambiado"));
+        assert_eq!(numero(&queda, "suenaEn"), Some(1_800_000_000_000));
+        assert!(queda.como_objeto().unwrap().contiene("avisaComo"));
+        // Y quitarla alli (un cero) se nota aqui.
+        poner(&mut suyo, "suenaEn", Json::numero(0));
+        assert_eq!(numero(&aplica(&con, &suyo), "suenaEn"), Some(0));
+    }
 
     #[test]
     fn un_mensaje_del_movil_sale_igual_al_normalizarlo() {

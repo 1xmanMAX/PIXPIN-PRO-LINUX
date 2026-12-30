@@ -2374,7 +2374,7 @@ impl Disco for DiscoPc {
                 .and_then(|o| o.obtener(crate::avatar::CLAVE))
                 .map(Json::a_valor);
             foto_cambiada = crate::avatar::al_llegar(f, avatar.as_ref());
-            // Y el fondo del chat.
+            // Y el fondo del chat, si lo trae.
             let fondo = puesto
                 .como_objeto()
                 .and_then(|o| o.obtener(crate::fondo::CLAVE))

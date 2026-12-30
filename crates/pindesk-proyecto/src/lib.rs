@@ -59,6 +59,7 @@ pub mod fondo;
 pub mod formula;
 pub mod grabacion_a_medias;
 pub mod grupos_de_tareas;
+pub mod hora_del_mensaje;
 pub mod identidad;
 pub mod importar_hojas;
 pub mod lienzo_al_guardar;

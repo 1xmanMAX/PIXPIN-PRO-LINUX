@@ -75,7 +75,7 @@ pub fn cambiar(raiz: &Path, que: impl FnOnce(&mut AvisosDelChat)) -> std::io::Re
 
 /// La hora puesta en un mensaje (`recuerdaEn`), si la tiene.
 fn hora_puesta(m: &Mensaje) -> Option<i64> {
-    m.resto.get("recuerdaEn")?.as_i64()
+    crate::hora_del_mensaje::leer(m)
 }
 
 impl AvisosDelChat {
