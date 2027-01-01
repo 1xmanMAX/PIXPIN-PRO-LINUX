@@ -57,6 +57,28 @@ fn dicho(w: &[Word], idioma: &str, mas_ms: i64) -> Dicho {
     d
 }
 
+/// Una palabra o dos: entre esto y esto.
+const CORTO_MS: std::ops::RangeInclusive<usize> = 200..=1_200;
+/// Lo que se deja a cada lado al volver a oirla (muestras).
+const MARGENES: [usize; 2] = [0, HERCIOS as usize / 50];
+
+/// **Lo que suena en un audio corto**, sin el silencio de los lados: de la
+/// primera a la ultima trama de 20 ms que pasa de un veinteavo de la mas
+/// fuerte. `None` si no es una palabra o dos ([`CORTO_MS`]).
+fn lo_que_suena(x: &[f32]) -> Option<(usize, usize)> {
+    let trama = HERCIOS as usize / 50;
+    let rms: Vec<f32> = x
+        .chunks_exact(trama)
+        .map(|t| (t.iter().map(|v| v * v).sum::<f32>() / trama as f32).sqrt())
+        .collect();
+    let suena = rms.iter().copied().fold(0.0f32, f32::max) / 20.0;
+    let desde = rms.iter().position(|v| *v > suena)?;
+    let hasta = rms.iter().rposition(|v| *v > suena)?;
+    CORTO_MS
+        .contains(&((hasta - desde + 1) * 20))
+        .then_some((desde * trama, (hasta + 1) * trama))
+}
+
 fn mal(detalle: String) -> ErrorVoz {
     ErrorVoz::TinyAsr { detalle }
 }
@@ -133,10 +155,43 @@ impl Motor {
     }
 
     fn frase_en(&mut self, x: &[f32], mas_ms: i64) -> Result<Dicho, ErrorVoz> {
+        let (k, d) = self.escribir(x, mas_ms, HAZ)?;
+        let (k, d) = if d.texto.is_empty() {
+            self.palabra_suelta(x, mas_ms)?.unwrap_or((k, d))
+        } else {
+            (k, d)
+        };
+        if !d.texto.is_empty() {
+            self.antes = k;
+        }
+        Ok(d)
+    }
+
+    /// **Una palabra suelta** («para», «sí»), que con silencio alrededor se
+    /// le escapa casi siempre (Android `5b6f40500`: de 106, de 22 bien a 68, y
+    /// nada con 60 ruidos): recortada a lo que suena y por el camino mas
+    /// directo, otra vez; y con un poco mas a cada lado.
+    fn palabra_suelta(&self, x: &[f32], mas_ms: i64) -> Result<Option<(usize, Dicho)>, ErrorVoz> {
+        let Some((desde, hasta)) = lo_que_suena(x) else {
+            return Ok(None);
+        };
+        for m in MARGENES {
+            let a = desde.saturating_sub(m);
+            let trozo = &x[a..(hasta + m).min(x.len())];
+            let (k, d) = self.escribir(trozo, mas_ms + crate::pcm::ms_de_muestra(a), 1)?;
+            if !d.texto.is_empty() {
+                return Ok(Some((k, d)));
+            }
+        }
+        Ok(None)
+    }
+
+    /// Lo que se oye en `x` y en cual de los idiomas; vacio si no es creible.
+    fn escribir(&self, x: &[f32], mas_ms: i64, haz: usize) -> Result<(usize, Dicho), ErrorVoz> {
         let todos = self.plan.par.todos();
         let oir = |k: usize| {
             let v = self.voces.get(k).unwrap_or(&self.voces[0]);
-            v.frase(x, todos[k], HAZ, "")
+            v.frase(x, todos[k], haz, "")
         };
         let (k, w) = match &self.oreja {
             None => (0, oir(0).map_err(mal)?),
@@ -149,13 +204,15 @@ impl Motor {
         };
         let d = dicho(&w, todos[k], mas_ms);
         if d.texto.is_empty() || !crate::creible(&d.texto, &d.idioma) {
-            return Ok(Dicho {
-                idioma: d.idioma,
-                ..Dicho::default()
-            });
+            return Ok((
+                k,
+                Dicho {
+                    idioma: d.idioma,
+                    ..Dicho::default()
+                },
+            ));
         }
-        self.antes = k;
-        Ok(d)
+        Ok((k, d))
     }
 
     /// **Una grabacion entera**, en lineas con sus palabras: con un idioma,
@@ -410,6 +467,22 @@ mod pruebas {
         assert_eq!(d.palabras.len(), 2);
     }
 
+    #[test]
+    fn de_un_audio_corto_se_toma_lo_que_suena() {
+        let con = |ms: usize| {
+            let mut x = vec![0.001f32; 16_000 * 3];
+            x[16_000..16_000 + ms * 16].fill(0.3);
+            x
+        };
+        let (a, b) = lo_que_suena(&con(400)).unwrap();
+        assert!(a.abs_diff(16_000) <= 320 && b.abs_diff(22_400) <= 320);
+        // Casos negativos: un golpe, una frase, nada.
+        assert_eq!(lo_que_suena(&con(60)), None);
+        assert_eq!(lo_que_suena(&con(1_800)), None);
+        assert_eq!(lo_que_suena(&[]), None);
+        assert_eq!(lo_que_suena(&[0.0; 16_000]), None);
+    }
+
     /// **Con los modelos de verdad**: `PINDESK_TINYASR` (la carpeta con los
     /// tres ficheros de es+en) y `PINDESK_CLIPS` (con `es.pcm` y `en.pcm`, de
     /// 16 bits a 16 kHz).
@@ -444,6 +517,41 @@ mod pruebas {
             assert!(d.palabras.len() > 5);
         }
         assert_eq!(m.frase(&[0; 32_000]).unwrap().texto, "");
+        // **Palabras sueltas**, con silencio alrededor: se oyen mas que por el
+        // camino de siempre, y un ruido no es una palabra.
+        let (mut antes, mut ahora, mut todas) = (0, 0, 0);
+        for (x, i) in [(&es, "es"), (&en, "en")] {
+            for w in m.frase(x).unwrap().palabras {
+                let n = |ms: i64| (ms.max(0) as usize * HERCIOS as usize / 1000).min(x.len());
+                if !(200..1_000).contains(&(w.hasta_ms - w.desde_ms)) {
+                    continue;
+                }
+                let sola = [
+                    &[0i16; 9_600][..],
+                    &x[n(w.desde_ms)..n(w.hasta_ms)],
+                    &[0; 9_600],
+                ]
+                .concat();
+                let (_, d) = m.escribir(&a_f32(&sola), 0, HAZ).unwrap();
+                let f = m.frase(&sola).unwrap();
+                todas += 1;
+                antes += usize::from(!d.texto.is_empty());
+                ahora += usize::from(!f.texto.is_empty());
+                eprintln!("{i} {:?}: {:?} -> {:?}", w.texto, d.texto, f.texto);
+            }
+        }
+        eprintln!("sueltas: {antes} -> {ahora} de {todas}");
+        assert!(ahora >= antes && ahora * 2 > todas);
+        let ruido: Vec<i16> = (0..32_000u32)
+            .map(|i| {
+                if (12_000..20_000).contains(&i) {
+                    ((i * 7_919) % 1_601) as i16 - 800
+                } else {
+                    0
+                }
+            })
+            .collect();
+        assert_eq!(m.frase(&ruido).unwrap().texto, "");
         // Una nota con los dos, con silencio en medio: cada uno en el suyo y
         // en su minuto.
         let mudo = vec![0i16; 24_000];

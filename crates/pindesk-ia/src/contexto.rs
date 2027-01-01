@@ -94,10 +94,42 @@ pub fn pasa_del_umbral(tokens: u32, reserva_respuesta: u32, ventana: u32) -> boo
 /// Lo que [`sistema_con_hoja`] anade debajo de las instrucciones, en el
 /// orden en que lo pone: de aqui en adelante cambia cada turno.
 const PARTES_QUE_CAMBIAN: &[&str] = &[
+    FICHA_DEL_CHAT,
     "\n\n# Hoja de trabajo\n",
     "\n\n# Peticion mejorada",
     "\n\nLa conversacion de antes ya no esta cargada",
 ];
+
+/// Como empieza **la ficha del chat** donde se habla con `@asistente`
+/// ([`poner_ficha`]).
+pub const FICHA_DEL_CHAT: &str = "\n\n# El chat donde estas: ";
+
+/// La ficha del chat que lleva el sistema (con su principio), si la hay.
+pub fn ficha_de(s: &str) -> Option<&str> {
+    let s = &s[s.find(FICHA_DEL_CHAT)?..];
+    let fin = PARTES_QUE_CAMBIAN
+        .iter()
+        .filter(|m| **m != FICHA_DEL_CHAT)
+        .filter_map(|m| s.find(m))
+        .min()
+        .unwrap_or(s.len());
+    Some(&s[..fin])
+}
+
+/// **Pone de que va el chat** (`ficha`: su nombre y lo que hay en el) detras
+/// de lo fijo del sistema y delante de la hoja de trabajo.
+pub fn poner_ficha(historial: &mut [Mensaje], ficha: &str) {
+    let Some(m) = historial.first_mut().filter(|m| m.rol == Rol::Sistema) else {
+        return;
+    };
+    let s = m.texto_entero();
+    let (fijo, cambia) = partir_sistema(&s);
+    *m = Mensaje::sistema(format!(
+        "{}{FICHA_DEL_CHAT}{}{cambia}",
+        fijo.trim_end(),
+        ficha.trim_end()
+    ));
+}
 
 /// **Parte el sistema** en lo fijo (las instrucciones) y lo que cambia cada
 /// turno (la hoja, la peticion mejorada), para que lo fijo sea un prefijo
@@ -666,5 +698,23 @@ mod pruebas {
         poner_sistema(&mut h, "S2".into());
         assert_eq!(h.len(), 2);
         assert_eq!(h[0].texto_entero(), "S2");
+    }
+
+    #[test]
+    fn la_ficha_del_chat_va_tras_lo_fijo_y_delante_de_la_hoja() {
+        let mut h = vec![
+            Mensaje::sistema("Fijo.\n\n# Hoja de trabajo\nobjetivo".to_string()),
+            Mensaje::usuario("hola"),
+        ];
+        poner_ficha(&mut h, "«Obra»\n- archivo «a.pdf»\n");
+        let s = h[0].texto_entero();
+        assert_eq!(partir_sistema(&s).0, "Fijo.");
+        let f = ficha_de(&s).unwrap();
+        assert!(
+            f.starts_with(FICHA_DEL_CHAT) && f.ends_with("«a.pdf»"),
+            "{f}"
+        );
+        assert!(s.ends_with("# Hoja de trabajo\nobjetivo"), "{s}");
+        assert!(ficha_de("Fijo.").is_none());
     }
 }

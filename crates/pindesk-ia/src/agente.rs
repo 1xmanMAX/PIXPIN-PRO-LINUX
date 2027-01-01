@@ -256,6 +256,9 @@ pub fn es_parar(texto: &str) -> bool {
         "dejalo",
         "para ya",
         "detenlo",
+        "calla",
+        "callate",
+        "silencio",
     ]
     .contains(&t)
 }
@@ -821,12 +824,17 @@ fn turno_dentro(
         };
         // Solo lo fijo: si el sistema ya traia la hoja (`preparar`), no se
         // pone dos veces.
+        let ficha = contexto::ficha_de(&base).map(str::to_string);
         let mut base = contexto::partir_sistema(&base).0.to_string();
         if let Some(m) = opciones.memoria {
             base = crate::memoria::con_memoria(
                 &base,
                 &m.bloque_para_el_sistema(crate::memoria::PRESUPUESTO_SISTEMA),
             );
+        }
+        // De que va el chat donde se habla: se queda, detras de lo fijo.
+        if let Some(f) = ficha {
+            base = base.trim_end().to_string() + &f;
         }
         let hoja = opciones.hoja.cloned().unwrap_or_default();
         contexto::poner_sistema(

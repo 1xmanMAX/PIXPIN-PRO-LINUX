@@ -89,7 +89,17 @@ pub trait FuenteTareas {
     fn chats(&self) -> Vec<Chat>;
     /// Ahora, en hora local.
     fn ahora(&self) -> Momento;
+    /// **El chat donde se esta hablando** con `@asistente` (Android
+    /// `0736912e2`: «sus tareas se quedan en el»), o `None` en el suyo y en
+    /// la pildora: lo que se crea sin decir donde va a este y no al Inbox.
+    fn aqui(&self) -> Option<Chat> {
+        None
+    }
 }
+
+/// Lo que crea y, sin decir donde, va al chat donde se habla
+/// ([`FuenteTareas::aqui`]).
+const CREAN: [&str; 3] = ["anadir_tarea", "anadir_tareas", "lista_nueva"];
 
 /// Unas listas fijas (pruebas, banco).
 #[derive(Debug, Clone, Default)]
@@ -97,6 +107,7 @@ pub struct Fijas {
     pub listas: Vec<VistaLista>,
     pub chats: Vec<Chat>,
     pub ahora: Option<Momento>,
+    pub aqui: Option<Chat>,
 }
 
 impl FuenteTareas for Fijas {
@@ -108,6 +119,9 @@ impl FuenteTareas for Fijas {
     }
     fn ahora(&self) -> Momento {
         self.ahora.unwrap_or(Momento { dia: 0, minuto: 0 })
+    }
+    fn aqui(&self) -> Option<Chat> {
+        self.aqui.clone()
     }
 }
 
@@ -220,12 +234,14 @@ pub fn buscar_chat<'a>(chats: &'a [Chat], nombre: &str) -> Result<&'a Chat, Stri
     }
 }
 
-/// **La lista que dijo el usuario**, en el chat que dijo (si lo dijo).
+/// **La lista que dijo el usuario**, en el chat que dijo (si lo dijo); de dos
+/// iguales, la del chat donde habla (`aqui`).
 pub fn buscar_lista<'a>(
     listas: &'a [VistaLista],
     nombre: &str,
     chat: Option<&str>,
     chats: &[Chat],
+    aqui: Option<&Chat>,
 ) -> Result<&'a VistaLista, String> {
     let q = normalizar(nombre.trim());
     // Un chat que no existe no filtra: los modelos pequeños se inventan uno
@@ -277,7 +293,12 @@ pub fn buscar_lista<'a>(
         ));
     }
     let mejor = en.iter().map(|x| x.0).max().unwrap_or(0);
-    let top: Vec<&VistaLista> = en.iter().filter(|x| x.0 == mejor).map(|x| x.1).collect();
+    let mut top: Vec<&VistaLista> = en.iter().filter(|x| x.0 == mejor).map(|x| x.1).collect();
+    if let Some(c) = aqui
+        && top.iter().any(|l| l.proyecto == c.id)
+    {
+        top.retain(|l| l.proyecto == c.id);
+    }
     if top.len() > 1 {
         return Err(format!(
             "Hay varias listas «{nombre}»: {}. No hice nada: di de que chat.",
@@ -292,12 +313,14 @@ pub fn buscar_lista<'a>(
 
 /// **La tarea que dijo el usuario.** `lista`: donde buscar (si la dijo).
 /// `prefiere_hecha`: de dos que se parecen igual, la que esta en ese estado
-/// (para marcar como hecha se busca entre las pendientes).
+/// (para marcar como hecha se busca entre las pendientes); y luego, la del
+/// chat donde habla (`aqui`).
 pub fn buscar_tarea<'a>(
     listas: &'a [VistaLista],
     consulta: &str,
     lista: Option<&'a VistaLista>,
     prefiere_hecha: Option<bool>,
+    aqui: Option<&Chat>,
 ) -> Result<(&'a VistaLista, &'a VistaTarea), String> {
     let donde: Vec<&VistaLista> = match lista {
         Some(l) => vec![l],
@@ -322,7 +345,8 @@ pub fn buscar_tarea<'a>(
             let s = parecido(consulta, &t.texto);
             if s > 0 {
                 let estado = u32::from(prefiere_hecha.is_some_and(|h| h == t.hecha));
-                v.push((s * 2 + estado, l, t));
+                let suya = u32::from(aqui.is_some_and(|c| c.id == l.proyecto));
+                v.push((s * 4 + estado * 2 + suya, l, t));
             }
         }
     }
@@ -427,7 +451,14 @@ pub fn resolver(a: &AccionApp, f: &dyn FuenteTareas) -> Result<Pasos, String> {
         valores.retain(|(x, _)| x != k);
         valores.push((k.to_string(), v));
     };
-    if a.por_resolver.is_empty() {
+    let aqui = f.aqui();
+    // Crear sin decir donde, hablando dentro de un chat: en el.
+    let en_este = aqui.as_ref().filter(|_| {
+        CREAN.contains(&fila.herramienta)
+            && texto_de(&a.por_resolver, "chat").is_none()
+            && texto_de(&a.por_resolver, "lista").is_none()
+    });
+    if a.por_resolver.is_empty() && en_este.is_none() {
         return Ok(Pasos {
             pedidos: vec![a.pedido.clone()],
             confirmar: a.confirmar.clone(),
@@ -449,7 +480,7 @@ pub fn resolver(a: &AccionApp, f: &dyn FuenteTareas) -> Result<Pasos, String> {
     let mut pista: Option<String> = None;
     let lista = match texto_de(r, "lista") {
         Some(n) if fila.herramienta != "anadir_tareas" || texto_de(r, "lista_nueva").is_none() => {
-            match buscar_lista(&listas, &n, chat.as_deref(), &chats) {
+            match buscar_lista(&listas, &n, chat.as_deref(), &chats, aqui.as_ref()) {
                 Ok(l) => Some(l),
                 Err(e)
                     if texto_de(r, "tarea").is_some() && e.starts_with("No hay ninguna lista") =>
@@ -471,6 +502,14 @@ pub fn resolver(a: &AccionApp, f: &dyn FuenteTareas) -> Result<Pasos, String> {
         let c = buscar_chat(&chats, c)?;
         pedido["proyecto"] = json!(c.id);
         poner_valor(&mut valores, "chat", c.nombre.clone());
+    } else if let Some(c) = en_este {
+        pedido["proyecto"] = json!(c.id);
+        let donde = if fila.herramienta == "lista_nueva" {
+            "chat"
+        } else {
+            "lista"
+        };
+        poner_valor(&mut valores, donde, c.nombre.clone());
     }
 
     // La tarea (marcar, mover, editar, quitar).
@@ -480,11 +519,11 @@ pub fn resolver(a: &AccionApp, f: &dyn FuenteTareas) -> Result<Pasos, String> {
             "marcar_tarea" => Some(!pedido["hecha"].as_bool().unwrap_or(true)),
             _ => Some(false),
         };
-        let (l, x) = match buscar_tarea(&listas, &t, lista, prefiere) {
+        let (l, x) = match buscar_tarea(&listas, &t, lista, prefiere, aqui.as_ref()) {
             Ok(x) => x,
             Err(e) => match pista
                 .as_deref()
-                .map(|p| buscar_tarea(&listas, p, None, prefiere))
+                .map(|p| buscar_tarea(&listas, p, None, prefiere, aqui.as_ref()))
             {
                 Some(Ok(x)) => x,
                 _ => return Err(e),
@@ -508,7 +547,7 @@ pub fn resolver(a: &AccionApp, f: &dyn FuenteTareas) -> Result<Pasos, String> {
 
     // La lista de destino (mover).
     if let Some(n) = texto_de(r, "a_lista") {
-        let destino = buscar_lista(&listas, &n, None, &chats)?;
+        let destino = buscar_lista(&listas, &n, None, &chats, aqui.as_ref())?;
         if let Some((l, _)) = tarea
             && l.codigo == destino.codigo
         {
@@ -571,6 +610,7 @@ pub fn resolver(a: &AccionApp, f: &dyn FuenteTareas) -> Result<Pasos, String> {
         };
         let mut nombre_lista = lista
             .map(VistaLista::nombre)
+            .or_else(|| en_este.map(|c| c.nombre.clone()))
             .unwrap_or_else(|| "Inbox".to_string());
         if let Some(t) = texto_de(r, "lista_nueva") {
             let mut nueva = json!({"pindesk": 1, "accion": "lista_nueva", "titulo": t});
@@ -690,7 +730,13 @@ pub fn consultar(filtro: &Map<String, Value>, f: &dyn FuenteTareas) -> Result<St
             .all(|x| parecido(b, x) < 70)
     });
     let elegidas: Vec<&VistaLista> = match texto_de(filtro, "lista") {
-        Some(n) => vec![buscar_lista(&listas, &n, chat.as_deref(), &chats)?],
+        Some(n) => vec![buscar_lista(
+            &listas,
+            &n,
+            chat.as_deref(),
+            &chats,
+            f.aqui().as_ref(),
+        )?],
         None => match &chat {
             Some(c) => {
                 let id = &buscar_chat(&chats, c)?.id;
@@ -867,6 +913,7 @@ pub(crate) mod pruebas {
                 },
             ],
             ahora: Some(ahora()),
+            aqui: None,
         }
     }
 
@@ -912,6 +959,38 @@ pub(crate) mod pruebas {
         assert_eq!(p.hecho, "Apuntada «tornillos» en «Compras (Obra Norte)».");
         let p = pasos("lista_nueva", r#"{"titulo":"Acabados","chat":"casa lima"}"#).unwrap();
         assert_eq!(p.pedidos[0]["proyecto"], "casa");
+    }
+
+    /// **Hablando dentro de un chat**, lo que se crea sin decir donde va a el;
+    /// diciendolo, adonde se diga. De dos tareas iguales, la suya.
+    #[test]
+    fn dentro_de_un_chat_las_tareas_se_quedan_en_el() {
+        let mut f = fuente();
+        f.aqui = f.chats.iter().find(|c| c.id == "casa").cloned();
+        let casa = f.aqui.clone().unwrap().nombre;
+        let p = |f: &Fijas, n: &str, a: &str| resolver(&accion(n, a), f).unwrap();
+        let r = p(&f, "anadir_tarea", r#"{"texto":"pintar"}"#);
+        assert_eq!(r.pedidos[0]["proyecto"], "casa");
+        assert!(r.pedidos[0].get("codigo").is_none());
+        assert!(r.hecho.contains(&casa), "{}", r.hecho);
+        let r = p(&f, "anadir_tareas", r#"{"tareas":["a","b"]}"#);
+        assert!(r.pedidos.iter().all(|x| x["proyecto"] == "casa"));
+        assert!(r.hecho.contains(&casa), "{}", r.hecho);
+        let r = p(&f, "lista_nueva", r#"{"titulo":"Pintura"}"#);
+        assert_eq!(r.pedidos[0]["proyecto"], "casa");
+        let r = p(&f, "anadir_tarea", r#"{"texto":"pan","lista":"Inbox"}"#);
+        assert_eq!(r.pedidos[0]["proyecto"], "g");
+        // La misma tarea en dos chats.
+        f.listas[2].tareas[0].texto = "revisar encofrado".into();
+        for c in ["casa", "norte"] {
+            f.aqui = f.chats.iter().find(|x| x.id == c).cloned();
+            let r = p(&f, "marcar_tarea", r#"{"tarea":"revisar encofrado"}"#);
+            assert_eq!(r.pedidos[0]["proyecto"], c);
+        }
+        // Sin chat, como siempre.
+        f.aqui = None;
+        let r = p(&f, "anadir_tarea", r#"{"texto":"pintar"}"#);
+        assert!(r.pedidos[0].get("proyecto").is_none_or(Value::is_null));
     }
 
     #[test]

@@ -2722,6 +2722,7 @@ mod banco_ia {
                 },
             ],
             ahora: Some(ahora()),
+            aqui: None,
         }
     }
 

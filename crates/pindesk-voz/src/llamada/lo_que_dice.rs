@@ -159,6 +159,45 @@ pub fn unir(antes: &str, ahora: &str) -> String {
     }
 }
 
+/// **Si lo dicho es despedirse**, entero y sin preguntar («adiós», «gracias,
+/// eso es todo», «cuelga»): cierra la conversacion seguida (Android
+/// `ConversacionDelAgente.ADIOS`, `0736912e2`).
+pub fn es_despedida(dicho: &str) -> bool {
+    // «¿Ya esta?» es una pregunta, no una despedida.
+    if dicho.trim_end().ends_with('?') {
+        return false;
+    }
+    let p = super::palabras(dicho).join(" ");
+    let p = p
+        .strip_prefix("muchas gracias ")
+        .or_else(|| p.strip_prefix("gracias "))
+        .unwrap_or(&p);
+    const ADIOS: [&str; 21] = [
+        "adios",
+        "hasta luego",
+        "chao",
+        "chau",
+        "cierra",
+        "cierrate",
+        "ya esta",
+        "nada mas",
+        "eso es todo",
+        "cuelga",
+        "termina la conversacion",
+        "acaba la conversacion",
+        "cierra la conversacion",
+        "termina la charla",
+        "acaba la charla",
+        "cierra la charla",
+        "bye",
+        "goodbye",
+        "that s all",
+        "thats all",
+        "that is all",
+    ];
+    ADIOS.contains(&p)
+}
+
 /// Si la respuesta del modelo es solo la marca de «esta a medias».
 pub fn es_marca_a_medias(respuesta: &str) -> bool {
     respuesta.trim() == MARCA_A_MEDIAS
@@ -226,5 +265,29 @@ mod pruebas {
         assert_eq!(unir("", "hola"), "hola");
         assert!(es_marca_a_medias(" ◐\n"));
         assert!(!es_marca_a_medias("◐ espera"));
+    }
+
+    #[test]
+    fn despedirse_es_la_frase_entera() {
+        for t in [
+            "Adiós.",
+            "¡Hasta luego!",
+            "Gracias, eso es todo.",
+            "Muchas gracias. Adiós",
+            "Cuelga",
+            "Cierra la conversación",
+            "That's all",
+        ] {
+            assert!(es_despedida(t), "{t}");
+        }
+        for t in [
+            "¿Ya está?",
+            "cierra el documento",
+            "escribe adiós en la nota",
+            "gracias",
+            "",
+        ] {
+            assert!(!es_despedida(t), "{t}");
+        }
     }
 }
