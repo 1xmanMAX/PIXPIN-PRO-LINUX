@@ -751,8 +751,8 @@ fn caso_25_el_modelo_abre_en_una_pagina() {
     assert!(vio.len() <= 40, "{} herramientas", vio.len());
 }
 
-/// Caso 26: El modelo con un nombre que no esta: el fallo vuelve al modelo y se
-/// dice; no lo intenta otra vez.
+/// Caso 26: El modelo con un nombre que no esta: el fallo vuelve al modelo con
+/// la otra via (buscar); si no la prueba, se dice.
 #[test]
 fn caso_26_el_modelo_y_un_archivo_que_no_esta() {
     let mut b = Banco::nuevo();
@@ -766,7 +766,7 @@ fn caso_26_el_modelo_y_un_archivo_que_no_esta() {
     let f = b.pedir("¿puedes abrirme el contrato de alquiler?", Some(&m));
     assert!(b.app.hecho.is_empty());
     assert_eq!(m.vueltas(), 2);
-    assert!(m.vio.borrow()[1].is_empty());
+    assert!(m.vio.borrow()[1].contains(&"buscar".to_string()));
     // El modelo no dijo nada: el fallo se ve igual.
     assert_eq!(clave(&f), "agente-no-encuentro-archivo");
 }

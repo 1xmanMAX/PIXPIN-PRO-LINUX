@@ -28,6 +28,8 @@ pub mod ejecutar;
 /// El modo Estudio (Android 0.280-0.282, `agente/estudio/`).
 pub mod estudio;
 pub mod fonetico;
+/// La guia de herramientas consultable y que hacer cuando una falla.
+pub mod guia;
 pub mod intenciones;
 pub mod intenciones_de_mas;
 pub mod nombres;

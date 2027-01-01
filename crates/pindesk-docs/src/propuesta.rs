@@ -52,11 +52,16 @@ pub fn se_cambia(ext: &str) -> bool {
 
 /// **Lo que se le dice al modelo** de un tipo que no se cambia.
 pub fn por_que_no(ext: &str) -> String {
+    // (Android, 31-dic-2026) Que el archivo no se cambie no es un «no puedo»:
+    // se anota encima, en su capa.
+    const ANOTALO: &str =
+        "pon el cambio anotado encima con anotar_documento (una nota, resaltar…): eso sí se puede.";
     match ext {
-        "dwg" | "dxf" => "un plano DWG/DXF no se puede editar desde PinDesk: solo analizarlo. Di al usuario qué cambiarías y que lo haga en AutoCAD.".into(),
+        "dwg" | "dxf" => format!("el archivo de un plano DWG/DXF no se puede editar desde PinDesk (sus líneas se cambian en AutoCAD); {ANOTALO}"),
         "rvt" | "rfa" | "ifc" => "un modelo Revit/IFC no se puede editar desde PinDesk: solo analizarlo. Di qué cambiarías y que lo haga en Revit.".into(),
         "s2k" | "$2k" | "e2k" | "$et" | "f2k" | "$sf" | "b2k" | "$br" | "std" | "tcl" | "str" | "sdb" | "edb" | "fdb" | "bdb" | "sbk" | "ebk" | "fbk" | "bbk" | "rtd" | "c3e" | "cyp" | "db1" => "un modelo de cálculo de estructuras (SAP2000, ETABS, SAFE, CSiBridge, STAAD.Pro, OpenSees, Robot, CYPECAD, Tekla) no se puede editar desde PinDesk: solo analizarlo. Di qué cambiarías y que lo haga en su programa.".into(),
-        "pdf" => "un PDF no se edita así: analízalo y di qué cambiarías.".into(),
+        "pdf" => format!("el texto de un PDF no se cambia así; {ANOTALO}"),
+        "pptx" | "pptm" | "png" | "jpg" | "jpeg" | "webp" => format!("un «.{ext}» no se cambia así; {ANOTALO}"),
         otro => format!("«.{otro}» no se puede editar desde aquí (sí: xlsx, csv, tsv, docx, txt, md)."),
     }
 }
@@ -226,6 +231,67 @@ pub fn proponer(
         return Err("los cambios no cambian nada".into());
     }
     Ok(dichos)
+}
+
+/// **Lo que de verdad quedo en la copia** (Android
+/// `PropuestaDeCambios.comprobar`, 31-dic-2026): se vuelve a leer y cada
+/// celda o texto nuevo tiene que estar; `Err` si no.
+pub fn comprobar(copia: &Path, cambios: &[Cambio]) -> Result<(), String> {
+    let ext = copia
+        .extension()
+        .map(|e| e.to_string_lossy().to_ascii_lowercase())
+        .unwrap_or_default();
+    let celdas: Vec<&Cambio> = cambios
+        .iter()
+        .filter(|c| matches!(c, Cambio::Celda { .. }))
+        .collect();
+    let mal = |que: &str| {
+        format!(
+            "al releer la copia no está el cambio: {}",
+            recortar(que, 80)
+        )
+    };
+    // Volver a hacer los cambios de celdas sobre la copia no cambia nada.
+    let quedan = match ext.as_str() {
+        "xlsx" | "xlsm" => {
+            let otra = copia.with_extension("comprobar");
+            let d = xlsx(copia, &otra, &celdas);
+            let _ = std::fs::remove_file(&otra);
+            d?
+        }
+        "csv" | "tsv" => {
+            let t = std::fs::read_to_string(copia).map_err(|e| e.to_string())?;
+            let sep = if ext == "tsv" { '\t' } else { separador_de(&t) };
+            csv(&t, sep, &celdas)?.1
+        }
+        _ => Vec::new(),
+    };
+    if let Some(d) = quedan.first() {
+        return Err(mal(d));
+    }
+    let textos = cambios.iter().filter_map(|c| match c {
+        Cambio::Texto { poner, .. } if !poner.trim().is_empty() => Some(poner.as_str()),
+        _ => None,
+    });
+    match ext.as_str() {
+        "docx" => {
+            let xml = texto_de(&leer_zip(copia)?, "word/document.xml")
+                .ok_or("a la copia le falta el texto")?;
+            for p in textos {
+                reemplazar_docx(&xml, p, p).map_err(|_| mal(p))?;
+            }
+        }
+        "txt" | "md" | "markdown" => {
+            let t = std::fs::read_to_string(copia).map_err(|e| e.to_string())?;
+            for p in textos {
+                if !t.contains(p) {
+                    return Err(mal(p));
+                }
+            }
+        }
+        _ => {}
+    }
+    Ok(())
 }
 
 // ------------------------------------------------------------------ textos
@@ -1024,6 +1090,8 @@ mod pruebas {
             "C1 = =SUMA(A1)".into(),
         ]);
         let dichos = proponer(&orig, "Presupuesto.xlsx", &c, &copia).unwrap();
+        assert_eq!(comprobar(&copia, &c), Ok(()));
+        assert!(comprobar(&orig, &c).is_err());
         assert_eq!(dichos[0], "B1: «120» → «150»");
         assert_eq!(dichos.len(), 3);
         let e = leer_zip(&copia).unwrap();
@@ -1085,6 +1153,9 @@ mod pruebas {
             "párrafo & más => párrafo y más".into(),
         ]);
         let dichos = proponer(&orig, "Informe.docx", &c, &copia).unwrap();
+        // Releida: esta lo nuevo; y lo que no se cambio, se nota.
+        assert_eq!(comprobar(&copia, &c), Ok(()));
+        assert!(comprobar(&orig, &c).is_err());
         assert_eq!(dichos.len(), 2);
         let x = texto_de(&leer_zip(&copia).unwrap(), "word/document.xml").unwrap();
         assert!(

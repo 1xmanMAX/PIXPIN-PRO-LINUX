@@ -557,6 +557,9 @@ impl App for AppDelBanco {
     }
     fn hacer(&mut self, p: Peticion) -> Result<String, String> {
         match p {
+            Peticion::EscribirEnLaNota { .. } | Peticion::CambiarCelda { .. } => {
+                Err("el banco no tiene notas ni tablas abiertas".into())
+            }
             Peticion::AbrirDocumento {
                 archivo,
                 pagina: Some(p),

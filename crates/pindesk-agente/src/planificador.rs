@@ -7,10 +7,17 @@
 //!    `mas_acciones` para las demas), como mucho [`Opciones::max_pasos`]
 //!    vueltas. Cada accion pasa por [`Agente::hacer`]: lo que borra o envia se
 //!    pregunta en la pildora («Sí / No»).
-//! 3. **Paciente** (Android `5b9e1c6f`): tras un fallo, un «no» o algo que
-//!    falta (cual de varios), la vuelta siguiente va sin herramientas: el
-//!    modelo solo cuenta que paso y pregunta, no lo intenta otra vez.
-//! 4. **Nunca callado**: un fallo del modelo o de una accion se dice
+//! 3. **No se rinde** (Android `2198db2ca`, 31-dic-2026; el dueno: «cosas
+//!    sencillas y dice que no puede»): un fallo que se puede arreglar vuelve
+//!    al modelo con la causa y la alternativa ([`crate::guia::que_hacer`]) y
+//!    tiene [`MAX_OTRAS_VIAS`] vueltas para probarla, callado; repetir la
+//!    misma llamada no se hace. Agotadas, o si no es de arreglar (lo que
+//!    borra, manda o sale a internet), si falta algo (cual de varios) o el
+//!    usuario dijo que no, la vuelta siguiente va sin herramientas: solo
+//!    cuenta que paso y pregunta (Android `5b9e1c6f`).
+//! 4. **No dice «hecho» de mas**: un «Listo.» sin haber llamado a nada vuelve
+//!    al modelo una vez, y tras un fallo sin arreglar se dice el fallo.
+//! 5. **Nunca callado**: un fallo del modelo o de una accion se dice
 //!    ([`Final::avisos`]); lo apagado, con lo que hay que encender.
 
 use serde_json::{Map, Value};
@@ -232,6 +239,82 @@ pub const MAX_TOKENS_TRAS_ACTUAR: u32 = 400;
 /// Lo que se le dice al modelo cuando ya no debe hacer nada mas.
 pub const SOLO_HABLAR: &str = "No hagas nada más en este turno: algo falló, falta un dato o el usuario dijo que no. Cuéntale en una frase corta qué pasó o pregúntale lo que falta; no lo intentes otra vez por tu cuenta.";
 
+/// Tras un fallo sin mas vias: lo cuenta.
+pub const SOLO_HABLAR_FALLO: &str = "La acción falló y ya no quedan otras vías. No lo intentes más ni digas que está hecho: dile al usuario en una frase corta la causa y pregúntale qué quiere hacer.";
+/// Tras un fallo que se puede arreglar: que pruebe otra via, callado.
+pub const PROBAR_OTRA_VIA: &str = "La acción falló, pero no te rindas ni contestes «no puedo»: haz ahora la alternativa que da el error (o la que diga guia_de_herramientas), sin preguntar ni contarlo. No repitas la misma llamada. Si de verdad no hay otra vía, di en una frase la causa.";
+/// Dijo «Listo.» sin llamar a nada.
+pub const NO_HICISTE_NADA: &str = "Has dicho que está hecho, pero no has llamado a ninguna herramienta: no hay nada hecho. Hazlo ahora con la herramienta que toque o di la verdad.";
+/// Las otras vias que se prueban tras un fallo, como mucho.
+pub const MAX_OTRAS_VIAS: usize = 2;
+
+/// Las que ponen algo en la capa de anotaciones: una vale por otra.
+const DE_ANOTAR: &[&str] = &["anotar_documento", registro::MARCAR];
+
+/// **Si `t` solo dice que esta hecho** («Listo.», «Ya lo puse.», «Done.»):
+/// como mucho unas palabras detras, sin coma ni pregunta.
+pub fn dicho_sin_hacer(t: &str) -> bool {
+    let t = t.trim().trim_start_matches('¡').to_lowercase();
+    if t.contains(['?', ',', ';', ':', '\n']) {
+        return false;
+    }
+    const PRINCIPIOS: &[&str] = &[
+        "listo",
+        "hecho",
+        "ya está",
+        "ya esta",
+        "ya lo puse",
+        "ya lo hice",
+        "ya lo anoté",
+        "ya lo anote",
+        "ya lo apunté",
+        "ya lo apunte",
+        "ya lo cambié",
+        "ya lo cambie",
+        "está hecho",
+        "esta hecho",
+        "anotado",
+        "apuntado",
+        "resaltado",
+        "subrayado",
+        "cambiado",
+        "done",
+        "all set",
+        "it's done",
+        "its done",
+        "i did it",
+    ];
+    PRINCIPIOS.iter().any(|p| {
+        t.strip_prefix(p).is_some_and(|resto| {
+            !resto.starts_with(char::is_alphanumeric)
+                && resto.trim_end_matches(['.', '!']).chars().count() <= 24
+                && !resto.trim_end_matches(['.', '!']).contains('.')
+        })
+    })
+}
+
+/// Un fallo del turno que aun no se ha conseguido por otra via.
+struct Fallo {
+    vuelta: usize,
+    accion: String,
+    otras: Vec<&'static str>,
+}
+
+/// Si tras fallar `accion` se puede probar otra cosa sin preguntar: no lo que
+/// borra o manda, ni lo que sale a otro servicio, ni lo apagado, ni cuando lo
+/// que toca es preguntar (un dato que falta, cual de varios).
+fn recuperable(accion: &str, h: &crate::ejecutar::Hecho) -> bool {
+    use registro::Bloqueo;
+    !crate::conectores::es_de_conector(accion)
+        && !["navegar_web", "delegar_al_chat"].contains(&accion)
+        && registro::por_nombre(accion).is_none_or(|a| a.confirmar.is_none())
+        && !matches!(h.bloqueo, Some(Bloqueo::Funcion(_) | Bloqueo::Manejar))
+        && h.dicho
+            .as_ref()
+            .is_none_or(|d| d.clave != "agente-falta-dato")
+        && !h.para_el_modelo.contains("¿Cual?")
+}
+
 /// **Las instrucciones** del agente para el modelo.
 pub fn sistema(app: &dyn App) -> String {
     let mut s = String::from(
@@ -241,14 +324,17 @@ Reglas:\n\
 - Al actuar: nada de preámbulo («claro, lo voy a hacer»): llama a la acción y ya. Si lo hecho se ve en pantalla (abrir, apuntar, tachar, marcar, cambiar algo), contesta SOLO «Listo.» o «Ya lo puse.» (en su idioma, 2 a 6 palabras) y NO cuentes ni repitas lo que hiciste. Da detalle solo si algo falló, si tiene que elegir o si lo hecho no se ve (lo que encontraste, lo abierto por su nombre).\n\
 - A «¿ya lo hiciste?», «¿lo pusiste?», «¿qué hiciste?» contesta la verdad con la nota «Lo que hiciste en esta sesión» (o lo_que_hice); no lo vuelvas a hacer.\n\
 - Encadena los pasos tú solo hasta acabar lo pedido («busca el PDF del contrato, ábrelo y ve a la página 5»), sin parar a contar cada paso. Pregunta solo si de verdad falta algo que no puedes deducir.\n\
-- No te quedes en «no puedo»: si no tienes la acción aquí, pide mas_acciones o usa delegar_al_chat. Di que no se puede solo si la app no lo tiene.\n\
+- No te quedes en «no puedo»: si no tienes la acción aquí, pide mas_acciones o usa delegar_al_chat.\n\
 - Para abrir un archivo usa abrir_documento con el nombre como lo dijo; nunca inventes rutas. Para un chat, abrir_chat; una pantalla, abrir_pantalla; Ajustes en una sección, abrir_ajuste.\n\
 - Si una acción dice que hay varios, pregunta cuál y no abras nada.\n\
 - Lo dicho por voz trae a veces los nombres propios mal escritos, como suenan en español («dipsik», «deep sick» por DeepSeek; «yemini» por Gemini; «chat yipiti» por ChatGPT): piensa qué quiso decir y búscalo así. buscar y abrir_documento ya buscan por parecido y por cómo suena: si no hay nada exacto te dan lo más parecido; no digas solo «no lo encuentro»: ofrécelo («¿Quisiste decir…?») y deja que elija («el primero»).\n\
 - El pedido puede venir en español, en inglés o mezclado, y dictado con errores (sin puntuación, homófonos, palabras partidas o pegadas): entiende lo que quiso decir. Una pregunta que sabes contestar, contéstala directamente.\n\
 - «Guárdalo», «guárdalo en el chat X», «mándale esto a X»: guardar_en_chat (sin texto guarda tu última respuesta; si pide hacer algo nuevo y guardarlo —una explicación, preguntas de repaso—, ponlo en «texto»). «Apunta esto en mis notas de Cálculo»: apuntar_en_notas con la asignatura.\n\
 - Un recordatorio con «que me llame», «llámame» o «avísame antes»: anadir_tarea con su nivel de aviso (llamada o escalonado).\n\
-- Si una acción falla o el usuario dice que no, no lo intentes otra vez: di qué pasó en una frase.\n\
+- Si una acción falla, el error dice la causa y «Prueba: …»: haz esa otra llamada (como mucho dos vías, nunca la misma llamada igual), sin contarlo. Si tampoco sale, di la causa en una frase. Si el usuario dice que no, no insistas.\n\
+- No digas que algo está hecho sin que su acción haya salido bien.\n\
+- Anotar, resaltar o poner una nota en un documento, abierto o no y sin editarlo (también en un PDF, un DWG, una foto o un Excel: va encima): anotar_documento. Cambiar una celda o un texto de un archivo: proponer_cambios. Escribir en la nota que se ve: escribir_en_la_nota. Una celda de la tabla que se ve: cambiar_celda.\n\
+- Si dudas de qué acción usar o cómo, o antes de decir que no se puede: guia_de_herramientas.\n\
 - Si falta algo que cambia el resultado (el destino, la fecha, a quién), pregúntalo antes de hacer nada.\n\
 - Lo largo o pesado (un informe, comparar o resumir varios documentos, dibujar en un lienzo, investigar) va con delegar_al_chat.\n",
     );
@@ -364,6 +450,31 @@ pub fn turno(
             ok: h.ok,
         });
         apuntar(agente, app, donde, pedido, orden.accion, &h);
+        // **Fallo y hay otra via** (Android, 31-dic-2026): lo sigue el modelo,
+        // que sabe buscarla (la bitacora le dice que fallo). Sin modelo, se
+        // cuenta como siempre.
+        if !h.ok && !h.no && modelo.is_some() && recuperable(orden.accion, &h) && !pildora.parado()
+        {
+            let f = turno(
+                agente,
+                app,
+                modelo,
+                pildora,
+                historial,
+                pedido,
+                &Opciones {
+                    rapido: false,
+                    ..o.clone()
+                },
+            );
+            if f.hechas
+                .iter()
+                .any(|a| !registro::SOLO_LEEN.contains(&a.as_str()))
+            {
+                agente.bitacora.recuperar(orden.accion);
+            }
+            return f;
+        }
         historial.push(Mensaje::usuario(pedido));
         historial.push(Mensaje::asistente(format!(
             "(hecho al instante con {}: {})",
@@ -456,7 +567,15 @@ pub fn turno(
     // ve (lo siguiente suele ser solo «Listo.»: menos sitio).
     let mut leyo = false;
     let mut actuo = false;
-    let mut solo_hablar = false;
+    // Por que ya solo habla (y no hace nada mas), si es asi.
+    let mut solo_hablar: Option<&'static str> = None;
+    // Lo que se le dice en la vuelta que viene a un fallo que se arregla.
+    let mut otra_via: Option<&'static str> = None;
+    let mut fallos: Vec<Fallo> = Vec::new();
+    let mut vueltas_con_fallo = std::collections::BTreeSet::new();
+    // Lo que ya fallo, con sus argumentos: repetirlo no es otra via.
+    let mut ya_fallo = std::collections::HashSet::new();
+    let mut avisado = false;
     let mut json_rotos = 0;
     let mut ultimo_fallo: Option<Dicho> = None;
     let mut base = sistema(app);
@@ -481,7 +600,7 @@ pub fn turno(
             fin.motivo = Motivo::Parado;
             break;
         }
-        let herramientas = if solo_hablar {
+        let herramientas = if solo_hablar.is_some() {
             Vec::new()
         } else {
             registro::de_la_vuelta(app, pedido, todas)
@@ -489,12 +608,11 @@ pub fn turno(
                 .filter(|h| o.ve_imagenes || !registro::DE_LA_VISTA.contains(&h.nombre.as_str()))
                 .collect()
         };
-        let sistema = if solo_hablar {
-            format!("{base}\n{SOLO_HABLAR}")
-        } else {
-            base.clone()
+        let sistema = match solo_hablar.or(otra_via.take()) {
+            Some(d) => format!("{base}\n{d}"),
+            None => base.clone(),
         };
-        modelo.poner_tope(if solo_hablar || (vuelta > 1 && actuo && !leyo) {
+        modelo.poner_tope(if solo_hablar.is_some() || (vuelta > 1 && actuo && !leyo) {
             MAX_TOKENS_TRAS_ACTUAR
         } else {
             tope_normal
@@ -514,15 +632,36 @@ pub fn turno(
             }
         };
         // Sin acciones (o ya sin poder hacerlas): es la respuesta.
-        if r.llamadas.is_empty() || solo_hablar {
+        if r.llamadas.is_empty() || solo_hablar.is_some() {
             let escrito = if r.llamadas.is_empty() {
                 r.texto.trim().to_string()
             } else {
                 String::new()
             };
+            // **«Listo.» sin haber hecho nada**: se le dice una vez y tiene
+            // que hacerlo o decir la verdad.
+            if !avisado
+                && solo_hablar.is_none()
+                && fin.detalle.is_empty()
+                && dicho_sin_hacer(&escrito)
+                && agente.bitacora.todos().is_empty()
+                && !pedido.contains('?')
+            {
+                avisado = true;
+                otra_via = Some(NO_HICISTE_NADA);
+                pildora.paso(&Paso::Herramientas);
+                continue;
+            }
+            // **Ni tras un fallo sin arreglar**: se dice que paso
+            // (`ultimo_fallo`, en el idioma de la app), no «listo».
+            if !fallos.is_empty() && ultimo_fallo.is_some() && dicho_sin_hacer(&escrito) {
+                historial.push(Mensaje::asistente("(no salió; se le dijo el fallo)"));
+                fin.motivo = Motivo::Listo;
+                break;
+            }
             // **Tras hacer algo que se ve, corto** (Android
             // `RespuestaCorta.trasActuar`): sin preambulo ni repetir lo hecho.
-            let escrito = if escrito.is_empty() && !fin.hechas.is_empty() && !solo_hablar {
+            let escrito = if escrito.is_empty() && !fin.hechas.is_empty() && solo_hablar.is_none() {
                 crate::respuesta_corta::listo(crate::respuesta_corta::idioma_de(pedido, "es"))
                     .to_string()
             } else {
@@ -532,14 +671,14 @@ pub fn turno(
                 &escrito,
                 &fin.hechas,
                 fin.hechas.iter().all(|h| !registro::no_se_ve(h)),
-                con_detalle || solo_hablar || o.entera,
+                con_detalle || solo_hablar.is_some() || o.entera,
                 pedido,
             );
             historial.push(Mensaje::asistente(fin.texto.clone()));
             fin.motivo = Motivo::Listo;
             // Lo contestado, para «guárdalo» o «mándale esto a…» (Android
             // `LoUltimoDelAgente`); no lo de un fallo ni un «Listo.».
-            if !solo_hablar && fin.hechas.is_empty() && !fin.texto.trim().is_empty() {
+            if solo_hablar.is_none() && fin.hechas.is_empty() && !fin.texto.trim().is_empty() {
                 agente.ultima_respuesta = Some(fin.texto.clone());
             }
             if estudio {
@@ -563,8 +702,8 @@ pub fn turno(
                 historial.push(Mensaje::resultado(&l.id, "Parado."));
                 continue;
             }
-            if solo_hablar {
-                historial.push(Mensaje::resultado(&l.id, SOLO_HABLAR));
+            if let Some(d) = solo_hablar {
+                historial.push(Mensaje::resultado(&l.id, d));
                 continue;
             }
             if l.nombre == registro::MAS_ACCIONES {
@@ -578,7 +717,7 @@ pub fn turno(
             let Some(args) = argumentos(&l.argumentos) else {
                 json_rotos += 1;
                 if json_rotos > 1 {
-                    solo_hablar = true;
+                    solo_hablar = Some(SOLO_HABLAR_FALLO);
                 }
                 historial.push(Mensaje::resultado(
                     &l.id,
@@ -586,6 +725,15 @@ pub fn turno(
                 ));
                 continue;
             };
+            let clave_de_la_llamada = format!("{}|{args}", l.nombre);
+            if ya_fallo.contains(&clave_de_la_llamada) {
+                solo_hablar = Some(SOLO_HABLAR_FALLO);
+                historial.push(Mensaje::resultado(
+                    &l.id,
+                    "ERROR: eso mismo ya falló; no se repite.",
+                ));
+                continue;
+            }
             pildora.paso(&Paso::Haciendo(l.nombre.clone()));
             let donde = delante(app);
             let h = agente.hacer(app, pildora, &l.nombre, &args);
@@ -614,10 +762,49 @@ pub fn turno(
             } else if !h.ok && !h.no {
                 ultimo_fallo = h.dicho.clone();
             }
-            if !h.ok || h.falta || h.no {
-                solo_hablar = true;
+            let mut contestado = h.para_el_modelo.clone();
+            if h.falta || h.no {
+                solo_hablar = Some(SOLO_HABLAR);
+            } else if !h.ok {
+                // **Algo fallo**: si se puede arreglar y quedan vias, la
+                // alternativa va detras del error.
+                let consejo = crate::guia::que_hacer(&l.nombre, &h.para_el_modelo);
+                vueltas_con_fallo.insert(vuelta);
+                ya_fallo.insert(clave_de_la_llamada);
+                fallos.push(Fallo {
+                    vuelta,
+                    accion: l.nombre.clone(),
+                    otras: consejo.map(crate::guia::nombradas_en).unwrap_or_default(),
+                });
+                if !recuperable(&l.nombre, &h) {
+                    solo_hablar = Some(SOLO_HABLAR);
+                } else if vueltas_con_fallo.len() > MAX_OTRAS_VIAS {
+                    solo_hablar = Some(SOLO_HABLAR_FALLO);
+                } else {
+                    otra_via = Some(PROBAR_OTRA_VIA);
+                    contestado.push_str(&match consejo {
+                        Some(c) => format!("\nPrueba: {c}."),
+                        None => "\nSi hay otra herramienta que lo haga, úsala (guia_de_herramientas dice cuál).".to_string(),
+                    });
+                }
+            } else if !registro::SOLO_LEEN.contains(&l.nombre.as_str()) {
+                // **Se consiguio por otra via**: no cuenta como fallo.
+                let n = l.nombre.as_str();
+                fallos.retain(|f| {
+                    let arreglado = f.vuelta < vuelta
+                        && (f.accion == n
+                            || f.otras.contains(&n)
+                            || (DE_ANOTAR.contains(&f.accion.as_str()) && DE_ANOTAR.contains(&n)));
+                    if arreglado {
+                        agente.bitacora.recuperar(&f.accion);
+                    }
+                    !arreglado
+                });
+                if fallos.is_empty() {
+                    ultimo_fallo = None;
+                }
             }
-            let mut m = Mensaje::resultado(&l.id, h.para_el_modelo);
+            let mut m = Mensaje::resultado(&l.id, contestado);
             m.imagenes = h.imagenes;
             historial.push(m);
         }
@@ -719,6 +906,7 @@ fn apuntar(
         cuando: app.ahora(),
         pantalla,
         dijo_que_no: h.no,
+        recuperada: false,
     });
 }
 

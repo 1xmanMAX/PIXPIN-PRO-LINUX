@@ -30,6 +30,9 @@ pub struct Apunte {
     pub pantalla: Option<String>,
     /// El usuario dijo que no (no se hizo).
     pub dijo_que_no: bool,
+    /// Fallo, pero en el mismo pedido se consiguio por otra via (Android,
+    /// 31-dic-2026): no cuenta como fallo.
+    pub recuperada: bool,
 }
 
 /// Qué se pregunta a la bitácora.
@@ -63,6 +66,7 @@ fn minutos(m: Momento) -> i64 {
 fn corto(t: &str) -> String {
     let t = t.trim();
     let t = t.strip_prefix("ERROR:").unwrap_or(t).trim();
+    let t = crate::ejecutar::sin_lo_comprobado(t);
     let l = t.lines().next().unwrap_or("").trim();
     let l = if l.chars().count() > LARGO_DICHO {
         let c: String = l.chars().take(LARGO_DICHO).collect();
@@ -148,6 +152,17 @@ impl Bitacora {
         }
     }
 
+    /// Lo que fallo de `accion` en el ultimo pedido salio por otra via.
+    pub fn recuperar(&mut self, accion: &str) {
+        let n = self.del_ultimo_pedido().len();
+        let desde = self.apuntes.len() - n;
+        for a in &mut self.apuntes[desde..] {
+            if a.accion == accion && !a.ok {
+                a.recuperada = true;
+            }
+        }
+    }
+
     pub fn todos(&self) -> &[Apunte] {
         &self.apuntes
     }
@@ -209,8 +224,8 @@ impl Bitacora {
             .to_string();
         }
         if que == Que::Todo {
-            let desde = self.apuntes.len().saturating_sub(MAX_CONTADOS);
-            return self.apuntes[desde..]
+            let contados: Vec<&Apunte> = self.apuntes.iter().filter(|a| !a.recuperada).collect();
+            return contados[contados.len().saturating_sub(MAX_CONTADOS)..]
                 .iter()
                 .map(|a| {
                     let estado = if a.dijo_que_no {
@@ -240,7 +255,8 @@ impl Bitacora {
                 .collect::<Vec<_>>()
                 .join(" ");
         }
-        let fallo = l.iter().find(|a| !a.ok);
+        // Lo que fallo y luego salio por otra via no es un fallo.
+        let fallo = l.iter().find(|a| !a.ok && !a.recuperada);
         let bien = l.iter().rev().find(|a| a.ok);
         match (fallo, bien) {
             (Some(f), _) if f.dijo_que_no => if ingles {
@@ -294,6 +310,8 @@ impl Bitacora {
                     "el usuario dijo que no"
                 } else if a.ok {
                     "ok"
+                } else if a.recuperada {
+                    "falló, pero salió por otra vía"
                 } else {
                     "falló"
                 };
@@ -423,6 +441,7 @@ mod pruebas {
             cuando: a(min),
             pantalla: Some("Tareas".into()),
             dijo_que_no: false,
+            recuperada: false,
         }
     }
 

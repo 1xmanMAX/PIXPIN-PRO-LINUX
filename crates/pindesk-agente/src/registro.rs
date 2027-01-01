@@ -125,6 +125,7 @@ pub const SOLO_LEEN: &[&str] = &[
     CUADRANTES,
     LO_HECHO,
     MAS_ACCIONES,
+    crate::guia::GUIA,
     "consultar_tareas",
     "consultar_horario",
     "leer_documento",
@@ -163,6 +164,22 @@ pub const VER_PANTALLA: &str = "ver_pantalla";
 pub const ACERCAR: &str = "acercar";
 pub const CUADRANTES: &str = "acercar_cuadrantes";
 pub const MARCAR: &str = "marcar_en_imagen";
+/// Escribir en la nota que se ve (Android `AccionesDeLaNota`).
+pub const ESCRIBIR_EN_LA_NOTA: &str = "escribir_en_la_nota";
+/// Cambiar una celda de la tabla o el Excel que se ve (`AccionesDeCeldas`).
+pub const CAMBIAR_CELDA: &str = "cambiar_celda";
+
+/// **Las que trae lo que hay delante**, aunque el pedido no las nombre («la
+/// B2 son 48», «añade que falta la firma»).
+pub fn de_lo_de_delante(c: crate::app::Clase) -> &'static [&'static str] {
+    use crate::app::Clase;
+    match c {
+        Clase::Nota => &[ESCRIBIR_EN_LA_NOTA],
+        Clase::Tabla => &[CAMBIAR_CELDA],
+        Clase::Lector => &["anotar_documento"],
+        _ => &[],
+    }
+}
 /// Las de mirar: solo con un modelo que ve imagenes.
 pub const DE_LA_VISTA: &[&str] = &[VER_PANTALLA, ACERCAR, CUADRANTES, MARCAR];
 
@@ -287,6 +304,32 @@ pub const ACCIONES: &[Accion] = &[
         r#"{"type":"object","properties":{"que":{"type":"string","enum":["ultimo","todo"],"description":"ultimo: lo del último pedido; todo: lo último hecho"},"idioma":{"type":"string","enum":["es","en"],"description":"el del usuario"}}}"#,
         None,
     ),
+    propia(
+        crate::guia::GUIA,
+        "Con qué acción se hace algo, su ejemplo, qué hacer si falla y cómo comprobarlo. Si dudas o antes de decir que no se puede. Hay para: anotar, notas, hojas, abrir y buscar, tareas, horario, chats, capturas, voz, estudio, ajustes, web.",
+        r#"{"type":"object","properties":{"consulta":{"type":"string","description":"qué quieres hacer, o una acción"}},"required":["consulta"]}"#,
+        None,
+    ),
+    Accion {
+        siempre: false,
+        claves: &["nota", "escribe", "anade", "apunta", "corrige", "cambia"],
+        ..propia(
+            ESCRIBIR_EN_LA_NOTA,
+            "Escribe en la nota que se ve, sin entrar a editarla: añade al final (de serie) o al principio, o cambia un trozo por otro («buscar» → «texto»). Se guarda.",
+            r#"{"type":"object","properties":{"texto":{"type":"string","description":"lo que se escribe (Markdown); al cambiar, lo nuevo"},"donde":{"type":"string","enum":["final","principio"],"description":"dónde se añade"},"buscar":{"type":"string","description":"el trozo que se cambia, tal cual está"}},"required":["texto"]}"#,
+            Some(f::CHATS),
+        )
+    },
+    Accion {
+        siempre: false,
+        claves: &["celda", "casilla", "cell"],
+        ..propia(
+            CAMBIAR_CELDA,
+            "Cambia el valor de una celda de la tabla o el Excel que se ve. En una tabla del chat queda escrita; en un Excel o CSV prepara la versión con el cambio y el usuario la acepta.",
+            r#"{"type":"object","properties":{"celda":{"type":"string","description":"como B3"},"valor":{"type":"string","description":"el valor nuevo (vacío: borrarla)"},"hoja":{"type":"string","description":"otra hoja del libro, si la dice"}},"required":["celda","valor"]}"#,
+            Some(f::VISORES),
+        )
+    },
     propia(
         TEMPORIZADOR,
         "Pone un aviso dentro de un rato («un temporizador de 10 minutos»): una tarea con su hora, que avisa.",
@@ -613,7 +656,32 @@ pub const ACCIONES: &[Accion] = &[
             "resalta",
             "marca",
             "encierra",
+            "rodea",
+            "senala",
+            "flecha",
+            "comenta",
+            "nota",
+            "pon en",
             "highlight",
+        ],
+    ),
+    // Cambiar un archivo en una copia que el usuario acepta (Android
+    // `PropuestaDeCambios`): sus «Aceptar / Rechazar» ya son la pregunta.
+    del_asistente(
+        "proponer_cambios",
+        Some(f::VISORES),
+        &[
+            "corrige",
+            "cambia",
+            "edita",
+            "modifica",
+            "reemplaza",
+            "sustituye",
+            "mejora",
+            "celda",
+            "change",
+            "replace",
+            "fix",
         ],
     ),
     del_asistente(
@@ -747,6 +815,10 @@ pub fn herramienta(a: &Accion, app: &dyn App) -> Option<Herramienta> {
 /// cuento y, si quedan fuera, `mas_acciones`. Con `todas`, todas.
 pub fn de_la_vuelta(app: &dyn App, pedido: &str, todas: bool) -> Vec<Herramienta> {
     let q = llano(pedido);
+    let delante = app
+        .ventanas()
+        .first()
+        .map_or(&[][..], |w| de_lo_de_delante(w.clase));
     let mut v = Vec::new();
     let mut fuera = Vec::new();
     for a in ACCIONES {
@@ -755,6 +827,7 @@ pub fn de_la_vuelta(app: &dyn App, pedido: &str, todas: bool) -> Vec<Herramienta
         };
         let viene = a.siempre
             || todas
+            || delante.contains(&a.nombre)
             || a.claves.iter().any(|c| {
                 if c.contains(' ') {
                     q.contains(c)

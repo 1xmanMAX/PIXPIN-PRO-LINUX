@@ -43,6 +43,7 @@ ventana_editor::lupas::pruebas::la_lupa_ensena_lo_mismo_a_zoom_uno_que_a_zoom_do
 ventana_editor::lupas::pruebas::mover_la_lupa_copia_lo_de_dentro_y_solo_se_rehace_si_cambia_lo_que_se_ve | GPU
 ventana_editor::tapar::pruebas::pixelar_y_desenfocar_tapan_el_texto_y_la_muestra_se_deja_en_png | GPU
 
+asistente::documentos_acciones::pruebas::anota_en_la_pagina_donde_esta_y_las_notas_se_leen | PDF
 aligerar::pruebas::con_el_ajuste_apagado_al_entrar_no_se_comprime | PDF
 aligerar::pruebas::con_poca_memoria_en_modo_cuidadoso_el_pdf_no_empieza_hasta_que_se_recupera | PDF
 aligerar::pruebas::fuera_del_modo_cuidadoso_la_poca_memoria_no_para_nada | PDF

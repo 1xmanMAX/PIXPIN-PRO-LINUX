@@ -63,6 +63,8 @@ pub enum Clase {
     Lector,
     Lienzo,
     Nota,
+    /// Una tabla del chat en el visor de hojas (sin archivo).
+    Tabla,
     Ajustes,
     Otra,
 }
@@ -259,6 +261,21 @@ pub enum Peticion {
     AbrirWeb {
         url: String,
         nombre: String,
+    },
+    /// **Escribir en una nota abierta** (la ventana `id`), sin pasar a
+    /// editarla: el texto entero de ahora pasa por
+    /// [`crate::ejecutar::nota_cambiada`] y se guarda.
+    EscribirEnLaNota {
+        ventana: i64,
+        texto: String,
+        donde: Option<String>,
+        buscar: Option<String>,
+    },
+    /// **Cambiar una celda de una tabla del chat abierta** (la ventana `id`).
+    CambiarCelda {
+        ventana: i64,
+        celda: String,
+        valor: String,
     },
     /// **Una herramienta del asistente de siempre** por su nombre y sus
     /// argumentos (las tareas, las notas, los mensajes, las capturas…).

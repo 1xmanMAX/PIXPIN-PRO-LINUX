@@ -165,7 +165,7 @@ pub const ACCIONES_DOCUMENTOS: &[Accion] = &[
     Accion {
         herramienta: ANOTAR,
         accion: ANOTAR,
-        descripcion: "Anota un PDF, Word o plano del chat en su capa de anotaciones (la del lapiz: se ve al abrirlo, sin el modo dibujo, y viaja al movil): resaltar, subrayar o tachar un texto; encerrar o marcar (marco) un texto o una zona; poner una nota; dibujar un trazo; una flecha de un punto a otro; o borrar_mio para quitar todo lo que puso el asistente (lo del usuario no se toca).",
+        descripcion: "Anota un PDF, Word, PowerPoint, Excel, foto o plano del chat, abierto o no y sin editarlo, en su capa de anotaciones (la del lapiz: se ve al abrirlo, sin el modo dibujo, y viaja al movil): resaltar, subrayar o tachar un texto; encerrar o marcar (marco) un texto o una zona; poner una nota; dibujar un trazo; una flecha de un punto a otro; o borrar_mio para quitar todo lo que puso el asistente (lo del usuario no se toca).",
         categoria: Categoria::Notas,
         claves: &[
             "resalta",
@@ -416,7 +416,7 @@ pub const ACCIONES_DOCUMENTOS: &[Accion] = &[
     Accion {
         herramienta: PROPONER,
         accion: PROPONER,
-        descripcion: "Propone cambios a un Excel (.xlsx), CSV, Word (.docx), texto o nota (.txt, .md) del usuario: PinDesk hace una COPIA con los cambios y el usuario la acepta o la rechaza (aceptada, entra como «Nombre (revisado).ext» en el mismo chat; el original no se toca nunca). Un plano, un Revit o un PDF no se cambian: analizalos y di que cambiarias.",
+        descripcion: "Propone cambios a un Excel (.xlsx), CSV, Word (.docx), texto o nota (.txt, .md) del usuario: PinDesk hace una COPIA con los cambios y el usuario la acepta o la rechaza (aceptada, entra como «Nombre (revisado).ext» en el mismo chat; el original no se toca nunca). Un plano o un PDF no se cambian: se anotan encima (anotar_documento).",
         categoria: Categoria::Notas,
         claves: &[
             "propon cambios",

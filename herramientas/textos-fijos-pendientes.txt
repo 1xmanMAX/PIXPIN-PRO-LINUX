@@ -6,16 +6,35 @@ apps/pindesk/src/agente_global.rs	\n\n(Te lo dijo hablando: si ves que se cortó
 apps/pindesk/src/agente_global.rs	el agente aún no está preparado
 apps/pindesk/src/agente_global.rs	volvio la voz del usuario
 apps/pindesk/src/agente_global.rs	{}\n\n(Delante tenía la ventana «{d}».)
+apps/pindesk/src/agente_global/app.rs	Cambiado en la nota.
+apps/pindesk/src/agente_global/app.rs	Escrito en la nota.
 apps/pindesk/src/agente_global/app.rs	PinDesk no aceptó el pedido
 apps/pindesk/src/agente_global/app.rs	PinDesk no contestó (¿está cerrándose?)
+apps/pindesk/src/agente_global/app.rs	al releer la nota no está lo escrito
 apps/pindesk/src/agente_global/app.rs	de la pantalla, a su resolución de verdad
+apps/pindesk/src/agente_global/app.rs	esa nota ya no está abierta
 apps/pindesk/src/agente_global/app.rs	esa ventana ya no está abierta
+apps/pindesk/src/agente_global/app.rs	la nota ya no está en su chat
 apps/pindesk/src/agente_global/app.rs	no hay ninguna sección de Ajustes «{}»
+apps/pindesk/src/agente_global/app.rs	no se pudo guardar la nota: {e}
 apps/pindesk/src/agente_global/app.rs	no se pudo hacer el JPEG: {e:?}
 apps/pindesk/src/agente_global/app.rs	no se pudo mirar la ventana: {e}
 apps/pindesk/src/agente_global/app.rs	no se pudo pintar la hoja: {e}
 apps/pindesk/src/agente_global/app.rs	repintada del documento (página {})
+apps/pindesk/src/agente_global/app.rs	{celda}: «{antes}» → «{quedo}».{COMPROBADO}releída la tabla, {celda} = «{quedo}»]
+apps/pindesk/src/agente_global/app.rs	{}{COMPROBADO}releída la nota, tiene {} letras (antes {})]
+apps/pindesk/src/agente_global/app.rs	«{}» es un archivo: se cambia en una copia con proponer_cambios
 apps/pindesk/src/agente_global/app.rs	«{}» ya no está en este PC
+apps/pindesk/src/agente_global/lo_que_quedo.rs	ahora está {}
+apps/pindesk/src/agente_global/lo_que_quedo.rs	cambió el orden
+apps/pindesk/src/agente_global/lo_que_quedo.rs	en «{chat}» hay {} nuevo(s): {}
+apps/pindesk/src/agente_global/lo_que_quedo.rs	en «{chat}» ya no está: {}
+apps/pindesk/src/agente_global/lo_que_quedo.rs	en «{que}» {}
+apps/pindesk/src/agente_global/lo_que_quedo.rs	está el chat «{}»
+apps/pindesk/src/agente_global/lo_que_quedo.rs	ya no está el chat «{}»
+apps/pindesk/src/agente_global/lo_que_quedo.rs	ya no está {}
+apps/pindesk/src/agente_global/lo_que_quedo.rs	{COMPROBADO}al releer todavía no se ve ningún cambio; no lo repitas: compruébalo leyendo antes de decir que está]
+apps/pindesk/src/agente_global/lo_que_quedo.rs	«{}» se llama «{}»
 apps/pindesk/src/agente_global/nucleo.rs	 por favor
 apps/pindesk/src/agente_global/nucleo.rs	de acuerdo
 apps/pindesk/src/agente_global/nucleo.rs	do it
@@ -309,17 +328,20 @@ apps/pindesk/src/asistente/documentos_acciones.rs	Trozo de «{}»: {} ({paginas}
 apps/pindesk/src/asistente/documentos_acciones.rs	Work Sans
 apps/pindesk/src/asistente/documentos_acciones.rs	[archivo 01] {nombre}.xlsx
 apps/pindesk/src/asistente/documentos_acciones.rs	abierto «{}» (del chat {})
+apps/pindesk/src/asistente/documentos_acciones.rs	al releer la capa lo anotado no quedo guardado
 apps/pindesk/src/asistente/documentos_acciones.rs	capa de texto del PDF
 apps/pindesk/src/asistente/documentos_acciones.rs	di qué trozo: seccion, o pagina con posicion o parrafo, o bloques
 apps/pindesk/src/asistente/documentos_acciones.rs	di sobre que texto del documento va («texto») o una «zona»
 apps/pindesk/src/asistente/documentos_acciones.rs	el OCR de Windows no esta disponible (falta el idioma)
 apps/pindesk/src/asistente/documentos_acciones.rs	el OCR fallo: {e:?}
 apps/pindesk/src/asistente/documentos_acciones.rs	el PDF tiene {} paginas
+apps/pindesk/src/asistente/documentos_acciones.rs	el archivo esta vacio
 apps/pindesk/src/asistente/documentos_acciones.rs	el documento no tiene paginas
 apps/pindesk/src/asistente/documentos_acciones.rs	el usuario lo paro
 apps/pindesk/src/asistente/documentos_acciones.rs	en este chat no hay {que}; pregunta al usuario cual (por su nombre)
 apps/pindesk/src/asistente/documentos_acciones.rs	en la pagina {} no se ve una tabla (salieron {} filas y {} columnas)
 apps/pindesk/src/asistente/documentos_acciones.rs	en «{nombre}»: {}
+apps/pindesk/src/asistente/documentos_acciones.rs	ese archivo no tiene capa de anotaciones
 apps/pindesk/src/asistente/documentos_acciones.rs	esta herramienta necesita {que} y en este chat solo hay {}{consejo}
 apps/pindesk/src/asistente/documentos_acciones.rs	exportar a {formato} no dejo ningun fichero
 apps/pindesk/src/asistente/documentos_acciones.rs	falta «descripcion»
@@ -329,13 +351,14 @@ apps/pindesk/src/asistente/documentos_acciones.rs	falta «texto»: qué hay que 
 apps/pindesk/src/asistente/documentos_acciones.rs	falta «tipo»
 apps/pindesk/src/asistente/documentos_acciones.rs	hecho: la tabla de «{}» ya esta en el lienzo, a la vista y como en la foto ({filas} filas x {columnas} columnas{}{}{}{}). No la dibujes otra vez ni la muevas
 apps/pindesk/src/asistente/documentos_acciones.rs	hecho: quitadas {} figuras que puso el asistente en «{}»; lo del usuario sigue igual
-apps/pindesk/src/asistente/documentos_acciones.rs	hecho: {} en «{}»{}: marcado en {} sitio(s){} ({} figuras); ya esta abierto ahi y viaja al movil al sincronizar
+apps/pindesk/src/asistente/documentos_acciones.rs	hecho: {} en «{}»{}: marcado en {} sitio(s){} ({} figuras); ya esta abierto ahi y viaja al movil al sincronizar. [Comprobado: releida la capa, lo anotado esta guardado.]
 apps/pindesk/src/asistente/documentos_acciones.rs	hecho: {} «{}» de «{}», {} filas x {} columnas{}{}. Primeras filas: {}
 apps/pindesk/src/asistente/documentos_acciones.rs	hecho: «{}» exportado a {formato} ({}), ya esta en el chat
 apps/pindesk/src/asistente/documentos_acciones.rs	la herramienta «{otra}» no es de documentos
 apps/pindesk/src/asistente/documentos_acciones.rs	la página {p} no tiene el párrafo {n}
 apps/pindesk/src/asistente/documentos_acciones.rs	la página {p} no tiene texto
 apps/pindesk/src/asistente/documentos_acciones.rs	leído con el OCR del PC
+apps/pindesk/src/asistente/documentos_acciones.rs	lo anotado no se entiende: {e}
 apps/pindesk/src/asistente/documentos_acciones.rs	nada: no hay nada asi en los chats
 apps/pindesk/src/asistente/documentos_acciones.rs	nada: no hay ningun chat «{c}» o no tiene nada asi
 apps/pindesk/src/asistente/documentos_acciones.rs	ningun archivo
@@ -347,10 +370,12 @@ apps/pindesk/src/asistente/documentos_acciones.rs	no hay ningun archivo en los c
 apps/pindesk/src/asistente/documentos_acciones.rs	no salio ninguna celda que dibujar
 apps/pindesk/src/asistente/documentos_acciones.rs	no salio ninguna figura (¿una nota sin texto?)
 apps/pindesk/src/asistente/documentos_acciones.rs	no se pudo abrir el PDF: {e}
+apps/pindesk/src/asistente/documentos_acciones.rs	no se pudo abrir el libro: {e:?}
 apps/pindesk/src/asistente/documentos_acciones.rs	no se pudo abrir la imagen: {e}
 apps/pindesk/src/asistente/documentos_acciones.rs	no se pudo abrir: {e:?}
 apps/pindesk/src/asistente/documentos_acciones.rs	no se pudo exportar a {formato}: {e}
 apps/pindesk/src/asistente/documentos_acciones.rs	no se pudo guardar la capa del plano: {e}
+apps/pindesk/src/asistente/documentos_acciones.rs	no se pudo guardar la capa: {e}
 apps/pindesk/src/asistente/documentos_acciones.rs	no se pudo guardar la hoja {}: {e}
 apps/pindesk/src/asistente/documentos_acciones.rs	no se pudo guardar lo anotado en el plano: {e}
 apps/pindesk/src/asistente/documentos_acciones.rs	no se pudo guardar lo anotado: {e}
@@ -359,7 +384,7 @@ apps/pindesk/src/asistente/documentos_acciones.rs	no se pudo preparar: {e}
 apps/pindesk/src/asistente/documentos_acciones.rs	no sé localizar «{que}»
 apps/pindesk/src/asistente/documentos_acciones.rs	pagina {}: «…{}…»
 apps/pindesk/src/asistente/documentos_acciones.rs	parado por el usuario
-apps/pindesk/src/asistente/documentos_acciones.rs	propuesta lista para «{}»: {n} cambio(s) ({lista}). El usuario la acepta o la rechaza en la pildora; aceptada, entra como «{}» en el mismo chat y el original no se toca. No digas que ya esta cambiado.
+apps/pindesk/src/asistente/documentos_acciones.rs	propuesta lista para «{}»: {n} cambio(s) ({lista}). El usuario la acepta o la rechaza en la pildora; aceptada, entra como «{}» en el mismo chat y el original no se toca. No digas que ya esta cambiado. [Comprobado: releida la copia, los cambios estan.]
 apps/pindesk/src/asistente/documentos_acciones.rs	sin DirectWrite
 apps/pindesk/src/asistente/documentos_acciones.rs	tabla del chat
 apps/pindesk/src/asistente/documentos_acciones.rs	un PDF, Word, PowerPoint o plano
@@ -374,6 +399,7 @@ apps/pindesk/src/asistente/documentos_acciones.rs	«{t}» no aparece en «{}»
 apps/pindesk/src/asistente/documentos_acciones.rs	«{}» (pág. {})
 apps/pindesk/src/asistente/documentos_acciones.rs	«{}» ({origen}), páginas {desde} a {hasta}.\n{}
 apps/pindesk/src/asistente/documentos_acciones.rs	«{}» en ({:.1}, {:.1})
+apps/pindesk/src/asistente/documentos_acciones.rs	«{}» no aparece en «{}»
 apps/pindesk/src/asistente/documentos_acciones.rs	«{}» no es un PDF: léelo entero con leer_documento
 apps/pindesk/src/asistente/documentos_acciones.rs	«{}» no es un PDF: para marcar un texto suyo usa anotar_documento con ese texto
 apps/pindesk/src/asistente/documentos_acciones.rs	«{}» no tiene texto que leer en esas páginas
@@ -818,9 +844,15 @@ apps/pindesk/src/guardar_de_paso.rs	el mensaje no tiene codigo ni ruta
 apps/pindesk/src/guardar_de_paso.rs	no entro en el chat
 apps/pindesk/src/hoja_pin.rs	Hoja{}
 apps/pindesk/src/hoja_pin.rs	Tabla
+apps/pindesk/src/hoja_pin.rs	al releer la tabla, {celda} tiene «{quedo}», no «{valor}»
 apps/pindesk/src/hoja_pin.rs	el libro no tiene hojas
+apps/pindesk/src/hoja_pin.rs	la tabla aun se esta abriendo
+apps/pindesk/src/hoja_pin.rs	la tabla ya no esta en el chat
 apps/pindesk/src/hoja_pin.rs	sin tablas
 apps/pindesk/src/hoja_pin.rs	tabla que no se entiende: {e}
+apps/pindesk/src/hoja_pin.rs	«{celda}» no es una celda (como B3)
+apps/pindesk/src/hoja_pin/encargos.rs	esa tabla ya no esta abierta
+apps/pindesk/src/hoja_pin/encargos.rs	la tabla no contesto
 apps/pindesk/src/horario.rs	# Horario de clases\n\nUna línea por clase: los días, la hora y la asignatura (el aula con @).\nDebajo de una clase, lo que empieza por > lo lee la voz al contestar.\nTambién puedes pegar una tabla (de Excel o de la web).\n\n<!-- Ejemplo (quita estas dos líneas de comentario para usarlo):\nLun Mie 8:00-10:00 Geometría @A-12\n> traer el compás\nMar Jue 10:15-12:00 Física\nEvaluación Geometría 23/10\n-->\n\navisar 10 min antes\n
 apps/pindesk/src/horario/semana.rs	Asignatura {}
 apps/pindesk/src/horario/semana.rs	Dom
@@ -1081,6 +1113,7 @@ apps/pindesk/src/visor/maqueta_movil.rs	Noto Serif
 apps/pindesk/src/visor/maqueta_movil.rs	Roboto
 apps/pindesk/src/visor/maqueta_movil.rs	🖼 imagen ({peso} kB) — no se puede mostrar
 apps/pindesk/src/visor/maqueta_vieja.rs	🖼 imagen ({peso} kB) — se ve al guardar la página
+apps/pindesk/src/visor_hoja.rs	no es una tabla
 apps/pindesk/src/visor_html/capa_web.rs	{INSTALAR}\nif(window.__pixpinMaqueta)window.__pixpinMaqueta.poner({},{});\nwindow.__pixpinRiel.poner({},{},{},{},{})
 apps/pindesk/src/visor_html/riel.rs	if(window.__pixpinMaqueta)window.__pixpinMaqueta.poner({},true)
 crates/pindesk-ui/src/aurora.rs	acento / papel

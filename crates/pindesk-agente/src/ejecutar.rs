@@ -197,7 +197,7 @@ impl Agente {
         }
         let Some(fila) = registro::por_nombre(nombre) else {
             return Hecho::mal(
-                format!("no hay ninguna acción «{nombre}»"),
+                crate::guia::no_esta(nombre),
                 Dicho::con("agente-no-pude", &[("motivo", nombre)]),
             );
         };
@@ -251,6 +251,15 @@ impl Agente {
             registro::VENTANAS => ventanas_abiertas(app),
             registro::IR_A_PAGINA => self.ir_a_pagina(app, args),
             registro::TEMPORIZADOR => temporizador(app, args),
+            crate::guia::GUIA => match texto(args, "consulta") {
+                Some(q) => {
+                    let t = crate::guia::contestar(q, app);
+                    Hecho::bien(t.clone(), Dicho::con("agente-texto", &[("texto", &t)]))
+                }
+                None => Hecho::fallo("di qué quieres hacer en «consulta»"),
+            },
+            registro::ESCRIBIR_EN_LA_NOTA => escribir_en_la_nota(app, args),
+            registro::CAMBIAR_CELDA => cambiar_celda(app, args),
             registro::ABRIR_WEB => abrir_web(app, texto(args, "sitio").unwrap_or("")),
             registro::LO_HECHO => {
                 let que = if texto(args, "que") == Some("todo") {
@@ -271,15 +280,8 @@ impl Agente {
             registro::CUADRANTES => self.acercar_cuadrantes(app, args),
             registro::MARCAR => self.marcar_en_imagen(app, args),
             _ => {
-                let r = app.hacer(Peticion::Herramienta {
-                    nombre: nombre.to_string(),
-                    args: args.clone(),
-                    confirmado: fila.confirmar.is_some(),
-                });
-                match r {
-                    Ok(t) => Hecho::bien(t.clone(), Dicho::con("agente-texto", &[("texto", &t)])),
-                    Err(e) => Hecho::fallo(&e),
-                }
+                let args = con_el_de_delante(app, nombre, args);
+                herramienta(app, nombre, args, fila.confirmar.is_some())
             }
         }
     }
@@ -978,6 +980,212 @@ fn nota_en_chat(app: &mut dyn App, args: Value) -> Hecho {
     }) {
         Ok(t) => Hecho::bien(t.clone(), Dicho::con("agente-texto", &[("texto", &t)])),
         Err(e) => Hecho::fallo(&e),
+    }
+}
+
+/// Con que empieza lo releido en el resultado de una accion: es para el
+/// modelo, al usuario no se le dice.
+pub const COMPROBADO: &str = " [Comprobado: ";
+
+/// Lo que se le dice al usuario de un resultado: sin lo comprobado.
+pub fn sin_lo_comprobado(t: &str) -> &str {
+    t.split(COMPROBADO).next().unwrap_or(t).trim_end()
+}
+
+/// Una herramienta del asistente de siempre.
+fn herramienta(app: &mut dyn App, nombre: &str, args: Value, confirmado: bool) -> Hecho {
+    match app.hacer(Peticion::Herramienta {
+        nombre: nombre.to_string(),
+        args,
+        confirmado,
+    }) {
+        Ok(t) => {
+            let dicho = Dicho::con("agente-texto", &[("texto", sin_lo_comprobado(&t))]);
+            Hecho::bien(t, dicho)
+        }
+        Err(e) => Hecho::fallo(&e),
+    }
+}
+
+/// **El documento que se ve, sin nombrarlo** (Android: «sin nombre, el que se
+/// ve» y «en el contrato, con el contrato delante: es ese»): en las que
+/// piden un `archivo`, si no lo dice o nombra al de delante, va su ruta.
+fn con_el_de_delante(app: &dyn App, nombre: &str, args: &Value) -> Value {
+    let pide = app.esquema(nombre).is_some_and(|e| {
+        e.pointer("/parametros/properties/archivo").is_some()
+            || e.pointer("/properties/archivo").is_some()
+    });
+    if !pide {
+        return args.clone();
+    }
+    let primera = app.ventanas().into_iter().next();
+    let Some(a) = primera
+        .filter(|v| v.clase == Clase::Lector)
+        .and_then(|_| documento_de_delante(app))
+    else {
+        return args.clone();
+    };
+    if texto(args, "archivo").is_none_or(|d| nombra_al_abierto(d, &a.nombre)) {
+        let mut args = args.clone();
+        args["archivo"] = json!(a.ruta);
+        args
+    } else {
+        args.clone()
+    }
+}
+
+/// **Si `dicho` («el contrato», «este PDF») nombra a `abierto`**: cada
+/// palabra suya esta en el nombre, o solo lo señala.
+pub fn nombra_al_abierto(dicho: &str, abierto: &str) -> bool {
+    const SENALAN: &[&str] = &[
+        "este", "esta", "esto", "this", "abierto", "pantalla", "delante",
+    ];
+    const SOBRAN: &[&str] = &[
+        "el",
+        "la",
+        "los",
+        "las",
+        "un",
+        "una",
+        "de",
+        "del",
+        "en",
+        "mi",
+        "the",
+        "my",
+        "documento",
+        "archivo",
+        "fichero",
+        "document",
+        "file",
+        "que",
+        "se",
+        "ve",
+    ];
+    let dicho = llano(dicho);
+    let palabras: Vec<&str> = dicho
+        .split_whitespace()
+        .filter(|w| !SOBRAN.contains(w) && !SENALAN.contains(w) && nombres::tipo_dicho(w).is_none())
+        .collect();
+    if palabras.is_empty() {
+        return dicho.split_whitespace().any(|w| SENALAN.contains(&w));
+    }
+    let nombre = llano(crate::texto::sin_extension(abierto));
+    palabras
+        .iter()
+        .all(|p| nombre.split_whitespace().any(|n| n == *p))
+}
+
+/// **La nota `antes` con `nuevo` puesto donde se dice** (Android
+/// `AccionesDeLaNota.cambiada`): cambiando `buscar`, al principio o al final.
+pub fn nota_cambiada(
+    antes: &str,
+    nuevo: &str,
+    donde: Option<&str>,
+    buscar: Option<&str>,
+) -> Result<String, String> {
+    if let Some(b) = buscar.filter(|b| !b.is_empty()) {
+        let sitio = antes.find(b).map(|i| (i, b.len())).or_else(|| {
+            // Sin mirar mayusculas, si no cambia el largo de las letras.
+            let (a, q) = (antes.to_lowercase(), b.to_lowercase());
+            (a.len() == antes.len())
+                .then(|| a.find(&q).map(|i| (i, q.len())))
+                .flatten()
+                .filter(|(i, n)| antes.is_char_boundary(*i) && antes.is_char_boundary(i + n))
+        });
+        let Some((i, n)) = sitio else {
+            let b: String = b.chars().take(80).collect();
+            return Err(format!("no está «{b}» en la nota tal cual"));
+        };
+        return Ok(format!("{}{nuevo}{}", &antes[..i], &antes[i + n..]));
+    }
+    if nuevo.trim().is_empty() {
+        return Err("no hay nada que escribir".into());
+    }
+    if antes.trim().is_empty() {
+        return Ok(nuevo.to_string());
+    }
+    Ok(if donde == Some("principio") {
+        format!("{}\n\n{antes}", nuevo.trim_end())
+    } else {
+        format!("{}\n\n{nuevo}", antes.trim_end())
+    })
+}
+
+/// **Escribir en la nota que se ve**: la primera nota de delante a atras.
+fn escribir_en_la_nota(app: &mut dyn App, args: &Value) -> Hecho {
+    // Con «buscar», un texto vacio quita el trozo.
+    let Some(nuevo) = args.get("texto").and_then(Value::as_str) else {
+        return Hecho::mal(
+            "falta «texto»: pregúntaselo al usuario",
+            Dicho::con("agente-falta-dato", &[("dato", "texto")]),
+        );
+    };
+    let Some(v) = app.ventanas().into_iter().find(|v| v.clase == Clase::Nota) else {
+        return Hecho::fallo("no hay ninguna nota abierta");
+    };
+    match app.hacer(Peticion::EscribirEnLaNota {
+        ventana: v.id,
+        texto: nuevo.to_string(),
+        donde: texto(args, "donde").map(str::to_string),
+        buscar: texto(args, "buscar").map(str::to_string),
+    }) {
+        Ok(t) => {
+            let dicho = Dicho::con("agente-texto", &[("texto", sin_lo_comprobado(&t))]);
+            Hecho::bien(t, dicho)
+        }
+        Err(e) => Hecho::fallo(&e),
+    }
+}
+
+/// **«La B3 son 150»**: en una tabla del chat abierta, en ella; en un Excel o
+/// un CSV, por la copia con «Aceptar» (`proponer_cambios`): el original no se
+/// toca.
+fn cambiar_celda(app: &mut dyn App, args: &Value) -> Hecho {
+    let (Some(celda), Some(valor)) = (
+        texto(args, "celda").map(str::to_uppercase),
+        args.get("valor").map(|v| match v {
+            Value::String(s) => s.trim().to_string(),
+            otro => otro.to_string(),
+        }),
+    ) else {
+        return Hecho::mal(
+            "falta la celda o el valor: pregúntaselo al usuario",
+            Dicho::con("agente-falta-dato", &[("dato", "celda")]),
+        );
+    };
+    let delante = app
+        .ventanas()
+        .into_iter()
+        .find(|v| matches!(v.clase, Clase::Tabla | Clase::Lector));
+    match delante {
+        Some(v) if v.clase == Clase::Tabla => match app.hacer(Peticion::CambiarCelda {
+            ventana: v.id,
+            celda,
+            valor,
+        }) {
+            Ok(t) => {
+                let dicho = Dicho::con("agente-texto", &[("texto", sin_lo_comprobado(&t))]);
+                Hecho::bien(t, dicho)
+            }
+            Err(e) => Hecho::fallo(&e),
+        },
+        Some(v)
+            if v.documento.as_deref().is_some_and(|d| {
+                ["xlsx", "xlsm", "csv", "tsv"].contains(&crate::texto::extension(d).as_str())
+            }) =>
+        {
+            let hoja = texto(args, "hoja")
+                .map(|h| format!("{h}!"))
+                .unwrap_or_default();
+            herramienta(
+                app,
+                "proponer_cambios",
+                json!({"archivo": v.documento, "cambios": [format!("{hoja}{celda} = {valor}")]}),
+                false,
+            )
+        }
+        _ => Hecho::fallo("no hay ninguna tabla ni Excel delante"),
     }
 }
 
