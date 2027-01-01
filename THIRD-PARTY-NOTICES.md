@@ -85,13 +85,27 @@ En los Windows que no traen `onnxruntime.dll`, PixPin baja la oficial 1.31.0 (re
 
 Las ideas de los turnos (el fin de frase que aprende, la respuesta adelantada, bajar la voz mientras se decide si le hablan encima) salen de LiveKit Agents (Apache-2.0) y Pipecat (BSD-2-Clause), reescritas en `crates/pindesk-voz/src/llamada/`; no se copia código suyo.
 
-## TinyASR (el tercer motor de voz)
+## TinyASR (el motor de voz a texto de fábrica)
 
-Módulo: `librerias/voz-tinyasr/tinyasr/`, de <https://github.com/dkaraush/tinyasr> (commit `388ffb2`, 31-dic-2026), sin cambios y enlazado en PinDesk. Apache License 2.0; texto completo en `librerias/voz-tinyasr/tinyasr/LICENSE` y en <https://www.apache.org/licenses/LICENSE-2.0>. Sus modelos (misma licencia, entrenados sobre todo con YODAS v3 de ESPnet, CC BY 3.0) no van con PinDesk: se bajan al elegirlo, con Silero VAD (MIT, arriba).
+Módulo: `librerias/voz-tinyasr/tinyasr/`, de <https://github.com/dkaraush/tinyasr> (commit `388ffb2`, 31-dic-2026), sin cambios y enlazado en PinDesk. Apache License 2.0; texto completo en `librerias/voz-tinyasr/tinyasr/LICENSE` y en <https://www.apache.org/licenses/LICENSE-2.0>. Sus modelos (misma licencia, entrenados sobre todo con YODAS v3 de ESPnet, CC BY 3.0) no van con PinDesk: se bajan la primera vez, con Silero VAD (MIT, arriba).
 
-## Pokka TTS (la voz de PinDesk)
+## Pokka TTS (la voz que habla)
 
-Módulo: `librerias/voz-pokka/pokka-core/`, de <https://github.com/bgub/pokka> (commit `2a3e42b`, 29-dic-2026), con los cambios que dice `librerias/voz-pokka/PROCEDENCIA.md`; lo mismo que en el iPad. Apache License 2.0; texto completo en `librerias/voz-pokka/pokka-core/LICENSE`. El modelo (Pokka Mini, `bgub/pokka`, Apache-2.0) no va con PinDesk: se baja al pedirlo, fijado a una revisión y comprobado con su sha256. Usa Kyutai Mimi (CC BY 4.0) y los diccionarios de Misaki (Apache-2.0, hexgrad) e ipa-dict (MIT). Las voces que trae son CC BY 4.0 (y una CC0 1.0): sus autores, en `librerias/voz-pokka/voces/CREDITOS.md`.
+Módulo: `librerias/voz-pokka/pokka-core/`, de <https://github.com/bgub/pokka> (Ben Gubler, commit `2a3e42b8`, 29-dic-2026), con los cambios que dice `librerias/voz-pokka/PROCEDENCIA.md` y enlazado en PinDesk. Apache License 2.0; texto completo en `librerias/voz-pokka/pokka-core/LICENSE` y en <https://www.apache.org/licenses/LICENSE-2.0>. No lleva `espeak`.
+
+El modelo (`pokka-mini-q8`, Apache-2.0) no va con PinDesk: se baja de <https://huggingface.co/bgub/pokka>, en una revisión fija y comprobado con su SHA-256. Usa **Kyutai Mimi** (Kyutai, CC BY 4.0, <https://huggingface.co/kyutai/mimi>), los diccionarios de **Misaki** (hexgrad, Apache-2.0) e **ipa-dict** (MIT).
+
+Las voces que trae son huellas hechas por Ben Gubler de grabaciones de personas de verdad, sin cambios:
+
+- `es` y `es-m` (locutores 1540 y 1551, es_419), `it` (1587) y `pt` (1516): **FLEURS-R**, Yuma Koizumi et al., «FLEURS-R: A
+  Restored Multilingual Speech Corpus for Generation Tasks», Google. CC BY 4.0.
+- `en-us-m` (locutor 5105): **LibriSpeech**, Vassil Panayotov et al., mejorado por Kyutai (`kyutai/librispeech-enhanced-voice-prompts`). CC BY 4.0.
+- `en-gb-f` (p229) y `en-gb-m` (p226): **CSTR VCTK Corpus**, Junichi Yamagishi et al., Universidad de Edimburgo, mejorado por Kyutai. CC BY 4.0.
+- `fr`: **SIWIS French Speech Synthesis Database**, Junichi Yamagishi et al., Universidad de Edimburgo. CC BY 4.0.
+- `de`: **Thorsten-Voice**, Thorsten Müller. CC BY 4.0.
+- `en-us-f` (donante 3973): **Kyutai TTS Voices**, donaciones de voz. CC0 1.0.
+
+CC BY 4.0: <https://creativecommons.org/licenses/by/4.0/>.
 
 ## Calculator PROMAX (promax-core)
 

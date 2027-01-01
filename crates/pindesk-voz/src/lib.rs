@@ -168,6 +168,7 @@ pub mod motor;
 pub mod ort;
 /// Fuera de Windows, solo las cuentas de tiempo (ver `pcm`).
 pub mod pcm;
+pub mod pokka;
 #[cfg(windows)]
 pub mod sapi;
 /// Compila tambien en Linux (sin bajar ni decodificar: eso es de

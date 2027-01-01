@@ -21,8 +21,8 @@ noviembre de 2026. La versión en inglés está al final ([English](#pindesk-pri
 > - La sincronización con tu móvil u otros aparatos va por tu red local,
 >   cifrada, sin pasar por internet.
 > - Pasar a texto, dictar y escuchar una reunión en vivo (Whisper, Qwen3-ASR, TinyASR,
->   Vosk o el reconocedor de Windows) y leer texto en imágenes se hacen **en
->   tu PC, sin red**.
+>   Vosk o el reconocedor de Windows), hablarte con la voz de PinDesk (Pokka) y
+>   leer texto en imágenes se hacen **en tu PC, sin red**.
 
 Contenido: [1 Responsable](#1-quién-es-el-responsable) ·
 [2 Lo que se queda en tu PC](#2-datos-que-se-quedan-en-tu-pc) ·
@@ -56,7 +56,11 @@ ejecutable en la versión portátil) lo que tú creas o traes a ella:
   grabaciones de clases o reuniones.
 - Transcripciones, los temas y lo apuntado de una reunión. **La voz se pasa a
   texto en el PC** (Whisper, Qwen3-ASR, TinyASR o Vosk ejecutados en el equipo, o el
-  reconocedor de voz de Windows).
+  reconocedor de voz de Windows), y **el texto se dice en voz alta en el PC** con la
+  voz de PinDesk (Pokka) o la de Windows.
+- Las voces que copias: la grabación se borra al acabar y solo queda su huella, en
+  este PC. No se sincroniza ni se envía. Solo puedes copiar tu voz o la de quien te
+  haya dado permiso.
 - El reconocimiento de texto en imágenes (OCR) y la lectura de PDF, Word,
   Excel y planos también se hacen en el PC.
 - Tus ajustes (`pindesk.toml`).
@@ -84,7 +88,7 @@ apaga cada función.
 | **Voces de Microsoft del lector** | El texto que se lee en voz alta. | Microsoft (las voces en línea de Edge), solo si eliges una de esas voces; las voces de Windows funcionan sin red. |
 | **Compartir por enlace** | El archivo que eliges compartir. | Un servicio público de archivos temporales (`litterbox.catbox.moe` o `temp.sh`). Cualquiera con el enlace puede abrirlo hasta que caduque (de horas a días). No lo uses para algo privado. |
 | **Comunidad** | Al explorar, lo que buscas. Al publicar, y solo tras confirmarlo: el archivo, su título, descripción, etiquetas y portada, y tu nombre de pila; **quedan públicos** y cualquiera puede descargarlos. Tu correo no se enseña. | El servidor de PinDesk. Lo publicado se quita en «Mis aportes». |
-| **Descarga de modelos y diccionarios** | Solo la petición de descarga (como en cualquier descarga, el servidor ve tu dirección IP). No se envía contenido tuyo. | `huggingface.co` y `github.com` (Whisper, Qwen3-ASR, TinyASR, Indra, la biblioteca de Vosk), `alphacephei.com` (los modelos de Vosk), `raw.githubusercontent.com` (diccionarios y los modelos de TinyASR). |
+| **Descarga de modelos y diccionarios** | Solo la petición de descarga (como en cualquier descarga, el servidor ve tu dirección IP). No se envía contenido tuyo. | `huggingface.co` y `github.com` (Whisper, Qwen3-ASR, TinyASR, Pokka, Indra, la biblioteca de Vosk), `alphacephei.com` (los modelos de Vosk), `raw.githubusercontent.com` (diccionarios y los modelos de TinyASR). |
 | **Enlaces que abres** | Al abrir un enlace o un documento con otro programa, se encarga ese programa o tu navegador. | La web o el programa de destino. |
 
 **Contenido generado por IA.** Las respuestas del asistente las genera un
@@ -197,8 +201,8 @@ This is the policy text for the Microsoft Store listing.
 > - Sync with your phone or other devices goes over your local network,
 >   encrypted, without going through the internet.
 > - Transcription, dictation and live meeting listening (Whisper, Qwen3-ASR, TinyASR,
->   Vosk or the Windows recognizer) and reading text in images run **on your
->   PC, offline**.
+>   Vosk or the Windows recognizer), speaking with PinDesk's own voice (Pokka) and
+>   reading text in images run **on your PC, offline**.
 
 ## Who we are
 

@@ -1452,6 +1452,12 @@ pub struct Voz {
     /// al volver a «automatico» se quedaria la de antes en el fichero
     /// (`guardar_conservando` no borra lo que no escribe).
     pub gama: String,
+    /// **La voz que habla en toda la app** (1-ene-2027, como el iPad): vacio,
+    /// la de PinDesk si este equipo va sobrado; `pindesk`, ella en todo caso;
+    /// `windows`, la de Windows o Microsoft.
+    pub habla: String,
+    /// Cual de las de PinDesk: vacio (mujer), `hombre` o el id de una copiada.
+    pub habla_voz: String,
 }
 
 // --- Tareas (18-oct-2026) -------------------------------------------------

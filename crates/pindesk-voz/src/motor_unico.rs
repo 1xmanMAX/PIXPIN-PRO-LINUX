@@ -17,8 +17,8 @@
 //!   PinDesk confirma la voz en la nube, cada frase cerrada se afina alli.
 //!   Las notas: Whisper *base*. Qwen3-ASR ni se baja ni se carga.
 //!
-//! - **TinyASR** ([`Gama::TinyAsr`], Android `e869e9dac`, 31-dic-2026; a
-//!   prueba: hay que elegirlo): cada frase **entera**, al hacer la pausa, sin
+//! - **TinyASR** ([`Gama::TinyAsr`], Android `e869e9dac`; **el de fabrica**
+//!   desde el 1-ene-2027, como en el iPad y Android): cada frase **entera**, al hacer la pausa, sin
 //!   red ([`crate::tinyasr`]), en todo lo que oye. Con dos idiomas, cada frase
 //!   en el que se hable. Mientras no esta bajado, como en gama baja.
 //!

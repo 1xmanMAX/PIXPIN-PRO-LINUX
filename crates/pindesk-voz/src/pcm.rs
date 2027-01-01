@@ -41,7 +41,7 @@ use windows::core::PCWSTR;
 
 use crate::HERCIOS;
 #[cfg(windows)]
-use crate::{BYTES_POR_SEGUNDO, ErrorVoz, en};
+use crate::{ErrorVoz, en};
 
 /// Media Foundation se arranca una sola vez por proceso.
 ///
@@ -84,6 +84,12 @@ pub fn duracion_ms(muestras: &[i16]) -> i64 {
 /// chat dura minutos, no horas.
 #[cfg(windows)]
 pub fn decodificar(ruta: &Path) -> Result<Vec<i16>, ErrorVoz> {
+    decodificar_a(ruta, HERCIOS)
+}
+
+/// Lo mismo a otra frecuencia (copiar una voz la quiere a 24 kHz).
+#[cfg(windows)]
+pub fn decodificar_a(ruta: &Path, hercios: u32) -> Result<Vec<i16>, ErrorVoz> {
     arrancar();
 
     let ancha: Vec<u16> = ruta
@@ -115,14 +121,14 @@ pub fn decodificar(ruta: &Path) -> Result<Vec<i16>, ErrorVoz> {
                 .map_err(en("pedir la salida en PCM"))?;
             tipo.SetUINT32(&MF_MT_AUDIO_BITS_PER_SAMPLE, 16)
                 .map_err(en("pedir muestras de 16 bits"))?;
-            tipo.SetUINT32(&MF_MT_AUDIO_SAMPLES_PER_SECOND, HERCIOS)
-                .map_err(en("pedir 16 kHz"))?;
+            tipo.SetUINT32(&MF_MT_AUDIO_SAMPLES_PER_SECOND, hercios)
+                .map_err(en("pedir la frecuencia"))?;
             tipo.SetUINT32(&MF_MT_AUDIO_NUM_CHANNELS, 1)
                 .map_err(en("pedir un solo canal"))?;
             // Coherentes con lo de arriba: 2 bytes por muestra, un canal.
             tipo.SetUINT32(&MF_MT_AUDIO_BLOCK_ALIGNMENT, 2)
                 .map_err(en("declarar el alineamiento"))?;
-            tipo.SetUINT32(&MF_MT_AUDIO_AVG_BYTES_PER_SECOND, BYTES_POR_SEGUNDO as u32)
+            tipo.SetUINT32(&MF_MT_AUDIO_AVG_BYTES_PER_SECOND, hercios * 2)
                 .map_err(en("declarar el caudal"))?;
         }
         tipo

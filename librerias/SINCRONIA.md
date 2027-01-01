@@ -731,3 +731,9 @@ De Android `e869e9dac` (el tercer motor de voz), igual salvo `rustfmt.toml`, que
 reformatee (Android no lo necesita). Windows la enlaza por ruta en `crates/pindesk-voz` (sin la opcion `jni`); lo propio
 de Windows (que se baja, los idiomas, las lineas) esta en `crates/pindesk-voz/src/tinyasr/`. Para subir de version, su
 `PROCEDENCIA.md`, y rehacer `tinyasr/catalogo.rs` con la tabla de `CatalogoTinyAsr.kt`.
+
+## voz-pokka (1-ene-2027)
+
+Del iPad `24aebc7` (`apple/librerias/voz-pokka`), igual salvo `rustfmt.toml`, que aqui impide que `cargo fmt --all` la
+reformatee. Windows la enlaza por ruta en `crates/pindesk-voz`; lo propio de Windows (que se baja, las voces copiadas,
+afinar) esta en `crates/pindesk-voz/src/pokka.rs`, y como se usa en la app, en `apps/pindesk/src/habla.rs`.

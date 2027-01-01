@@ -11,7 +11,7 @@ members = ["crates/*", "apps/*"]
 exclude = ["apple", "librerias"]
 
 [workspace.package]
-version = "0.25.58"
+version = "0.25.59"
 edition = "2024"
 rust-version = "1.85"
 license = "LicenseRef-PinDesk-Propietaria"
@@ -195,8 +195,6 @@ opt-level = 3
 opt-level = 3
 [profile.dev.package.voz-tinyasr]
 opt-level = 3
-# La voz de la app de Linux (Pokka Mini): sin optimizar no llega a hablar
-# al paso.
 [profile.dev.package.pokka-core]
 opt-level = 3
 [profile.dev.package.voz-pokka]

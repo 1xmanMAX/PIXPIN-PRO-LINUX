@@ -41,9 +41,6 @@ pub struct Ajustes {
     pub voz: String,
     /// De 0,75 a 2.
     pub velocidad: f32,
-    /// Lo que dijo `afinar` (0: sin medir).
-    pub nucleos: u32,
-    pub veces: f64,
     /// Si ya se preguntó por bajar la voz.
     pub preguntado: bool,
 }
@@ -54,8 +51,6 @@ impl Default for Ajustes {
             pindesk: true,
             voz: "mujer".into(),
             velocidad: 1.0,
-            nucleos: 0,
-            veces: 0.0,
             preguntado: false,
         }
     }
@@ -94,38 +89,18 @@ pub fn cambiar(f: impl FnOnce(&mut Ajustes)) {
     avisar();
 }
 
-/// **Una voz copiada** (`voces.json`).
-#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
-pub struct Copiada {
-    pub id: String,
-    pub nombre: String,
-}
-
-fn carpeta_voces() -> PathBuf {
-    modelo::base().join("voces")
-}
+/// **Una voz copiada**: las de `pindesk_voz::pokka`, las mismas carpetas y
+/// el mismo formato que Windows (`voces-copiadas/<id>.voz` y `voces.json`).
+pub use pindesk_voz::pokka::Copiada;
 
 /// Las voces copiadas en este equipo.
 pub fn copiadas() -> Vec<Copiada> {
-    std::fs::read(carpeta_voces().join("voces.json"))
-        .ok()
-        .and_then(|b| serde_json::from_slice(&b).ok())
-        .unwrap_or_default()
-}
-
-fn guardar_copiadas(v: &[Copiada]) -> Result<(), String> {
-    let d = carpeta_voces();
-    std::fs::create_dir_all(&d).map_err(|e| e.to_string())?;
-    let t = serde_json::to_vec_pretty(v).map_err(|e| e.to_string())?;
-    std::fs::write(d.join("voces.json"), t).map_err(|e| e.to_string())
+    pindesk_voz::pokka::copiadas(&modelo::base())
 }
 
 /// Quita una copiada (y si era la elegida, vuelve a «mujer»).
 pub fn quitar_copiada(id: &str) {
-    let mut v = copiadas();
-    v.retain(|c| c.id != id);
-    let _ = guardar_copiadas(&v);
-    let _ = std::fs::remove_file(carpeta_voces().join(format!("{id}.voz")));
+    let _ = pindesk_voz::pokka::quitar_copiada(&modelo::base(), id);
     cambiar(|a| {
         if a.voz == id {
             a.voz = "mujer".into();
@@ -154,8 +129,16 @@ fn huella(nombre: &str, idioma: &str) -> Result<Vec<f32>, String> {
     if let Some(v) = de_pokka {
         return voz_pokka::voz(v);
     }
-    let b = std::fs::read(carpeta_voces().join(format!("{nombre}.voz")))
-        .map_err(|_| "esa voz copiada ya no está".to_string())?;
+    if !copiadas().iter().any(|c| c.id == nombre) {
+        return Err("esa voz copiada ya no está".into());
+    }
+    // La carpeta de las copiadas de `pindesk_voz::pokka`.
+    let b = std::fs::read(
+        modelo::base()
+            .join("voces-copiadas")
+            .join(format!("{nombre}.voz")),
+    )
+    .map_err(|_| "esa voz copiada ya no está".to_string())?;
     let v: Vec<f32> = b
         .chunks_exact(4)
         .map(|b| f32::from_le_bytes([b[0], b[1], b[2], b[3]]))
@@ -216,7 +199,7 @@ fn avisar() {
 
 /// Si la voz de PinDesk está bajada entera.
 pub fn lista() -> bool {
-    modelo::faltan_pokka(&modelo::carpeta_pokka(&modelo::base())).is_empty()
+    pindesk_voz::pokka::listo(&modelo::base())
 }
 
 /// **Si hay que preguntar** por bajarla: no está, no se está bajando y no se
@@ -280,11 +263,10 @@ fn hilo() -> Option<Sender<Pedido>> {
 
 fn abrir(abierta: &mut Option<voz_pokka::Habla>) -> Result<&voz_pokka::Habla, String> {
     if abierta.is_none() {
-        let dir = modelo::carpeta_pokka(&modelo::base());
+        let dir = pindesk_voz::pokka::carpeta(&modelo::base());
         let h = voz_pokka::Habla::abrir(&dir.to_string_lossy())?;
-        let n = ajustes().nucleos;
-        if n > 0 {
-            voz_pokka::nucleos(n as usize);
+        if let Some(a) = pindesk_voz::pokka::afinado(&modelo::base()) {
+            voz_pokka::nucleos(a.nucleos);
         }
         *abierta = Some(h);
     }
@@ -299,14 +281,16 @@ fn atender(p: Pedido, abierta: &mut Option<voz_pokka::Habla>) {
             }
             con_estado(|e| e.hablando = Some(id));
             let a = ajustes();
-            let hecho = if a.pindesk && lista() {
-                decir_con_pokka(abierta, &a, &texto, vez).or_else(|e| {
-                    tracing::warn!(error = %e, "voz: Pokka no pudo; la del sistema");
+            // Como Windows: si el equipo va justo, la del sistema.
+            let hecho =
+                if a.pindesk && lista() && pindesk_voz::pokka::corre_bastante(&modelo::base()) {
+                    decir_con_pokka(abierta, &a, &texto, vez).or_else(|e| {
+                        tracing::warn!(error = %e, "voz: Pokka no pudo; la del sistema");
+                        decir_con_el_sistema(&texto, vez)
+                    })
+                } else {
                     decir_con_el_sistema(&texto, vez)
-                })
-            } else {
-                decir_con_el_sistema(&texto, vez)
-            };
+                };
             SUENA.store(0, Ordering::SeqCst);
             con_estado(|e| {
                 if VEZ.load(Ordering::SeqCst) == vez {
@@ -319,36 +303,21 @@ fn atender(p: Pedido, abierta: &mut Option<voz_pokka::Habla>) {
         }
         Pedido::Afinar => {
             con_estado(|e| e.afinando = true);
-            let r = abrir(abierta).and_then(|h| {
-                let i = idioma();
-                let v = huella("mujer", i)?;
-                h.afinar(i, &v)
+            // Lo mide y lo apunta `pindesk_voz::pokka` (`afinado.json`, como
+            // Windows); el abierto aqui coge los nucleos la proxima vez.
+            *abierta = None;
+            let r = pindesk_voz::pokka::afinar(&modelo::base());
+            con_estado(|e| {
+                e.afinando = false;
+                e.fallo = r.err();
             });
-            con_estado(|e| e.afinando = false);
-            match r {
-                Ok((n, veces)) => cambiar(|a| {
-                    a.nucleos = n as u32;
-                    a.veces = veces;
-                }),
-                Err(f) => con_estado(|e| e.fallo = Some(f)),
-            }
         }
         Pedido::Copiar { pcm, nombre } => {
-            let r = abrir(abierta).and_then(|h| h.copiar(&pcm)).and_then(|v| {
-                let mut lista = copiadas();
-                let n = lista.len() + 1;
-                let id = format!("copiada-{}-{n}", pindesk_sistema::entorno::ahora_utc_ms());
-                let b: Vec<u8> = v.iter().flat_map(|x| x.to_le_bytes()).collect();
-                std::fs::create_dir_all(carpeta_voces()).map_err(|e| e.to_string())?;
-                std::fs::write(carpeta_voces().join(format!("{id}.voz")), b)
-                    .map_err(|e| e.to_string())?;
-                lista.push(Copiada {
-                    id: id.clone(),
-                    nombre,
-                });
-                guardar_copiadas(&lista)?;
-                Ok(id)
-            });
+            let x: Vec<i16> = pcm
+                .iter()
+                .map(|v| (v.clamp(-1.0, 1.0) * 32_767.0) as i16)
+                .collect();
+            let r = pindesk_voz::pokka::copiar(&modelo::base(), &x, &nombre);
             con_estado(|e| {
                 e.copiando = false;
                 e.fallo = r.as_ref().err().cloned();
@@ -484,7 +453,7 @@ pub fn bajar() {
                 e.bajando = None;
                 e.fallo = r.as_ref().err().filter(|f| *f != "cancelado").cloned();
             });
-            if r.is_ok() && ajustes().nucleos == 0 {
+            if r.is_ok() && pindesk_voz::pokka::afinado(&base).is_none() {
                 afinar();
             }
         });
@@ -518,12 +487,8 @@ pub fn copiar(pcm: Vec<f32>, nombre: &str) {
 /// Borra la voz de PinDesk y pasa a la del sistema (las copiadas se quedan).
 pub fn borrar() {
     callar();
-    let _ = modelo::borrar_pokka(&modelo::base());
-    cambiar(|a| {
-        a.pindesk = false;
-        a.nucleos = 0;
-        a.veces = 0.0;
-    });
+    let _ = pindesk_voz::pokka::borrar(&modelo::base());
+    cambiar(|a| a.pindesk = false);
 }
 
 /// Lo que se lee de un mensaje: su texto, sin las marcas.

@@ -65,21 +65,27 @@ pub struct VozAjustes {
     voces: Vec<(String, String, bool)>,
 }
 
-/// La rapidez medida, como en el iPad.
-fn rapidez(a: &super::Ajustes) -> String {
-    let mb = modelo::megas(modelo::ocupa(&modelo::base()));
-    if a.nucleos == 0 {
+/// La rapidez medida, como en el iPad y en Windows (`afinado.json`).
+fn rapidez() -> String {
+    let base = modelo::base();
+    let mb = modelo::megas(modelo::ocupa(&base));
+    let Some(a) = pindesk_voz::pokka::afinado(&base) else {
         return format!("Bajada: {mb}");
+    };
+    let nucleos = if a.nucleos == 1 {
+        "núcleo"
+    } else {
+        "núcleos"
+    };
+    if a.veces < pindesk_voz::pokka::VECES_MINIMAS {
+        return format!(
+            "{mb} · este equipo va justo ({:.1}×): habla la del sistema",
+            a.veces
+        );
     }
     format!(
-        "{mb} · {:.1} veces más rápida que al hablar, con {} {}",
-        a.veces,
-        a.nucleos,
-        if a.nucleos == 1 {
-            "núcleo"
-        } else {
-            "núcleos"
-        }
+        "{mb} · {:.1} veces más rápida que al hablar, con {} {nucleos}",
+        a.veces, a.nucleos
     )
 }
 
@@ -255,7 +261,7 @@ impl VozAjustes {
                 let t = if e.afinando {
                     "Midiendo este equipo…".to_string()
                 } else {
-                    rapidez(&a)
+                    rapidez()
                 };
                 ui::icono_en(
                     p,

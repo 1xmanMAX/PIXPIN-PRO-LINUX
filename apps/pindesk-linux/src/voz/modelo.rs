@@ -83,9 +83,9 @@ pub fn base() -> PathBuf {
         .join("pindesk-modelos")
 }
 
-/// `<base>/pokka/<revisión>/`.
+/// `<base>/pokka/<revisión>/`, la de `pindesk_voz::pokka`.
 pub fn carpeta_pokka(base: &Path) -> PathBuf {
-    base.join("pokka").join(&REVISION[..12])
+    pindesk_voz::pokka::carpeta(base)
 }
 
 /// Los de Pokka que faltan (o no pesan lo que deben) en `dir`.
@@ -295,14 +295,6 @@ pub fn ocupa(base: &Path) -> u64 {
             .sum()
     }
     en(&base.join("pokka")) + en(&base.join("tinyasr"))
-}
-
-/// Borra la voz de PinDesk (las copiadas se quedan).
-pub fn borrar_pokka(base: &Path) -> std::io::Result<()> {
-    match std::fs::remove_dir_all(base.join("pokka")) {
-        Err(e) if e.kind() != std::io::ErrorKind::NotFound => Err(e),
-        _ => Ok(()),
-    }
 }
 
 #[cfg(test)]

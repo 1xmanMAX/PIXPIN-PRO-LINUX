@@ -621,6 +621,27 @@ impl Principal {
             .is_some_and(|f| con_la_ia::se_parte(&f.nombre))
     }
 
+    /// Lo que hay en el chat antes de mandar algo desde el lado de la IA
+    /// (`None` en el del chat): lo nuevo luego es suyo.
+    fn antes_de_mandar(&self, id: &str) -> Option<std::collections::HashSet<String>> {
+        (self.lado_ia && self.se_parte(id)).then(|| {
+            chat::mensajes(&self.raiz, id)
+                .into_iter()
+                .map(|m| m.id)
+                .collect()
+        })
+    }
+
+    /// Lo mandado desde el lado de la IA (una nota, un archivo, un sticker)
+    /// se queda en el: lleva `conLaIa`.
+    fn tras_mandar(&self, id: &str, antes: Option<std::collections::HashSet<String>>) {
+        let Some(antes) = antes else { return };
+        let aparato = chat::aparato(&self.raiz);
+        if let Err(e) = con_la_ia::lo_nuevo_es_suyo(&self.raiz, id, &aparato, &antes) {
+            tracing::warn!(error = %e, "no se pudo dejar en el lado de la IA");
+        }
+    }
+
     /// **Al otro lado**: cada uno guarda su borrador y por donde se leia.
     fn cambiar_de_lado(&mut self, ia: bool) {
         if self.lado_ia == ia {
@@ -655,25 +676,13 @@ impl Principal {
         // un archivo, una nota); lo que menciona a la IA desde el chat lleva
         // a su lado.
         let partido = self.se_parte(&id);
-        let antes: std::collections::HashSet<String> = if partido && self.lado_ia {
-            chat::mensajes(&self.raiz, &id)
-                .into_iter()
-                .map(|m| m.id)
-                .collect()
-        } else {
-            Default::default()
-        };
+        let antes = self.antes_de_mandar(&id);
         let a_la_ia = partido && !self.lado_ia && con_la_ia::menciona(&texto);
         // Lo escrito y lo que espera en la caja, juntos.
         match crate::espera::enviar(&self.raiz, &id, &texto) {
             Ok(false) => Respuesta::Nada,
             Ok(true) => {
-                if partido && self.lado_ia {
-                    let aparato = chat::aparato(&self.raiz);
-                    if let Err(e) = con_la_ia::lo_nuevo_es_suyo(&self.raiz, &id, &aparato, &antes) {
-                        tracing::warn!(error = %e, "no se pudo dejar en el lado de la IA");
-                    }
-                }
+                self.tras_mandar(&id, antes);
                 self.escrito.clear();
                 if a_la_ia {
                     self.cambiar_de_lado(true);
@@ -2653,8 +2662,10 @@ impl Pantalla for Principal {
                 let (Some(chat_id), Some(s)) = (self.elegido.clone(), s) else {
                     return Respuesta::Repintar;
                 };
+                let antes = self.antes_de_mandar(&chat_id);
                 match crate::stickers::mandar(&self.raiz, &chat_id, &s) {
                     Ok(()) => {
+                        self.tras_mandar(&chat_id, antes);
                         self.refrescar();
                         self.desde_abajo = 0.0;
                         Respuesta::Repintar
