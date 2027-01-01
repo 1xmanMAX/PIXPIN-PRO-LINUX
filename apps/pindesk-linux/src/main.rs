@@ -71,6 +71,8 @@ mod sincro;
 mod ui;
 #[cfg(target_os = "linux")]
 mod vigia_portapapeles;
+#[cfg(target_os = "linux")]
+mod voz;
 
 #[cfg(target_os = "linux")]
 fn main() -> std::process::ExitCode {

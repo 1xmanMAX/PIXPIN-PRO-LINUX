@@ -89,6 +89,10 @@ Las ideas de los turnos (el fin de frase que aprende, la respuesta adelantada, b
 
 Módulo: `librerias/voz-tinyasr/tinyasr/`, de <https://github.com/dkaraush/tinyasr> (commit `388ffb2`, 31-dic-2026), sin cambios y enlazado en PinDesk. Apache License 2.0; texto completo en `librerias/voz-tinyasr/tinyasr/LICENSE` y en <https://www.apache.org/licenses/LICENSE-2.0>. Sus modelos (misma licencia, entrenados sobre todo con YODAS v3 de ESPnet, CC BY 3.0) no van con PinDesk: se bajan al elegirlo, con Silero VAD (MIT, arriba).
 
+## Pokka TTS (la voz de PinDesk)
+
+Módulo: `librerias/voz-pokka/pokka-core/`, de <https://github.com/bgub/pokka> (commit `2a3e42b`, 29-dic-2026), con los cambios que dice `librerias/voz-pokka/PROCEDENCIA.md`; lo mismo que en el iPad. Apache License 2.0; texto completo en `librerias/voz-pokka/pokka-core/LICENSE`. El modelo (Pokka Mini, `bgub/pokka`, Apache-2.0) no va con PinDesk: se baja al pedirlo, fijado a una revisión y comprobado con su sha256. Usa Kyutai Mimi (CC BY 4.0) y los diccionarios de Misaki (Apache-2.0, hexgrad) e ipa-dict (MIT). Las voces que trae son CC BY 4.0 (y una CC0 1.0): sus autores, en `librerias/voz-pokka/voces/CREDITOS.md`.
+
 ## Calculator PROMAX (promax-core)
 
 Módulo: `crates/promax-core` (copia sin modificar del motor de álgebra de Calculator PROMAX, del mismo autor; ver su `PROCEDENCIA.md`). MIT License — Copyright (c) 2026 Calculator PROMAX contributors. El texto completo está en `crates/promax-core/LICENSE`.

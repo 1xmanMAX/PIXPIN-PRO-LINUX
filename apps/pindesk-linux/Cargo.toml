@@ -64,6 +64,15 @@ ab_glyph = "0.2"
 toml = "1.1.4"
 libc = "0.2.189"
 serde_json = "1.0"
+serde = { version = "1.0", features = ["derive"] }
+# La voz de PinDesk (manual del iPad, 1-ene-2027): Pokka Mini para leer en
+# voz alta y TinyASR para dictar, en Rust, en el procesador y sin red tras
+# bajar los modelos (librerias/voz-pokka, y TinyASR por pindesk-voz).
+voz-pokka = { path = "../../librerias/voz-pokka" }
+pindesk-voz = { path = "../../crates/pindesk-voz" }
+# El sha256 de lo que se baja (ya en el arbol) y abrir los .gz de TinyASR.
+sha2 = "0.10"
+flate2 = "1.1"
 tracing = "0.1.44"
 mdns-sd = { version = "0.23.1", default-features = false, features = ["logging"] }
 qrcodegen = "1.8"
@@ -84,7 +93,7 @@ datos que PinDesk para Windows."""
 section = "graphics"
 priority = "optional"
 depends = "$auto, libxkbcommon0, libxkbcommon-x11-0, libxcb1, libwayland-client0"
-recommends = "xdg-desktop-portal, libnotify-bin, fontconfig"
+recommends = "xdg-desktop-portal, libnotify-bin, fontconfig, curl, pipewire-bin | pulseaudio-utils | alsa-utils"
 assets = [
     ["target/release/pindesk", "usr/bin/", "755"],
     ["paquete/pindesk.desktop", "usr/share/applications/", "644"],

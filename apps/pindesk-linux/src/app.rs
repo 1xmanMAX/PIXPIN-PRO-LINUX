@@ -150,6 +150,12 @@ fn arrancar(primera: Vec<Orden>) -> Result<(), String> {
     });
     // Los recordatorios de los mensajes: avisan a su hora aunque no haya
     // ninguna ventana abierta.
+    // La voz avisa cuando cambia (bajando, hablando, dictando): solo
+    // repintar.
+    let p = proxy.clone();
+    crate::voz::iniciar(move || {
+        let _ = p.send_event(Evento::Miniaturas);
+    });
     let p = proxy.clone();
     crate::avisos::vigilar(raiz.clone(), avisar, move || {
         let _ = p.send_event(Evento::Refrescar);
@@ -647,6 +653,20 @@ impl App {
                         tuvo_foco: false,
                     },
                 );
+            }
+            Orden::AbrirVoz => {
+                let oscuro = crate::escritorio::oscuro(&self.raiz);
+                self.abrir_ui(el, "voz", || {
+                    let atr = Window::default_attributes()
+                        .with_title("PinDesk — Voz y dictado")
+                        .with_inner_size(winit::dpi::LogicalSize::new(600.0, 720.0))
+                        .with_min_inner_size(winit::dpi::LogicalSize::new(440.0, 560.0));
+                    (
+                        atr,
+                        Box::new(crate::voz::ajustes::VozAjustes::nueva(oscuro))
+                            as Box<dyn PantallaUi>,
+                    )
+                });
             }
             Orden::AbrirAjustes => {
                 let f = pindesk_sistema::nombre::ajustes_en(&self.raiz);

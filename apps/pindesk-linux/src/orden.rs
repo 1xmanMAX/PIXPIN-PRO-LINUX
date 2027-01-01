@@ -25,6 +25,8 @@ pub enum Orden {
     AbrirPanel,
     /// Abrir el fichero de ajustes (`pindesk.toml`).
     AbrirAjustes,
+    /// Ajustes › Voz y dictado (la voz de PinDesk y el dictado).
+    AbrirVoz,
     /// Capturar dentro de tantos segundos (para menus que se cierran al
     /// mover el raton).
     CapturarEn(u32),
@@ -75,7 +77,7 @@ pub enum Orden {
 
 /// Las ordenes sin argumentos y su palabra (en la linea de comandos y en
 /// el enchufe).
-const PALABRAS: [(&str, Orden); 24] = [
+const PALABRAS: [(&str, Orden); 25] = [
     ("capturar", Orden::Capturar),
     ("menu-pestana", Orden::MenuPestana),
     ("agrupar-capturas", Orden::AgruparCapturas),
@@ -87,6 +89,7 @@ const PALABRAS: [(&str, Orden); 24] = [
     ("abrir", Orden::AbrirPinDesk),
     ("panel", Orden::AbrirPanel),
     ("ajustes", Orden::AbrirAjustes),
+    ("voz", Orden::AbrirVoz),
     ("ocultar-pines", Orden::OcultarPines),
     ("cerrar-pines", Orden::CerrarPines),
     ("anotar", Orden::AnotarPantalla),
@@ -356,6 +359,7 @@ mod pruebas {
             Orden::AbrirPinDesk,
             Orden::AbrirPanel,
             Orden::AbrirAjustes,
+            Orden::AbrirVoz,
             Orden::CapturarEn(3),
             Orden::OcultarPines,
             Orden::CerrarPines,

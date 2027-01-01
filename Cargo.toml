@@ -195,5 +195,11 @@ opt-level = 3
 opt-level = 3
 [profile.dev.package.voz-tinyasr]
 opt-level = 3
+# La voz de la app de Linux (Pokka Mini): sin optimizar no llega a hablar
+# al paso.
+[profile.dev.package.pokka-core]
+opt-level = 3
+[profile.dev.package.voz-pokka]
+opt-level = 3
 [profile.dev.package.pindesk-motor-audio]
 opt-level = 3

@@ -189,6 +189,8 @@ enum OpcionMensaje {
     /// Una parada de «Recordar» (`avisos::paradas`).
     RecordarEn(u8),
     QuitarRecordatorio,
+    /// «Escuchar» (o «Callar» mientras se lee): la voz de PinDesk.
+    Escuchar,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq)]
@@ -215,6 +217,8 @@ enum Z {
     QuitarSticker(usize),
     Escribir,
     Adjuntar,
+    /// El microfono de la caja: dictar con TinyASR.
+    Dictar,
     Enviar,
     Mensaje(usize),
     Foto(usize),
@@ -744,6 +748,18 @@ impl Principal {
                 "Copiar".to_string(),
             ));
         }
+        if !crate::voz::texto_de(&cuerpo(m)).trim().is_empty() {
+            let leyendo = crate::voz::hablando().as_deref() == Some(m.id.as_str());
+            v.push((
+                OpcionMensaje::Escuchar,
+                if leyendo {
+                    &material::STOP
+                } else {
+                    &material::VOLUME_UP
+                },
+                if leyendo { "Callar" } else { "Escuchar" }.to_string(),
+            ));
+        }
         if self.foto_de(m).is_some() && !crate::stickers::es(m) {
             v.push((
                 OpcionMensaje::CrearSticker,
@@ -852,6 +868,19 @@ impl Principal {
                 ),
             },
             OpcionMensaje::Borrar => self.borrar_mensaje(&m.id),
+            OpcionMensaje::Escuchar => {
+                if crate::voz::hablando().as_deref() == Some(m.id.as_str()) {
+                    crate::voz::callar();
+                    return Respuesta::Repintar;
+                }
+                crate::voz::decir(&m.id, &crate::voz::texto_de(&cuerpo(&m)));
+                // La primera vez se pregunta por bajar la voz de PinDesk;
+                // mientras, lee la del sistema.
+                if crate::voz::hay_que_preguntar() {
+                    return Respuesta::Hacer(Orden::AbrirVoz);
+                }
+                Respuesta::Repintar
+            }
             OpcionMensaje::Recordar => Respuesta::Repintar,
             OpcionMensaje::CrearSticker => {
                 let (Some(chat_id), Some(foto)) = (self.elegido.clone(), self.foto_de(&m)) else {
@@ -953,11 +982,12 @@ impl Principal {
 
     /// Lo que lleva el menu del «⋮»: lo de Linux que en Windows esta en la
     /// bandeja y en los botones de la cabecera.
-    const MAS: [(&'static Icono, &'static str); 5] = [
+    const MAS: [(&'static Icono, &'static str); 6] = [
         (&material::CROP_FREE, "Capturar una zona"),
         (&material::DRAW, "Anotar la pantalla"),
         (&material::INBOX, "Bandeja temporal"),
         (&material::ADD, "Nuevo chat"),
+        (&material::RECORD_VOICE_OVER, "Voz y dictado"),
         (&material::SETTINGS, "Ajustes"),
     ];
 
@@ -973,7 +1003,8 @@ impl Principal {
                 self.desplazada_lista = 0.0;
                 Respuesta::Repintar
             }
-            4 => Respuesta::Hacer(Orden::AbrirAjustes),
+            4 => Respuesta::Hacer(Orden::AbrirVoz),
+            5 => Respuesta::Hacer(Orden::AbrirAjustes),
             _ => Respuesta::Nada,
         }
     }
@@ -1454,6 +1485,10 @@ impl Principal {
             self.pintar_pie_buscar(p, isla);
             return;
         }
+        // Lo dictado entra en lo escrito segun se oye.
+        for t in crate::voz::dictado::recoger() {
+            self.escrito = crate::voz::dictado::juntar(&self.escrito, &t);
+        }
         sombra_pastilla(p, isla, isla.alto / 2.0);
         p.rellenar_redondeado(isla, isla.alto / 2.0, c.isla);
         p.trazar_redondeado(isla, isla.alto / 2.0, 1.0, c.isla_borde);
@@ -1480,7 +1515,7 @@ impl Principal {
         let campo = caja(
             isla.x + 94.0,
             isla.y + 6.0,
-            isla.ancho - 94.0 - 56.0,
+            isla.ancho - 94.0 - 100.0,
             isla.alto - 12.0,
         );
         pastilla_campo(
@@ -1494,6 +1529,34 @@ impl Principal {
             c.campo_apagado,
         );
         self.zonas.poner(campo, Z::Escribir);
+        // Dictar: rojo mientras escucha.
+        let micro = caja(
+            isla.x + isla.ancho - 96.0,
+            isla.y + 4.0,
+            42.0,
+            isla.alto - 8.0,
+        );
+        let dictando = crate::voz::dictado::en_marcha();
+        if dictando {
+            p.circulo(
+                (micro.x + 21.0, micro.y + micro.alto / 2.0),
+                18.0,
+                rgba(0xd03a2e, 0.18),
+            );
+        } else if self.encima == Some(Z::Dictar) {
+            p.circulo(
+                (micro.x + 21.0, micro.y + micro.alto / 2.0),
+                18.0,
+                rgba(0x808080, 0.15),
+            );
+        }
+        let tinta_micro = if dictando {
+            rgb(0xd03a2e)
+        } else {
+            c.campo_apagado
+        };
+        ui::icono_en(p, &material::MIC, micro, 22.0, tinta_micro);
+        self.zonas.poner(micro, Z::Dictar);
         let enviar = caja(
             isla.x + isla.ancho - 52.0,
             isla.y + 4.0,
@@ -2516,6 +2579,19 @@ impl Pantalla for Principal {
             }
             Some(Z::Enviar) => self.enviar(),
             Some(Z::Adjuntar) => self.adjuntar(),
+            Some(Z::Dictar) => {
+                if crate::voz::dictado::en_marcha() {
+                    crate::voz::dictado::parar();
+                    return Respuesta::Repintar;
+                }
+                self.foco = Foco::Escribir;
+                match crate::voz::dictado::empezar() {
+                    Ok(()) => Respuesta::Repintar,
+                    // Sin bajar: a Voz y dictado, donde se baja.
+                    Err(_) if !crate::voz::dictado::listo() => Respuesta::Hacer(Orden::AbrirVoz),
+                    Err(e) => Respuesta::Avisar("Dictar".into(), e),
+                }
+            }
             Some(Z::Foto(i)) if self.mensajes.get(i).is_some_and(chat::es_lista_de_tareas) => {
                 Respuesta::Hacer(Orden::Funcion(pindesk_ui::funciones::Funcion::Tareas))
             }
