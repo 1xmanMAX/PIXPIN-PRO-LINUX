@@ -17,6 +17,11 @@
 //!   PinDesk confirma la voz en la nube, cada frase cerrada se afina alli.
 //!   Las notas: Whisper *base*. Qwen3-ASR ni se baja ni se carga.
 //!
+//! - **TinyASR** ([`Gama::TinyAsr`], Android `e869e9dac`, 31-dic-2026; a
+//!   prueba: hay que elegirlo): cada frase **entera**, al hacer la pausa, sin
+//!   red ([`crate::tinyasr`]), en todo lo que oye. Con dos idiomas, cada frase
+//!   en el que se hable. Mientras no esta bajado, como en gama baja.
+//!
 //! **Cual**: la recomendada por el equipo ([`recomendada`]: la gama de
 //! `pindesk_nivel` y la memoria) salvo que el usuario elija la otra en
 //! Ajustes › Voz. La alta solo se puede elegir donde Qwen3-ASR cabe
@@ -26,11 +31,12 @@
 //! prueba sin Windows (las pruebas de Android `MotorDeVozPorDefectoTest` y
 //! `AfinadoDeGamaAltaTest`, traidas al PC).
 
-/// Los dos motores que se ofrecen.
+/// Los motores que se ofrecen.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Gama {
     Alta,
     Baja,
+    TinyAsr,
 }
 
 impl Gama {
@@ -39,6 +45,8 @@ impl Gama {
         match self {
             Gama::Alta => "alta",
             Gama::Baja => "baja",
+            // La misma clave que en Android.
+            Gama::TinyAsr => "tinyasr",
         }
     }
 
@@ -47,6 +55,7 @@ impl Gama {
         match clave.trim() {
             "alta" => Some(Gama::Alta),
             "baja" => Some(Gama::Baja),
+            "tinyasr" => Some(Gama::TinyAsr),
             _ => None,
         }
     }
@@ -176,6 +185,7 @@ pub fn para_notas(gama: Gama) -> crate::MotorDeNotas {
     match gama {
         Gama::Alta => crate::MotorDeNotas::Qwen3,
         Gama::Baja => crate::MotorDeNotas::Whisper,
+        Gama::TinyAsr => crate::MotorDeNotas::TinyAsr,
     }
 }
 
@@ -191,16 +201,18 @@ pub struct Falta {
     /// Los idiomas a los que les falta Vosk.
     pub vosk: Vec<String>,
     pub qwen3: bool,
+    pub tinyasr: bool,
 }
 
 impl Falta {
     pub fn nada(&self) -> bool {
-        self.vosk.is_empty() && !self.qwen3
+        self.vosk.is_empty() && !self.qwen3 && !self.tinyasr
     }
 }
 
 /// **Lo que falta**: Vosk de cada idioma que tenga modelo, y Qwen3-ASR en
-/// gama alta (si cabe).
+/// gama alta (si cabe). Con TinyASR (`tinyasr`: si sabe el idioma y si esta
+/// bajado), solo el: no necesita Vosk.
 pub fn que_falta(
     gama: Gama,
     idiomas: &[&str],
@@ -208,7 +220,14 @@ pub fn que_falta(
     vosk_listo: &dyn Fn(&str) -> bool,
     alta_posible: bool,
     qwen3_listo: bool,
+    tinyasr: (bool, bool),
 ) -> Falta {
+    if gama == Gama::TinyAsr && tinyasr.0 {
+        return Falta {
+            tinyasr: !tinyasr.1,
+            ..Falta::default()
+        };
+    }
     Falta {
         vosk: idiomas
             .iter()
@@ -216,6 +235,7 @@ pub fn que_falta(
             .map(|i| i.to_string())
             .collect(),
         qwen3: gama == Gama::Alta && alta_posible && !qwen3_listo,
+        tinyasr: false,
     }
 }
 
@@ -334,6 +354,8 @@ mod pruebas {
         );
         assert_eq!(Gama::de(Gama::Alta.clave()), Some(Gama::Alta));
         assert_eq!(Gama::de(Gama::Baja.clave()), Some(Gama::Baja));
+        assert_eq!(Gama::de(Gama::TinyAsr.clave()), Some(Gama::TinyAsr));
+        assert_eq!(efectiva(Some(Gama::TinyAsr), floja), Gama::TinyAsr);
         assert_eq!(Gama::de(""), None);
         assert_eq!(Gama::de("media"), None);
     }
@@ -373,6 +395,7 @@ mod pruebas {
         assert_eq!(eleccion_del_oido(whisper, true), whisper);
         assert_eq!(para_notas(Gama::Alta), crate::MotorDeNotas::Qwen3);
         assert_eq!(para_notas(Gama::Baja), crate::MotorDeNotas::Whisper);
+        assert_eq!(para_notas(Gama::TinyAsr), crate::MotorDeNotas::TinyAsr);
     }
 
     #[test]
@@ -386,12 +409,37 @@ mod pruebas {
             &listo,
             true,
             false,
+            (true, false),
         );
         assert_eq!(f.vosk, ["en"]);
         assert!(f.qwen3);
-        let f = que_falta(Gama::Baja, &["es"], &posible, &listo, true, false);
+        let f = que_falta(
+            Gama::Baja,
+            &["es"],
+            &posible,
+            &listo,
+            true,
+            false,
+            (true, false),
+        );
         assert!(f.nada(), "en gama baja Qwen3-ASR no se baja");
-        assert!(!que_falta(Gama::Alta, &["es"], &posible, &listo, false, false).qwen3);
+        assert!(
+            !que_falta(
+                Gama::Alta,
+                &["es"],
+                &posible,
+                &listo,
+                false,
+                false,
+                (true, true)
+            )
+            .qwen3
+        );
+        // Con TinyASR, solo el; si no sabe el idioma, lo de gama baja.
+        let tiny = |t| que_falta(Gama::TinyAsr, &["en"], &posible, &listo, true, false, t);
+        assert!(tiny((true, false)).tinyasr && tiny((true, false)).vosk.is_empty());
+        assert!(tiny((true, true)).nada());
+        assert_eq!(tiny((false, false)).vosk, ["en"]);
     }
 
     #[test]

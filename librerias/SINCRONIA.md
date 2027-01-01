@@ -724,3 +724,10 @@ Lo de la nube en un marcador (`Estado3d::nube`: `color`, `tamano`, `desde`, `has
 `objetivo` va respecto a ese origen) lleva las claves del iPhone, y
 viaja. Alli el corte es por alturas; aqui, la caja de seccion: uno del iPhone se abre como caja, y de una caja el
 iPhone toma sus alturas.
+
+## voz-tinyasr (1-ene-2027)
+
+De Android `e869e9dac` (el tercer motor de voz), igual salvo `rustfmt.toml`, que aqui impide que `cargo fmt --all` la
+reformatee (Android no lo necesita). Windows la enlaza por ruta en `crates/pindesk-voz` (sin la opcion `jni`); lo propio
+de Windows (que se baja, los idiomas, las lineas) esta en `crates/pindesk-voz/src/tinyasr/`. Para subir de version, su
+`PROCEDENCIA.md`, y rehacer `tinyasr/catalogo.rs` con la tabla de `CatalogoTinyAsr.kt`.

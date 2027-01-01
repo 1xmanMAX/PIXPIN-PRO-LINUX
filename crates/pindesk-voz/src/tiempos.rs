@@ -354,6 +354,9 @@ pub struct Transcripcion {
     /// Va a `resto["estadoDelTexto"]`.
     pub estado: EstadoDelTexto,
     pub duracion_ms: i64,
+    /// Cada palabra con su tiempo, si el motor la da (TinyASR); si no, se
+    /// calculan aparte (`palabras::de_tandas`).
+    pub palabras: Option<Vec<crate::palabras::Palabra>>,
 }
 
 #[cfg(test)]

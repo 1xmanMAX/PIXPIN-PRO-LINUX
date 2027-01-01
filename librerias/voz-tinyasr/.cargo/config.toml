@@ -1,0 +1,6 @@
+# Compilación cruzada con el NDK (ver compilar.sh, que pone los enlazadores): páginas de 16 KB y su SONAME.
+[target.aarch64-linux-android]
+rustflags = ["-C", "link-arg=-Wl,-z,max-page-size=16384", "-C", "link-arg=-Wl,-soname,libpixpintinyasr.so"]
+
+[target.thumbv7neon-linux-androideabi]
+rustflags = ["-C", "link-arg=-Wl,-z,max-page-size=16384", "-C", "link-arg=-Wl,-soname,libpixpintinyasr.so"]

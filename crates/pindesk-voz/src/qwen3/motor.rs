@@ -227,6 +227,7 @@ impl Qwen3 {
             return Err(ErrorVoz::NoSeEntiendeNada);
         }
         Ok(Transcripcion {
+            palabras: None,
             texto: con_tiempos(&segmentos, ""),
             estado: estado_de(segmentos.len(), avisos),
             duracion_ms: ms_de_muestra(muestras.len()),
@@ -626,6 +627,7 @@ pub fn transcribir_con(
         return Err(ErrorVoz::NoSeEntiendeNada);
     }
     Ok(Transcripcion {
+        palabras: None,
         texto: crate::turnos::dialogo(&oidos),
         estado: crate::turnos::estado(con_texto, oidos.len()),
         duracion_ms: ms_de_muestra(muestras.len()),

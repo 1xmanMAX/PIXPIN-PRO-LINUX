@@ -448,6 +448,7 @@ pub fn transcribir_pcm(
         return Err(ErrorVoz::NoSeEntiendeNada);
     }
     Ok(Transcripcion {
+        palabras: None,
         texto: con_tiempos(&segmentos, ""),
         estado: estado_de(frases, avisos),
         duracion_ms: pcm::duracion_ms(muestras),

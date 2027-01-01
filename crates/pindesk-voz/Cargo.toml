@@ -21,6 +21,12 @@ zip = { version = "2.2", default-features = false, features = ["deflate"] }
 # El cancelador de eco propio (Android `db31d843`): libreria compartida con
 # Android, su propio espacio de trabajo y sin dependencias; por ruta
 # (librerias/SINCRONIA.md). Portable: se prueba en Linux.
+# TinyASR, el tercer motor de voz (Android `e869e9dac`): la misma libreria,
+# Rust puro, con el motor de Apache-2.0 dentro (librerias/voz-tinyasr).
+voz-tinyasr = { path = "../../librerias/voz-tinyasr" }
+tinyasr = { path = "../../librerias/voz-tinyasr/tinyasr" }
+# Sus modelos se bajan en `.gz`. Ya esta en el arbol (lo usa `zip`).
+flate2 = "1.1"
 eco-de-voz = { path = "../../librerias/eco-de-voz" }
 
 # Solo en Windows: asi las partes puras del crate (cortes, tiempos, el mel y

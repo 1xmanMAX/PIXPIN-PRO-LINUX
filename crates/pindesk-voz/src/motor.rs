@@ -287,6 +287,7 @@ impl Motor {
             return Err(ErrorVoz::NoSeEntiendeNada);
         }
         Ok(Transcripcion {
+            palabras: None,
             texto: con_tiempos(&segmentos, ""),
             estado: estado_de(segmentos.len(), avisos),
             duracion_ms: pcm::duracion_ms(muestras),

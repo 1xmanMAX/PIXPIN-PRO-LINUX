@@ -150,6 +150,9 @@ pub mod telepronter;
 /// Android `6110c57e`, 15-nov-2026).
 pub mod terminos;
 pub mod tiempos;
+/// TinyASR, el tercer motor, de frases enteras (Android `e869e9dac`,
+/// 31-dic-2026).
+pub mod tinyasr;
 pub mod turnos;
 /// Bajar la biblioteca y el modelo de Vosk al elegirlo para escuchar en
 /// vivo (1-nov-2026).
@@ -192,6 +195,8 @@ pub enum MotorDeVoz {
     /// Qwen3-ASR-0.6B sobre el mismo runtime, si el usuario lo eligio y lo
     /// bajo. Ver [`qwen3`].
     Qwen3,
+    /// TinyASR, si el usuario lo eligio y lo bajo. Ver [`tinyasr`].
+    TinyAsr,
     /// El reconocedor que ya trae Windows (SAPI 5, sin red). Ver `sapi`.
     Windows,
     /// Vosk, con los mismos modelos que el movil. Ver `motor`.
@@ -207,6 +212,7 @@ pub enum MotorDeNotas {
     #[default]
     Whisper,
     Qwen3,
+    TinyAsr,
 }
 
 /// Lo elegido en Ajustes. Lo fija la app al arrancar y al cerrar Ajustes.
@@ -215,17 +221,21 @@ static ELEGIDO: std::sync::atomic::AtomicU8 = std::sync::atomic::AtomicU8::new(0
 /// Lo fija la app (ver [`MotorDeNotas`]).
 pub fn fijar_motor_de_notas(m: MotorDeNotas) {
     ELEGIDO.store(
-        u8::from(m == MotorDeNotas::Qwen3),
+        match m {
+            MotorDeNotas::Whisper => 0,
+            MotorDeNotas::Qwen3 => 1,
+            MotorDeNotas::TinyAsr => 2,
+        },
         std::sync::atomic::Ordering::Relaxed,
     );
 }
 
 /// Lo elegido ahora.
 pub fn motor_de_notas() -> MotorDeNotas {
-    if ELEGIDO.load(std::sync::atomic::Ordering::Relaxed) == 1 {
-        MotorDeNotas::Qwen3
-    } else {
-        MotorDeNotas::Whisper
+    match ELEGIDO.load(std::sync::atomic::Ordering::Relaxed) {
+        1 => MotorDeNotas::Qwen3,
+        2 => MotorDeNotas::TinyAsr,
+        _ => MotorDeNotas::Whisper,
     }
 }
 
@@ -240,6 +250,19 @@ pub fn toca_qwen3(elegido: MotorDeNotas, bajado: bool, runtime: bool, idiomas: &
         && runtime
         && qwen3::sabe(&idiomas.principal)
         && !traducir
+}
+
+/// **Si toca TinyASR**: elegido y bajado para esos idiomas; con que se oye.
+/// «Todo en el primero» pide traducir: con Whisper, como con Qwen3-ASR.
+pub fn toca_tinyasr(
+    elegido: MotorDeNotas,
+    raiz: &std::path::Path,
+    idiomas: &Idiomas,
+) -> Option<llamada::dos_idiomas::Par> {
+    (elegido == MotorDeNotas::TinyAsr)
+        .then(|| tinyasr::par_de(idiomas))
+        .flatten()
+        .filter(|p| tinyasr::listo(raiz, p))
 }
 
 /// **Que motor usar hoy**, o `None` si no hay ninguno para ese idioma.
@@ -278,6 +301,9 @@ fn motor_para_con(
     if preferir_vosk && vosk {
         return Some(MotorDeVoz::Vosk);
     }
+    if toca_tinyasr(motor_de_notas(), raiz, idiomas).is_some() {
+        return Some(MotorDeVoz::TinyAsr);
+    }
     if toca_qwen3(
         motor_de_notas(),
         qwen3::modelo_listo(raiz),
@@ -306,7 +332,7 @@ pub fn whisper_posible(
     whisper::sabe(idioma) && whisper::runtime_disponible(raiz, junto_al_exe)
 }
 
-/// Si un fallo de Qwen3-ASR merece probar con Whisper: no si se cancelo,
+/// Si un fallo de Qwen3-ASR o de TinyASR merece probar con Whisper: no si se cancelo,
 /// ni si el audio no tiene nada (Whisper no lo haria mejor).
 pub fn caer_a_whisper(e: &ErrorVoz) -> bool {
     !matches!(
@@ -364,6 +390,24 @@ pub fn transcribir_con(
 ) -> Result<Transcripcion, ErrorVoz> {
     let idioma = idiomas.principal.as_str();
     let motor = motor_para_con(raiz, junto_al_exe, idiomas, false);
+    if let Some(par) = toca_tinyasr(motor_de_notas(), raiz, idiomas) {
+        let t = std::time::Instant::now();
+        match tinyasr::transcribir_con(audio, raiz, &par, turnos, avance, cancelado) {
+            Ok(r) => {
+                tracing::info!(
+                    segundos = t.elapsed().as_secs_f32(),
+                    audio_s = r.duracion_ms as f32 / 1000.0,
+                    "pasado a texto con TinyASR"
+                );
+                return Ok(r);
+            }
+            Err(e) if caer_a_whisper(&e) => {
+                tracing::warn!(error = %e, "TinyASR fallo; se pasa con Whisper");
+                avance(0.0);
+            }
+            Err(e) => return Err(e),
+        }
+    }
     if motor == Some(MotorDeVoz::Qwen3) {
         let t = std::time::Instant::now();
         match qwen3::motor::transcribir_con(
@@ -398,15 +442,17 @@ pub fn transcribir_con(
         });
     }
     match motor {
-        Some(MotorDeVoz::Whisper | MotorDeVoz::Qwen3) => whisper::transcribir_con(
-            audio,
-            raiz,
-            junto_al_exe,
-            idiomas,
-            turnos,
-            avance,
-            cancelado,
-        ),
+        Some(MotorDeVoz::Whisper | MotorDeVoz::Qwen3 | MotorDeVoz::TinyAsr) => {
+            whisper::transcribir_con(
+                audio,
+                raiz,
+                junto_al_exe,
+                idiomas,
+                turnos,
+                avance,
+                cancelado,
+            )
+        }
         Some(MotorDeVoz::Windows) => sapi::transcribir(audio, idioma, avance, cancelado),
         _ => motor::transcribir(audio, raiz, junto_al_exe, idioma, avance, cancelado),
     }
@@ -480,6 +526,9 @@ pub enum ErrorVoz {
     /// en Ajustes.
     #[error("falta el modelo de voz Qwen3-ASR: hay que bajarlo (unos {megas} MB) a {donde}")]
     SinModeloQwen3 { donde: String, megas: u64 },
+    /// TinyASR no se pudo abrir o fallo con un audio.
+    #[error("TinyASR fallo: {detalle}")]
+    TinyAsr { detalle: String },
     /// Ni `System32` ni `donde` tienen `onnxruntime.dll` (un Windows 10
     /// viejo): se puede poner a mano ahi o junto al ejecutable.
     #[error("este Windows no trae onnxruntime.dll; se puede copiar en {donde}")]
@@ -559,6 +608,8 @@ mod pruebas {
         assert_eq!(MotorDeNotas::default(), MotorDeNotas::Whisper);
         fijar_motor_de_notas(MotorDeNotas::Qwen3);
         assert_eq!(motor_de_notas(), MotorDeNotas::Qwen3);
+        fijar_motor_de_notas(MotorDeNotas::TinyAsr);
+        assert_eq!(motor_de_notas(), MotorDeNotas::TinyAsr);
         fijar_motor_de_notas(MotorDeNotas::Whisper);
         assert_eq!(motor_de_notas(), MotorDeNotas::Whisper);
     }

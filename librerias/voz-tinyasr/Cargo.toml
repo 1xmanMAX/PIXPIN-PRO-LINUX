@@ -1,0 +1,33 @@
+[package]
+name = "voz-tinyasr"
+version = "0.1.0"
+edition = "2024"
+license = "LicenseRef-PinDesk-Propietaria"
+authors = ["Max Anthony Mamani Maquera"]
+publish = false
+description = "Puente JNI de TinyASR (Apache-2.0, en tinyasr/) para PinDesk: frases, archivos, idioma hablado y cortes por pausas"
+
+[lib]
+name = "pixpintinyasr"
+crate-type = ["cdylib", "rlib"]
+
+[dependencies]
+tinyasr = { path = "tinyasr" }
+jni = { version = "0.21", default-features = false, optional = true }
+
+[features]
+# El puente de la app (`com.forge.pixpin.guardados.tinyasr.TinyAsrNativo`).
+jni = ["dep:jni"]
+
+# «unwind»: un fallo dentro del modelo se convierte en un error de Java, nunca tumba la app.
+[profile.release]
+opt-level = 3
+lto = "fat"
+codegen-units = 1
+panic = "unwind"
+strip = "symbols"
+
+[profile.dev]
+opt-level = 3
+
+[workspace]

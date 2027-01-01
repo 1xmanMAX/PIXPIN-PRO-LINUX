@@ -11,7 +11,7 @@ members = ["crates/*", "apps/*"]
 exclude = ["apple", "librerias"]
 
 [workspace.package]
-version = "0.25.51"
+version = "0.25.52"
 edition = "2024"
 rust-version = "1.85"
 license = "LicenseRef-PinDesk-Propietaria"
@@ -191,5 +191,9 @@ opt-level = 3
 # El motor de audio: sus pruebas remuestrean diez minutos de sonido con el
 # filtro de verdad (la deriva de los relojes solo se ve en tiradas largas), y
 # sin optimizar tardarian minutos. Asi se prueba el mismo codigo que suena.
+[profile.dev.package.tinyasr]
+opt-level = 3
+[profile.dev.package.voz-tinyasr]
+opt-level = 3
 [profile.dev.package.pindesk-motor-audio]
 opt-level = 3

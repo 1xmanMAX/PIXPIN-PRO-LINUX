@@ -85,6 +85,10 @@ En los Windows que no traen `onnxruntime.dll`, PixPin baja la oficial 1.31.0 (re
 
 Las ideas de los turnos (el fin de frase que aprende, la respuesta adelantada, bajar la voz mientras se decide si le hablan encima) salen de LiveKit Agents (Apache-2.0) y Pipecat (BSD-2-Clause), reescritas en `crates/pindesk-voz/src/llamada/`; no se copia código suyo.
 
+## TinyASR (el tercer motor de voz)
+
+Módulo: `librerias/voz-tinyasr/tinyasr/`, de <https://github.com/dkaraush/tinyasr> (commit `388ffb2`, 31-dic-2026), sin cambios y enlazado en PinDesk. Apache License 2.0; texto completo en `librerias/voz-tinyasr/tinyasr/LICENSE` y en <https://www.apache.org/licenses/LICENSE-2.0>. Sus modelos (misma licencia, entrenados sobre todo con YODAS v3 de ESPnet, CC BY 3.0) no van con PinDesk: se bajan al elegirlo, con Silero VAD (MIT, arriba).
+
 ## Calculator PROMAX (promax-core)
 
 Módulo: `crates/promax-core` (copia sin modificar del motor de álgebra de Calculator PROMAX, del mismo autor; ver su `PROCEDENCIA.md`). MIT License — Copyright (c) 2026 Calculator PROMAX contributors. El texto completo está en `crates/promax-core/LICENSE`.
