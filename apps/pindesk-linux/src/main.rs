@@ -36,6 +36,8 @@ mod captura;
 #[cfg(target_os = "linux")]
 mod chat;
 #[cfg(target_os = "linux")]
+mod con_la_ia;
+#[cfg(target_os = "linux")]
 mod datos;
 #[cfg(target_os = "linux")]
 mod escritorio;

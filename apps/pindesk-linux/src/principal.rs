@@ -31,6 +31,7 @@ use pindesk_render::icono::{Icono, material};
 use pindesk_render::{Color, Pintor, RectF};
 
 use crate::chat;
+use crate::con_la_ia;
 use crate::orden::Orden;
 use crate::ui::{self, Contexto, Pantalla, Respuesta, Tecla, Zonas, caja, rgb, rgba};
 
@@ -196,6 +197,8 @@ enum OpcionMensaje {
 #[derive(Debug, Clone, Copy, PartialEq)]
 enum Z {
     Buscar,
+    /// La pastilla «✦ IA» / «Chat» de la cabecera: al otro lado.
+    Lado,
     /// El «⋮» de la fila del buscador, y lo que hay en su menu.
     Mas,
     MasOpcion(usize),
@@ -250,6 +253,11 @@ pub struct Principal {
     chats: Vec<Ficha>,
     elegido: Option<String>,
     mensajes: Vec<Mensaje>,
+    /// **El lado «IA» del chat** (manual de la voz y el chat, §8): lo
+    /// hablado con la IA, aparte. `otro_lado`: el borrador y por donde se
+    /// leia en el lado que no se ve.
+    lado_ia: bool,
+    otro_lado: (String, f32),
     escrito: String,
     buscado: String,
     nuevo: String,
@@ -502,6 +510,8 @@ impl Principal {
             chats: Vec::new(),
             elegido: None,
             mensajes: Vec::new(),
+            lado_ia: false,
+            otro_lado: (String::new(), 0.0),
             escrito: String::new(),
             buscado: String::new(),
             nuevo: String::new(),
@@ -576,13 +586,59 @@ impl Principal {
             self.mesa.abrir_pedida(id, None, &self.textos);
             return;
         }
+        if self.elegido.as_deref() != Some(id) {
+            self.lado_ia = false;
+            self.otro_lado = (String::new(), 0.0);
+        }
         self.elegido = Some(id.to_string());
-        self.mensajes = chat::mensajes(&self.raiz, id);
+        self.mensajes = self.leer(id);
         self.desde_abajo = 0.0;
         self.foco = Foco::Escribir;
         self.buscando_en_chat = false;
         self.en_chat.clear();
         self.buscar = Default::default();
+    }
+
+    /// Los mensajes del chat `id` que se ven en el lado de ahora.
+    fn leer(&self, id: &str) -> Vec<Mensaje> {
+        let mut v = chat::mensajes(&self.raiz, id);
+        if self.se_parte(id) {
+            v.retain(|m| con_la_ia::se_ve(m, self.lado_ia));
+            if self.lado_ia {
+                for m in &mut v {
+                    con_la_ia::sin_mencion_delante(m);
+                }
+            }
+        }
+        v
+    }
+
+    /// Si el chat `id` tiene los dos lados (el «Asistente» no).
+    fn se_parte(&self, id: &str) -> bool {
+        self.chats
+            .iter()
+            .find(|f| f.id == id)
+            .is_some_and(|f| con_la_ia::se_parte(&f.nombre))
+    }
+
+    /// **Al otro lado**: cada uno guarda su borrador y por donde se leia.
+    fn cambiar_de_lado(&mut self, ia: bool) {
+        if self.lado_ia == ia {
+            return;
+        }
+        let (borrador, leido) = std::mem::take(&mut self.otro_lado);
+        self.otro_lado = (
+            std::mem::replace(&mut self.escrito, borrador),
+            self.desde_abajo,
+        );
+        self.desde_abajo = leido;
+        self.lado_ia = ia;
+        self.buscando_en_chat = false;
+        self.en_chat.clear();
+        self.buscar = Default::default();
+        if let Some(id) = self.elegido.clone() {
+            self.mensajes = self.leer(&id);
+        }
     }
 
     fn ficha(&self) -> Option<&Ficha> {
@@ -595,11 +651,33 @@ impl Principal {
         let Some(id) = self.elegido.clone() else {
             return Respuesta::Nada;
         };
+        // Lo que se manda desde el lado de la IA se queda en el (una foto,
+        // un archivo, una nota); lo que menciona a la IA desde el chat lleva
+        // a su lado.
+        let partido = self.se_parte(&id);
+        let antes: std::collections::HashSet<String> = if partido && self.lado_ia {
+            chat::mensajes(&self.raiz, &id)
+                .into_iter()
+                .map(|m| m.id)
+                .collect()
+        } else {
+            Default::default()
+        };
+        let a_la_ia = partido && !self.lado_ia && con_la_ia::menciona(&texto);
         // Lo escrito y lo que espera en la caja, juntos.
         match crate::espera::enviar(&self.raiz, &id, &texto) {
             Ok(false) => Respuesta::Nada,
             Ok(true) => {
+                if partido && self.lado_ia {
+                    let aparato = chat::aparato(&self.raiz);
+                    if let Err(e) = con_la_ia::lo_nuevo_es_suyo(&self.raiz, &id, &aparato, &antes) {
+                        tracing::warn!(error = %e, "no se pudo dejar en el lado de la IA");
+                    }
+                }
                 self.escrito.clear();
+                if a_la_ia {
+                    self.cambiar_de_lado(true);
+                }
                 self.refrescar();
                 self.desde_abajo = 0.0;
                 Respuesta::Repintar
@@ -924,7 +1002,7 @@ impl Principal {
         if let Err(e) = hecho {
             return Respuesta::Avisar("No se pudo poner el recordatorio".into(), e.to_string());
         }
-        self.mensajes = chat::mensajes(&self.raiz, &chat_id);
+        self.mensajes = self.leer(&chat_id);
         Respuesta::Repintar
     }
 
@@ -1463,8 +1541,39 @@ impl Principal {
             );
             return;
         }
+        // Al otro lado: «✦ IA» desde el chat, «Chat» desde la IA.
+        let partido = con_la_ia::se_parte(&f.nombre);
+        if partido {
+            let (icono, rotulo) = if self.lado_ia {
+                (&material::FORUM, "Chat")
+            } else {
+                (&material::AUTO_AWESOME, "IA")
+            };
+            let wl = p.medir_texto(rotulo, 14.0).0 + 48.0;
+            let lado = caja(derecha - 8.0 - wl, y, wl, h);
+            sombra_pastilla(p, lado, h / 2.0);
+            p.rellenar_redondeado(lado, h / 2.0, c.pildora);
+            if self.encima == Some(Z::Lado) {
+                p.rellenar_redondeado(lado, h / 2.0, rgba(0x808080, 0.15));
+            }
+            ui::icono_en(
+                p,
+                icono,
+                caja(lado.x + 8.0, y, 24.0, h),
+                18.0,
+                c.pildora_texto,
+            );
+            ui::texto_en(
+                p,
+                rotulo,
+                caja(lado.x + 34.0, y, wl - 38.0, h),
+                14.0,
+                c.pildora_texto,
+            );
+            self.zonas.poner(lado, Z::Lado);
+        }
         let (w, _) = p.medir_texto(&f.nombre, 15.0);
-        let ancho = (w + 16.0 + 32.0 + 10.0 + 18.0).min(ancho_c - 2.0 * h - 60.0);
+        let ancho = (w + 16.0 + 32.0 + 10.0 + 18.0).min(ancho_c - 2.0 * h - 160.0);
         let r = caja(x0 + (ancho_c - ancho) / 2.0, y, ancho, h);
         sombra_pastilla(p, r, h / 2.0);
         p.rellenar_redondeado(r, h / 2.0, c.pildora);
@@ -1476,6 +1585,12 @@ impl Principal {
             15.0,
             c.pildora_texto,
         );
+        // En el lado de la IA, el globito «✦ IA» en la esquina del nombre.
+        if partido && self.lado_ia {
+            let g = caja(r.x + r.ancho - 34.0, r.y - 6.0, 40.0, 18.0);
+            p.rellenar_redondeado(g, 9.0, c.enviar);
+            ui::centrado(p, "✦ IA", g, 10.5, Color::BLANCO);
+        }
     }
 
     fn pintar_caja(&mut self, p: &Pintor, x0: f32, ancho_c: f32, alto: f32) {
@@ -1522,7 +1637,11 @@ impl Principal {
             p,
             campo,
             &self.escrito,
-            "Escribe un mensaje…",
+            if self.lado_ia {
+                "Escribe a la IA de este chat…"
+            } else {
+                "Escribe un mensaje…"
+            },
             self.foco == Foco::Escribir,
             c.campo,
             c.pildora_texto,
@@ -2180,11 +2299,7 @@ fn pintar_pie(p: &Pintor, pie: &(String, String), x: f32, y: f32, tinta: Color, 
 /// Lo de quien es: a la derecha y en verde lo que se manda desde los
 /// aparatos de uno; a la izquierda lo del asistente.
 fn es_mio(m: &Mensaje) -> bool {
-    let de_la_ia = |s: &Option<String>| {
-        s.as_deref()
-            .is_some_and(|s| matches!(s.to_ascii_lowercase().as_str(), "ia" | "asistente"))
-    };
-    !(de_la_ia(&m.aparato) || de_la_ia(&m.origen))
+    !con_la_ia::es_del_asistente(m)
 }
 
 /// El tamano en el chat de una foto (logico).
@@ -2320,7 +2435,7 @@ impl Pantalla for Principal {
             .is_some_and(|id| self.chats.iter().any(|f| &f.id == id));
         if sigue {
             let id = self.elegido.clone().unwrap_or_default();
-            self.mensajes = chat::mensajes(&self.raiz, &id);
+            self.mensajes = self.leer(&id);
         } else if let Some(f) = self.chats.first() {
             let id = f.id.clone();
             self.abrir(&id);
@@ -2579,6 +2694,10 @@ impl Pantalla for Principal {
             }
             Some(Z::Enviar) => self.enviar(),
             Some(Z::Adjuntar) => self.adjuntar(),
+            Some(Z::Lado) => {
+                self.cambiar_de_lado(!self.lado_ia);
+                Respuesta::Repintar
+            }
             Some(Z::Dictar) => {
                 if crate::voz::dictado::en_marcha() {
                     crate::voz::dictado::parar();
