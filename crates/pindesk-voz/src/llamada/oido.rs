@@ -421,6 +421,12 @@ pub enum Oido {
     Bajar,
     /// No lo era: su voz, como estaba.
     Reanudar,
+    /// **Parece que le hablan encima** (Android `c172c588`): su voz, en pausa,
+    /// y se escucha sin ella para saber si es el usuario o su propio eco.
+    Pausar,
+    /// Callada ella, no siguio nadie (era su eco): sigue por donde iba. Con
+    /// lo que se oyo, por si fue un «para» que ya se habia dicho.
+    Seguir { audio: Vec<i16> },
     /// **Le habla encima**: callarla ya. Su frase sigue y saldra como
     /// [`Oido::Frase`], con lo oido desde que empezo.
     Interrumpe(Interrupcion),
@@ -438,6 +444,46 @@ const HZ: i64 = 16;
 /// Lo que se guarda sin frase en marcha (para no perder el principio de una
 /// interrupcion).
 const GUARDAR_MS: i64 = 3_000;
+
+// ---- comprobar con su voz en pausa (Android `c172c588`, 1-ene-2027)
+
+/// Lo que tarda en callar del todo el altavoz tras la pausa y la cola de la
+/// sala: eso no cuenta.
+const COLA_MS: i64 = 300;
+/// La voz que hace falta oir sin ella para que sea el usuario.
+const VOZ_SIN_ELLA_MS: i64 = 160;
+/// Lo mas que esta en pausa comprobando.
+pub const COMPROBAR_MS: i64 = 1_000;
+/// Con esto callada y ni una trama de voz, ya se sabe que no habia nadie.
+const NADIE_MS: i64 = 600;
+/// Tras una falsa alarma, lo que se espera antes de volver a pararla (el
+/// doble cada vez, en ese turno).
+const TREGUA_MS: i64 = 900;
+const SILERO_SIN_ELLA: f32 = 0.5;
+/// Lo de ahora tiene que sonar al menos esta parte de lo que sonaba (la cola
+/// de la sala va muriendo).
+const PARTE_DE_LO_QUE_SONABA: f64 = 0.15;
+
+/// Su voz esta en pausa y se mira si hay alguien.
+struct Comprobacion {
+    i: Interrupcion,
+    desde: i64,
+    /// La voz oida ya sin ella.
+    voz_ms: i64,
+}
+
+/// **Una orden corta de callar** («para», «espera un momento») que ella no
+/// estaba diciendo.
+pub fn es_orden_de_parar(dicho: &str, lo_que_dice: &str) -> bool {
+    const PARAR: [&str; 11] = [
+        "para", "espera", "alto", "basta", "calla", "callate", "silencio", "detente", "oye",
+        "stop", "wait",
+    ];
+    let (o, suyas) = (super::palabras(dicho), super::palabras(lo_que_dice));
+    (1..=3).contains(&o.len())
+        && o.iter()
+            .any(|p| PARAR.contains(&p.as_str()) && !suyas.contains(p))
+}
 
 /// Quien recibe el audio limpio de la oreja ([`Oreja::con_pcm_limpio`]).
 pub type PcmLimpio = Box<dyn FnMut(&[i16]) + Send>;
@@ -476,6 +522,13 @@ pub struct Oreja {
     /// **El audio limpio, para quien lo quiera** (Android `PcmLimpio` y
     /// `PcmEnVivo`): la voz en la nube en streaming lo recibe segun se oye.
     pcm_limpio: Option<PcmLimpio>,
+    /// **Comprobar antes de callarla** ([`Oreja::comprobando_antes`]).
+    comprobar: bool,
+    comprobando: Option<Comprobacion>,
+    /// Falsas alarmas de este turno suyo, y hasta cuando no se la vuelve a
+    /// parar por lo mismo.
+    falsas: u32,
+    tregua: i64,
 }
 
 impl Oreja {
@@ -503,7 +556,98 @@ impl Oreja {
             eco: None,
             voz_tras_eco: None,
             pcm_limpio: None,
+            comprobar: false,
+            comprobando: None,
+            falsas: 0,
+            tregua: 0,
         }
+    }
+
+    /// **Comprobar antes de callarla** (Android `c172c588`; el dueno: «cuando
+    /// me esta respondiendo se escucha a si mismo y para la respuesta en la
+    /// mitad»): si suena algo que parece el usuario, su voz se pone en pausa
+    /// ([`Oido::Pausar`]) y se escucha sin ella. Si la voz sigue, es el
+    /// ([`Oido::Interrumpe`]) y su frase sale entera; si no hay nadie, era su
+    /// eco ([`Oido::Seguir`]). Ningun eco sobrevive a esa prueba.
+    pub fn comprobando_antes(mut self) -> Oreja {
+        self.comprobar = true;
+        self
+    }
+
+    /// Le hablan encima, medido en `i`: callarla ya, o su voz en pausa y a
+    /// comprobarlo.
+    fn encima(&mut self, i: Interrupcion, t_ms: i64, salida: &mut Vec<Oido>) {
+        if self.comprobar && t_ms < self.tregua {
+            return;
+        }
+        self.vad.forzar_inicio(i.voz_ms, i.mic);
+        self.vad.callado_ms = self.base_ms;
+        self.inicio = Some(self.total - (i.desde_ms + ANTES_MS) * HZ);
+        if self.comprobar {
+            self.comprobando = Some(Comprobacion {
+                i,
+                desde: t_ms,
+                voz_ms: 0,
+            });
+            salida.push(Oido::Pausar);
+        } else {
+            self.es_el_usuario(i, salida);
+        }
+    }
+
+    fn es_el_usuario(&mut self, i: Interrupcion, salida: &mut Vec<Oido>) {
+        self.interrumpida = true;
+        self.en_la_ia = false;
+        salida.push(Oido::Interrumpe(i));
+        if let Some(d) = &mut self.detector {
+            salida.push(Oido::Eco(d.aprendido_ahora()));
+            d.reiniciar();
+        }
+    }
+
+    /// Una trama con su voz en pausa: ¿sigue sonando alguien?
+    fn sin_ella(
+        &mut self,
+        mut c: Comprobacion,
+        r: f64,
+        silero: Option<f32>,
+        t_ms: i64,
+        salida: &mut Vec<Oido>,
+    ) {
+        let _ = self.vad.meter(r, VadDeEnergia::TRAMA_MS, silero);
+        let pasado = t_ms - c.desde;
+        if pasado >= COLA_MS {
+            let suelo = self.vad.ruido() * super::voz_tras_el_eco::SOBRE_EL_SUELO;
+            let voz = r >= suelo.max(c.i.mic * PARTE_DE_LO_QUE_SONABA)
+                && silero.is_none_or(|s| s >= SILERO_SIN_ELLA);
+            c.voz_ms = if voz {
+                c.voz_ms + VadDeEnergia::TRAMA_MS
+            } else {
+                (c.voz_ms - VadDeEnergia::TRAMA_MS / 2).max(0)
+            };
+        }
+        if c.voz_ms >= VOZ_SIN_ELLA_MS {
+            c.i.desde_ms += pasado;
+            c.i.voz_ms += c.voz_ms;
+            return self.es_el_usuario(c.i, salida);
+        }
+        let tope = if c.voz_ms > 0 { COMPROBAR_MS } else { NADIE_MS };
+        if pasado < tope {
+            self.comprobando = Some(c);
+            return;
+        }
+        let inicio = self.inicio.take().unwrap_or(self.total);
+        let audio = self.audio_desde(inicio);
+        self.falsas += 1;
+        self.tregua = t_ms + (TREGUA_MS << (self.falsas - 1).min(3));
+        self.vad.reiniciar();
+        if let Some(d) = &mut self.detector {
+            d.reiniciar();
+        }
+        if let Some(v) = &mut self.voz_tras_eco {
+            v.reiniciar();
+        }
+        salida.push(Oido::Seguir { audio });
     }
 
     /// Con el cancelador de eco propio delante ([`super::eco::EcoEnElMicro`]).
@@ -619,8 +763,14 @@ impl Oreja {
                 .as_ref()
                 .and_then(|s| s.en(empieza + trama as i64 / 2));
             if ia && !self.interrumpida {
+                if let Some(c) = self.comprobando.take() {
+                    self.sin_ella(c, r, silero, t_ms, &mut salida);
+                    continue;
+                }
                 if !self.en_la_ia {
                     self.en_la_ia = true;
+                    self.falsas = 0;
+                    self.tregua = 0;
                     self.vad.reiniciar();
                     self.inicio = None;
                     if self.pausa_dicha {
@@ -655,16 +805,7 @@ impl Oreja {
                         eco = self.estado_del_eco().map(|e| e.texto()).unwrap_or_default(),
                         "oido: le hablo encima (tras el eco)"
                     );
-                    self.vad.forzar_inicio(i.voz_ms, i.mic);
-                    self.vad.callado_ms = self.base_ms;
-                    self.inicio = Some(self.total - (i.desde_ms + ANTES_MS) * HZ);
-                    self.interrumpida = true;
-                    self.en_la_ia = false;
-                    salida.push(Oido::Interrumpe(i));
-                    if let Some(d) = &mut self.detector {
-                        salida.push(Oido::Eco(d.aprendido_ahora()));
-                        d.reiniciar();
-                    }
+                    self.encima(i, t_ms, &mut salida);
                     continue;
                 }
                 if interrumpible && let Some(d) = &mut self.detector {
@@ -683,15 +824,13 @@ impl Oreja {
                         silero,
                     );
                     match e {
-                        Some(EventoEncima::Bajar) => salida.push(Oido::Bajar),
+                        Some(EventoEncima::Bajar) if t_ms >= self.tregua => {
+                            salida.push(Oido::Bajar);
+                        }
+                        Some(EventoEncima::Bajar) => {}
                         Some(EventoEncima::Reanudar) => salida.push(Oido::Reanudar),
                         Some(EventoEncima::Interrumpe(i)) => {
-                            self.vad.forzar_inicio(i.voz_ms, i.mic);
-                            self.vad.callado_ms = self.base_ms;
-                            self.inicio = Some(self.total - (i.desde_ms + ANTES_MS) * HZ);
-                            self.interrumpida = true;
-                            self.en_la_ia = false;
-                            salida.push(Oido::Interrumpe(i));
+                            self.encima(i, t_ms, &mut salida);
                         }
                         None => {}
                     }
@@ -702,6 +841,12 @@ impl Oreja {
                 self.en_la_ia = false;
                 if let Some(d) = &mut self.detector {
                     salida.push(Oido::Eco(d.aprendido_ahora()));
+                }
+                // Se acabo su turno con la prueba a medias: lo que se oia es
+                // ya de su frase, si es que hablaba.
+                if self.comprobando.take().is_some_and(|c| c.voz_ms == 0) {
+                    self.vad.reiniciar();
+                    self.inicio = None;
                 }
             }
             match self.vad.meter(r, VadDeEnergia::TRAMA_MS, silero) {
@@ -1105,5 +1250,149 @@ mod pruebas {
         let mut o = Oreja::nueva(None, None, None);
         let e = o.trozo(&vec![0i16; 16 * 900], 900, false, true);
         assert!(e.contains(&Oido::Mudo));
+    }
+
+    /// **«Se escucha a si mismo y para la respuesta en la mitad»** (las de
+    /// `ComprobarAntesDeCallarlaTest.kt`): una sala de mentira donde su voz
+    /// vuelve al microfono seis veces mas fuerte de lo aprendido. `usuario`:
+    /// en que ms habla el. Da lo oido con su hora y lo que estuvo en pausa.
+    fn sala(
+        usuario: std::ops::Range<i64>,
+        comprobar: bool,
+        segundos: i64,
+    ) -> (Vec<(i64, Oido)>, i64) {
+        let voz = |t: i64, a: f64, hz: f64| {
+            a * (0.3 + 0.7 * (PI * t as f64 / 2_240.0).sin().abs())
+                * (2.0 * PI * hz * t as f64 / 16_000.0).sin()
+        };
+        let suya: Vec<i16> = (0..segundos * 16_000)
+            .map(|t| voz(t, 6_000.0, 180.0) as i16)
+            .collect();
+        let referencia = Arc::new(ReferenciaDeLaVoz::default());
+        referencia.sonando(
+            0,
+            Some(super::super::interrumpir::envolvente(&suya, 16_000, 20)),
+            20,
+        );
+        let d =
+            DetectorDeInterrupcion::nuevo(Sensibilidad::NORMAL, EcoDelPc::default(), false, true);
+        let mut o = Oreja::nueva(None, Some(d), Some(Arc::clone(&referencia)));
+        if comprobar {
+            o = o.comprobando_antes();
+        }
+        let (mut pausada, mut callada, mut en_pausa_ms) = (false, false, 0);
+        let mut oido = Vec::new();
+        // Lo que sono hace nada: la cola del altavoz y de la sala (120 ms).
+        let mut sono_en = 0i64;
+        for k in 0..segundos * 10 {
+            let habla = !callada;
+            let pcm: Vec<i16> = (0..1_600)
+                .map(|i| {
+                    let t = k * 1_600 + i;
+                    if !pausada && !callada {
+                        sono_en = t;
+                    }
+                    let mut x = ((t * 7919) % 51 - 25) as f64;
+                    if t - sono_en < 1_920 {
+                        let cuanto = if k < 30 { 0.08 } else { 0.5 };
+                        x += voz(t - 1_920, 6_000.0, 180.0) * cuanto;
+                    }
+                    if usuario.contains(&(t / 16)) {
+                        x += voz(t, 3_500.0, 230.0);
+                    }
+                    x as i16
+                })
+                .collect();
+            let ahora = (k + 1) * 100;
+            if pausada && !callada {
+                en_pausa_ms += 100;
+            }
+            for e in o.trozo(&pcm, ahora, habla, true) {
+                match &e {
+                    Oido::Pausar => {
+                        pausada = true;
+                        referencia.volumen(ahora, 0.0);
+                    }
+                    Oido::Seguir { .. } => {
+                        pausada = false;
+                        referencia.volumen(ahora, 1.0);
+                    }
+                    Oido::Interrumpe(_) => callada = true,
+                    _ => {}
+                }
+                oido.push((ahora, e));
+            }
+        }
+        (oido, en_pausa_ms)
+    }
+
+    fn veces(v: &[(i64, Oido)], f: impl Fn(&Oido) -> bool) -> usize {
+        v.iter().filter(|x| f(&x.1)).count()
+    }
+
+    #[test]
+    fn su_propio_eco_ya_no_la_calla() {
+        let corta = |v: &[(i64, Oido)]| veces(v, |e| matches!(e, Oido::Interrumpe(_)));
+        assert!(corta(&sala(0..0, false, 10).0) >= 1, "la sala engana");
+        let (v, pausa_ms) = sala(0..0, true, 10);
+        let pausas = veces(&v, |e| *e == Oido::Pausar);
+        assert_eq!(corta(&v), 0, "no se calla por su eco");
+        assert!((1..=4).contains(&pausas), "{pausas}");
+        assert_eq!(pausas, veces(&v, |e| matches!(e, Oido::Seguir { .. })));
+        assert!(pausa_ms <= pausas as i64 * 700, "{pausa_ms}");
+        assert_eq!(veces(&v, |e| matches!(e, Oido::Frase { .. })), 0);
+    }
+
+    #[test]
+    fn si_el_usuario_le_habla_encima_se_calla_y_su_frase_va_entera() {
+        let (v, _) = sala(4_500..7_500, true, 10);
+        let corte = v
+            .iter()
+            .find(|x| matches!(x.1, Oido::Interrumpe(_)))
+            .unwrap()
+            .0;
+        let pausa = v
+            .iter()
+            .rfind(|x| x.1 == Oido::Pausar && x.0 <= corte)
+            .unwrap()
+            .0;
+        assert!((200..3_000).contains(&(corte - 4_500)), "{corte}");
+        assert!(corte - pausa <= 700, "{pausa} {corte}");
+        let ms = v.iter().find_map(|x| match &x.1 {
+            Oido::Frase { audio, .. } => Some(audio.len() / 16),
+            _ => None,
+        });
+        assert!(ms.unwrap() >= 2_000, "{ms:?}");
+    }
+
+    #[test]
+    fn un_para_suelto_llega_con_su_audio() {
+        // Habla 600 ms encima de ella y, al pausarla, ya no suena.
+        let mut b = Banco::nuevo(true);
+        b.oreja = b.oreja.comprobando_antes();
+        b.suena(1_500, 0.0, false);
+        b.suena(1_000, 0.0, true);
+        b.suena(600, 4_000.0, true);
+        b.suena(1_200, 0.0, true);
+        assert!(b.oido.contains(&Oido::Pausar));
+        assert!(!b.oido.iter().any(|o| matches!(o, Oido::Interrumpe(_))));
+        let audio = b.oido.iter().find_map(|o| match o {
+            Oido::Seguir { audio } => Some(audio),
+            _ => None,
+        });
+        let audio = audio.expect("sigue por donde iba");
+        assert!(audio.len() >= 16 * 900, "{}", audio.len() / 16);
+        assert!(micro::rms(audio) > 500.0);
+    }
+
+    #[test]
+    fn las_ordenes_de_parar() {
+        assert!(es_orden_de_parar("¡Para!", "el plano"));
+        assert!(es_orden_de_parar("Cállate", "el plano"));
+        assert!(es_orden_de_parar("espera un momento", "el plano"));
+        assert!(!es_orden_de_parar("para", "esto es para la obra"));
+        assert!(!es_orden_de_parar("el plano", "otra cosa"));
+        assert!(!es_orden_de_parar("compra pan para la cena", "otra cosa"));
+        assert!(!es_orden_de_parar("", ""));
     }
 }
