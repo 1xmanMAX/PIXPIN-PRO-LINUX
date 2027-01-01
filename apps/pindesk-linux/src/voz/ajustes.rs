@@ -24,6 +24,14 @@ enum Z {
     AhoraNo,
     Cancelar,
     Borrar,
+    /// Medir otra vez con cuantos nucleos va mejor.
+    Medir,
+    /// El acento en ingles: Estados Unidos o Reino Unido.
+    Acento(bool),
+    /// Cambiar el nombre de una copiada, y el campo mientras.
+    Renombrar(usize),
+    NuevoNombre,
+    Creditos,
     Voz(usize),
     Oir(usize),
     Quitar(usize),
@@ -63,6 +71,8 @@ pub struct VozAjustes {
     /// Las voces pintadas (id, nombre, si es copiada): lo que dicen las
     /// zonas `Voz(k)`.
     voces: Vec<(String, String, bool)>,
+    /// La copiada a la que se le cambia el nombre (id, lo escrito).
+    renombrando: Option<(String, String)>,
 }
 
 /// La rapidez medida, como en el iPad y en Windows (`afinado.json`).
@@ -101,6 +111,7 @@ impl VozAjustes {
             encima: None,
             copia: None,
             voces: Vec::new(),
+            renombrando: None,
         }
     }
 
@@ -270,7 +281,17 @@ impl VozAjustes {
                     16.0,
                     c.apagado,
                 );
-                p.texto_linea(&t, x + 68.0, y + 8.0, 12.0, w - 190.0, c.apagado);
+                p.texto_linea(&t, x + 68.0, y + 8.0, 12.0, w - 300.0, c.apagado);
+                if !e.afinando {
+                    self.un_boton(
+                        p,
+                        caja(x + w - 214.0, y, 104.0, 30.0),
+                        Some(&mi::SPEED),
+                        "Medir",
+                        false,
+                        Z::Medir,
+                    );
+                }
                 self.un_boton(
                     p,
                     caja(x + w - 104.0, y, 104.0, 30.0),
@@ -309,8 +330,19 @@ impl VozAjustes {
                             c.enviar,
                         );
                     }
-                    p.texto_linea(&nombre, r.x + 46.0, r.y + 11.0, 14.0, w - 150.0, c.texto);
-                    self.zonas.poner(caja(r.x, r.y, w - 90.0, 40.0), z);
+                    let editando = self
+                        .renombrando
+                        .as_ref()
+                        .filter(|(i, _)| *i == id)
+                        .map(|(_, t)| t.clone());
+                    if let Some(t) = editando {
+                        let f = caja(r.x + 40.0, r.y + 3.0, w - 180.0, 34.0);
+                        campo(p, &c, f, &t, "Nombre de esta voz copiada", true);
+                        self.zonas.poner(f, Z::NuevoNombre);
+                    } else {
+                        p.texto_linea(&nombre, r.x + 46.0, r.y + 11.0, 14.0, w - 190.0, c.texto);
+                        self.zonas.poner(caja(r.x, r.y, w - 130.0, 40.0), z);
+                    }
                     let oir = caja(r.x + w - 40.0, r.y + 2.0, 36.0, 36.0);
                     let z = Z::Oir(k);
                     if self.sobre(z) {
@@ -333,6 +365,13 @@ impl VozAjustes {
                         }
                         ui::icono_en(p, &mi::DELETE, q, 20.0, c.apagado);
                         self.zonas.poner(q, z);
+                        let n = caja(q.x - 40.0, q.y, 36.0, 36.0);
+                        let z = Z::Renombrar(k);
+                        if self.sobre(z) {
+                            p.circulo((n.x + 18.0, n.y + 18.0), 17.0, c.fila_sobre);
+                        }
+                        ui::icono_en(p, &mi::EDIT, n, 20.0, c.apagado);
+                        self.zonas.poner(n, z);
                     }
                     y += 40.0;
                 }
@@ -392,6 +431,27 @@ impl VozAjustes {
             Z::Mas,
         );
         y += 46.0;
+        // El acento en ingles (Android 0.296 y Windows 0.25.60).
+        p.texto("Acento en inglés", x + 6.0, y + 7.0, 14.0, c.texto);
+        let gb = a.acento_gb;
+        let (wus, wgb) = (140.0, 124.0);
+        self.un_boton(
+            p,
+            caja(x + w - wus - wgb - 8.0, y, wus, 32.0),
+            None,
+            "Estados Unidos",
+            !gb,
+            Z::Acento(false),
+        );
+        self.un_boton(
+            p,
+            caja(x + w - wgb, y, wgb, 32.0),
+            None,
+            "Reino Unido",
+            gb,
+            Z::Acento(true),
+        );
+        y += 46.0;
         let dicta = if dictado::listo() {
             "Dictar: con TinyASR, en este equipo. El micrófono de la caja."
         } else {
@@ -403,13 +463,22 @@ impl VozAjustes {
         if let Some(f) = &e.fallo {
             p.texto_linea(f, x + 6.0, y, 12.0, w - 12.0, ui::rgb(0xd03a2e));
         }
+        // Los creditos: Pokka y las personas que prestaron su voz.
         p.texto_linea(
-            "Pokka (Apache-2.0) · sus voces, CC BY 4.0 · TinyASR (Apache-2.0)",
+            "Pokka TTS, de Ben Gubler, y las personas que prestaron su voz.",
             x,
-            alto - 28.0,
+            alto - 30.0,
             11.0,
-            w,
+            w - 130.0,
             c.apagado,
+        );
+        self.un_boton(
+            p,
+            caja(x + w - 120.0, alto - 40.0, 120.0, 30.0),
+            None,
+            "Créditos",
+            false,
+            Z::Creditos,
         );
     }
 
@@ -591,7 +660,7 @@ impl VozAjustes {
     /// La voz de una zona `Voz`/`Oir`/`Quitar`.
     fn voz(&self, z: Z) -> Option<&(String, String, bool)> {
         match z {
-            Z::Voz(k) | Z::Oir(k) | Z::Quitar(k) => self.voces.get(k),
+            Z::Voz(k) | Z::Oir(k) | Z::Quitar(k) | Z::Renombrar(k) => self.voces.get(k),
             _ => None,
         }
     }
@@ -613,7 +682,18 @@ impl VozAjustes {
             Z::AhoraNo => super::contestar(false),
             Z::Cancelar => super::cancelar_bajada(),
             Z::Borrar => super::borrar(),
-            Z::Voz(_) | Z::Oir(_) | Z::Quitar(_) if self.voz(z).is_none() => {}
+            Z::Voz(_) | Z::Oir(_) | Z::Quitar(_) | Z::Renombrar(_) if self.voz(z).is_none() => {}
+            Z::Medir => super::afinar(),
+            Z::Acento(gb) => {
+                super::callar();
+                super::cambiar(|a| a.acento_gb = gb);
+            }
+            Z::Renombrar(k) => {
+                let (id, nombre, _) = self.voces[k].clone();
+                self.renombrando = Some((id, nombre));
+            }
+            Z::NuevoNombre => {}
+            Z::Creditos => return creditos(),
             Z::Voz(k) => {
                 let id = self.voces[k].0.clone();
                 super::cambiar(|a| a.voz = id);
@@ -670,6 +750,21 @@ impl VozAjustes {
             Z::Copiar => return self.copiar(),
         }
         Respuesta::Repintar
+    }
+}
+
+/// **Los creditos de la voz**: los de las voces que trae (CC BY 4.0 obliga a
+/// nombrar a sus autores), a un fichero que se abre con su programa.
+fn creditos() -> Respuesta {
+    const CREDITOS: &str = include_str!("../../../../librerias/voz-pokka/voces/CREDITOS.md");
+    let f = modelo::base().join("CREDITOS-voz.md");
+    let texto = format!(
+        "{CREDITOS}\n# Pokka TTS\n\nBen Gubler, <https://github.com/bgub/pokka>, Apache-2.0.\n\n# TinyASR\n\n<https://github.com/dkaraush/tinyasr>, Apache-2.0.\n"
+    );
+    let _ = std::fs::create_dir_all(modelo::base());
+    match std::fs::write(&f, texto) {
+        Ok(()) => Respuesta::AbrirFuera(f),
+        Err(e) => Respuesta::Avisar("Créditos".into(), e.to_string()),
     }
 }
 
@@ -765,6 +860,27 @@ impl Pantalla for VozAjustes {
     }
 
     fn tecla(&mut self, t: Tecla, ctrl: bool) -> Respuesta {
+        if let Some((id, nombre)) = &mut self.renombrando {
+            match t {
+                Tecla::Texto(s) if !ctrl => {
+                    if nombre.chars().count() < 40 {
+                        nombre.push_str(&s);
+                    }
+                }
+                Tecla::Borrar => {
+                    nombre.pop();
+                }
+                Tecla::Intro => {
+                    if !nombre.trim().is_empty() {
+                        let _ = pindesk_voz::pokka::renombrar_copiada(&modelo::base(), id, nombre);
+                    }
+                    self.renombrando = None;
+                }
+                Tecla::Esc => self.renombrando = None,
+                _ => return Respuesta::Nada,
+            }
+            return Respuesta::Repintar;
+        }
         if let Some(k) = &mut self.copia {
             match t {
                 Tecla::Texto(s) if !ctrl => {

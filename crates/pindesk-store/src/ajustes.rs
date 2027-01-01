@@ -1458,6 +1458,8 @@ pub struct Voz {
     pub habla: String,
     /// Cual de las de PinDesk: vacio (mujer), `hombre` o el id de una copiada.
     pub habla_voz: String,
+    /// Su acento en ingles: vacio, Estados Unidos; `gb`, Reino Unido.
+    pub habla_acento: String,
 }
 
 // --- Tareas (18-oct-2026) -------------------------------------------------

@@ -676,8 +676,19 @@ impl Principal {
         // un archivo, una nota); lo que menciona a la IA desde el chat lleva
         // a su lado.
         let partido = self.se_parte(&id);
-        let antes = self.antes_de_mandar(&id);
         let a_la_ia = partido && !self.lado_ia && con_la_ia::menciona(&texto);
+        // Con @asistente desde el chat, la foto o el archivo que van con la
+        // pregunta tambien son de la IA (Windows 0.25.60).
+        let antes = if a_la_ia {
+            Some(
+                chat::mensajes(&self.raiz, &id)
+                    .into_iter()
+                    .map(|m| m.id)
+                    .collect(),
+            )
+        } else {
+            self.antes_de_mandar(&id)
+        };
         // Lo escrito y lo que espera en la caja, juntos.
         match crate::espera::enviar(&self.raiz, &id, &texto) {
             Ok(false) => Respuesta::Nada,

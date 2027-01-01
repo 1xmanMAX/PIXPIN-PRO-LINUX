@@ -43,6 +43,8 @@ pub struct Ajustes {
     pub velocidad: f32,
     /// Si ya se preguntó por bajar la voz.
     pub preguntado: bool,
+    /// El inglés con acento del Reino Unido (si no, de Estados Unidos).
+    pub acento_gb: bool,
 }
 
 impl Default for Ajustes {
@@ -52,6 +54,7 @@ impl Default for Ajustes {
             voz: "mujer".into(),
             velocidad: 1.0,
             preguntado: false,
+            acento_gb: false,
         }
     }
 }
@@ -118,8 +121,11 @@ pub fn idioma() -> &'static str {
 }
 
 /// La huella de la voz elegida para `idioma`.
-fn huella(nombre: &str, idioma: &str) -> Result<Vec<f32>, String> {
+/// `gb`: en ingles, con acento del Reino Unido.
+fn huella(nombre: &str, idioma: &str, gb: bool) -> Result<Vec<f32>, String> {
     let de_pokka = match (nombre, idioma) {
+        ("hombre", "en") if gb => Some("en-gb-m"),
+        ("mujer", "en") if gb => Some("en-gb-f"),
         ("hombre", "en") => Some("en-us-m"),
         ("hombre", _) => Some("es-m"),
         ("mujer", "en") => Some("en-us-f"),
@@ -336,7 +342,7 @@ fn decir_con_pokka(
     vez: u64,
 ) -> Result<(), String> {
     let i = idioma();
-    let v = huella(&a.voz, i).or_else(|_| huella("mujer", i))?;
+    let v = huella(&a.voz, i, a.acento_gb).or_else(|_| huella("mujer", i, a.acento_gb))?;
     let h = abrir(abierta)?;
     let mut alto = altavoz::Altavoz::abrir(a.velocidad)?;
     if let Some(pid) = alto.pid() {
@@ -514,10 +520,11 @@ mod pruebas {
             ("mujer", "en"),
             ("hombre", "en"),
         ] {
-            let x = huella(v, i).unwrap();
+            let x = huella(v, i, false).unwrap();
             assert!(!x.is_empty() && x.len() % voz_pokka::ANCHO == 0, "{v} {i}");
         }
-        assert!(huella("copiada-que-no-hay", "es").is_err());
+        assert!(huella("copiada-que-no-hay", "es", false).is_err());
+        assert!(huella("hombre", "en", true).unwrap() != huella("hombre", "en", false).unwrap());
         assert_eq!(texto_de("## **Hola** `a`\n- uno"), "Hola a\nuno");
         let a = Ajustes::default();
         assert!(a.pindesk && a.voz == "mujer" && !a.preguntado);

@@ -213,11 +213,21 @@ pub fn idioma_de(idioma: &str) -> Option<&'static str> {
     voz_pokka::VOCES.iter().map(|v| v.1).find(|i| *i == c)
 }
 
+/// El ingles, con acento del Reino Unido (Android 0.296); si no, de Estados
+/// Unidos.
+static BRITANICO: AtomicBool = AtomicBool::new(false);
+
+/// Con que acento se habla en ingles.
+pub fn fijar_acento_britanico(si: bool) {
+    BRITANICO.store(si, Ordering::Relaxed);
+}
+
 /// La voz que trae para ese idioma: la pedida o, si no la hay, la otra.
-fn la_que_trae(idioma: &str, mujer: bool) -> Option<&'static str> {
+fn la_que_trae(idioma: &str, mujer: bool, britanico: bool) -> Option<&'static str> {
     let del = || voz_pokka::VOCES.iter().filter(|v| v.1 == idioma);
     del()
-        .find(|v| v.2 == mujer)
+        .find(|v| v.2 == mujer && v.0.contains("-gb") == (britanico && idioma == "en"))
+        .or_else(|| del().find(|v| v.2 == mujer))
         .or_else(|| del().next())
         .map(|v| v.0)
 }
@@ -249,6 +259,15 @@ fn guardar_copiadas(raiz: &Path, v: &[Copiada]) -> std::io::Result<()> {
     std::fs::rename(parte, dir.join("voces.json"))
 }
 
+/// Cambia el nombre de una voz copiada.
+pub fn renombrar_copiada(raiz: &Path, id: &str, nombre: &str) -> std::io::Result<()> {
+    let mut v = copiadas(raiz);
+    for c in v.iter_mut().filter(|c| c.id == id) {
+        c.nombre = nombre.trim().to_string();
+    }
+    guardar_copiadas(raiz, &v)
+}
+
 /// Quita una voz copiada.
 pub fn quitar_copiada(raiz: &Path, id: &str) -> std::io::Result<()> {
     let mut v = copiadas(raiz);
@@ -273,7 +292,12 @@ fn huella(raiz: &Path, quien: &Quien, idioma: &str) -> Result<Vec<f32>, String> 
         }
     }
     // Una copiada que ya no esta: la de siempre.
-    let nombre = la_que_trae(idioma, *quien != Quien::Hombre).ok_or("no habla ese idioma")?;
+    let nombre = la_que_trae(
+        idioma,
+        *quien != Quien::Hombre,
+        BRITANICO.load(Ordering::Relaxed),
+    )
+    .ok_or("no habla ese idioma")?;
     voz_pokka::voz(nombre)
 }
 
@@ -453,6 +477,28 @@ mod pruebas {
     }
 
     #[test]
+    fn el_ingles_tiene_dos_acentos_y_lo_demas_no_cambia() {
+        assert_eq!(la_que_trae("en", true, false), Some("en-us-f"));
+        assert_eq!(la_que_trae("en", false, true), Some("en-gb-m"));
+        assert_eq!(la_que_trae("es", false, true), Some("es-m"));
+        // Donde hay una sola, esa.
+        assert_eq!(la_que_trae("fr", false, true), Some("fr"));
+    }
+
+    #[test]
+    fn una_copiada_cambia_de_nombre() {
+        let r = std::env::temp_dir().join(format!("pokka-nombre-{}", std::process::id()));
+        let c = |n: &str| Copiada {
+            id: "a".into(),
+            nombre: n.into(),
+        };
+        guardar_copiadas(&r, &[c("Mi voz")]).unwrap();
+        renombrar_copiada(&r, "a", " Ana ").unwrap();
+        assert_eq!(copiadas(&r), [c("Ana")]);
+        let _ = std::fs::remove_dir_all(&r);
+    }
+
+    #[test]
     fn lo_que_no_cuadra_no_entra_y_nada_queda_a_medias() {
         let r = temporal("bajar");
         assert!(!listo(&r) && !algo_bajado(&r));
@@ -474,11 +520,11 @@ mod pruebas {
     fn cada_idioma_tiene_su_voz_y_lo_guardado_va_y_vuelve() {
         assert_eq!(idioma_de("es-PE"), Some("es"));
         assert_eq!(idioma_de("ja"), None);
-        assert_eq!(la_que_trae("es", true), Some("es"));
-        assert_eq!(la_que_trae("es", false), Some("es-m"));
+        assert_eq!(la_que_trae("es", true, false), Some("es"));
+        assert_eq!(la_que_trae("es", false, false), Some("es-m"));
         // Del portugues solo hay de hombre, y del frances de mujer.
-        assert_eq!(la_que_trae("pt", true), Some("pt"));
-        assert_eq!(la_que_trae("fr", false), Some("fr"));
+        assert_eq!(la_que_trae("pt", true, false), Some("pt"));
+        assert_eq!(la_que_trae("fr", false, false), Some("fr"));
         for q in [Quien::Mujer, Quien::Hombre, Quien::Copiada("x1".into())] {
             assert_eq!(Quien::de(&q.guardar()), q);
         }
