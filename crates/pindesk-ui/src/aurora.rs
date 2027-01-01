@@ -663,11 +663,17 @@ pub fn fijar(activo: bool) {
     });
 }
 
+/// Si esta puesta una de las apariencias nuevas del movil, que ademas de los
+/// colores traen su forma (los botones de cada chat).
+pub fn apariencia_nueva() -> bool {
+    matches!(estilo(), Estilo::Limpia | Estilo::Sencilla)
+}
+
 /// Si el juego de ahora **no es el de Aurora tal cual** (un color del tema,
 /// el contraste alto o una apariencia nueva): quien tiene hechos los de
 /// Aurora saca los suyos con [`derivado`].
 pub fn con_juego_propio() -> bool {
-    semilla().is_some() || matches!(estilo(), Estilo::Limpia | Estilo::Sencilla)
+    semilla().is_some() || apariencia_nueva()
 }
 
 /// **Cuantas veces ha cambiado el aspecto** (el estilo, el color del tema, el
