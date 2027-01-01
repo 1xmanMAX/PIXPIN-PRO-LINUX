@@ -8010,3 +8010,10 @@ nube-se-ven = se ven { $n }
 nube-pista = Arrastrar: girar · Derecho: mover · Rueda: acercar · Clic: coordenadas de un punto
 nube-abriendo = Leyendo los puntos…
 nube-error = No se pudo abrir la nube de puntos
+
+# La calidad del audio de la pagina web (1-ene-2027)
+compartir-audio-detalle = Calidad del audio de la página: pulsa para cambiarla
+compartir-audio-original = Audio original
+compartir-audio-ligero = Audio ligero
+compartir-audio-ultraligero = Audio muy ligero
+compartir-audio-sin = Sin audio

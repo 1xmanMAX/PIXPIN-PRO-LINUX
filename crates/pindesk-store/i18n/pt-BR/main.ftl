@@ -7864,3 +7864,10 @@ nube-se-ven = { $n } visíveis
 nube-pista = Arrastar: girar · Botão direito: mover · Roda: zoom · Clique: coordenadas de um ponto
 nube-abriendo = Lendo os pontos…
 nube-error = Não foi possível abrir a nuvem de pontos
+
+# La calidad del audio de la pagina web (1-ene-2027)
+compartir-audio-detalle = Qualidade do áudio da página: clique para mudar
+compartir-audio-original = Áudio original
+compartir-audio-ligero = Áudio leve
+compartir-audio-ultraligero = Áudio muito leve
+compartir-audio-sin = Sem áudio

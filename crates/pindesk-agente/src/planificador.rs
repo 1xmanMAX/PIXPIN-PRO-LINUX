@@ -332,6 +332,8 @@ Reglas:\n\
 - «Guárdalo», «guárdalo en el chat X», «mándale esto a X»: guardar_en_chat (sin texto guarda tu última respuesta; si pide hacer algo nuevo y guardarlo —una explicación, preguntas de repaso—, ponlo en «texto»). «Apunta esto en mis notas de Cálculo»: apuntar_en_notas con la asignatura.\n\
 - Un recordatorio con «que me llame», «llámame» o «avísame antes»: anadir_tarea con su nivel de aviso (llamada o escalonado).\n\
 - Si una acción falla, el error dice la causa y «Prueba: …»: haz esa otra llamada (como mucho dos vías, nunca la misma llamada igual), sin contarlo. Si tampoco sale, di la causa en una frase. Si el usuario dice que no, no insistas.\n\
+- «Deshazlo»: deshacer_lo_ultimo.\n\
+- Dibujar o escribir en el lienzo que se ve: dibujar_en_lienzo.\n\
 - No digas que algo está hecho sin que su acción haya salido bien.\n\
 - Anotar, resaltar o poner una nota en un documento, abierto o no y sin editarlo (también en un PDF, un DWG, una foto o un Excel: va encima): anotar_documento. Cambiar una celda o un texto de un archivo: proponer_cambios. Escribir en la nota que se ve: escribir_en_la_nota. Una celda de la tabla que se ve: cambiar_celda.\n\
 - Si dudas de qué acción usar o cómo, o antes de decir que no se puede: guia_de_herramientas.\n\
@@ -882,14 +884,18 @@ fn hecha(accion: &str, args: &Value, h: &crate::ejecutar::Hecho) -> Hecha {
 /// bien, no: no cambio nada).
 fn apuntar(
     agente: &mut Agente,
-    app: &dyn App,
+    app: &mut dyn App,
     donde: Option<String>,
     pedido: &str,
     accion: &str,
     h: &crate::ejecutar::Hecho,
 ) {
     let ok = h.ok && !h.falta && !h.no;
-    if accion == registro::LO_HECHO || (ok && registro::SOLO_LEEN.contains(&accion)) {
+    let vuelta = app.tomar_vuelta().filter(|_| ok);
+    if accion == registro::LO_HECHO
+        || accion == registro::DESHACER
+        || (ok && registro::SOLO_LEEN.contains(&accion))
+    {
         return;
     }
     let pantalla = donde;
@@ -907,6 +913,8 @@ fn apuntar(
         pantalla,
         dijo_que_no: h.no,
         recuperada: false,
+        vuelta,
+        deshecha: false,
     });
 }
 
@@ -921,7 +929,7 @@ fn corto_de_lo_local(d: Dicho, accion: &str, ok: bool, pedido: &str) -> Dicho {
     let c = if accion == "consultar_tareas" {
         crate::respuesta_corta::de_las_tareas(t, pedido)
             .unwrap_or_else(|| crate::respuesta_corta::de_lo_local(t, false, pedido))
-    } else if accion == registro::LO_HECHO {
+    } else if accion == registro::LO_HECHO || accion == registro::DESHACER {
         t.to_string()
     } else {
         crate::respuesta_corta::de_lo_local(t, !registro::no_se_ve(accion), pedido)

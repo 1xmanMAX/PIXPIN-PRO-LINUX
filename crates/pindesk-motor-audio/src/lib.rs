@@ -29,6 +29,7 @@ pub mod deriva;
 pub mod dsp;
 pub mod empuje;
 pub mod formato;
+pub mod ligero;
 pub mod medidas;
 pub mod nucleo;
 pub mod opciones;
@@ -50,6 +51,22 @@ pub use pcm::{BloquePcm, Receptor, SinBloque, Suscripcion, suscripcion};
 pub use motor::{CAPACIDAD_AAC, MotorAudio, Resumen, SEGUNDOS_DE_ANILLO};
 #[cfg(windows)]
 pub use sistema::aparatos::{Aparato, VigiaDeLaSalida, microfonos};
+
+/// **Un `.mp3` ligero de voz** (mono, lo mas cerca de `bps` que de el
+/// codificador del equipo) a partir de PCM de 16 kHz.
+///
+/// Fuera de Windows no hay codificador: [`ErrorMotor::SinCodificadorAac`].
+pub fn mp3_ligero(pcm_16k: &[i16], destino: &std::path::Path, bps: u32) -> Result<(), ErrorMotor> {
+    #[cfg(windows)]
+    {
+        sistema::m4a::mp3_ligero(pcm_16k, destino, bps)
+    }
+    #[cfg(not(windows))]
+    {
+        let _ = (pcm_16k, destino, bps);
+        Err(ErrorMotor::SinCodificadorAac)
+    }
+}
 
 /// **Vuelve a hacer el `.m4a` desde un respaldo WAV** ([`respaldo`]): lo
 /// que queda de una grabacion cortada (la aplicacion murio, se fue la luz).

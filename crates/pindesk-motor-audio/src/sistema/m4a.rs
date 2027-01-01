@@ -16,13 +16,14 @@ use std::os::windows::ffi::OsStrExt;
 use std::path::Path;
 
 use windows::Win32::Media::MediaFoundation::{
-    IMFAttributes, IMFSinkWriter, MF_E_INVALIDMEDIATYPE, MF_E_TOPO_CODEC_NOT_FOUND,
+    IMFAttributes, IMFMediaType, IMFSinkWriter, MF_E_INVALIDMEDIATYPE, MF_E_TOPO_CODEC_NOT_FOUND,
     MF_MT_AAC_PAYLOAD_TYPE, MF_MT_AUDIO_AVG_BYTES_PER_SECOND, MF_MT_AUDIO_BITS_PER_SAMPLE,
     MF_MT_AUDIO_BLOCK_ALIGNMENT, MF_MT_AUDIO_NUM_CHANNELS, MF_MT_AUDIO_SAMPLES_PER_SECOND,
     MF_MT_MAJOR_TYPE, MF_MT_SUBTYPE, MF_TRANSCODE_CONTAINERTYPE, MF_VERSION, MFAudioFormat_AAC,
-    MFAudioFormat_PCM, MFCreateAttributes, MFCreateMediaType, MFCreateMemoryBuffer, MFCreateSample,
-    MFCreateSinkWriterFromURL, MFMediaType_Audio, MFSTARTUP_LITE, MFStartup,
-    MFTranscodeContainerType_MPEG4,
+    MFAudioFormat_MP3, MFAudioFormat_PCM, MFCreateAttributes, MFCreateMediaType,
+    MFCreateMemoryBuffer, MFCreateSample, MFCreateSinkWriterFromURL, MFMediaType_Audio,
+    MFSTARTUP_LITE, MFStartup, MFT_ENUM_FLAG_ALL, MFTranscodeContainerType_MP3,
+    MFTranscodeContainerType_MPEG4, MFTranscodeGetAudioOutputAvailableTypes,
 };
 use windows::core::PCWSTR;
 
@@ -59,7 +60,6 @@ impl Escritor {
             .encode_wide()
             .chain(std::iter::once(0))
             .collect();
-        let alineado = 2 * u32::from(canales);
         // SAFETY: llamadas COM sobre objetos recien creados en este hilo; el
         // unico puntero crudo es la ruta terminada en cero, viva hasta el
         // final de la funcion.
@@ -109,6 +109,24 @@ impl Escritor {
                 .AddStream(&salida)
                 .map_err(sin_codificador("anadir el flujo de sonido"))?;
 
+            Escritor::empezar(escritor, flujo, muestreo, canales, com)
+        }
+    }
+
+    /// Le dice al escritor que PCM va a recibir y empieza.
+    ///
+    /// # Safety
+    /// `escritor` recien creado en este hilo, con `flujo` ya anadido.
+    unsafe fn empezar(
+        escritor: IMFSinkWriter,
+        flujo: u32,
+        muestreo: u32,
+        canales: u16,
+        com: ComDelHilo,
+    ) -> Result<Escritor, ErrorMotor> {
+        let alineado = 2 * u32::from(canales);
+        // SAFETY: llamadas COM sobre objetos vivos de este hilo.
+        unsafe {
             let entrada = MFCreateMediaType().map_err(en("crear el tipo de entrada"))?;
             entrada
                 .SetGUID(&MF_MT_MAJOR_TYPE, &MFMediaType_Audio)
@@ -147,6 +165,81 @@ impl Escritor {
             })
         }
     }
+}
+
+/// **Un `.mp3` mono y ligero** para llevarlo dentro de una pagina web
+/// (Android `AudioLigero`, que usa AAC a 32 y 12 kbps: el codificador AAC de
+/// Windows no baja de 96, el de MP3 si). De lo que ofrece el codificador del
+/// equipo se toma lo mas cercano a `bps`.
+pub(crate) fn mp3_ligero(pcm_16k: &[i16], destino: &Path, bps: u32) -> Result<(), ErrorMotor> {
+    let com = ComDelHilo::nuevo();
+    arrancar_media_foundation();
+    let ancha: Vec<u16> = destino
+        .as_os_str()
+        .encode_wide()
+        .chain(std::iter::once(0))
+        .collect();
+    // SAFETY: llamadas COM sobre objetos recien creados en este hilo; el
+    // unico puntero crudo es la ruta terminada en cero, viva hasta el final.
+    let (mut escritor, hercios) = unsafe {
+        let tipos = MFTranscodeGetAudioOutputAvailableTypes(
+            &MFAudioFormat_MP3,
+            MFT_ENUM_FLAG_ALL.0 as u32,
+            None,
+        )
+        .map_err(sin_codificador("buscar el codificador MP3"))?;
+        let cuantos = tipos
+            .GetElementCount()
+            .map_err(en("contar los formatos de MP3"))?;
+        let mut mejor: Option<(u32, u32, IMFMediaType)> = None;
+        for i in 0..cuantos {
+            let Ok(t) = tipos
+                .GetElement(i)
+                .and_then(|u| windows::core::Interface::cast::<IMFMediaType>(&u))
+            else {
+                continue;
+            };
+            let dato = |k| t.GetUINT32(k).unwrap_or(0);
+            let (canales, hz) = (
+                dato(&MF_MT_AUDIO_NUM_CHANNELS),
+                dato(&MF_MT_AUDIO_SAMPLES_PER_SECOND),
+            );
+            let suyo = dato(&MF_MT_AUDIO_AVG_BYTES_PER_SECOND) * 8;
+            if canales != 1 || hz < 16_000 || suyo == 0 {
+                continue;
+            }
+            let lejos = suyo.abs_diff(bps);
+            // A igual caudal, el muestreo mas bajo: para voz suena mejor.
+            if mejor
+                .as_ref()
+                .is_none_or(|(l, h, _)| (lejos, hz) < (*l, *h))
+            {
+                mejor = Some((lejos, hz, t));
+            }
+        }
+        let (_, hz, salida) = mejor.ok_or(ErrorMotor::SinCodificadorAac)?;
+        let mut atributos: Option<IMFAttributes> = None;
+        MFCreateAttributes(&mut atributos, 1).map_err(en("crear los atributos del .mp3"))?;
+        let atributos = atributos.ok_or(ErrorMotor::SinCodificadorAac)?;
+        atributos
+            .SetGUID(&MF_TRANSCODE_CONTAINERTYPE, &MFTranscodeContainerType_MP3)
+            .map_err(en("elegir el contenedor MP3"))?;
+        let escritor = MFCreateSinkWriterFromURL(PCWSTR(ancha.as_ptr()), None, &atributos)
+            .map_err(|_| ErrorMotor::Fichero {
+                ruta: destino.display().to_string(),
+            })?;
+        let flujo = escritor
+            .AddStream(&salida)
+            .map_err(sin_codificador("anadir el flujo de MP3"))?;
+        (Escritor::empezar(escritor, flujo, hz, 1, com)?, hz)
+    };
+    let pcm = crate::ligero::a_hercios(pcm_16k, 16_000, hercios);
+    let escrito = pcm
+        .chunks(hercios as usize)
+        .try_for_each(|t| escritor.escribir(t));
+    let cerrado = escritor.cerrar();
+    escrito?;
+    cerrado
 }
 
 impl SalidaAac for Escritor {

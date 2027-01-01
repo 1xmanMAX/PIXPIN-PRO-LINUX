@@ -349,6 +349,16 @@ pub trait App {
     fn ahora(&self) -> Momento;
     /// **Hace** lo pedido.
     fn hacer(&mut self, p: Peticion) -> Result<String, String>;
+    /// **Con que se deshace lo ultimo que hizo [`App::hacer`]**, si se puede
+    /// (Android `Hecho.deshacer`): su numero. Se toma una vez.
+    fn tomar_vuelta(&mut self) -> Option<u64> {
+        None
+    }
+    /// **Deshace** lo de ese numero, si sigue como quedo: lo que el usuario
+    /// escribio o dibujo despues no se pierde (`Err`, con el motivo).
+    fn deshacer(&mut self, _vuelta: u64) -> Result<(), String> {
+        Err("esta app no deshace".into())
+    }
     /// **Fotografia la ventana de delante** reducida a lo que aprovecha el
     /// modelo (`p`). Una app sin pantalla no mira.
     fn mirar(&mut self, _p: crate::vista_precisa::Presupuesto) -> Result<Mirada, String> {

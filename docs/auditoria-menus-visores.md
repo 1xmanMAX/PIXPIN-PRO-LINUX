@@ -46,6 +46,14 @@ Sigue el de los commits 4cfbc29a, 666db1e8 y 716218c5, más las reglas del dueñ
 | **Buscar todo** | El «⋯» de una fila no repite lo que hacen sus botones (el azul, «Ver en el chat», «Copiar»). Si no queda nada, la fila no lleva «⋯». | Duplicado (por ejemplo, «Copiar imagen» de una captura). |
 | **Asistente** (`asistente/planos.rs`) | Fuera la «zona elegida en el visor»: ya no hay botón para elegirla. Si se pide `donde=zona_elegida` o `lo_que_se_ve`, el asistente recibe una explicación y da él la zona. | Código muerto tras quitar «Preguntar al asistente». |
 
+## De Android 0.294 (1-ene-2027)
+
+- Su «···» vuelve a llevar pantalla completa, día/noche, imprimir y las funciones rápidas. **En el PC
+  no**: ya tienen botón en la barra o el riel, y el «⋮» no repite (regla del dueño).
+- Cambiar el nombre y «Solo el texto» ya estaban en el lector (clic en el nombre y el libro abierto).
+- «Aligerar el PDF» es nuevo en el lector: clic derecho sobre la hoja, sin texto elegido.
+- El espacio a los lados es un botón por lado, azul mientras está puesto; sin el «−» ni el «+».
+
 ## Lo que se queda aunque parezca repetido
 
 - **Clic derecho de pines, plano, modelo y galería.** Es el menú contextual y se queda completo,

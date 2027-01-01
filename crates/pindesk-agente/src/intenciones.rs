@@ -187,6 +187,12 @@ fn entender(texto: &str, app: &dyn App, agente: &Agente) -> Option<Orden> {
 
     // --- «¿Ya lo hiciste?», «¿qué hiciste?» (Android `IntencionesDeMas`,
     // `BitacoraDelAgente`): la verdad de lo hecho, sin modelo.
+    if crate::bitacora::pide_deshacer(&q) && agente.bitacora.por_deshacer().is_some() {
+        return orden(
+            r::DESHACER,
+            serde_json::json!({"idioma": crate::respuesta_corta::idioma_de(original, "es")}),
+        );
+    }
     if let Some(que) = crate::bitacora::pregunta_de(&q) {
         let idioma = crate::respuesta_corta::idioma_de(original, "es");
         return orden(

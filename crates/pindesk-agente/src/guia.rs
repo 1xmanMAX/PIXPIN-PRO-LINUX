@@ -891,6 +891,22 @@ pub const FICHAS: &[Ficha] = &[
         "hiciste hecho ultimo",
         &[],
     ),
+    f(
+        "deshacer_lo_ultimo",
+        "Deshacer lo último que hizo el agente",
+        r#"{"idioma":"es"}"#,
+        "lo_que_hice",
+        "deshaz deshacer undo quita vuelve atras",
+        &[("", "dile qué cambió después y pregúntale qué quita")],
+    ),
+    f(
+        "dibujar_en_lienzo",
+        "Dibujar o escribir en el lienzo que se ve: textos, recuadros, flechas, tablas",
+        r#"{"elementos":[{"tipo":"texto","x":0,"y":0,"texto":"Revisar"}]}"#,
+        RESULTADO,
+        "dibuja lienzo pizarra diagrama esquema nota recuadro flecha canvas anota",
+        &[("", "delegar_al_chat con el encargo entero")],
+    ),
 ];
 
 /// La ficha de `id`.

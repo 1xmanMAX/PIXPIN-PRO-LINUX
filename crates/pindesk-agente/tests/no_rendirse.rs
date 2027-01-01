@@ -21,6 +21,9 @@ struct AppDePrueba {
     fallan: Vec<(&'static str, &'static str)>,
     delante: Option<Ventana>,
     hechas: Vec<Peticion>,
+    /// Lo que hace se puede deshacer.
+    con_vuelta: bool,
+    deshechas: Vec<u64>,
 }
 
 impl App for AppDePrueba {
@@ -55,6 +58,13 @@ impl App for AppDePrueba {
             dia: dias_de(2026, 12, 31),
             minuto: 600,
         }
+    }
+    fn tomar_vuelta(&mut self) -> Option<u64> {
+        self.con_vuelta.then_some(self.hechas.len() as u64)
+    }
+    fn deshacer(&mut self, v: u64) -> Result<(), String> {
+        self.deshechas.push(v);
+        Ok(())
     }
     fn hacer(&mut self, p: Peticion) -> Result<String, String> {
         if let Peticion::Herramienta { nombre, .. } = &p
@@ -399,4 +409,44 @@ fn la_nota_cambia_donde_se_dice() {
     );
     assert!(nota_cambiada("uno", "x", None, Some("dos")).is_err());
     assert!(nota_cambiada("uno", " ", None, None).is_err());
+}
+
+/// **«Deshazlo»**, al instante: lo ultimo que se puede, una vez; y lo que no
+/// se pudo deshacer, con su motivo.
+#[test]
+fn deshazlo_vuelve_atras_lo_ultimo() {
+    let mut app = AppDePrueba {
+        con_vuelta: true,
+        ..Default::default()
+    };
+    let mut agente = Agente::nuevo();
+    let m = guion(vec![
+        llama("nota_en_chat", json!({"texto": "a"})),
+        dice("Listo."),
+    ]);
+    pedir(&mut app, &mut agente, &m, "apunta que falta la firma");
+    let mut decir = |app: &mut AppDePrueba, t: &str| {
+        planificador::turno(
+            &mut agente,
+            app,
+            None,
+            &mut Si,
+            &mut Vec::new(),
+            t,
+            &Opciones::default(),
+        )
+    };
+    let f = decir(&mut app, "deshazlo");
+    assert_eq!(f.avisos[0].arg("texto"), Some("Deshecho: Hecho del todo."));
+    assert_eq!(app.deshechas, [1]);
+    let f = decir(&mut app, "¿qué hiciste?");
+    assert!(
+        f.avisos[0]
+            .arg("texto")
+            .unwrap_or_default()
+            .contains("(deshecho)")
+    );
+    // Ya no queda nada: no es de aqui (y sin modelo, se dice).
+    let f = decir(&mut app, "deshazlo");
+    assert_eq!(f.avisos[0].clave, "agente-sin-modelo");
 }

@@ -7938,3 +7938,10 @@ nube-se-ven = { $n } gösteriliyor
 nube-pista = Sürükle: döndür · Sağ düğme: taşı · Tekerlek: yakınlaştır · Tıkla: noktanın koordinatları
 nube-abriendo = Noktalar okunuyor…
 nube-error = Nokta bulutu açılamadı
+
+# La calidad del audio de la pagina web (1-ene-2027)
+compartir-audio-detalle = Sayfadaki ses kalitesi: değiştirmek için tıklayın
+compartir-audio-original = Özgün ses
+compartir-audio-ligero = Hafif ses
+compartir-audio-ultraligero = Çok hafif ses
+compartir-audio-sin = Sessiz

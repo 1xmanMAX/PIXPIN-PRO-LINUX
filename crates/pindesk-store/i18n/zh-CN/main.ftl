@@ -7827,3 +7827,10 @@ nube-se-ven = 显示 { $n }
 nube-pista = 拖动：旋转 · 右键：移动 · 滚轮：缩放 · 单击：点的坐标
 nube-abriendo = 正在读取点…
 nube-error = 无法打开点云
+
+# La calidad del audio de la pagina web (1-ene-2027)
+compartir-audio-detalle = 页面音频质量：点击更改
+compartir-audio-original = 原始音频
+compartir-audio-ligero = 较小的音频
+compartir-audio-ultraligero = 极小的音频
+compartir-audio-sin = 不含音频

@@ -45,8 +45,10 @@ pub const NARANJA: Par = par(0xFF9500, 0xFF9F0A);
 
 /// El degradado de un recordatorio y el de una llamada, de la esquina de
 /// arriba a la izquierda a la de abajo a la derecha. No cambian de noche.
-pub const RECORDATORIO: [u32; 2] = [0xD9480F, 0xF08C00];
-pub const LLAMADA: [u32; 2] = [0x15803D, 0x27A857];
+/// Vivos, hacia el naranja y el verde de iOS (1-ene-2027, el dueno: los de
+/// antes se veian apagados).
+pub const RECORDATORIO: [u32; 2] = [0xFF6A00, 0xFF9800];
+pub const LLAMADA: [u32; 2] = [0x0FA946, 0x2DC653];
 
 /// Los contenedores del esquema de siempre del movil (`LightColors` y
 /// `DarkColors`): lo elegido aguado y lo que avisa, con su tinta.

@@ -8369,3 +8369,10 @@ nube-se-ven = يظهر { $n }
 nube-pista = السحب: تدوير · الزر الأيمن: تحريك · العجلة: تكبير · النقر: إحداثيات نقطة
 nube-abriendo = جارٍ قراءة النقاط…
 nube-error = تعذّر فتح سحابة النقاط
+
+# La calidad del audio de la pagina web (1-ene-2027)
+compartir-audio-detalle = جودة صوت الصفحة: انقر لتغييرها
+compartir-audio-original = الصوت الأصلي
+compartir-audio-ligero = صوت خفيف
+compartir-audio-ultraligero = صوت خفيف جدًا
+compartir-audio-sin = بدون صوت

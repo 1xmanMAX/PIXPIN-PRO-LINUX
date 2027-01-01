@@ -7976,3 +7976,10 @@ nube-se-ven = { $n } affichés
 nube-pista = Glisser : tourner · Bouton droit : déplacer · Molette : zoomer · Clic : coordonnées d’un point
 nube-abriendo = Lecture des points…
 nube-error = Impossible d’ouvrir le nuage de points
+
+# La calidad del audio de la pagina web (1-ene-2027)
+compartir-audio-detalle = Qualité du son de la page : cliquez pour la changer
+compartir-audio-original = Son original
+compartir-audio-ligero = Son léger
+compartir-audio-ultraligero = Son très léger
+compartir-audio-sin = Sans son

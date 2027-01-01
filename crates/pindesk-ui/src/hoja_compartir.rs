@@ -59,6 +59,20 @@ pub struct Formato {
     /// Un interruptor que cambia lo que sale (`Compartible.Interruptor` del
     /// movil: «Con anotaciones» en el PDF de un documento). Nace puesto.
     pub interruptor: Option<Interruptor>,
+    /// Una eleccion entre varias («Audio: original, ligero…»), en el sitio
+    /// del interruptor: cada clic pasa a la siguiente.
+    pub eleccion: Option<Eleccion>,
+}
+
+/// **Una eleccion de un formato** (Android `AudioLigero`, la calidad del audio
+/// de la pagina web): la primera es el formato tal cual; las demas le ponen su
+/// cola al id (`web#ligero`).
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Eleccion {
+    /// Encima: que se elige.
+    pub detalle: String,
+    /// Como se lee cada una y su cola.
+    pub opciones: Vec<(String, String)>,
 }
 
 /// **Un interruptor de un formato**: puesto, se genera el formato; quitado,
@@ -218,6 +232,8 @@ pub struct Estado {
     pub primera_fila: usize,
     /// Los formatos (por su posicion) cuyo interruptor se quito.
     pub apagados: BTreeSet<usize>,
+    /// Cual de su [`Eleccion`] lleva cada formato (por su posicion).
+    pub elecciones: std::collections::BTreeMap<usize, usize>,
 }
 
 impl Estado {
@@ -231,6 +247,7 @@ impl Estado {
                 .unwrap_or_else(|| c.paginas.iter().map(|p| p.clave.clone()).collect()),
             primera_fila: 0,
             apagados: BTreeSet::new(),
+            elecciones: Default::default(),
         }
     }
 
@@ -240,8 +257,24 @@ impl Estado {
         Some(!self.apagados.contains(&self.formato))
     }
 
-    /// Pone o quita el interruptor del formato puesto; sin interruptor, nada.
+    /// La eleccion puesta del formato: como se lee y su cola.
+    pub fn eleccion<'a>(&self, c: &'a Compartible) -> Option<&'a (String, String)> {
+        let o = &self.formato(c)?.eleccion.as_ref()?.opciones;
+        o.get(self.elecciones.get(&self.formato).copied().unwrap_or(0))
+    }
+
+    /// Pone o quita el interruptor del formato puesto, o pasa a la siguiente
+    /// de su eleccion; sin ninguno, nada.
     pub fn alternar_interruptor(&mut self, c: &Compartible) {
+        if let Some(n) = self
+            .formato(c)
+            .and_then(|f| f.eleccion.as_ref())
+            .map(|e| e.opciones.len().max(1))
+        {
+            let i = self.elecciones.entry(self.formato).or_default();
+            *i = (*i + 1) % n;
+            return;
+        }
         if self.interruptor(c).is_some() && !self.apagados.remove(&self.formato) {
             self.apagados.insert(self.formato);
         }
@@ -253,7 +286,10 @@ impl Estado {
         let f = self.formato(c)?;
         Some(match (&f.interruptor, self.interruptor(c)) {
             (Some(i), Some(false)) => i.id_apagado.clone(),
-            _ => f.id.clone(),
+            _ => match self.eleccion(c) {
+                Some((_, cola)) => format!("{}{cola}", f.id),
+                None => f.id.clone(),
+            },
         })
     }
 
@@ -744,7 +780,8 @@ pub fn disponer(c: &Compartible, e: &Estado, escala: f32) -> Disposicion {
     };
     // Con interruptor el renglon se parte: el interruptor a la derecha. La
     // ventana no cambia de tamano.
-    let interruptor = e.interruptor(c).map(|_| {
+    let con_control = e.interruptor(c).is_some() || e.eleccion(c).is_some();
+    let interruptor = con_control.then(|| {
         let w = (250.0 * k).min(peso.ancho / 2.0);
         peso.ancho -= w + 12.0 * k;
         Caja {
@@ -857,7 +894,30 @@ mod pruebas {
             cuantas,
             admite: None,
             interruptor: None,
+            eleccion: None,
         }
+    }
+
+    #[test]
+    fn la_eleccion_da_la_vuelta_y_le_pone_su_cola_al_id() {
+        let mut c = compartible(1);
+        c.formatos[0].eleccion = Some(Eleccion {
+            detalle: "Calidad del audio".into(),
+            opciones: vec![
+                ("Original".into(), String::new()),
+                ("Ligero".into(), "#ligero".into()),
+            ],
+        });
+        let mut e = Estado::nuevo(&c);
+        e.elegir_formato(&c, 0);
+        let id = c.formatos[0].id.clone();
+        assert!(disponer(&c, &e, 1.0).interruptor.is_some());
+        assert_eq!(e.id_a_generar(&c).unwrap(), id);
+        e.alternar_interruptor(&c);
+        assert_eq!(e.id_a_generar(&c).unwrap(), format!("{id}#ligero"));
+        assert_eq!(e.eleccion(&c).unwrap().0, "Ligero");
+        e.alternar_interruptor(&c);
+        assert_eq!(e.id_a_generar(&c).unwrap(), id);
     }
 
     #[test]

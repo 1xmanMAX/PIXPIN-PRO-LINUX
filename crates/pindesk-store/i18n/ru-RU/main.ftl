@@ -8117,3 +8117,10 @@ nube-se-ven = показано: { $n }
 nube-pista = Перетаскивание: поворот · Правая кнопка: сдвиг · Колесо: масштаб · Щелчок: координаты точки
 nube-abriendo = Чтение точек…
 nube-error = Не удалось открыть облако точек
+
+# La calidad del audio de la pagina web (1-ene-2027)
+compartir-audio-detalle = Качество звука на странице: нажмите, чтобы изменить
+compartir-audio-original = Исходный звук
+compartir-audio-ligero = Лёгкий звук
+compartir-audio-ultraligero = Очень лёгкий звук
+compartir-audio-sin = Без звука

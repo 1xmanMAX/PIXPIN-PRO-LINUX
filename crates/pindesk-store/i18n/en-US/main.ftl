@@ -7964,3 +7964,10 @@ nube-se-ven = { $n } shown
 nube-pista = Drag: rotate · Right button: move · Wheel: zoom · Click: coordinates of a point
 nube-abriendo = Reading the points…
 nube-error = The point cloud could not be opened
+
+# La calidad del audio de la pagina web (1-ene-2027)
+compartir-audio-detalle = Audio quality in the page: click to change it
+compartir-audio-original = Original audio
+compartir-audio-ligero = Light audio
+compartir-audio-ultraligero = Very light audio
+compartir-audio-sin = No audio

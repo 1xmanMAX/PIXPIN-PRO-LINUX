@@ -7921,3 +7921,10 @@ nube-se-ven = { $n } sichtbar
 nube-pista = Ziehen: drehen · Rechte Taste: verschieben · Rad: zoomen · Klick: Koordinaten eines Punkts
 nube-abriendo = Punkte werden gelesen…
 nube-error = Die Punktwolke konnte nicht geöffnet werden
+
+# La calidad del audio de la pagina web (1-ene-2027)
+compartir-audio-detalle = Audioqualität der Seite: zum Ändern klicken
+compartir-audio-original = Originalton
+compartir-audio-ligero = Leichter Ton
+compartir-audio-ultraligero = Sehr leichter Ton
+compartir-audio-sin = Ohne Ton

@@ -251,6 +251,20 @@ impl Agente {
             registro::VENTANAS => ventanas_abiertas(app),
             registro::IR_A_PAGINA => self.ir_a_pagina(app, args),
             registro::TEMPORIZADOR => temporizador(app, args),
+            registro::DESHACER => {
+                let Some((i, v)) = self.bitacora.por_deshacer() else {
+                    return Hecho::fallo("no hay nada mío que deshacer");
+                };
+                match app.deshacer(v) {
+                    Ok(()) => {
+                        let t = self
+                            .bitacora
+                            .deshecho(i, texto(args, "idioma") == Some("en"));
+                        Hecho::bien(t.clone(), Dicho::con("agente-texto", &[("texto", &t)]))
+                    }
+                    Err(e) => Hecho::fallo(&e),
+                }
+            }
             crate::guia::GUIA => match texto(args, "consulta") {
                 Some(q) => {
                     let t = crate::guia::contestar(q, app);

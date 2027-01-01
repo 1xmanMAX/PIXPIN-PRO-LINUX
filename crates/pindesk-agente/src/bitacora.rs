@@ -12,8 +12,9 @@
 //!   los últimos pedidos.
 //!
 //! Lo que solo lee (buscar, mirar) no se apunta si salió bien: no cambió
-//! nada. En Windows no hay «deshazlo» del agente (Android deshace tareas,
-//! aspecto y pantallas): lo pide el modelo con las acciones de siempre.
+//! nada. «Deshazlo» ([`Bitacora::por_deshacer`], 1-ene-2027) vuelve atrás lo
+//! último que se puede: una tarea, un mensaje, una nota, una celda o lo
+//! anotado, si sigue como quedó.
 
 use pindesk_frase::fechas::Momento;
 
@@ -33,6 +34,10 @@ pub struct Apunte {
     /// Fallo, pero en el mismo pedido se consiguio por otra via (Android,
     /// 31-dic-2026): no cuenta como fallo.
     pub recuperada: bool,
+    /// Con qué se deshace ([`crate::App::deshacer`]).
+    pub vuelta: Option<u64>,
+    /// Ya se deshizo.
+    pub deshecha: bool,
 }
 
 /// Qué se pregunta a la bitácora.
@@ -152,6 +157,30 @@ impl Bitacora {
         }
     }
 
+    /// **Lo último que se puede deshacer**: su sitio y su número.
+    pub fn por_deshacer(&self) -> Option<(usize, u64)> {
+        self.apuntes
+            .iter()
+            .enumerate()
+            .rev()
+            .filter(|(_, a)| a.ok && !a.deshecha)
+            .find_map(|(i, a)| a.vuelta.map(|v| (i, v)))
+    }
+
+    /// El apunte `i` queda deshecho; lo que se dice.
+    pub fn deshecho(&mut self, i: usize, ingles: bool) -> String {
+        let Some(a) = self.apuntes.get_mut(i) else {
+            return String::new();
+        };
+        a.deshecha = true;
+        let que = dicho(&a.resultado);
+        if ingles {
+            format!("Undone: {que}.")
+        } else {
+            format!("Deshecho: {que}.")
+        }
+    }
+
     /// Lo que fallo de `accion` en el ultimo pedido salio por otra via.
     pub fn recuperar(&mut self, accion: &str) {
         let n = self.del_ultimo_pedido().len();
@@ -228,7 +257,9 @@ impl Bitacora {
             return contados[contados.len().saturating_sub(MAX_CONTADOS)..]
                 .iter()
                 .map(|a| {
-                    let estado = if a.dijo_que_no {
+                    let estado = if a.deshecha {
+                        if ingles { " (undone)" } else { " (deshecho)" }.to_string()
+                    } else if a.dijo_que_no {
                         if ingles {
                             " (you said no)"
                         } else {
@@ -306,10 +337,16 @@ impl Bitacora {
         let lineas: Vec<String> = l
             .iter()
             .map(|a| {
-                let estado = if a.dijo_que_no {
+                let estado = if a.deshecha {
+                    "deshecho"
+                } else if a.dijo_que_no {
                     "el usuario dijo que no"
                 } else if a.ok {
-                    "ok"
+                    if a.vuelta.is_some() {
+                        "ok (se puede deshacer con deshacer_lo_ultimo)"
+                    } else {
+                        "ok"
+                    }
                 } else if a.recuperada {
                     "falló, pero salió por otra vía"
                 } else {
@@ -330,6 +367,36 @@ impl Bitacora {
             lineas.join("\n")
         ))
     }
+}
+
+/// **Si `q` (llano) pide «deshazlo»** (Android `IntencionesDeMas.DESHAZLO`).
+pub fn pide_deshacer(q: &str) -> bool {
+    let q = q.trim();
+    const DICHO: &[&str] = &[
+        "deshazlo",
+        "deshazla",
+        "deshaz",
+        "deshaz eso",
+        "deshaz esto",
+        "deshaz lo ultimo",
+        "deshaz el cambio",
+        "deshaz lo que hiciste",
+        "deshacer",
+        "deshacer eso",
+        "deshacer lo ultimo",
+        "revierte",
+        "revierte eso",
+        "revierte lo ultimo",
+        "vuelve a como estaba",
+        "undo",
+        "undo that",
+        "undo it",
+        "undo the last one",
+        "revert",
+        "revert that",
+        "revert it",
+    ];
+    DICHO.contains(&q)
 }
 
 /// **Si `q` (llano) pregunta «¿ya lo hiciste?»** o «¿qué hiciste?».
@@ -442,6 +509,8 @@ mod pruebas {
             pantalla: Some("Tareas".into()),
             dijo_que_no: false,
             recuperada: false,
+            vuelta: None,
+            deshecha: false,
         }
     }
 

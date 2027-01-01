@@ -11,9 +11,11 @@ apps/pindesk/src/agente_global/app.rs	Escrito en la nota.
 apps/pindesk/src/agente_global/app.rs	PinDesk no aceptó el pedido
 apps/pindesk/src/agente_global/app.rs	PinDesk no contestó (¿está cerrándose?)
 apps/pindesk/src/agente_global/app.rs	al releer la nota no está lo escrito
+apps/pindesk/src/agente_global/app.rs	de eso ya no me acuerdo
 apps/pindesk/src/agente_global/app.rs	de la pantalla, a su resolución de verdad
 apps/pindesk/src/agente_global/app.rs	esa nota ya no está abierta
 apps/pindesk/src/agente_global/app.rs	esa ventana ya no está abierta
+apps/pindesk/src/agente_global/app.rs	eso cambió después; dime qué quito y lo quito
 apps/pindesk/src/agente_global/app.rs	la nota ya no está en su chat
 apps/pindesk/src/agente_global/app.rs	no hay ninguna sección de Ajustes «{}»
 apps/pindesk/src/agente_global/app.rs	no se pudo guardar la nota: {e}
@@ -30,7 +32,9 @@ apps/pindesk/src/agente_global/lo_que_quedo.rs	cambió el orden
 apps/pindesk/src/agente_global/lo_que_quedo.rs	en «{chat}» hay {} nuevo(s): {}
 apps/pindesk/src/agente_global/lo_que_quedo.rs	en «{chat}» ya no está: {}
 apps/pindesk/src/agente_global/lo_que_quedo.rs	en «{que}» {}
+apps/pindesk/src/agente_global/lo_que_quedo.rs	eso cambió después; dime qué quito y lo quito
 apps/pindesk/src/agente_global/lo_que_quedo.rs	está el chat «{}»
+apps/pindesk/src/agente_global/lo_que_quedo.rs	no se pudo deshacer: {e}
 apps/pindesk/src/agente_global/lo_que_quedo.rs	ya no está el chat «{}»
 apps/pindesk/src/agente_global/lo_que_quedo.rs	ya no está {}
 apps/pindesk/src/agente_global/lo_que_quedo.rs	{COMPROBADO}al releer todavía no se ve ningún cambio; no lo repitas: compruébalo leyendo antes de decir que está]
@@ -359,6 +363,7 @@ apps/pindesk/src/asistente/documentos_acciones.rs	la página {p} no tiene el pá
 apps/pindesk/src/asistente/documentos_acciones.rs	la página {p} no tiene texto
 apps/pindesk/src/asistente/documentos_acciones.rs	leído con el OCR del PC
 apps/pindesk/src/asistente/documentos_acciones.rs	lo anotado no se entiende: {e}
+apps/pindesk/src/asistente/documentos_acciones.rs	lo anotado ya no está
 apps/pindesk/src/asistente/documentos_acciones.rs	nada: no hay nada asi en los chats
 apps/pindesk/src/asistente/documentos_acciones.rs	nada: no hay ningun chat «{c}» o no tiene nada asi
 apps/pindesk/src/asistente/documentos_acciones.rs	ningun archivo

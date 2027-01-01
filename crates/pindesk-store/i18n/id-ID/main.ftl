@@ -7820,3 +7820,10 @@ nube-se-ven = { $n } ditampilkan
 nube-pista = Seret: putar · Tombol kanan: geser · Roda: zoom · Klik: koordinat titik
 nube-abriendo = Membaca titik…
 nube-error = Awan titik tidak dapat dibuka
+
+# La calidad del audio de la pagina web (1-ene-2027)
+compartir-audio-detalle = Kualitas audio halaman: klik untuk mengubahnya
+compartir-audio-original = Audio asli
+compartir-audio-ligero = Audio ringan
+compartir-audio-ultraligero = Audio sangat ringan
+compartir-audio-sin = Tanpa audio

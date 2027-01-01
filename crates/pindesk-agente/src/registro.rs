@@ -114,6 +114,8 @@ pub const ABRIR_WEB: &str = "abrir_web";
 pub const MAS_ACCIONES: &str = "mas_acciones";
 /// «¿Ya lo hiciste?», «¿qué hiciste?» (Android `BitacoraDelAgente.LO_HECHO`).
 pub const LO_HECHO: &str = "lo_que_hice";
+/// «Deshazlo» (Android `BitacoraDelAgente.DESHACER`).
+pub const DESHACER: &str = "deshacer_lo_ultimo";
 
 /// **Las que solo leen**: si salen bien no cambian nada (no van a la
 /// bitácora).
@@ -177,6 +179,7 @@ pub fn de_lo_de_delante(c: crate::app::Clase) -> &'static [&'static str] {
         Clase::Nota => &[ESCRIBIR_EN_LA_NOTA],
         Clase::Tabla => &[CAMBIAR_CELDA],
         Clase::Lector => &["anotar_documento"],
+        Clase::Lienzo => &["dibujar_en_lienzo"],
         _ => &[],
     }
 }
@@ -312,6 +315,23 @@ pub const ACCIONES: &[Accion] = &[
     ),
     Accion {
         siempre: false,
+        claves: &[
+            "deshaz",
+            "deshacer",
+            "revierte",
+            "vuelve a como",
+            "undo",
+            "revert",
+        ],
+        ..propia(
+            DESHACER,
+            "Deshace lo último que hiciste tú (el agente) y se puede deshacer: una tarea, un mensaje, lo escrito en una nota, una celda o lo anotado. Lo que el usuario cambió después no se pierde.",
+            r#"{"type":"object","properties":{"idioma":{"type":"string","enum":["es","en"],"description":"el del usuario"}}}"#,
+            None,
+        )
+    },
+    Accion {
+        siempre: false,
         claves: &["nota", "escribe", "anade", "apunta", "corrige", "cambia"],
         ..propia(
             ESCRIBIR_EN_LA_NOTA,
@@ -418,6 +438,15 @@ pub const ACCIONES: &[Accion] = &[
         "lienzo_nuevo",
         Some(f::LIENZO),
         &["lienzo", "pizarra", "canvas"],
+    ),
+    // **Dibujar en el lienzo que se ve** (o, sin ninguno, en el del asistente):
+    // una nota, un recuadro, una flecha, una tabla…
+    del_asistente(
+        "dibujar_en_lienzo",
+        Some(f::LIENZO),
+        &[
+            "dibuja", "lienzo", "pizarra", "diagrama", "esquema", "canvas", "draw",
+        ],
     ),
     del_asistente(
         "escribir_en_chat",

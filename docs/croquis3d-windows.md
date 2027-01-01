@@ -23,6 +23,15 @@ contra Android 0.289.0).
 Android no tiene cotas ni «extruir» como tales en el croquis 3D: lo más parecido son la cuchilla
 (una banda de pie) y la pauta de la hoja.
 
+## Encendido (1-ene-2027)
+
+`SE_EDITA` está en `true`: se crean con «+» → Más → Croquis 3D y se editan con el lápiz del riel o F2.
+
+**Cuidado con el mismo croquis abierto en el móvil:** Android aún guarda al salir lo que tenía en
+pantalla y pisa lo que le llegó del PC mientras tanto. Por eso, al cerrar la ventana, lo dibujado
+aquí deja una copia en `croquis3d/copias/` del chat (las cinco últimas de cada croquis; no viajan).
+Se recupera arrastrándola a un chat.
+
 ## Las tandas
 
 ### 1. Datos — hecha

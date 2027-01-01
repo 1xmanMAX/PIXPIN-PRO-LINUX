@@ -7827,3 +7827,10 @@ nube-se-ven = { $n } 表示
 nube-pista = ドラッグ：回転 · 右ボタン：移動 · ホイール：拡大縮小 · クリック：点の座標
 nube-abriendo = 点を読み込んでいます…
 nube-error = 点群を開けませんでした
+
+# La calidad del audio de la pagina web (1-ene-2027)
+compartir-audio-detalle = ページの音質：クリックで変更
+compartir-audio-original = 元の音声
+compartir-audio-ligero = 軽い音声
+compartir-audio-ultraligero = とても軽い音声
+compartir-audio-sin = 音声なし

@@ -7827,3 +7827,10 @@ nube-se-ven = { $n }개 표시
 nube-pista = 드래그: 회전 · 오른쪽 버튼: 이동 · 휠: 확대/축소 · 클릭: 점의 좌표
 nube-abriendo = 점을 읽는 중…
 nube-error = 포인트 클라우드를 열 수 없습니다
+
+# La calidad del audio de la pagina web (1-ene-2027)
+compartir-audio-detalle = 페이지 오디오 품질: 클릭해서 변경
+compartir-audio-original = 원본 오디오
+compartir-audio-ligero = 가벼운 오디오
+compartir-audio-ultraligero = 아주 가벼운 오디오
+compartir-audio-sin = 오디오 없음

@@ -7940,3 +7940,10 @@ nube-se-ven = { $n } दिख रहे हैं
 nube-pista = खींचें: घुमाएँ · दायाँ बटन: सरकाएँ · पहिया: ज़ूम · क्लिक: बिंदु के निर्देशांक
 nube-abriendo = बिंदु पढ़े जा रहे हैं…
 nube-error = पॉइंट क्लाउड नहीं खुल सका
+
+# La calidad del audio de la pagina web (1-ene-2027)
+compartir-audio-detalle = पेज के ऑडियो की गुणवत्ता: बदलने के लिए क्लिक करें
+compartir-audio-original = मूल ऑडियो
+compartir-audio-ligero = हल्का ऑडियो
+compartir-audio-ultraligero = बहुत हल्का ऑडियो
+compartir-audio-sin = ऑडियो के बिना
