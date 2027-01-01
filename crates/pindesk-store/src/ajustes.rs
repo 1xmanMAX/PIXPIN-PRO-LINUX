@@ -319,14 +319,37 @@ pub enum FormatoColor {
 }
 
 /// **El juego de colores** (Android 0.220, `EstiloDeColor`): el de siempre
-/// (con su tema Cosmos) o Aurora, con su dia y su noche. El dia o la noche
-/// los sigue decidiendo Windows. Ver `pindesk_ui::aurora`.
+/// (con su tema Cosmos), Aurora, o las apariencias nuevas del movil
+/// (1-ene-2027): «Limpia», casi blanca con un solo azul, y «Sencilla»,
+/// neutra. Cada uno con su dia y su noche. Ver `pindesk_ui::aurora`.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, Default)]
 #[serde(rename_all = "lowercase")]
 pub enum EstiloColor {
     #[default]
     Clasico,
     Aurora,
+    Limpia,
+    Sencilla,
+}
+
+impl EstiloColor {
+    /// En el orden de Ajustes.
+    pub const TODOS: [EstiloColor; 4] = [
+        EstiloColor::Clasico,
+        EstiloColor::Limpia,
+        EstiloColor::Sencilla,
+        EstiloColor::Aurora,
+    ];
+
+    /// La clave de su nombre.
+    pub fn clave(self) -> &'static str {
+        match self {
+            EstiloColor::Clasico => "ajustes2-estilo-clasico",
+            EstiloColor::Limpia => "ajustes2-estilo-limpia",
+            EstiloColor::Sencilla => "ajustes2-estilo-sencilla",
+            EstiloColor::Aurora => "ajustes2-estilo-aurora",
+        }
+    }
 }
 
 /// **Con que empieza la ventana del chat** (Android PT5, `VistaPrincipal`):

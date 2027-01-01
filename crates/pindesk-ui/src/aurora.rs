@@ -315,6 +315,196 @@ pub const COLORES_NOCHE: Colores = Colores {
     cristal_visor_elegido: 0x006561,
 };
 
+/// **Los tonos de una apariencia** (Android y iPhone, 1-ene-2027,
+/// `TonosDeApariencia`): con ellos se hace el juego entero ([`apariencia`]).
+struct Tonos {
+    fondo: u32,
+    /// Lo que flota o va encima (menus, tarjetas blancas de dia).
+    encima: u32,
+    tarjeta: u32,
+    campo: u32,
+    texto: u32,
+    apagado: u32,
+    acento: u32,
+    sobre_acento: u32,
+    acento_suave: u32,
+    linea: u32,
+    /// El filete de lo que flota: un punto mas que la linea entre filas.
+    borde: u32,
+    mia: u32,
+    hora_mia: u32,
+    ajena: u32,
+    elegido: u32,
+    enlace: u32,
+    /// El acento lleno con letras blancas.
+    lleno: u32,
+}
+
+/// **El juego de una apariencia nueva**: sus tonos, y de Aurora lo que no es
+/// suyo (el verde de hecho, el rojo de borrar, el ambar de aviso).
+const fn apariencia(noche: bool, t: Tonos) -> Aurora {
+    let (e, c) = if noche {
+        (ESQUEMA_NOCHE, COLORES_NOCHE)
+    } else {
+        (ESQUEMA_DIA, COLORES_DIA)
+    };
+    Aurora {
+        noche,
+        esquema: Esquema {
+            primary: t.acento,
+            on_primary: t.sobre_acento,
+            primary_container: t.acento_suave,
+            on_primary_container: t.texto,
+            inverse_primary: t.acento,
+            secondary: t.acento,
+            on_secondary: t.sobre_acento,
+            secondary_container: t.acento_suave,
+            on_secondary_container: t.texto,
+            background: t.fondo,
+            on_background: t.texto,
+            surface: t.fondo,
+            on_surface: t.texto,
+            surface_variant: t.campo,
+            on_surface_variant: t.apagado,
+            surface_tint: t.acento,
+            outline: t.apagado,
+            outline_variant: t.borde,
+            surface_bright: t.elegido,
+            surface_dim: t.fondo,
+            surface_container_lowest: if noche { t.fondo } else { t.encima },
+            surface_container_low: t.tarjeta,
+            surface_container: t.encima,
+            surface_container_high: t.campo,
+            surface_container_highest: t.campo,
+            ..e
+        },
+        colores: Colores {
+            cromo: t.campo,
+            cromo_tinta: t.texto,
+            cromo_elegido: t.elegido,
+            cromo_tinta_elegida: t.texto,
+            burbuja_mia: t.mia,
+            tinta_mia: t.texto,
+            hora_mia: t.hora_mia,
+            burbuja_ajena: t.ajena,
+            tinta_ajena: t.texto,
+            hora_ajena: t.apagado,
+            burbuja_asistente: t.ajena,
+            tinta_asistente: t.texto,
+            hora_asistente: t.apagado,
+            papel_chat_a: t.fondo,
+            papel_chat_b: t.fondo,
+            seleccion: t.acento_suave,
+            enlace: t.enlace,
+            fondo_codigo: t.campo,
+            separador: t.linea,
+            pildora_arriba: 0x2C2E33,
+            pildora_abajo: 0x1C1D21,
+            pildora_tinta: 0xFFFFFF,
+            cristal_visor: 0x1E2023,
+            cristal_visor_elegido: t.lleno,
+            lienzo: if noche { t.encima } else { c.lienzo },
+            plano_fondo: if noche { t.encima } else { c.plano_fondo },
+            ..c
+        },
+        acento_noche: t.lleno,
+        contraste: false,
+    }
+}
+
+/// **«Limpia»**: casi blanca, un solo azul y noche negra. Los numeros del
+/// movil, con lo apagado y los enlaces un punto mas hondos donde alli no
+/// llegaban a 4,5:1.
+static LIMPIA_DIA: Aurora = apariencia(
+    false,
+    Tonos {
+        fondo: 0xF5F6F8,
+        encima: 0xFFFFFF,
+        tarjeta: 0xFFFFFF,
+        campo: 0xEDEFF2,
+        texto: 0x15171A,
+        apagado: 0x5F656E,
+        acento: 0x0071E3,
+        sobre_acento: 0xFFFFFF,
+        acento_suave: 0xE2EFFD,
+        linea: 0xE6E8EC,
+        borde: 0xCDD2D9,
+        mia: 0xDCEBFD,
+        hora_mia: 0x5A6675,
+        ajena: 0xFFFFFF,
+        elegido: 0xDDE1E6,
+        enlace: 0x005FC2,
+        lleno: 0x0071E3,
+    },
+);
+static LIMPIA_NOCHE: Aurora = apariencia(
+    true,
+    Tonos {
+        fondo: 0x000000,
+        encima: 0x1A1B1E,
+        tarjeta: 0x1A1B1E,
+        campo: 0x26282C,
+        texto: 0xF4F5F7,
+        apagado: 0x969BA4,
+        acento: 0x3D9BFF,
+        sobre_acento: 0x06182B,
+        acento_suave: 0x0F2743,
+        linea: 0x26282C,
+        borde: 0x3C3F45,
+        mia: 0x123A66,
+        hora_mia: 0xAFC0D4,
+        ajena: 0x1C1D21,
+        elegido: 0x35383D,
+        enlace: 0x6DB3FF,
+        lleno: 0x0A6CD4,
+    },
+);
+/// **«Sencilla»**: neutra, sin cajas de mas.
+static SENCILLA_DIA: Aurora = apariencia(
+    false,
+    Tonos {
+        fondo: 0xFAF9F6,
+        encima: 0xFFFFFF,
+        tarjeta: 0xFAF9F6,
+        campo: 0xEFEDE6,
+        texto: 0x1F1E1C,
+        apagado: 0x64625D,
+        acento: 0x2C6CBF,
+        sobre_acento: 0xFFFFFF,
+        acento_suave: 0xE4ECF6,
+        linea: 0xE8E6DF,
+        borde: 0xD3D0C6,
+        mia: 0xEFEDE6,
+        hora_mia: 0x64625D,
+        ajena: 0xFAF9F6,
+        elegido: 0xE2DFD6,
+        enlace: 0x2563B3,
+        lleno: 0x2C6CBF,
+    },
+);
+static SENCILLA_NOCHE: Aurora = apariencia(
+    true,
+    Tonos {
+        fondo: 0x191919,
+        encima: 0x242423,
+        tarjeta: 0x191919,
+        campo: 0x2A2A29,
+        texto: 0xF1F0ED,
+        apagado: 0x9B9A96,
+        acento: 0x82B7F2,
+        sobre_acento: 0x06182B,
+        acento_suave: 0x243447,
+        linea: 0x2C2C2B,
+        borde: 0x454543,
+        mia: 0x2A2A29,
+        hora_mia: 0x9B9A96,
+        ajena: 0x191919,
+        elegido: 0x3A3A38,
+        enlace: 0x82B7F2,
+        lleno: 0x3478C6,
+    },
+);
+
 pub const DIA: Aurora = Aurora {
     noche: false,
     esquema: ESQUEMA_DIA,
@@ -421,13 +611,63 @@ pub const fn agente(a: &Aurora) -> ColoresAgente {
 /// Lo pone quien lee los ajustes (al arrancar y al cambiarlos), como el tema
 /// Cosmos: lo miran hilos que nacen aparte (el chat, los visores, la barra
 /// del agente), y asi no hay que pasarlo por cada sitio que los abre.
-static ACTIVO: AtomicBool = AtomicBool::new(false);
+static ESTILO: AtomicU8 = AtomicU8::new(Estilo::Clasico as u8);
+
+/// **El aspecto de la app**: el de siempre, Aurora o una de las apariencias
+/// nuevas del movil (1-ene-2027).
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[repr(u8)]
+pub enum Estilo {
+    Clasico,
+    Aurora,
+    Limpia,
+    Sencilla,
+}
+
+/// El juego de dia o de noche de un estilo (`None`: el de siempre, que no es
+/// un juego: cada ventana lleva sus colores).
+pub fn del_estilo(e: Estilo, noche: bool) -> Option<&'static Aurora> {
+    Some(match (e, noche) {
+        (Estilo::Clasico, _) => return None,
+        (Estilo::Aurora, _) => de(noche),
+        (Estilo::Limpia, false) => &LIMPIA_DIA,
+        (Estilo::Limpia, true) => &LIMPIA_NOCHE,
+        (Estilo::Sencilla, false) => &SENCILLA_DIA,
+        (Estilo::Sencilla, true) => &SENCILLA_NOCHE,
+    })
+}
+
+/// Pone un estilo para toda la app.
+pub fn fijar_estilo(e: Estilo) {
+    if ESTILO.swap(e as u8, Ordering::Relaxed) != e as u8 {
+        avisar_cambio();
+    }
+}
+
+/// El estilo puesto.
+fn estilo() -> Estilo {
+    match ESTILO.load(Ordering::Relaxed) {
+        1 => Estilo::Aurora,
+        2 => Estilo::Limpia,
+        3 => Estilo::Sencilla,
+        _ => Estilo::Clasico,
+    }
+}
 
 /// Pone o quita Aurora para toda la app.
 pub fn fijar(activo: bool) {
-    if ACTIVO.swap(activo, Ordering::Relaxed) != activo {
-        avisar_cambio();
-    }
+    fijar_estilo(if activo {
+        Estilo::Aurora
+    } else {
+        Estilo::Clasico
+    });
+}
+
+/// Si el juego de ahora **no es el de Aurora tal cual** (un color del tema,
+/// el contraste alto o una apariencia nueva): quien tiene hechos los de
+/// Aurora saca los suyos con [`derivado`].
+pub fn con_juego_propio() -> bool {
+    semilla().is_some() || matches!(estilo(), Estilo::Limpia | Estilo::Sencilla)
 }
 
 /// **Cuantas veces ha cambiado el aspecto** (el estilo, el color del tema, el
@@ -629,18 +869,18 @@ pub fn semilla() -> Option<u32> {
 
 /// Si esta puesto Aurora (o un color del tema, que es Aurora de otro color).
 pub fn activo() -> bool {
-    ACTIVO.load(Ordering::Relaxed) || semilla().is_some()
+    estilo() != Estilo::Clasico || semilla().is_some()
 }
 
 /// **El juego de dia o de noche de ahora**: el del color del tema si hay uno
-/// (calculado una vez por semilla y guardado), o el de Aurora.
+/// (calculado una vez por semilla y guardado), o el del estilo puesto.
 pub fn juego(noche: bool) -> &'static Aurora {
     if let Some(a) = contraste_alto() {
         return a;
     }
     match semilla() {
         Some(s) => tenido(s, noche, NEGRO.load(Ordering::Relaxed) && noche),
-        None => de(noche),
+        None => del_estilo(estilo(), noche).unwrap_or_else(|| de(noche)),
     }
 }
 
@@ -1135,6 +1375,39 @@ mod pruebas {
                 );
             }
         }
+    }
+
+    #[test]
+    fn las_apariencias_nuevas_se_leen_y_mandan_al_ponerlas() {
+        for e in [Estilo::Limpia, Estilo::Sencilla] {
+            for noche in [false, true] {
+                let a = del_estilo(e, noche).unwrap();
+                assert_eq!(a.noche, noche);
+                for (nombre, tinta, fondo, minimo) in pares(a) {
+                    let r = contraste(tinta, fondo);
+                    assert!(
+                        r >= minimo,
+                        "{e:?} noche={noche} {nombre}: {r:.2} < {minimo} ({tinta:06x} sobre {fondo:06x})"
+                    );
+                }
+                let m = maqueta(a);
+                assert!(contraste(m.sobre_acento, m.acento) >= 3.0, "{m:?}");
+                assert!(contraste(m.tenue, m.fondo) >= 3.0, "{m:?}");
+            }
+        }
+        let _c = candado();
+        fijar_color(None, false);
+        fijar_estilo(Estilo::Limpia);
+        assert!(activo() && con_juego_propio());
+        assert_eq!(juego(true).esquema.surface, 0x000000);
+        // El color del tema manda sobre el estilo.
+        fijar_color(Some(0x1A73E8), false);
+        assert_ne!(juego(true).esquema.surface, 0x000000);
+        fijar_color(None, false);
+        fijar(true);
+        assert!(activo() && !con_juego_propio());
+        fijar(false);
+        assert!(!activo() && !con_juego_propio());
     }
 
     /// Los cuatro temas de contraste de Windows 11, y el blanco y negro de

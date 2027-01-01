@@ -383,6 +383,14 @@ mod pruebas {
             ("aurora, dia".to_string(), de(Some(&aurora::DIA), false)),
             ("aurora, noche".to_string(), de(Some(&aurora::NOCHE), true)),
         ];
+        for e in [aurora::Estilo::Limpia, aurora::Estilo::Sencilla] {
+            for noche in [false, true] {
+                v.push((
+                    format!("{e:?}, noche={noche}"),
+                    de(aurora::del_estilo(e, noche), noche),
+                ));
+            }
+        }
         for s in SEMILLAS {
             for (noche, negro) in [(false, false), (true, false), (true, true)] {
                 let j = tema_de_semilla::juego(s, noche, negro);
