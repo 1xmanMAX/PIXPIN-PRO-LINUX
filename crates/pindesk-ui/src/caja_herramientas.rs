@@ -123,7 +123,7 @@ pub const BOTONES: [BotonCaja; 14] = [
 /// cada anfitrion se queda con lo suyo (`dibujo::permitidas`) y
 /// `barra_superior` lo agrupa con [`BARRA_AGRUPADA`]. Con cuarenta botones
 /// sueltos no cabia en una fila ni a 120 % en 1080 p.
-pub const BOTONES_EDITOR: [BotonCaja; 40] = [
+pub const BOTONES_EDITOR: [BotonCaja; 41] = [
     BotonCaja::Elegir(Herramienta::Mano),
     BotonCaja::Elegir(Herramienta::Lazo),
     // La bolita, junto al lazo: las dos eligen sin marquesina (`Tool.BOLITA`).
@@ -157,6 +157,7 @@ pub const BOTONES_EDITOR: [BotonCaja; 40] = [
     BotonCaja::Elegir(Herramienta::Escalar),
     BotonCaja::Elegir(Herramienta::EscalaGrafica),
     BotonCaja::Elegir(Herramienta::Zona),
+    BotonCaja::Elegir(Herramienta::Vinculo),
     // Las cinco que no dibujan nada: miran lo que ya hay y lo cambian.
     BotonCaja::Elegir(Herramienta::Relleno),
     BotonCaja::Elegir(Herramienta::Recortar),
@@ -201,7 +202,7 @@ pub const BOTONES_EDITOR: [BotonCaja; 40] = [
 ///   su propio grupo al lado de deshacer: las dos sacan el dibujo.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub enum GrupoBarra {
-    /// Elegir de otras formas: el lazo, la bolita y la zona.
+    /// Elegir de otras formas: el lazo, la bolita, la zona y el vinculo.
     Elegir,
     /// Lo que pinta a mano ademas del lapiz: el grafito, el resaltador y el
     /// bote («el bote no traza, pero lo que se hace con el es dar color»).
@@ -239,7 +240,7 @@ impl GrupoBarra {
         use BotonCaja::Elegir as E;
         use Herramienta as H;
         match self {
-            GrupoBarra::Elegir => &[E(H::Lazo), E(H::Bolita), E(H::Zona)],
+            GrupoBarra::Elegir => &[E(H::Lazo), E(H::Bolita), E(H::Zona), E(H::Vinculo)],
             GrupoBarra::Trazar => &[E(H::Grafito), E(H::Resaltador), E(H::Relleno)],
             GrupoBarra::Formas => &[E(H::Rectangulo), E(H::Elipse), E(H::Rombo), E(H::Arco)],
             GrupoBarra::Flechas => &[
@@ -1072,8 +1073,8 @@ mod pruebas {
         // laser y el cronograma (F8, F14, F12); 32 con soldar vertices, 33 con
         // la bolita y 32 otra vez al quitar el cronograma; 33 con la marca de
         // angulo (laminas de geometria); 32 sin el marco, que pone el riel (22-oct);
-        // 33 con las piezas de anotar (22-nov).
-        assert_eq!(herramientas, 33, "faltan o sobran herramientas en la caja");
+        // 33 con las piezas de anotar (22-nov); 34 con el vinculo (2-ene-2027).
+        assert_eq!(herramientas, 34, "faltan o sobran herramientas en la caja");
         assert!(BOTONES_EDITOR.contains(&BotonCaja::Imagen));
         assert!(BOTONES_EDITOR.contains(&BotonCaja::Figuras));
         assert!(BOTONES_EDITOR.contains(&BotonCaja::Elegir(Herramienta::Grafito)));

@@ -55,6 +55,7 @@ pub const NOMBRES: &[&str] = &[
     "escalar",
     "escala-grafica",
     "zona",
+    "vinculo",
     "relleno",
     "recortar",
     "extender",

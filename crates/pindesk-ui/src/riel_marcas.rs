@@ -81,6 +81,8 @@ pub enum DestinoRiel {
     OjoDeLaLista,
     /// La fila `i` de la lista de marcadores: ir a esa marca.
     IrAMarca(usize),
+    /// El lapiz de la fila `i`: cambiarle el nombre.
+    NombrarMarca(usize),
     /// La papelera de la fila `i`: quitar esa marca.
     QuitarMarca(usize),
     /// Dentro del riel o de la tira pero fuera de todo boton: no es del
@@ -89,6 +91,14 @@ pub enum DestinoRiel {
     Hueco,
     /// Fuera: le toca al lienzo.
     Fuera,
+}
+
+/// El lapiz de una fila: a la izquierda de su papelera.
+pub fn lapiz_de(papelera: Rect) -> Rect {
+    Rect {
+        x: papelera.x - papelera.ancho as i32,
+        ..papelera
+    }
 }
 
 /// El riel ya colocado para una ventana, una escala y un numero de marcas.
@@ -353,6 +363,9 @@ impl Riel {
             for (i, (fila, quitar)) in t.filas.iter().enumerate() {
                 if quitar.contiene(p) {
                     return DestinoRiel::QuitarMarca(i);
+                }
+                if lapiz_de(*quitar).contiene(p) {
+                    return DestinoRiel::NombrarMarca(i);
                 }
                 if fila.contiene(p) {
                     return DestinoRiel::IrAMarca(i);

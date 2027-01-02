@@ -885,7 +885,6 @@ apps/pindesk/src/lecciones/almacen.rs	Audio de la lección
 apps/pindesk/src/lecciones/almacen.rs	Foto de la lección
 apps/pindesk/src/lecciones/almacen.rs	Nota de voz de la lección
 apps/pindesk/src/lector_pdf.rs	sin hojas
-apps/pindesk/src/lector_pdf.rs	{} Hoja {}
 apps/pindesk/src/lector_pdf/office.rs	Microsoft Print to PDF
 apps/pindesk/src/lectura_veloz.rs	Nota
 apps/pindesk/src/lectura_veloz.rs	abrir Lectura Veloz

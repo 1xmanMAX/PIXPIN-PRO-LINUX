@@ -46,6 +46,7 @@ mod png;
 pub mod rapido;
 pub mod texto;
 pub mod union;
+pub mod vinculos;
 pub mod vistazo;
 
 #[cfg(not(windows))]

@@ -501,7 +501,7 @@ fn caja_heredada(archivo: &Archivo, pagina: &Dicc, clave: &[u8]) -> Option<[f64;
 /// **El papel que se ve**: el `/CropBox` recortado al `/MediaBox`, que es lo
 /// que pinta Windows y sobre lo que se anoto; sin `/CropBox`, el
 /// `/MediaBox`. `None` si no tiene medida.
-fn caja_de(archivo: &Archivo, pagina: &Dicc) -> Option<[f64; 4]> {
+pub(crate) fn caja_de(archivo: &Archivo, pagina: &Dicc) -> Option<[f64; 4]> {
     let media = caja_heredada(archivo, pagina, b"MediaBox")?;
     let caja = match caja_heredada(archivo, pagina, b"CropBox") {
         Some(c) => [
@@ -517,7 +517,7 @@ fn caja_de(archivo: &Archivo, pagina: &Dicc) -> Option<[f64; 4]> {
 
 /// El giro, heredado, en 0, 90, 180 o 270: hay archivos que escriben `-90` o
 /// `630`, y los dos son 270.
-fn giro_de(archivo: &Archivo, pagina: &Dicc) -> i32 {
+pub(crate) fn giro_de(archivo: &Archivo, pagina: &Dicc) -> i32 {
     let mut d = Some(pagina.clone());
     let mut saltos = 0;
     while let Some(actual) = d {
@@ -743,12 +743,12 @@ fn indice(
 // ---------------------------------------------------------------------------
 // Valores
 
-fn nombre(n: &[u8]) -> Valor {
+pub(crate) fn nombre(n: &[u8]) -> Valor {
     Valor::Nombre(n.to_vec())
 }
 
 /// Un real corto: cuatro decimales como mucho y sin ceros de sobra.
-fn real(v: f64) -> Valor {
+pub(crate) fn real(v: f64) -> Valor {
     let v = if v.is_finite() { v } else { 0.0 };
     let r = (v * 10_000.0).round() / 10_000.0;
     let s = if r == r.trunc() {
@@ -759,7 +759,7 @@ fn real(v: f64) -> Valor {
     Valor::Numero(s.into_bytes())
 }
 
-fn lista(v: &[f64]) -> Valor {
+pub(crate) fn lista(v: &[f64]) -> Valor {
     Valor::Lista(v.iter().map(|x| real(*x)).collect())
 }
 
