@@ -664,15 +664,107 @@ fn disco_en(c: &mut Constructor, centro: [f64; 2], r: f64, color: u32, capa: f64
     c.triangulos(&t, color, Some(capa));
 }
 
+// ------------------------------------------------------------ los nombres
+
+/// Lo que va entre el emoticono y el nombre (no se ve): el mismo que en los
+/// demas visores (`pindesk_motor2d::marcas`, iPad 102 y Android 0.298).
+const SEPARA_EL_NOMBRE: char = '\u{2063}';
+/// Lo mas largo que puede ser un nombre, en letras.
+const NOMBRE_MAXIMO: usize = 60;
+/// El de un marcador sin emoticono, como lo ensenan los moviles.
+const SIN_EMOTICONO: &str = "📍";
+
+fn es_emoticono(t: &str) -> bool {
+    !t.is_empty() && t.encode_utf16().count() <= 8 && !t.chars().any(char::is_alphanumeric)
+}
+
+/// **Como se llama un marcador**, de lo que guarda su `nombre`: el emoticono
+/// del movil y, detras del separador, su nombre; o, los de antes del PC, el
+/// nombre a secas. Vacio, sin nombre.
+pub fn rotulo_de(nombre: &str) -> &str {
+    match nombre.split_once(SEPARA_EL_NOMBRE) {
+        Some((_, n)) => n.trim(),
+        None if es_emoticono(nombre.trim()) => "",
+        None => nombre.trim(),
+    }
+}
+
+/// El `nombre` con ese rotulo puesto (vacio, se lo quita) y el emoticono que
+/// tuviera.
+pub fn con_rotulo(nombre: &str, rotulo: &str) -> String {
+    let cara = nombre
+        .split(SEPARA_EL_NOMBRE)
+        .next()
+        .map(str::trim)
+        .filter(|c| es_emoticono(c));
+    let limpio: String = rotulo
+        .chars()
+        .map(|c| if c.is_control() || c == '|' { ' ' } else { c })
+        .filter(|c| *c != SEPARA_EL_NOMBRE)
+        .collect();
+    let limpio: String = limpio.trim().chars().take(NOMBRE_MAXIMO).collect();
+    match (limpio.trim_end(), cara) {
+        ("", c) => c.unwrap_or_default().to_string(),
+        (n, c) => format!("{}{SEPARA_EL_NOMBRE}{n}", c.unwrap_or(SIN_EMOTICONO)),
+    }
+}
+
+/// La caja donde se escribe un nombre: recibe el de ahora y contesta por el
+/// canal (`None`, cancelado). La pone la aplicacion, que tiene los textos.
+pub type CajaDeNombre = fn(String) -> std::sync::mpsc::Receiver<Option<String>>;
+static CAJA_DE_NOMBRE: std::sync::OnceLock<CajaDeNombre> = std::sync::OnceLock::new();
+
+/// Con que se escribe el nombre de un marcador (una vez, al arrancar).
+pub fn poner_caja_de_nombre(f: CajaDeNombre) {
+    let _ = CAJA_DE_NOMBRE.set(f);
+}
+
+/// **El nombre que se esta pidiendo** en una ventana: de que marcador y por
+/// donde llega.
+#[derive(Default)]
+pub struct Nombrando(Option<(String, std::sync::mpsc::Receiver<Option<String>>)>);
+
+impl Nombrando {
+    /// Abre la caja para el marcador `id`; con una abierta, primero esa.
+    pub fn pedir(&mut self, id: &str, nombre: &str) {
+        if self.0.is_none()
+            && let Some(f) = CAJA_DE_NOMBRE.get()
+        {
+            self.0 = Some((id.to_string(), f(rotulo_de(nombre).to_string())));
+        }
+    }
+
+    /// Lo que puede dormir la ventana: con la caja abierta, poco (lo escrito
+    /// llega por un canal, sin mensaje de Windows).
+    pub fn espera(&self, ms: u32) -> u32 {
+        if self.0.is_some() { ms.min(150) } else { ms }
+    }
+
+    /// Una vez por vuelta: el marcador y lo escrito, si ya llego.
+    pub fn llego(&mut self) -> Option<(String, String)> {
+        use std::sync::mpsc::TryRecvError;
+        let (id, r) = self.0.take()?;
+        match r.try_recv() {
+            Ok(n) => n.map(|n| (id, n)),
+            Err(TryRecvError::Empty) => {
+                self.0 = Some((id, r));
+                None
+            }
+            Err(TryRecvError::Disconnected) => None,
+        }
+    }
+}
+
 /// **Pinta los puntos**: cada uno con su numero (1, 2, 3…), en el cristal
 /// oscuro del riel; el que tiene el raton encima, mas grande, y el de la
-/// vista de ahora en el azul de lo pulsado.
+/// vista de ahora en el azul de lo pulsado. A su izquierda, su nombre si lo
+/// tiene (`nombres`: lo que guarda cada uno).
 #[allow(clippy::too_many_arguments)]
 pub fn pintar_puntos(
     c: &mut Constructor,
     textos: &mut Textos,
     isla: [f64; 4],
-    n: usize,
+    nombres: &[&str],
     alto: u32,
     e: f64,
     encima: Option<usize>,
@@ -682,20 +774,15 @@ pub fn pintar_puntos(
     let azul = crate::convertir::rgba(0x00, 0x60, 0xDF);
     let blanco = crate::convertir::rgba(255, 255, 255);
     let capa = crate::trazos::CAPA_RAYAS * 10.0;
-    for (i, p) in puntos(isla, n, alto, e).into_iter().enumerate() {
+    for (i, p) in puntos(isla, nombres.len(), alto, e).into_iter().enumerate() {
         let d = if encima == Some(i) {
             PUNTO_CERCA
         } else {
             PUNTO
         } * e;
+        let color = if actual == Some(i) { azul } else { cristal };
         disco_en(c, p, d / 2.0 + 1.0 * e, 0x60ff_ffff, capa * 2.0);
-        disco_en(
-            c,
-            p,
-            d / 2.0,
-            if actual == Some(i) { azul } else { cristal },
-            capa,
-        );
+        disco_en(c, p, d / 2.0, color, capa);
         let t = (i + 1).to_string();
         let tam = 11.0 * e;
         let w = textos.medir_pantalla(&t, tam);
@@ -708,12 +795,60 @@ pub fn pintar_puntos(
             blanco,
             p[0] + d,
         );
+        let nombre = rotulo_de(nombres[i]);
+        if nombre.is_empty() {
+            continue;
+        }
+        let tam = 12.0 * e;
+        let w = textos.medir_pantalla(nombre, tam).min(220.0 * e);
+        let (r, aire) = (10.0 * e, 4.0 * e);
+        // De derecha a izquierda: el punto, un hueco y la pastilla.
+        let x1 = isla[0].min(p[0] - PUNTO_CERCA / 2.0 * e) - 6.0 * e - r;
+        let x0 = x1 - w - 2.0 * aire + r;
+        let (a, b) = ([x0, p[1] - r], [x1, p[1] + r]);
+        disco_en(c, [x0, p[1]], r, cristal, capa);
+        disco_en(c, [x1, p[1]], r, cristal, capa);
+        c.triangulos(
+            &[a, [b[0], a[1]], b, a, b, [a[0], b[1]]],
+            cristal,
+            Some(capa),
+        );
+        textos.en_pantalla(
+            c,
+            nombre,
+            x0 - r / 2.0 + aire,
+            p[1] + tam * 0.36,
+            tam,
+            blanco,
+            x1 + r,
+        );
     }
 }
 
 #[cfg(test)]
 mod pruebas {
     use super::*;
+
+    #[test]
+    fn el_nombre_va_con_su_emoticono_y_los_de_antes_se_leen() {
+        // Sin nombre, del movil (un emoticono) y del PC de antes (a secas).
+        assert_eq!(rotulo_de(""), "");
+        assert_eq!(rotulo_de("🔖"), "");
+        assert_eq!(rotulo_de("Muro 3"), "Muro 3");
+        let n = con_rotulo("🔖", " Eje A|B ");
+        assert_eq!(
+            (n.as_str(), rotulo_de(&n)),
+            ("🔖\u{2063}Eje A B", "Eje A B")
+        );
+        // Uno del PC pasa a la forma de todos; vacio, se lo quita.
+        assert_eq!(con_rotulo("Muro 3", "Muro 4"), "📍\u{2063}Muro 4");
+        assert_eq!(con_rotulo(&n, "  "), "🔖");
+        assert_eq!(con_rotulo("Muro 3", ""), "");
+        assert_eq!(
+            rotulo_de(&con_rotulo("", &"x".repeat(90))).len(),
+            NOMBRE_MAXIMO
+        );
+    }
 
     /// Un marcador de una nube puesto en el iPhone (sin origen) o en otro
     /// aparato (con el suyo, algo corrido) es la misma vista aqui.

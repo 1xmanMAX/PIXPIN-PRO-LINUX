@@ -1502,6 +1502,7 @@ pub fn ver_con_barra(
     let mut del_limpio: Option<&'static str> = None;
     // **Los marcadores y los marcos** (19-oct-2026), con todo el estado.
     let mut guardados = crate::marcadores::Guardados::de(fichero_marcadores.as_deref());
+    let mut nombrando = crate::marcadores::Nombrando::default();
     let mut punto_encima: Option<usize> = None;
     // El marcador que es la vista de ahora (su punto en azul; su tinta se ve).
     let mut actual: Option<usize> = None;
@@ -1684,6 +1685,7 @@ pub fn ver_con_barra(
                     Some(l) if l.a_la_vista() => espera.min(50),
                     _ => espera,
                 };
+                let espera = nombrando.espera(espera);
                 let _ = MsgWaitForMultipleObjectsEx(None, espera, QS_ALLINPUT, MWMO_INPUTAVAILABLE);
             }
             let mut m = MSG::default();
@@ -1806,6 +1808,7 @@ pub fn ver_con_barra(
         let mut poner_marcador = false;
         let mut ir_a_marcador: Option<usize> = None;
         let mut quitar_marcador: Option<usize> = None;
+        let mut nombrar_marcador: Option<usize> = None;
         let mut cambiar_anotar = false;
         let mut cambiar_marcos = false;
         let mut imprimir_marcos = false;
@@ -1944,6 +1947,9 @@ pub fn ver_con_barra(
                         } else if matches!(ev, Ev::Bajar(_, _, 2)) {
                             // Clic derecho en un punto: quitar el marcador.
                             quitar_marcador = punto_bajo(x, y);
+                        } else if matches!(ev, Ev::Doble(..)) {
+                            // Doble clic: ponerle nombre.
+                            nombrar_marcador = punto_bajo(x, y);
                         } else {
                             ir_a_marcador = punto_bajo(x, y);
                         }
@@ -3145,6 +3151,16 @@ pub fn ver_con_barra(
         if let Some(i) = ir_a_marcador {
             pedir_estado = guardados.c.modelo.get(i).map(|m| (m.estado.clone(), true));
         }
+        if let Some(mk) = nombrar_marcador.and_then(|i| guardados.c.modelo.get(i)) {
+            nombrando.pedir(&mk.id, &mk.nombre);
+        }
+        if let Some((id, nombre)) = nombrando.llego()
+            && let Some(mk) = guardados.c.modelo.iter_mut().find(|m| m.id == id)
+        {
+            mk.nombre = crate::marcadores::con_rotulo(&mk.nombre, &nombre);
+            guardados.guardar();
+            sucio = true;
+        }
         if let Some(i) = quitar_marcador.filter(|i| *i < guardados.c.modelo.len()) {
             let id = guardados.c.modelo.remove(i).id;
             if anotando.as_deref() == Some(id.as_str()) {
@@ -3902,11 +3918,17 @@ pub fn ver_con_barra(
             let puntos_m = match riel_cajas(w, e, botones_riel.len()) {
                 Some((isla, _)) if con_riel && !guardados.c.modelo.is_empty() => {
                     let mut c = Constructor::nuevo();
+                    let nombres: Vec<&str> = guardados
+                        .c
+                        .modelo
+                        .iter()
+                        .map(|m| m.nombre.as_str())
+                        .collect();
                     crate::marcadores::pintar_puntos(
                         &mut c,
                         &mut textos,
                         isla,
-                        guardados.c.modelo.len(),
+                        &nombres,
                         h,
                         e,
                         punto_encima,

@@ -2889,6 +2889,7 @@ pub fn ver(
     // **Los marcadores** (19-oct-2026): la vista (centro y zoom) con su
     // numero; sus puntos van bajo el riel. El que tiene el raton encima.
     let mut marcadores = crate::marcadores::Guardados::de(acciones.marcadores.as_deref());
+    let mut nombrando = crate::marcadores::Nombrando::default();
     let mut punto_encima: Option<usize> = None;
     // **Lo de Civil 3D** (Android 0.236): las coordenadas, el sistema, los
     // puntos COGO y la ortofoto (donde cae, respecto a que origen).
@@ -3087,6 +3088,7 @@ pub fn ver(
                     Some(l) if l.a_la_vista() => espera.min(50),
                     _ => espera,
                 };
+                let espera = nombrando.espera(espera);
                 let _ = MsgWaitForMultipleObjectsEx(None, espera, QS_ALLINPUT, MWMO_INPUTAVAILABLE);
             }
             let mut m = MSG::default();
@@ -3302,6 +3304,7 @@ pub fn ver(
         let mut poner_marcador = false;
         let mut ir_a_marcador: Option<usize> = None;
         let mut quitar_marcador: Option<usize> = None;
+        let mut nombrar_marcador: Option<usize> = None;
         // Ir a un marco (su ficha, abajo a la izquierda).
         let mut ir_a_marco: Option<usize> = None;
         let (n_marcos, marcando_ahora) = (marcos.len(), marcando);
@@ -3505,6 +3508,9 @@ pub fn ver(
                             ir_a_marco = Some(i);
                         } else if matches!(ev, Ev::Bajar(_, _, 2)) {
                             quitar_marcador = punto_bajo(x, y);
+                        } else if matches!(ev, Ev::Doble(..)) {
+                            // Doble clic: ponerle nombre.
+                            nombrar_marcador = punto_bajo(x, y);
                         } else {
                             ir_a_marcador = punto_bajo(x, y);
                         }
@@ -4104,6 +4110,16 @@ pub fn ver(
                 aviso_lejos = None;
             }
             avisado_lo_lejano |= lejano;
+            sucio = true;
+        }
+        if let Some(mk) = nombrar_marcador.and_then(|i| marcadores.c.plano.get(i)) {
+            nombrando.pedir(&mk.id, &mk.nombre);
+        }
+        if let Some((id, nombre)) = nombrando.llego()
+            && let Some(mk) = marcadores.c.plano.iter_mut().find(|m| m.id == id)
+        {
+            mk.nombre = crate::marcadores::con_rotulo(&mk.nombre, &nombre);
+            marcadores.guardar();
             sucio = true;
         }
         // Los marcadores: el de la vista de ahora (la que se ve al pararse),
@@ -5027,11 +5043,17 @@ pub fn ver(
                 (Some((pm, _)), Some((isla, _))) if riel_ve && !marcadores.c.plano.is_empty() => {
                     let mut c = Constructor::nuevo();
                     let actual = marcador_actual(&marcadores.c.plano, &camara, pm.origen, w, h);
+                    let nombres: Vec<&str> = marcadores
+                        .c
+                        .plano
+                        .iter()
+                        .map(|m| m.nombre.as_str())
+                        .collect();
                     crate::marcadores::pintar_puntos(
                         &mut c,
                         &mut textos,
                         isla,
-                        marcadores.c.plano.len(),
+                        &nombres,
                         h,
                         e,
                         punto_encima,
