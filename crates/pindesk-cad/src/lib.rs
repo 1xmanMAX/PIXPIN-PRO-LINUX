@@ -19,6 +19,7 @@
 #![cfg_attr(not(windows), allow(dead_code))]
 
 /// Acercar el plano sin vaiven: la rueda, el pellizco y la camara suave.
+pub mod a_la_vista;
 pub mod acercar;
 pub mod anotado;
 /// Cuanto se pinta mientras se mueve el plano (como Android).

@@ -1581,6 +1581,11 @@ mod pruebas {
             .iter()
             .filter(|x| x.rol == Rol::Usuario)
             .map(Mensaje::texto_entero)
+            // Lo primero que dice va junto a que contesto.
+            .map(|t| match t.strip_prefix(CONTESTO) {
+                Some(r) if !r.trim().is_empty() => r.trim().to_string(),
+                _ => t,
+            })
             .filter(|t| t != CONTESTO && t != SILENCIO)
             .collect()
     }

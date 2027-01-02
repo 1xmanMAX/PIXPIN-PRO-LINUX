@@ -3915,6 +3915,10 @@ pub fn ver_con_barra(
             if let Some((m, p)) = &globo_m {
                 capas.push((p, vista_pantalla(m, w, h)));
             }
+            crate::a_la_vista::apuntar(
+                hwnd.0 as isize,
+                crate::a_la_vista::Vista::Modelo { camara: cam, w, h },
+            );
             let puntos_m = match riel_cajas(w, e, botones_riel.len()) {
                 Some((isla, _)) if con_riel && !guardados.c.modelo.is_empty() => {
                     let mut c = Constructor::nuevo();
@@ -4174,6 +4178,7 @@ pub fn ver_con_barra(
     }
     // SAFETY: ventanas propias.
     unsafe {
+        crate::a_la_vista::olvidar(hwnd.0 as isize);
         let _ = DestroyWindow(hbarra);
         let _ = DestroyWindow(hwnd);
     }

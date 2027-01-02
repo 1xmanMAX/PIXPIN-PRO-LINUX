@@ -991,7 +991,7 @@ mod pruebas {
     #[test]
     fn la_prueba_de_clave_es_minima() {
         let c = cuerpo_de_prueba();
-        assert_eq!(c["max_tokens"], 16);
+        assert_eq!(c["max_tokens"], 64);
         assert!(c.get("stream").is_none() && c.get("tools").is_none());
     }
 
@@ -1029,7 +1029,9 @@ mod pruebas {
             .filter_map(|t| t["type"].as_str())
             .collect();
         assert!(
-            tipos.contains(&"web_search_20250305") && tipos.contains(&"web_fetch_20250910"),
+            herramientas_web(MODELO)
+                .iter()
+                .all(|h| tipos.contains(&h["type"].as_str().unwrap())),
             "{tipos:?}"
         );
         let sse = [

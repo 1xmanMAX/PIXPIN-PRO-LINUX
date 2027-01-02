@@ -1042,7 +1042,7 @@ fn probar_la_clave() {
     assert!(mal.contains("no acepta la clave"));
     assert!(probar_en(Proveedor::Claude, "  ", &s.url).is_err());
     let rec = s.recibidas.lock().unwrap();
-    assert_eq!(rec[0].cuerpo["max_tokens"], 16);
+    assert_eq!(rec[0].cuerpo["max_tokens"], 64);
 }
 
 #[test]
@@ -1254,7 +1254,12 @@ fn ninguna_va_estricta_y_los_nombres_valen() {
     // Las de la app y las dos de la web (`claude::herramientas_web`).
     assert_eq!(
         tools.len(),
-        catalogo().len() + claude::herramientas_web(claude::MODELO).len()
+        // La web de PinDesk no va: la suya la hace la API.
+        catalogo()
+            .iter()
+            .filter(|h| h.nombre != crate::web::BUSCAR && h.nombre != crate::web::ABRIR)
+            .count()
+            + claude::herramientas_web(claude::MODELO).len()
     );
     assert!(tools.iter().all(|t| t.get("strict").is_none()));
     for t in tools {

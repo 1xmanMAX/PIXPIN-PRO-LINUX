@@ -80,7 +80,7 @@ const SITIOS: &[Sitio] = &[
     },
     Sitio {
         nombre: "Voz y audio",
-        que_es: "Grabar, transcribir, leer en voz alta y reproducir.",
+        que_es: "Grabar, transcribir, leer en voz alta y reproducir; y preguntar por lo que se dijo en una clase grabada.",
     },
     Sitio {
         nombre: "Lecciones",
@@ -165,6 +165,11 @@ const POR_NOMBRE: &[(&str, &str)] = &[
     (pindesk_artefactos::LEER, "Archivos que creas"),
     (pindesk_artefactos::PDF, "Archivos que creas"),
     (pindesk_artefactos::PLANO, "Archivos que creas"),
+    (pindesk_artefactos::DOCUMENTO, "Archivos que creas"),
+    // Leer un plano por lo que dice y por zonas, y las clases grabadas.
+    (pindesk_artefactos::al_plano::PREGUNTAR, "Documentos"),
+    (pindesk_artefactos::al_plano::MIRAR, "Documentos"),
+    (pindesk_artefactos::CLASE, "Voz y audio"),
     (pindesk_artefactos::PYTHON, "Archivos que creas"),
     (pindesk_artefactos::JUNTAR, "Archivos que creas"),
     ("preguntar_usuario", "Hablar con el usuario"),
@@ -340,7 +345,7 @@ mod pruebas {
             assert!(m.contains(parte), "falta «{parte}»");
         }
         assert_eq!(m, manual(), "fijo");
-        assert!(m.chars().count() < 6000, "{} letras", m.chars().count());
+        assert!(m.chars().count() < 6500, "{} letras", m.chars().count());
         // Negativo: el mapa ensena, no prohibe.
         assert!(!m.contains("Nunca uses") && !m.contains("No puedes"));
     }

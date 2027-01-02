@@ -2461,6 +2461,12 @@ mod pruebas {
         }
     }
 
+    /// Las herramientas con que empieza la nube un pedido: las que elige la
+    /// app (el catalogo entero ya no cabe, `mas_acciones::TOPE`).
+    fn las_de(pedido: &str) -> Vec<Herramienta> {
+        crate::seleccion::para_la_nube(pedido, false, false, &catalogo())
+    }
+
     #[test]
     fn la_nube_no_hereda_el_tope_de_la_ventana_del_local() {
         // Con el catalogo entero, la cuenta del local daria MIN_TOKENS.
@@ -2469,7 +2475,14 @@ mod pruebas {
         )]));
         let mut h = historial();
         let mut ej = Apunta::default();
-        turno(&nube, &mut h, &catalogo(), &mut ej, &mut |_| Seguir::Si).unwrap();
+        turno(
+            &nube,
+            &mut h,
+            &las_de("crea una página html con las ventas"),
+            &mut ej,
+            &mut |_| Seguir::Si,
+        )
+        .unwrap();
         // Con las de crear en el catalogo, cabe un archivo entero.
         assert_eq!(
             nube.0.recibido.lock().unwrap()[0].max_tokens,
@@ -2570,7 +2583,14 @@ mod pruebas {
             Mensaje::sistema(instrucciones()),
             Mensaje::usuario("hazme un plano"),
         ];
-        turno(&nube, &mut h, &catalogo(), &mut ej, &mut |_| Seguir::Si).unwrap();
+        turno(
+            &nube,
+            &mut h,
+            &las_de("hazme un plano"),
+            &mut ej,
+            &mut |_| Seguir::Si,
+        )
+        .unwrap();
         assert_eq!(ej.0.len(), 2);
         let Llamada::Artefacto(crate::artefactos::Pedido::Plano { plano, .. }) = &ej.0[0] else {
             panic!("{:?}", ej.0[0]);
@@ -2702,7 +2722,14 @@ mod pruebas {
             Mensaje::sistema(instrucciones()),
             Mensaje::usuario("hazme una pagina"),
         ];
-        turno(&nube, &mut h, &catalogo(), &mut ej, &mut |_| Seguir::Si).unwrap();
+        turno(
+            &nube,
+            &mut h,
+            &las_de("hazme una pagina"),
+            &mut ej,
+            &mut |_| Seguir::Si,
+        )
+        .unwrap();
         // La segunda vuelta la recibio con la imagen dentro del resultado.
         let recibido = nube.0.recibido.lock().unwrap();
         let con_foto = recibido[1]
@@ -4504,11 +4531,11 @@ mod pruebas_preguntar {
         // catalogo.
         let principios = s.split("Cómo está hecha la app").next().unwrap();
         assert!(
-            principios.chars().count() < 4800,
+            principios.chars().count() < 5200,
             "{} letras",
             principios.chars().count()
         );
-        assert!(s.chars().count() < 10800, "{} letras", s.chars().count());
+        assert!(s.chars().count() < 12_500, "{} letras", s.chars().count());
         assert!(
             s.contains("Lienzo: encontrar y cambiar"),
             "lleva el mapa de la app"

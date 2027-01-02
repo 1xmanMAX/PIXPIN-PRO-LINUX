@@ -5037,6 +5037,17 @@ pub fn ver(
             if let Some((m, p)) = &globo_m {
                 capas.push((p, vista_pantalla(m, w, h)));
             }
+            if let Some((pm, _)) = &plano {
+                crate::a_la_vista::apuntar(
+                    hwnd.0 as isize,
+                    crate::a_la_vista::Vista::Plano {
+                        camara,
+                        w,
+                        h,
+                        caja: pm.caja,
+                    },
+                );
+            }
             // Los puntos de los marcadores, bajo el riel: el de la vista de
             // ahora en azul.
             let puntos_m = match (&plano, riel_cajas(w, e, botones_riel.len())) {
@@ -5115,6 +5126,7 @@ pub fn ver(
     }
     // SAFETY: ventanas propias.
     unsafe {
+        crate::a_la_vista::olvidar(hwnd.0 as isize);
         let _ = DestroyWindow(hbarra);
         let _ = DestroyWindow(hwnd);
     }
