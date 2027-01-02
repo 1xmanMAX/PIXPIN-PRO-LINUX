@@ -8041,3 +8041,16 @@ vin-ver = See the other area
 vin-sentido = Swap direction
 vin-quitar = Remove the link
 lienzo-pista-vinculo = Link between two areas
+
+# El compañero del agente (2-ene-2027).
+companero-presentarse = Hi! I'm { $nombre }, your study buddy. What's your name?
+companero-titulo = Your companion
+companero-se-llama = Name
+companero-nada = It doesn't remember anything about you yet. Tell it your name or what you're studying.
+companero-sobre-ti = About you
+companero-olvidar-todo = Forget everything
+companero-olvidar-todo-seguro = Forget everything it knows about you?
+companero-privacidad = It’s kept on this device and only goes to your other devices. When you ask something, these notes travel with the question to the AI you chose, so it knows you.
+companero-me-llamo = Okay, from now on my name is { $nombre }.
+companero-ver = View…
+companero-no-se-puede = That can’t be done here.

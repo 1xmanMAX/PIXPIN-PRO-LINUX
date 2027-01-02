@@ -17,7 +17,18 @@ fn los_ejemplos_valen_para_su_esquema() {
         let esquema: Value = if a.nativa {
             serde_json::from_str(a.parametros).unwrap()
         } else {
-            match catalogo.iter().find(|h| h.nombre == a.nombre) {
+            // Las de la conversacion las describe la app: `manejar_app`, sin mas
+            // que su «que»; las otras dos, con las de siempre.
+            let propia = match a.nombre {
+                "manejar_app" => continue,
+                registro::DIBUJAR => Some(pindesk_ia::svg::herramienta()),
+                registro::MEMORIA => Some(pindesk_ia::memoria::herramienta()),
+                _ => None,
+            };
+            match propia
+                .as_ref()
+                .or_else(|| catalogo.iter().find(|h| h.nombre == a.nombre))
+            {
                 Some(h) => h.parametros.clone(),
                 None => {
                     malos.push(format!("{}: no esta en el catalogo", a.nombre));

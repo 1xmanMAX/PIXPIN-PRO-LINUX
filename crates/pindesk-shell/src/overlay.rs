@@ -177,6 +177,45 @@ pub fn simular_raton(hwnd: isize, que: u8, x: i32, y: i32) {
     }
 }
 
+/// **Manda una tecla a una ventana PROPIA** (sin Ctrl ni Mayusculas), como si
+/// la pulsara el usuario con ella delante: el agente que pasa de pagina.
+pub fn mandar_tecla(hwnd: isize, vk: u32) {
+    use windows::Win32::Foundation::{LPARAM, WPARAM};
+    use windows::Win32::UI::WindowsAndMessaging::PostMessageW;
+    let h = Some(HWND(hwnd as *mut _));
+    // SAFETY: solo deja dos mensajes en la cola de esa ventana; un handle
+    // muerto hace fallar la llamada sin mas.
+    unsafe {
+        let _ = PostMessageW(h, WM_KEYDOWN, WPARAM(vk as usize), LPARAM(1));
+        let _ = PostMessageW(h, WM_KEYUP, WPARAM(vk as usize), LPARAM(0xC000_0001));
+    }
+}
+
+/// **Gira la rueda sobre una ventana PROPIA**: `muescas` (positivo, arriba)
+/// de una en una y con Ctrl si `ctrl` (acercar). Como [`mandar_tecla`].
+pub fn mandar_rueda(hwnd: isize, muescas: i32, ctrl: bool) {
+    use windows::Win32::Foundation::{LPARAM, WPARAM};
+    use windows::Win32::UI::WindowsAndMessaging::PostMessageW;
+    let mut r = RECT::default();
+    // SAFETY: consulta de solo lectura en una variable local.
+    let _ = unsafe { GetWindowRect(HWND(hwnd as *mut _), &mut r) };
+    let (x, y) = ((r.left + r.right) / 2, (r.top + r.bottom) / 2);
+    let lparam = ((y as i16 as u16 as isize) << 16) | (x as i16 as u16 as isize);
+    let delta = (120 * muescas.signum()) as i16 as u16 as usize;
+    let wparam = (delta << 16) | if ctrl { 0x0008 } else { 0 };
+    for _ in 0..muescas.unsigned_abs() {
+        // SAFETY: solo deja un mensaje en la cola de esa ventana.
+        unsafe {
+            let _ = PostMessageW(
+                Some(HWND(hwnd as *mut _)),
+                WM_MOUSEWHEEL,
+                WPARAM(wparam),
+                LPARAM(lparam),
+            );
+        }
+    }
+}
+
 /// **Lo que hace AltSnap, para las pruebas**: lleva la ventana `hwnd` (una
 /// PROPIA) a `x, y` del escritorio por fuera de la aplicacion, con
 /// `SetWindowPos`, sin pasar por `VentanaOverlay::mover`.

@@ -8087,3 +8087,16 @@ vin-ver = Ver la otra zona
 vin-sentido = Cambiar el sentido
 vin-quitar = Quitar el vínculo
 lienzo-pista-vinculo = Vínculo entre dos zonas
+
+# El compañero del agente (2-ene-2027).
+companero-presentarse = ¡Hola! Soy { $nombre }, tu compañero de estudio. ¿Cómo te llamas?
+companero-titulo = Tu compañero
+companero-se-llama = Se llama
+companero-nada = Aún no recuerda nada de ti. Dile cómo te llamas o qué estás estudiando.
+companero-sobre-ti = Sobre ti
+companero-olvidar-todo = Olvidar todo
+companero-olvidar-todo-seguro = ¿Olvidar todo lo que sabe de ti?
+companero-privacidad = Se guarda en este equipo y va solo a tus otros aparatos. Al preguntarle, estas notas viajan con la pregunta a la IA que elegiste, para que te conozca.
+companero-me-llamo = Vale, desde ahora me llamo { $nombre }.
+companero-ver = Ver…
+companero-no-se-puede = Aquí no se puede hacer eso.

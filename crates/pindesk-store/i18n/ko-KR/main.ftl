@@ -7904,3 +7904,16 @@ vin-ver = 다른 영역 보기
 vin-sentido = 방향 바꾸기
 vin-quitar = 연결 제거
 lienzo-pista-vinculo = 두 영역 연결
+
+# El compañero del agente (2-ene-2027).
+companero-presentarse = 안녕! 나는 { $nombre }, 네 공부 친구야. 이름이 뭐야?
+companero-titulo = 나의 동료
+companero-se-llama = 이름
+companero-nada = 아직 당신에 대해 기억하는 게 없어요. 이름이나 공부하는 내용을 알려 주세요.
+companero-sobre-ti = 나에 대해
+companero-olvidar-todo = 모두 잊기
+companero-olvidar-todo-seguro = 당신에 대해 아는 것을 모두 잊을까요?
+companero-privacidad = 이 기기에 저장되고 내 다른 기기로만 전송돼요. 질문하면 이 메모가 질문과 함께 선택한 AI로 전달되어 당신을 알 수 있게 해요.
+companero-me-llamo = 좋아요, 이제부터 제 이름은 { $nombre }이에요.
+companero-ver = 보기…
+companero-no-se-puede = 여기서는 할 수 없어요.

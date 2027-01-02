@@ -8017,3 +8017,16 @@ vin-ver = दूसरा क्षेत्र देखें
 vin-sentido = दिशा बदलें
 vin-quitar = लिंक हटाएँ
 lienzo-pista-vinculo = दो क्षेत्रों के बीच लिंक
+
+# El compañero del agente (2-ene-2027).
+companero-presentarse = नमस्ते! मैं { $nombre } हूँ, आपका पढ़ाई का साथी। आपका नाम क्या है?
+companero-titulo = आपका साथी
+companero-se-llama = नाम
+companero-nada = उसे अभी आपके बारे में कुछ याद नहीं। उसे अपना नाम या आप क्या पढ़ रहे हैं, बताएँ।
+companero-sobre-ti = आपके बारे में
+companero-olvidar-todo = सब भूल जाए
+companero-olvidar-todo-seguro = आपके बारे में जो भी पता है, सब भूल जाए?
+companero-privacidad = यह इसी डिवाइस पर रहता है और सिर्फ़ आपके दूसरे डिवाइस पर जाता है। पूछने पर ये नोट सवाल के साथ आपकी चुनी हुई AI को जाते हैं, ताकि वह आपको जाने।
+companero-me-llamo = ठीक है, अब से मेरा नाम { $nombre } है।
+companero-ver = देखें…
+companero-no-se-puede = यहाँ यह नहीं किया जा सकता।

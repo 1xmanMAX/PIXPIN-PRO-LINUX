@@ -7998,3 +7998,16 @@ vin-ver = Anderen Bereich ansehen
 vin-sentido = Richtung umkehren
 vin-quitar = Verknüpfung entfernen
 lienzo-pista-vinculo = Verknüpfung zweier Bereiche
+
+# El compañero del agente (2-ene-2027).
+companero-presentarse = Hallo! Ich bin { $nombre }, dein Lernpartner. Wie heißt du?
+companero-titulo = Dein Begleiter
+companero-se-llama = Heißt
+companero-nada = Er weiß noch nichts über dich. Sag ihm, wie du heißt oder was du gerade lernst.
+companero-sobre-ti = Über dich
+companero-olvidar-todo = Alles vergessen
+companero-olvidar-todo-seguro = Alles vergessen, was er über dich weiß?
+companero-privacidad = Es bleibt auf diesem Gerät und geht nur an deine anderen Geräte. Wenn du etwas fragst, gehen diese Notizen mit der Frage an die gewählte KI, damit sie dich kennt.
+companero-me-llamo = Gut, ab jetzt heiße ich { $nombre }.
+companero-ver = Ansehen…
+companero-no-se-puede = Das geht hier nicht.

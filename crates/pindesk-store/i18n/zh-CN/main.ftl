@@ -7904,3 +7904,16 @@ vin-ver = 查看另一个区域
 vin-sentido = 调换方向
 vin-quitar = 移除链接
 lienzo-pista-vinculo = 两个区域之间的链接
+
+# El compañero del agente (2-ene-2027).
+companero-presentarse = 你好！我是{ $nombre }，你的学习伙伴。你叫什么名字？
+companero-titulo = 你的伙伴
+companero-se-llama = 名字
+companero-nada = 它还不记得关于你的事。告诉它你的名字或正在学什么。
+companero-sobre-ti = 关于你
+companero-olvidar-todo = 全部忘记
+companero-olvidar-todo-seguro = 忘记它知道的关于你的一切？
+companero-privacidad = 保存在本设备上，只会同步到你的其他设备。提问时，这些笔记会随问题一起发给你选择的 AI，让它了解你。
+companero-me-llamo = 好的，从现在起我叫{ $nombre }。
+companero-ver = 查看…
+companero-no-se-puede = 这里无法这样做。

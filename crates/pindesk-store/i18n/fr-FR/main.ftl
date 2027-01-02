@@ -8053,3 +8053,16 @@ vin-ver = Voir l'autre zone
 vin-sentido = Inverser le sens
 vin-quitar = Supprimer le lien
 lienzo-pista-vinculo = Lien entre deux zones
+
+# El compañero del agente (2-ene-2027).
+companero-presentarse = Salut ! Je suis { $nombre }, ton compagnon d’étude. Comment tu t’appelles ?
+companero-titulo = Ton compagnon
+companero-se-llama = Il s’appelle
+companero-nada = Il ne sait encore rien de toi. Dis-lui ton nom ou ce que tu étudies.
+companero-sobre-ti = Sur toi
+companero-olvidar-todo = Tout oublier
+companero-olvidar-todo-seguro = Oublier tout ce qu’il sait de toi ?
+companero-privacidad = C’est gardé sur cet appareil et ne va que sur tes autres appareils. Quand tu poses une question, ces notes partent avec elle vers l’IA choisie, pour qu’elle te connaisse.
+companero-me-llamo = D’accord, je m’appelle { $nombre } maintenant.
+companero-ver = Voir…
+companero-no-se-puede = Ce n’est pas possible ici.

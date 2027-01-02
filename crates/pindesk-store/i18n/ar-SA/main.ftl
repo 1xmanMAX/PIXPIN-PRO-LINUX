@@ -8446,3 +8446,16 @@ vin-ver = عرض المنطقة الأخرى
 vin-sentido = عكس الاتجاه
 vin-quitar = إزالة الرابط
 lienzo-pista-vinculo = رابط بين منطقتين
+
+# El compañero del agente (2-ene-2027).
+companero-presentarse = مرحبًا! أنا { $nombre }، رفيقك في الدراسة. ما اسمك؟
+companero-titulo = رفيقك
+companero-se-llama = اسمه
+companero-nada = لا يتذكر شيئًا عنك بعد. أخبره باسمك أو بما تدرسه.
+companero-sobre-ti = عنك
+companero-olvidar-todo = نسيان كل شيء
+companero-olvidar-todo-seguro = هل ينسى كل ما يعرفه عنك؟
+companero-privacidad = يُحفظ على هذا الجهاز ولا ينتقل إلا إلى أجهزتك الأخرى. عند السؤال، تُرسل هذه الملاحظات مع السؤال إلى الذكاء الاصطناعي الذي اخترته ليعرفك.
+companero-me-llamo = من الآن اسمي { $nombre }.
+companero-ver = عرض…
+companero-no-se-puede = لا يمكن فعل ذلك هنا.

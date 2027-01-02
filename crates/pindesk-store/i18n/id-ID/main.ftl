@@ -7897,3 +7897,16 @@ vin-ver = Lihat area lainnya
 vin-sentido = Balik arah
 vin-quitar = Hapus tautan
 lienzo-pista-vinculo = Tautan antara dua area
+
+# El compañero del agente (2-ene-2027).
+companero-presentarse = Hai! Aku { $nombre }, teman belajarmu. Siapa namamu?
+companero-titulo = Temanmu
+companero-se-llama = Namanya
+companero-nada = Belum ingat apa pun tentangmu. Beri tahu namamu atau apa yang sedang kamu pelajari.
+companero-sobre-ti = Tentangmu
+companero-olvidar-todo = Lupakan semua
+companero-olvidar-todo-seguro = Lupakan semua yang diketahuinya tentangmu?
+companero-privacidad = Disimpan di perangkat ini dan hanya dikirim ke perangkatmu yang lain. Saat bertanya, catatan ini ikut dikirim bersama pertanyaan ke AI pilihanmu, agar ia mengenalmu.
+companero-me-llamo = Oke, mulai sekarang namaku { $nombre }.
+companero-ver = Lihat…
+companero-no-se-puede = Itu tidak bisa dilakukan di sini.

@@ -8194,3 +8194,16 @@ vin-ver = Показать другую область
 vin-sentido = Поменять направление
 vin-quitar = Удалить связь
 lienzo-pista-vinculo = Связь двух областей
+
+# El compañero del agente (2-ene-2027).
+companero-presentarse = Привет! Я { $nombre }, твой напарник по учёбе. Как тебя зовут?
+companero-titulo = Ваш напарник
+companero-se-llama = Имя
+companero-nada = Он пока ничего о вас не помнит. Скажите, как вас зовут или что вы изучаете.
+companero-sobre-ti = О вас
+companero-olvidar-todo = Забыть всё
+companero-olvidar-todo-seguro = Забыть всё, что он о вас знает?
+companero-privacidad = Хранится на этом устройстве и передаётся только на ваши другие устройства. Когда вы спрашиваете, эти заметки уходят вместе с вопросом к выбранному ИИ, чтобы он вас знал.
+companero-me-llamo = Хорошо, теперь меня зовут { $nombre }.
+companero-ver = Открыть…
+companero-no-se-puede = Здесь это сделать нельзя.

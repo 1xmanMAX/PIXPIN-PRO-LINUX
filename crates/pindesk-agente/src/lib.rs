@@ -24,6 +24,7 @@ pub mod busqueda_tolerante;
 pub mod conectores;
 /// La correccion final de lo oido con el modelo (Android `24ca7223`).
 pub mod correccion_de_lo_oido;
+pub mod dicho;
 pub mod ejecutar;
 /// El modo Estudio (Android 0.280-0.282, `agente/estudio/`).
 pub mod estudio;
@@ -38,6 +39,7 @@ pub mod palabras_del_usuario;
 pub mod planificador;
 pub mod registro;
 pub mod respuesta_corta;
+pub mod senales;
 /// La orden de fondo que siempre acaba, sin preguntas (Android `a5de7b91`).
 pub mod sin_preguntas;
 pub mod texto;

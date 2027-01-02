@@ -7941,3 +7941,16 @@ vin-ver = Vedi l'altra area
 vin-sentido = Inverti la direzione
 vin-quitar = Rimuovi il collegamento
 lienzo-pista-vinculo = Collegamento tra due aree
+
+# El compañero del agente (2-ene-2027).
+companero-presentarse = Ciao! Sono { $nombre }, il tuo compagno di studio. Come ti chiami?
+companero-titulo = Il tuo compagno
+companero-se-llama = Si chiama
+companero-nada = Non ricorda ancora nulla di te. Digli come ti chiami o cosa stai studiando.
+companero-sobre-ti = Su di te
+companero-olvidar-todo = Dimentica tutto
+companero-olvidar-todo-seguro = Dimenticare tutto ciò che sa di te?
+companero-privacidad = Resta su questo dispositivo e va solo agli altri tuoi dispositivi. Quando chiedi qualcosa, queste note viaggiano con la domanda verso l’IA che hai scelto, perché ti conosca.
+companero-me-llamo = Va bene, da adesso mi chiamo { $nombre }.
+companero-ver = Vedi…
+companero-no-se-puede = Qui non si può fare.

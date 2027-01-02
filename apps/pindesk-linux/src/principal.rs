@@ -199,6 +199,8 @@ enum Z {
     Buscar,
     /// La pastilla «✦ IA» / «Chat» de la cabecera: al otro lado.
     Lado,
+    /// El anillo de las tareas del chat: abre Tareas.
+    Tareas,
     /// El «⋮» de la fila del buscador, y lo que hay en su menu.
     Mas,
     MasOpcion(usize),
@@ -1509,15 +1511,16 @@ impl Principal {
         });
         self.mensajes = mensajes;
 
-        // La cabecera: pastillas flotando sobre el papel, con un velo del
-        // papel debajo para que no se lean mezcladas con lo que pasa.
+        // La cabecera sobre el papel, con un velo que apaga lo que pasa por
+        // detras (Windows 0.25.63, `FundidoDelBorde` de Android e iPhone):
+        // entero hasta la mitad y luego una curva sin codos hasta nada.
         let velo = c.papel.0;
-        p.rect_degradado(
-            caja(x0, 0.0, ancho_c, CABECERA),
+        let alto_velo = CABECERA + 14.0;
+        p.rect_degradado_paradas(
+            caja(x0, 0.0, ancho_c, alto_velo),
             (x0, 0.0),
-            (x0, CABECERA),
-            Color { a: 0.85, ..velo },
-            Color { a: 0.0, ..velo },
+            (x0, alto_velo),
+            &paradas_del_velo(velo),
         );
         self.pintar_cabecera(p, &f, x0, ancho_c);
         self.pintar_caja(p, x0, ancho_c, alto);
@@ -1563,6 +1566,7 @@ impl Principal {
         }
         // Al otro lado: «✦ IA» desde el chat, «Chat» desde la IA.
         let partido = con_la_ia::se_parte(&f.nombre);
+        let mut borde = derecha;
         if partido {
             let (icono, rotulo) = if self.lado_ia {
                 (&material::FORUM, "Chat")
@@ -1591,20 +1595,33 @@ impl Principal {
                 c.pildora_texto,
             );
             self.zonas.poner(lado, Z::Lado);
+            borde = lado.x;
         }
-        let (w, _) = p.medir_texto(&f.nombre, 15.0);
-        let ancho = (w + 16.0 + 32.0 + 10.0 + 18.0).min(ancho_c - 2.0 * h - 160.0);
-        let r = caja(x0 + (ancho_c - ancho) / 2.0, y, ancho, h);
-        sombra_pastilla(p, r, h / 2.0);
-        p.rellenar_redondeado(r, h / 2.0, c.pildora);
-        avatar_de_chat(p, f, (r.x + 8.0 + 16.0, r.y + h / 2.0), 16.0);
+        // El anillo de las tareas del chat, a la izquierda de «IA».
+        if let Some(cuenta) = cuenta_de_tareas(&self.mensajes) {
+            let b = caja(borde - 8.0 - h, y, h, h);
+            sombra_pastilla(p, b, h / 2.0);
+            p.rellenar_redondeado(b, h / 2.0, c.pildora);
+            if self.encima == Some(Z::Tareas) {
+                p.rellenar_redondeado(b, h / 2.0, rgba(0x808080, 0.15));
+            }
+            pintar_anillo(p, &c, b, cuenta);
+            self.zonas.poner(b, Z::Tareas);
+            borde = b.x;
+        }
+        // **El nombre, suelto** (Windows 0.25.63, como el iPhone y Android):
+        // a la izquierda y sin pastilla, sobre el velo.
+        let r = caja(x0 + 12.0, y, (borde - x0 - 24.0).max(0.0), h);
+        avatar_de_chat(p, f, (r.x + 16.0, r.y + h / 2.0), 16.0);
         ui::texto_en(
             p,
             &f.nombre,
-            caja(r.x + 8.0 + 32.0 + 10.0, r.y, r.ancho - 68.0, h),
-            15.0,
-            c.pildora_texto,
+            caja(r.x + 32.0 + 10.0, r.y, (r.ancho - 48.0).max(0.0), h),
+            15.5,
+            c.texto,
         );
+        let (w, _) = p.medir_texto(&f.nombre, 15.5);
+        let r = caja(r.x, r.y, (32.0 + 10.0 + w + 16.0).min(r.ancho), h);
         // En el lado de la IA, el globito «✦ IA» en la esquina del nombre.
         if partido && self.lado_ia {
             let g = caja(r.x + r.ancho - 34.0, r.y - 6.0, 40.0, 18.0);
@@ -2316,6 +2333,80 @@ fn pintar_pie(p: &Pintor, pie: &(String, String), x: f32, y: f32, tinta: Color, 
     p.texto(&pie.1, px, y, 11.0, hora);
 }
 
+/// Las paradas del velo de arriba: entero hasta la mitad y luego una curva
+/// suave hasta nada (las de Windows).
+fn paradas_del_velo(color: Color) -> Vec<(f32, Color)> {
+    const PASOS: u32 = 10;
+    const ENTERO: f32 = 0.5;
+    const TINTE: f32 = 0.94;
+    let con = |a: f32| Color {
+        a: a * TINTE,
+        ..color
+    };
+    std::iter::once((0.0, con(1.0)))
+        .chain((0..=PASOS).map(|k| {
+            let t = k as f32 / PASOS as f32;
+            (
+                ENTERO + t * (1.0 - ENTERO),
+                con(1.0 - t * t * (3.0 - 2.0 * t)),
+            )
+        }))
+        .collect()
+}
+
+/// **Las tareas del chat**: cuantas quedan y cuantas hay; `None` sin
+/// ninguna (el anillo de la cabecera).
+fn cuenta_de_tareas(mensajes: &[Mensaje]) -> Option<(usize, usize)> {
+    let (mut quedan, mut todas) = (0, 0);
+    for m in mensajes.iter().filter(|m| chat::es_lista_de_tareas(m)) {
+        for t in pindesk_proyecto::mini::leer_tareas(&m.texto) {
+            todas += 1;
+            quedan += usize::from(!t.hecha);
+        }
+    }
+    (todas > 0).then_some((quedan, todas))
+}
+
+/// **El anillo de las tareas que quedan** (Windows 0.25.63, `AnilloDeTareas`
+/// del iPhone y de Android): cuantas, dentro de un aro que se llena con las
+/// hechas; con todas hechas, una marca.
+fn pintar_anillo(p: &Pintor, c: &Colores, r: RectF, (quedan, todas): (usize, usize)) {
+    let (cx, cy) = (r.x + r.ancho / 2.0, r.y + r.alto / 2.0);
+    let (radio, grosor) = (12.5, 2.4);
+    let arco = |hasta: f32| -> Vec<(f32, f32)> {
+        let n = (64.0 * hasta).ceil().max(2.0) as usize;
+        (0..=n)
+            .map(|i| {
+                let a = (i as f32 / n as f32 * hasta - 0.25) * std::f32::consts::TAU;
+                (cx + radio * a.cos(), cy + radio * a.sin())
+            })
+            .collect()
+    };
+    p.polilinea(
+        &arco(1.0),
+        grosor,
+        Color {
+            a: 0.16,
+            ..c.pildora_texto
+        },
+    );
+    let lleno = (todas - quedan) as f32 / todas as f32;
+    if lleno > 0.0 {
+        p.polilinea(&arco(lleno), grosor, c.enviar);
+    }
+    if quedan == 0 {
+        ui::icono_en(p, &material::CHECK, r, 15.0, c.enviar);
+        return;
+    }
+    let (t, tam) = if quedan > 99 {
+        ("99+".to_string(), 9.0)
+    } else {
+        (quedan.to_string(), 12.0)
+    };
+    let (w, h) = p.medir_texto(&t, tam);
+    p.texto(&t, cx - w / 2.0, cy - h / 2.0, tam, c.pildora_texto);
+}
+
 /// Lo de quien es: a la derecha y en verde lo que se manda desde los
 /// aparatos de uno; a la izquierda lo del asistente.
 fn es_mio(m: &Mensaje) -> bool {
@@ -2716,6 +2807,9 @@ impl Pantalla for Principal {
             }
             Some(Z::Enviar) => self.enviar(),
             Some(Z::Adjuntar) => self.adjuntar(),
+            Some(Z::Tareas) => {
+                Respuesta::Hacer(Orden::Funcion(pindesk_ui::funciones::Funcion::Tareas))
+            }
             Some(Z::Lado) => {
                 self.cambiar_de_lado(!self.lado_ia);
                 Respuesta::Repintar
@@ -2991,6 +3085,24 @@ impl Pantalla for Principal {
 #[cfg(test)]
 mod pruebas {
     use super::*;
+
+    #[test]
+    fn el_anillo_cuenta_las_tareas_de_las_listas() {
+        let m = |tareas: bool, texto: &str| Mensaje {
+            miniapp: tareas.then(|| "tareas".into()),
+            texto: texto.into(),
+            ..Mensaje::default()
+        };
+        let v = [
+            m(true, "- [ ] una\n- [x] dos"),
+            m(false, "- [ ] esto es una nota"),
+            m(true, "- [x] tres"),
+        ];
+        assert_eq!(cuenta_de_tareas(&v), Some((1, 3)));
+        assert_eq!(cuenta_de_tareas(&v[1..2]), None);
+        let p = paradas_del_velo(Color::BLANCO);
+        assert!(p.first().unwrap().1.a > 0.9 && p.last().unwrap().1.a == 0.0);
+    }
 
     #[test]
     fn crear_escribir_buscar_y_cambiar_de_chat() {

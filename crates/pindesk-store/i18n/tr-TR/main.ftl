@@ -8015,3 +8015,16 @@ vin-ver = Diğer alanı gör
 vin-sentido = Yönü değiştir
 vin-quitar = Bağlantıyı kaldır
 lienzo-pista-vinculo = İki alan arası bağlantı
+
+# El compañero del agente (2-ene-2027).
+companero-presentarse = Merhaba! Ben { $nombre }, çalışma arkadaşın. Adın ne?
+companero-titulo = Yardımcın
+companero-se-llama = Adı
+companero-nada = Henüz seninle ilgili bir şey hatırlamıyor. Adını ya da ne çalıştığını söyle.
+companero-sobre-ti = Seninle ilgili
+companero-olvidar-todo = Her şeyi unut
+companero-olvidar-todo-seguro = Seninle ilgili bildiği her şey unutulsun mu?
+companero-privacidad = Bu cihazda saklanır ve yalnızca diğer cihazlarına gider. Bir şey sorduğunda bu notlar soruyla birlikte seçtiğin yapay zekâya gider, böylece seni tanır.
+companero-me-llamo = Tamam, artık adım { $nombre }.
+companero-ver = Gör…
+companero-no-se-puede = Burada bu yapılamıyor.

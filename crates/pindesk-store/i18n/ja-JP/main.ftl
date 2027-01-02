@@ -7904,3 +7904,16 @@ vin-ver = もう一方の範囲を見る
 vin-sentido = 向きを入れ替える
 vin-quitar = リンクを削除
 lienzo-pista-vinculo = 2つの範囲のリンク
+
+# El compañero del agente (2-ene-2027).
+companero-presentarse = こんにちは!{ $nombre }です。一緒に勉強する相棒だよ。お名前は?
+companero-titulo = あなたの相棒
+companero-se-llama = 名前
+companero-nada = まだあなたのことを何も覚えていません。名前や勉強していることを教えてあげて。
+companero-sobre-ti = あなたについて
+companero-olvidar-todo = すべて忘れる
+companero-olvidar-todo-seguro = あなたについて知っていることをすべて忘れますか?
+companero-privacidad = この端末に保存され、あなたの他の端末にだけ送られます。質問すると、このメモも選んだ AI に一緒に送られ、あなたのことを踏まえて答えます。
+companero-me-llamo = わかった。これからは{ $nombre }だよ。
+companero-ver = 見る…
+companero-no-se-puede = ここではできません。
