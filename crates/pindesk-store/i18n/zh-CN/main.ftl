@@ -7890,3 +7890,5 @@ habla-midiendo = 正在测量本机的最佳设置…
 habla-creditos = 声音的致谢与许可
 habla-creditos-ayuda = Ben Gubler 的 Pokka TTS，以及提供声音的人们。
 habla-creditos-boton = 打开
+comentario-quitado = 评论已移除
+comentario-corrigiendo = 正在修改所写内容（Enter 保存，Esc 取消）

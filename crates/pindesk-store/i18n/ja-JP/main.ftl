@@ -7890,3 +7890,5 @@ habla-midiendo = この PC に最適な設定を測っています…
 habla-creditos = 声のクレジットとライセンス
 habla-creditos-ayuda = Ben Gubler 氏の Pokka TTS と、声を提供した方々。
 habla-creditos-boton = 開く
+comentario-quitado = コメントを削除しました
+comentario-corrigiendo = 書いた内容を修正中（Enter で保存、Esc で取り消し）

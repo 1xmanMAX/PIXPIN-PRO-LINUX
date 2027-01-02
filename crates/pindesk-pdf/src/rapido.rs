@@ -119,6 +119,17 @@ pub fn medidas(ruta: &Path) -> Option<Vec<(f32, f32)>> {
     abierto(ruta).filter(|d| !d.necesita_clave())?.medidas_dip()
 }
 
+/// El giro de cada hoja, sin abrir ninguna.
+pub fn giros(ruta: &Path) -> Option<Vec<i32>> {
+    let d = abierto(ruta).filter(|d| !d.necesita_clave())?;
+    Some(
+        d.geometria()
+            .iter()
+            .map(|g| g.giro.rem_euclid(360))
+            .collect(),
+    )
+}
+
 /// **Los marcadores del indice** del PDF (los que van a una hoja, tambien
 /// por un destino con nombre), como mucho `tope`.
 pub fn marcadores(ruta: &Path, tope: usize) -> Option<Vec<Marcador>> {

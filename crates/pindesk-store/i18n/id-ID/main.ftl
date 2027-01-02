@@ -7883,3 +7883,5 @@ habla-midiendo = Mengukur yang terbaik di komputer ini…
 habla-creditos = Kredit dan lisensi suara
 habla-creditos-ayuda = Pokka TTS, karya Ben Gubler, dan orang-orang yang meminjamkan suaranya.
 habla-creditos-boton = Buka
+comentario-quitado = Komentar dihapus
+comentario-corrigiendo = Memperbaiki tulisan Anda (Enter menyimpan, Esc membatalkan)

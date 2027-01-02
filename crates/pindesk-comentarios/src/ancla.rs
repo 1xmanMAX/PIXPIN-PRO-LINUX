@@ -6,8 +6,9 @@
 //!   y `x`, `y` en las unidades de esa hoja, con y hacia abajo desde su
 //!   esquina de arriba a la izquierda:
 //!   - PDF y Office paginado (Word, PowerPoint, el PDF que sale de ellos):
-//!     puntos de la pagina (1/72 de pulgada), los de su `MediaBox` girado
-//!     como se ve;
+//!     **puntos** de la pagina (1/72 de pulgada) desde la esquina de arriba a
+//!     la izquierda de su `CropBox`, en la hoja **sin girar** ([`HojaDePdf`]),
+//!     como PDFKit en el iPad y el Mac y como Android;
 //!   - hoja de calculo: pixeles de la hoja al 100 % (96 ppp), con `pagina` =
 //!     hoja del libro (desde 0), como los marcos;
 //!   - imagen (adjunto o pin): pixeles de la imagen guardada, sin girar,
@@ -103,6 +104,78 @@ pub enum Sitio<'a> {
     },
     /// De una version mas nueva, o rota: no se pinta, pero se conserva.
     Desconocido,
+}
+
+/// La clave de `resto` de las anclas de hoja de Windows que ya van en puntos
+/// y sin girar. Hasta la 0.25.60 iban en DIP y como se ve la hoja
+/// ([`HojaDePdf::desde_dip`]).
+pub const UNIDAD: &str = "unidad";
+pub const EN_PUNTOS: &str = "pt";
+
+/// **Lo que mide una hoja de PDF sin girar** (en puntos) y su giro al verla
+/// (0, 90, 180 o 270, a favor del reloj): `MedidaDeHoja` de Android.
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct HojaDePdf {
+    pub ancho: f64,
+    pub alto: f64,
+    pub giro: i32,
+}
+
+impl HojaDePdf {
+    /// De lo que da Windows: la medida **como se ve**, en DIP (1/96).
+    pub fn de_dip((w, h): (f32, f32), giro: i32) -> HojaDePdf {
+        let (w, h) = (f64::from(w) * 0.75, f64::from(h) * 0.75);
+        let giro = giro.rem_euclid(360);
+        let (ancho, alto) = if giro % 180 == 90 { (h, w) } else { (w, h) };
+        HojaDePdf { ancho, alto, giro }
+    }
+
+    /// Donde cae un punto en la hoja como se ve: fracciones a lo ancho y a lo
+    /// alto.
+    pub fn a_la_vista(&self, x: f64, y: f64) -> (f64, f64) {
+        let (u, v) = (x / self.ancho, y / self.alto);
+        match self.giro {
+            90 => (1.0 - v, u),
+            180 => (1.0 - u, 1.0 - v),
+            270 => (v, 1.0 - u),
+            _ => (u, v),
+        }
+    }
+
+    /// El ancla de un sitio de la hoja como se ve (en fracciones).
+    pub fn ancla(&self, pagina: u32, fx: f64, fy: f64) -> Ancla {
+        let (a, b) = (fx.clamp(0.0, 1.0), fy.clamp(0.0, 1.0));
+        let (u, v) = match self.giro {
+            90 => (b, 1.0 - a),
+            180 => (1.0 - a, 1.0 - b),
+            270 => (1.0 - b, a),
+            _ => (a, b),
+        };
+        let mut r = Ancla::pagina(pagina, u * self.ancho, v * self.alto);
+        r.resto.insert(UNIDAD.into(), EN_PUNTOS.into());
+        r
+    }
+
+    /// Un ancla de hoja de antes (DIP y como se ve), como debe ir. `None` si
+    /// ya va bien o no es de una hoja.
+    pub fn desde_dip(&self, a: &Ancla) -> Option<Ancla> {
+        let Sitio::Pagina { pagina, x, y } = a.sitio() else {
+            return None;
+        };
+        if a.resto.contains_key(UNIDAD) {
+            return None;
+        }
+        let (w, h) = if self.giro % 180 == 90 {
+            (self.alto, self.ancho)
+        } else {
+            (self.ancho, self.alto)
+        };
+        let n = self.ancla(pagina, x * 0.75 / w, y * 0.75 / h);
+        let mut r = a.clone();
+        (r.x, r.y) = (n.x, n.y);
+        r.resto.extend(n.resto);
+        Some(r)
+    }
 }
 
 /// Cuantas unidades de contexto se guardan a cada lado de la cita.
@@ -398,6 +471,40 @@ mod pruebas {
 
     fn u(s: &str) -> Vec<u16> {
         s.encode_utf16().collect()
+    }
+
+    /// Los mismos numeros que `AnclaDeHoja` de Android: una hoja de 600 por
+    /// 800 puntos.
+    #[test]
+    fn la_hoja_de_pdf_va_en_puntos_y_sin_girar() {
+        let (x, y) = (60.0, 200.0);
+        for (giro, vista) in [
+            (0, (0.1, 0.25)),
+            (90, (0.75, 0.1)),
+            (180, (0.9, 0.75)),
+            (270, (0.25, 0.9)),
+        ] {
+            // Lo que dice Windows: 1/96 y ya girada.
+            let (w, h) = if giro % 180 == 90 {
+                (800.0, 600.0)
+            } else {
+                (600.0, 800.0)
+            };
+            let hoja = HojaDePdf::de_dip((w / 0.75, h / 0.75), giro);
+            let (a, b) = hoja.a_la_vista(x, y);
+            assert!(
+                (a - vista.0).abs() < 1e-6 && (b - vista.1).abs() < 1e-6,
+                "{giro}: {a} {b}"
+            );
+            let v = hoja.ancla(2, a, b);
+            assert!((v.x.unwrap() - x).abs() < 1e-2 && (v.y.unwrap() - y).abs() < 1e-2);
+            // La de antes, en DIP y como se veia, acaba en el mismo punto.
+            let vieja = Ancla::pagina(2, a * f64::from(w) / 0.75, b * f64::from(h) / 0.75);
+            let n = hoja.desde_dip(&vieja).unwrap();
+            assert!((n.x.unwrap() - x).abs() < 1e-2 && (n.y.unwrap() - y).abs() < 1e-2);
+            // Y una sola vez.
+            assert_eq!(hoja.desde_dip(&n), None);
+        }
     }
 
     #[test]

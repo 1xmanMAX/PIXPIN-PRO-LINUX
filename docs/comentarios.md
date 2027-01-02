@@ -107,7 +107,7 @@ y cualquier otra clave; quien escribe comentarios de una nota conserva
 
 | `sitio` | Campos | Visores |
 |---|---|---|
-| `pagina` | `pagina` (desde 0), `x`, `y` | PDF y Office paginado: **puntos** de la página (sus medidas, y hacia abajo desde arriba a la izquierda). Hoja de cálculo: `pagina` = hoja del libro, píxeles de la hoja al 100 % (96 ppp), los de sus marcos. Imagen: píxeles de la imagen sin girar, `pagina` 0. |
+| `pagina` | `pagina` (desde 0), `x`, `y` | PDF y Office paginado: **puntos** de la página (sus medidas, y hacia abajo desde arriba a la izquierda). En un PDF, los de su `CropBox` con la hoja **sin girar** (`/Rotate` no cuenta), como PDFKit y Android; las de Windows llevan además `unidad: "pt"` (hasta la 0.25.60 las guardaba en 1/96 y giradas: las pasa solas el PC que las puso, al abrir el documento). Hoja de cálculo: `pagina` = hoja del libro, píxeles de la hoja al 100 % (96 ppp), los de sus marcos. Imagen: píxeles de la imagen sin girar, `pagina` 0. |
 | `escena` | `x`, `y` | Lienzo: coordenadas del mundo (las de los elementos Excalidraw, y hacia abajo). |
 | `texto` | `sobre`, `cita`, `posicion` | Lo que se recoloca: `sobre` = `documento` (el lector de Word, libros y texto: sus párrafos unidos con `\n`), `markdown` (el `.md` tal cual) o `html` (los nodos de texto de `<body>`, como las marcas de texto). |
 

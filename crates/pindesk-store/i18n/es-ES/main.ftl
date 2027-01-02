@@ -8073,3 +8073,5 @@ habla-midiendo = Midiendo cómo va mejor en este equipo…
 habla-creditos = Créditos y licencias de la voz
 habla-creditos-ayuda = Pokka TTS, de Ben Gubler, y las personas que prestaron su voz.
 habla-creditos-boton = Abrir
+comentario-quitado = Comentario quitado
+comentario-corrigiendo = Corrigiendo lo escrito (Intro guarda, Esc lo deja)

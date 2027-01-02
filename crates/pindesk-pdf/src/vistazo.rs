@@ -55,6 +55,7 @@ const BYTES_PARA_PROYECTAR: u64 = 4 << 20;
 struct Hoja {
     numero: u32,
     medida: Option<(f32, f32)>,
+    giro: i32,
 }
 
 /// **El PDF leido lo justo**: el indice y la lista de las hojas con sus
@@ -132,6 +133,11 @@ impl<'a> Vistazo<'a> {
             .collect()
     }
 
+    /// El giro (`/Rotate`) de cada hoja: 0, 90, 180 o 270.
+    pub fn giros(&self) -> Vec<i32> {
+        self.hojas.iter().map(|h| h.giro).collect()
+    }
+
     /// Las medidas solo si se saben **todas** igual que las diria Windows;
     /// si no, `None` y se le pregunta a el.
     pub fn medidas_completas(&self) -> Option<Vec<(f32, f32)>> {
@@ -198,7 +204,15 @@ fn recorrer(archivo: &Archivo) -> (Vec<Hoja>, bool) {
             _ => {
                 let medida = medida_de(archivo, &heredado);
                 completo &= medida.is_some();
-                hojas.push(Hoja { numero: n, medida });
+                let giro = archivo
+                    .resolver(heredado.giro.as_ref())
+                    .and_then(|g| crate::texto::numero_de(&g))
+                    .map_or(0, |g| (g as i32).rem_euclid(360));
+                hojas.push(Hoja {
+                    numero: n,
+                    medida,
+                    giro,
+                });
             }
         }
     }
@@ -313,6 +327,18 @@ pub fn medidas_de_fichero(ruta: &Path) -> Option<Vec<(f32, f32)>> {
     }
     let mapa = Mapa::abrir(&pindesk_conclave::archivos::legible(ruta)).ok()?;
     Vistazo::de_bytes(mapa.bytes())?.medidas_completas()
+}
+
+/// **El giro de cada hoja de `ruta`** (`/Rotate`): con que se coloca lo que va
+/// en la hoja sin girar (los comentarios). Vacio si no se sabe.
+pub fn giros_de_fichero(ruta: &Path) -> Vec<i32> {
+    if let Some(g) = crate::rapido::giros(ruta) {
+        return g;
+    }
+    Mapa::abrir(&pindesk_conclave::archivos::legible(ruta))
+        .ok()
+        .and_then(|m| Vistazo::de_bytes(m.bytes()).map(|v| v.giros()))
+        .unwrap_or_default()
 }
 
 /// **Si `ruta` se puede proyectar en memoria** (y no leer entera): en

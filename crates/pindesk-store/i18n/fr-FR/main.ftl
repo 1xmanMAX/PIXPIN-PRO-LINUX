@@ -8039,3 +8039,5 @@ habla-midiendo = Mesure de ce qui marche le mieux sur cet ordinateur…
 habla-creditos = Crédits et licences de la voix
 habla-creditos-ayuda = Pokka TTS, de Ben Gubler, et les personnes qui ont prêté leur voix.
 habla-creditos-boton = Ouvrir
+comentario-quitado = Commentaire retiré
+comentario-corrigiendo = Correction de votre texte (Entrée enregistre, Échap annule)

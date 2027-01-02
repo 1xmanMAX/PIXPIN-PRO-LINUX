@@ -8180,3 +8180,5 @@ habla-midiendo = Измеряем, как лучше работать на эт�
 habla-creditos = Авторы и лицензии голоса
 habla-creditos-ayuda = Pokka TTS, автор Ben Gubler, и люди, давшие свои голоса.
 habla-creditos-boton = Открыть
+comentario-quitado = Комментарий удалён
+comentario-corrigiendo = Исправление написанного (Enter — сохранить, Esc — отменить)

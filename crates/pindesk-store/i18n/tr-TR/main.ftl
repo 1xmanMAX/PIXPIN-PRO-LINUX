@@ -8001,3 +8001,5 @@ habla-midiendo = Bu bilgisayarda en iyi çalışan ölçülüyor…
 habla-creditos = Sesin yapımcıları ve lisansları
 habla-creditos-ayuda = Ben Gubler’in Pokka TTS’i ve seslerini veren kişiler.
 habla-creditos-boton = Aç
+comentario-quitado = Yorum kaldırıldı
+comentario-corrigiendo = Yazdığınız düzeltiliyor (Enter kaydeder, Esc vazgeçer)

@@ -7984,3 +7984,5 @@ habla-midiendo = Es wird gemessen, was auf diesem PC am besten läuft…
 habla-creditos = Danksagung und Lizenzen der Stimme
 habla-creditos-ayuda = Pokka TTS von Ben Gubler und die Menschen, die ihre Stimme gaben.
 habla-creditos-boton = Öffnen
+comentario-quitado = Kommentar entfernt
+comentario-corrigiendo = Ihr Text wird korrigiert (Eingabe speichert, Esc bricht ab)

@@ -549,6 +549,33 @@ impl Pegatinas {
         true
     }
 
+    /// **Deshace [`Self::quitar`]**: vuelve `antes` con su hilo, con hora de
+    /// ahora para que gane a la lapida tambien en los otros aparatos.
+    pub fn deshacer_quitar(&mut self, antes: &Comentario, cuando: i64) -> bool {
+        let Some(c) = self
+            .lista
+            .iter_mut()
+            .find(|c| c.id == antes.id && c.borrado)
+        else {
+            return false;
+        };
+        let hora = cuando.max(c.cambiado + 1);
+        let mut vuelve = antes.clone();
+        vuelve.cambiado = hora;
+        for e in vuelve.hilo.iter_mut().filter(|e| !e.borrado) {
+            let lapida = c.hilo.iter().find(|x| x.id == e.id);
+            e.cambiado = hora.max(lapida.map_or(0, |x| x.cambiado + 1));
+        }
+        // Lo que llego mientras, se queda.
+        for e in &c.hilo {
+            if !vuelve.hilo.iter().any(|x| x.id == e.id) {
+                vuelve.hilo.push(e.clone());
+            }
+        }
+        *c = vuelve;
+        true
+    }
+
     /// Cambia el texto de una entrada. Vacio y sin adjuntos es quitarla.
     pub fn editar(&mut self, id: &str, entrada: &str, texto: &str, cuando: i64) -> bool {
         let t = limpio(texto);
@@ -615,6 +642,24 @@ mod pruebas {
             autor: "PC de Max".into(),
             aparato: "pc1".into(),
         }
+    }
+
+    #[test]
+    fn deshacer_quitar_gana_a_la_lapida_en_el_otro_aparato() {
+        let mut p = Pegatinas::default();
+        let id = p.poner(Tipo::Alta, Ancla::pagina(0, 1.0, 2.0), &quien(), 10);
+        p.escribir(&id, &quien(), 20, "revisar", Vec::new());
+        let antes = p.get(&id).cloned().unwrap();
+        assert!(p.quitar(&id, 30));
+        let otro = p.clone();
+        assert!(p.deshacer_quitar(&antes, 30));
+        for (a, b) in [(&p, &otro), (&otro, &p)] {
+            let j = crate::fusion::juntar(a, b);
+            let c = j.get(&id).expect("vuelve");
+            assert_eq!(c.entradas().next().unwrap().texto, "revisar");
+        }
+        // Lo que no se quito no cambia.
+        assert!(!p.deshacer_quitar(&antes, 40));
     }
 
     #[test]

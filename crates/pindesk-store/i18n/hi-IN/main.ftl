@@ -8003,3 +8003,5 @@ habla-midiendo = इस कंप्यूटर पर सबसे अच्�
 habla-creditos = आवाज़ के श्रेय और लाइसेंस
 habla-creditos-ayuda = Ben Gubler का Pokka TTS, और वे लोग जिन्होंने अपनी आवाज़ दी।
 habla-creditos-boton = खोलें
+comentario-quitado = टिप्पणी हटाई गई
+comentario-corrigiendo = आपका लिखा सुधारा जा रहा है (Enter सहेजता है, Esc रद्द करता है)
